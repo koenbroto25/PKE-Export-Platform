@@ -135,7 +135,7 @@ export function getDemoUserByRole(role: DemoRole) {
 }
 
 export function listDemoUsers() {
-  return Object.values(ensureState().users);
+  return Object.entries(ensureState().users).map(([personaKey,user])=>({ ...user, personaKey }));
 }
 
 export function createDemoSession(role: DemoRole): DemoSession {

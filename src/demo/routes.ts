@@ -32,7 +32,8 @@ export function registerDemoApiRoutes(app: Express) {
     ok(res,{appointment:appointed?{status:"active",userId:user.id,role:"pm",demo:true}:null,canCreateProject:appointed||user?.isAdmin===true,demo:true});
   });
   app.get("/api/v1/projects/:id/my-permissions", (req: Request, res: Response) => {
-    const p=projectById(req.params.id);
+    const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;
+    const p=projectById(projectId);
     if(!p) return res.status(404).json({error:"Project not found",demo:true});
     const user=(req as any).user;
     ok(res,{projectId:p.id,permissions:demoPermissionsForRole(user?.role||"viewer"),role:user?.role||"viewer",demo:true});

@@ -157,6 +157,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const buyerPortal = await request("/api/v1/buyer/shipments", auth(buyer));
     expect(buyerPortal.body.identityMapped).toBe(true);
     const buyerPermissions = await request("/api/v1/projects/DEMO-PROJECT-0001/my-permissions", auth(buyer));
+    expect(buyerPermissions.body.permissions).toContain("project.view");
     expect(buyerPermissions.body.permissions).not.toContain("project.configuration.manage");
 
     const logout = await request("/api/v1/demo/logout", auth(buyer, { method: "POST", body: "{}" }));
@@ -182,7 +183,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
 
   it("links document metadata to a project requirement and keeps file storage disabled", async () => {
-    const token = await login("admin");
+    const token = await login("document_officer");
+    const identity = await request("/api/v1/me", auth(token));
     const projects = await request("/api/v1/projects", auth(token));
     const project = projects.body.projects[0];
     const reqs = await request(`/api/v1/projects/${project.id}/document-requirements`, auth(token));
@@ -206,7 +208,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(rejectedNoNote.body.code).toBe("DEMO_REJECTION_NOTE_REQUIRED");
     const rejected = await request(`/api/v1/documents/${uploaded.body.document.id}`, auth(token, { method: "PATCH", body: JSON.stringify({ status: "rejected", notes: "Synthetic rejection reason" }) }));
     expect(rejected.status).toBe(200);
-    expect(rejected.body.document).toMatchObject({ status: "rejected", reviewed_by: "DEMO-USER-0001", notes: "Synthetic rejection reason" });
+    expect(rejected.body.document).toMatchObject({ status: "rejected", reviewed_by: identity.body.user.id, notes: "Synthetic rejection reason" });
     expect(rejected.body.document.reviewed_at).toBeTruthy();
     const storage = await request("/api/v1/storage/status", auth(token));
     expect(storage.body.available).toBe(false);
@@ -245,10 +247,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(compliance.status).toBe(200);
     expect(compliance.body.complianceResult).toMatchObject({ compliant: null, status: "requires_human_review" });
     const regulatory = await request("/api/v1/regulatory-knowledge", auth(token));
-    expect(regulatory.body).toMatchObject({ regulatoryKnowledge: [], demo: true });
-    const finance = await request("/api/v1/payment-instructions", auth(token));
+    expect(regulatory.status).toBe(403);
+    expect(regulatory.body.code).toBe("DEMO_PERMISSION_REQUIRED");
+    const cashier = await login("cashier");
+    const finance = await request("/api/v1/payment-instructions", auth(cashier));
     expect(finance.body.paymentInstructions).toEqual([]);
-    const payment = await request("/api/v1/payment-instructions", auth(token, { method: "POST", body: JSON.stringify({ amount: 1 }) }));
+    const payment = await request("/api/v1/payment-instructions", auth(cashier, { method: "POST", body: JSON.stringify({ amount: 1 }) }));
     expect(payment.status).toBe(503);
     expect(payment.body.code).toBe("PAYMENT_UNAVAILABLE");
   });
@@ -264,11 +268,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
     const viewer = await login("viewer");
     const requirements = await request("/api/v1/project-export-document-requirements", auth(viewer));
-    expect(requirements.status).toBe(403);
+    expect(requirements.status).toBe(200);
     const documents = await request("/api/v1/project-export-documents", auth(viewer));
-    expect(documents.status).toBe(403);
+    expect(documents.status).toBe(200);
     const compliance = await request("/api/v1/compliance-check", auth(viewer, { method: "POST", body: "{}" }));
-    expect(compliance.status).toBe(403);
+    expect(compliance.status).toBe(200);
+    expect(compliance.body.complianceResult.status).toBe("requires_human_review");
     const viewerNotifications = await request("/api/v1/notifications", auth(viewer));
     const seededNotification = viewerNotifications.body.notifications[0];
     const markViewerRead = await request(`/api/v1/notifications/${seededNotification.id}/read`, auth(viewer, { method: "PATCH", body: "{}" }));
@@ -300,10 +305,10 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       expect(projectRead.status, role+" project list").toBe(200);
       const projectId = "DEMO-PROJECT-0001";
       const documentRead = await request(`/api/v1/projects/${projectId}/documents`, auth(token));
-      const shouldViewDocs = role !== "viewer";
+      const shouldViewDocs = ["admin","pm","buyer","supplier","viewer"].includes(role);
       expect(documentRead.status, role+" document view").toBe(shouldViewDocs ? 200 : 403);
       const documentCreate = await request(`/api/v1/projects/${projectId}/documents`, auth(token, { method: "POST", body: JSON.stringify({ projectRequirementId: "DEMO-REQ-0001", fileReference: "SIM-ROLE-"+role, originalFilename: role+".pdf" }) }));
-      const shouldCreateDocs = role === "admin" || role === "pm";
+      const shouldCreateDocs = role === "admin";
       expect(documentCreate.status, role+" document create").toBe(shouldCreateDocs ? 201 : 403);
       const projectActivate = await request(`/api/v1/projects/${projectId}/activate`, auth(token, { method: "POST", body: "{}" }));
       expect(projectActivate.status, role+" project configuration").toBe(role === "admin" || role === "pm" ? 200 : 403);

@@ -63,6 +63,59 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(unauth.body.code).toBe("DEMO_AUTH_REQUIRED");
   });
 
+  it("offers all canonical role personas and keeps Platform Admin distinct from simulation trainer", async () => {
+    const users = await request("/api/v1/demo/users");
+    const canonicalCodes = ["platform_admin","project_admin","pm","internal_auditor","procurement","pks_site_manager","supplier","buyer","contract_manager","production_manager","packing_supervisor","qc_officer","qa_manager","laboratory_officer","hse_officer","warehouse_manager","warehouse_officer","inventory_controller","transport_manager","dispatcher","transporter","checker","driver","master_of_loading","loading_supervisor","loading_operator","terminal_representative","shipping_agent","marine_surveyor","ship_master","finance","accounting","cashier","funder","document_officer","external_provider","field_manager","regulatory_compliance_officer","viewer"];
+    for (const role of canonicalCodes) {
+      const loginResult = await request("/api/v1/demo/login", { method: "POST", body: JSON.stringify({ role }) });
+      expect(loginResult.status, role).toBe(200);
+      expect(loginResult.body.user.role, role).toBe(role);
+    }
+    const platformAdmin = await login("platform_admin");
+    const platformProjects = await request("/api/v1/projects", auth(platformAdmin));
+    expect(platformProjects.body.projects).toHaveLength(0);
+    const platformReset = await request("/api/v1/demo/reset", auth(platformAdmin, { method: "POST", body: "{}" }));
+    expect(platformReset.status).toBe(403);
+    const projectAdmin = await login("project_admin");
+    const projectReset = await request("/api/v1/demo/reset", auth(projectAdmin, { method: "POST", body: "{}" }));
+    expect(projectReset.status).toBe(403);
+  });
+
+  it("scopes PM personas to assigned Projects and proves one PM can manage multiple Projects", async () => {
+    const pm1 = await login("pm");
+    const pm1Projects = await request("/api/v1/projects", auth(pm1));
+    expect(pm1Projects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    const created1 = await request("/api/v1/projects", auth(pm1, { method: "POST", body: JSON.stringify({ name: "PM1 Second Project", targetQuantity: 40, settlementUnit: "MT" }) }));
+    expect(created1.status).toBe(201);
+    expect(created1.body.project.pm_user_id).toBe("DEMO-USER-0002");
+    const pm1After = await request("/api/v1/projects", auth(pm1));
+    expect(pm1After.body.projects).toHaveLength(2);
+
+    const pm2 = await login("pm_secondary");
+    expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(0);
+    const crossProject = await request("/api/v1/projects/DEMO-PROJECT-0001", auth(pm2));
+    expect(crossProject.status).toBe(404);
+    const created2 = await request("/api/v1/projects", auth(pm2, { method: "POST", body: JSON.stringify({ name: "PM2 Assigned Project", targetQuantity: 60, settlementUnit: "MT" }) }));
+    expect(created2.status).toBe(201);
+    expect(created2.body.project.pm_user_id).toBe("DEMO-USER-0041");
+    expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(1);
+  });
+
+  it("prevents external Buyer/Supplier portals from exposing unassigned Projects", async () => {
+    const pm = await login("pm");
+    const second = await request("/api/v1/projects", auth(pm, { method: "POST", body: JSON.stringify({ name: "Internal PM Project", targetQuantity: 30, settlementUnit: "MT" }) }));
+    expect(second.status).toBe(201);
+    const buyer = await login("buyer");
+    const buyerProjects = await request("/api/v1/projects", auth(buyer));
+    expect(buyerProjects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    const buyerPortal = await request("/api/v1/buyer/shipments", auth(buyer));
+    expect(buyerPortal.body.shipments.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect((await request(`/api/v1/projects/${second.body.project.id}`, auth(buyer))).status).toBe(404);
+    const supplier = await login("supplier");
+    const supplierPortal = await request("/api/v1/supplier/shipments", auth(supplier));
+    expect(supplierPortal.body.shipments.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+  });
+
   it("provides frontend identity adapters and logout revocation", async () => {
     const pm = await login("pm");
     const appointment = await request("/api/v1/pm/appointment/me", auth(pm));

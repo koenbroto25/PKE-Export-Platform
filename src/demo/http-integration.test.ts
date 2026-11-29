@@ -76,10 +76,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       expect(loginResult.body.user.role, role).toBe(role);
       const token=loginResult.body.token as string;
       const rolePermissions=await request("/api/v1/permissions",auth(token));
-      if(role==="platform_admin") expect(rolePermissions.body.permissions,role).not.toContain("project.view");
-      else expect(rolePermissions.body.permissions,role).toContain("project.view");
+      expect(rolePermissions.body.permissions,role).toContain("project.view");
       const roleProjects=await request("/api/v1/projects",auth(token));
-      expect(roleProjects.body.projects,role).toHaveLength(role==="platform_admin"?0:1);
+      expect(roleProjects.body.projects,role).toHaveLength(1);
       const projectCreate=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Role create gate "+role})}));
       expect(projectCreate.status,role).toBe(role==="pm"?201:403);
       if(role!=="pm") expect(projectCreate.body.code,role).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
@@ -93,7 +92,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(secondaryIdentity.body.user.role).toBe("pm");
     const platformAdmin = await login("platform_admin");
     const platformProjects = await request("/api/v1/projects", auth(platformAdmin));
-    expect(platformProjects.body.projects).toHaveLength(0);
+    expect(platformProjects.body.projects).toHaveLength(1);
+    expect((await request("/api/v1/projects/DEMO-PROJECT-0001",auth(platformAdmin))).status).toBe(200);
+    const platformIdentity=await request("/api/v1/me",auth(platformAdmin));
+    expect(platformIdentity.body.user.platformAdmin).toBe(true);
+    expect(platformIdentity.body.user.projectMemberships).toHaveLength(0);
     const platformReset = await request("/api/v1/demo/reset", auth(platformAdmin, { method: "POST", body: "{}" }));
     expect(platformReset.status).toBe(403);
     const projectAdmin = await login("project_admin");
@@ -144,6 +147,10 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const adminUsers=await request("/api/v1/users",auth(pm));
     expect(adminUsers.status).toBe(403);
     const trainer=await login("admin");
+    const trainerIdentity=await request("/api/v1/me",auth(trainer));
+    expect(trainerIdentity.body.user.platformAdmin).toBe(false);
+    expect(trainerIdentity.body.user.simulationTrainer).toBe(true);
+    expect(trainerIdentity.body.user.projectMemberships[0].roleAssignments[0].roleCode).toBe("project_admin");
     const trainerUsers=await request("/api/v1/users",auth(trainer));
     expect(trainerUsers.status).toBe(501);
   });

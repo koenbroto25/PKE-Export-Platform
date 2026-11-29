@@ -237,6 +237,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/projects/:projectId/work-items/:id/events", (req, res) => {
     const projectId=String(req.params.projectId||"");const workItemId=String(req.params.id||"");
     if(!demoRequireProjectPermission(req,res,"project.view")) return;
+    const p=projectById(projectId);if(!p)return res.status(404).json({error:"Project not found",demo:true});
     const item=getDemoState().workItems.find((w:any)=>w.id===workItemId&&w.project_id===projectId);if(!item)return res.status(404).json({error:"Work item not found",demo:true});
     const user=(req as any).user;const roleCode=user?.role==="warehouse"?"warehouse_manager":user?.role==="pm_secondary"?"pm":user?.role;const perms=(req as any).demo.permissions||[];
     const canViewAll=user?.isAdmin===true||user?.role==="pm"||perms.includes("project.tasks.view")||perms.includes("project.tasks.resolve")||perms.includes("project.tasks.assign");

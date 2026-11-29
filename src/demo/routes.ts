@@ -1,5 +1,5 @@
 ﻿import type { Express, Request, Response } from "express";
-import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole } from "./store.ts";
+import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects, projectById } from "./store.ts";
 import { demoRequireAuth, demoRequireAdmin, demoRequireProjectPermission, registerDemoAuthRoutes } from "./auth.ts";
 
 function ok(res: Response, body: any) { return res.json(body); }
@@ -32,6 +32,7 @@ export function registerDemoApiRoutes(app: Express) {
     ok(res,{appointment:appointed?{status:"active",userId:user.id,role:"pm",demo:true}:null,canCreateProject:appointed||user?.isAdmin===true,demo:true});
   });
   app.get("/api/v1/projects/:id/my-permissions", (req: Request, res: Response) => {
+    if(!demoRequireProjectPermission(req,res,"project.view")) return;
     const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;
     const p=projectById(projectId);
     if(!p) return res.status(404).json({error:"Project not found",demo:true});
@@ -61,14 +62,18 @@ export function registerDemoApiRoutes(app: Express) {
   });
 
   // Projects
-  app.get("/api/v1/projects", (_req, res) => ok(res, { projects: getDemoState().projects }));
+  app.get("/api/v1/projects", (req, res) => ok(res, { projects: visibleDemoProjects((req as any).demo.session) }));
   app.get("/api/v1/projects/:id", (req, res) => {
-    const p = projectById(req.params.id);
+    if (!demoRequireProjectPermission(req,res,"project.view")) return;
+    const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;
+    const p = projectById(projectId);
     if (!p) return res.status(404).json({ error: "Project not found", demo: true });
     ok(res, { project: p });
   });
   app.get("/api/v1/projects/:id/detail", (req, res) => {
-    const p = projectById(req.params.id);
+    if (!demoRequireProjectPermission(req,res,"project.view")) return;
+    const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;
+    const p = projectById(projectId);
     if (!p) return res.status(404).json({ error: "Project not found", demo: true });
     ok(res, { project: p, operatingProfile: null, members: [], roles: [], moduleReadiness: { demo: true } });
   });
@@ -76,7 +81,8 @@ export function registerDemoApiRoutes(app: Express) {
     if (!demoRequireProjectPermission(req, res, "project.configuration.manage") && !(req as any).user?.isAdmin) return;
     const s = getDemoState();
     const body = req.body || {};
-    const p = { id: nextDemoId("PROJECT"), contract_program_id: body.contractProgramId || s.contractPrograms[0]?.id || null, name: body.name || "Demo Project", description: body.description || null, status: body.status || "draft", settlement_unit: body.settlementUnit || "MT", target_quantity: Number(body.targetQuantity || 0), export_country_code: body.exportCountryCode || null, is_active: true, started_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+    const creator=(req as any).user;
+    const p = { id: nextDemoId("PROJECT"), contract_program_id: body.contractProgramId || s.contractPrograms[0]?.id || null, name: body.name || "Demo Project", description: body.description || null, status: body.status || "draft", settlement_unit: body.settlementUnit || "MT", target_quantity: Number(body.targetQuantity || 0), export_country_code: body.exportCountryCode || null, is_active: true, pm_user_id: creator?.role==="pm"?creator.id:null, created_by_user_id: creator?.id||null, assigned_user_ids: creator?.role==="pm"?[creator.id]:[], started_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
     s.projects.unshift(p); touchDemoState();
     created(res, { project: p, roles: [], demo: true });
   });

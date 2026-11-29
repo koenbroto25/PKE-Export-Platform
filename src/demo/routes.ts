@@ -42,7 +42,8 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/buyer/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;
     const enabled=user?.role==="buyer";
-    ok(res,{identityMapped:enabled,shipments:enabled?getDemoState().projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})):[],demo:true});
+    const projects=enabled?visibleDemoProjects((req as any).demo.session):[];
+    ok(res,{identityMapped:enabled,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
   });
   app.get("/api/v1/supplier/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.83 — PM governance detail UI adapter
+# Master Implementation Plan Rev2.84 — Role catalogue UI/API parity
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.83 (30 November 2026 — PM governance detail UI adapter)  
+**Revision:** 2.84 (30 November 2026 — Role catalogue UI/API parity)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A Access UI API contract parity — role/permission catalogue | Corrected Manual Trial `/roles` shape to include legacy fields consumed by UI, added read-only `/role-templates` adapter, and changed `/permissions` to match production catalog objects rather than returning current user's permission strings. Current-user permissions remain on `/me`. Regression covers canonical PM template, permission code, and legacy role projections. | Commits `04a55ab`, `3182ef2`; exact-head CI pending. | NONE. | Catalog read views now match frontend contract; account provisioning, role assignment, custom role changes and other unsupported mutations remain explicit unavailable states. | Verify CI; continue UI/API route parity. |
 | 2026-11-30 | P36-A frontend/backend parity — Admin PM governance detail adapter | Added Manual Trial `GET /admin/projects/:projectId/pm-governance` adapter used by Role & Permission UI. Platform Admin-only; returns synthetic Project, members, PM role assignment and role catalog. It keeps PM assignment record separate from membership and exposes current owner; after deactivation, membership remains while PM assignment disappears. Regression covers before/after state. | Commits `e5eb56e`, `748da65`; exact-head CI pending. | NONE. | Source adapter implemented; CI pending. | Verify CI; continue route-to-UI mismatch audit. |
 | 2026-11-30 | P36-A governance API parity — exact-head CI PASS | Completed Project PM assignment deactivation API adapter and acceptance coverage, while preserving global PM appointment and Project membership. Earlier fixes include PM record ID projection, PM role permission, current-owner access after transfer, and manual trial login persona catalog. | Code/master SHA `8bcaffc0da92e4e2a0b94f9831c39dc958a9a2f1` Unit Tests #3391 and #3390 **PASS**; Dependency Audit #1744/#1743 **PASS**. All CI steps complete (tests, P22/P23/P19/P24/P25/P27, release verifiers, capture contracts, backend build/typecheck, Docker, frontend typecheck/build). Code included at least through `97e5fe3`; no runtime/live browser acceptance. | NONE. | CI/source acceptance PASS; manual browser + live Neon/storage still unverified. | Continue API-to-UI parity audit and finalization blockers. |
 | 2026-11-30 | P36-A UI/API parity — Project PM assignment deactivation | Implemented the Manual Trial adapter for the production UI endpoint `/admin/projects/:projectId/pm-appointment/:userId/deactivate`. Platform Admin only; validates Project/current PM/reason; removes PM ownership but preserves project membership and global PM appointment; emits synthetic audit event. Regression checks success, no-reason rejection, global appointment remains active, and former PM loses Project access. | Commits `ffaf5f3`, `c6d1ad4`, `97e5fe3`; exact-head CI pending. | NONE. | Manual Trial now supports UI project-PM deactivation endpoint; no real DB audit/role assignment behavior implied. | Verify CI; map remaining frontend calls to demo routes and distinguish supported/unavailable. |
@@ -10525,6 +10526,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- Fixed another Manual Trial UI contract mismatch: `/permissions` had returned the current persona's permission string list, while production and Access UI expect catalog rows; current-user permissions are already available from `/me`. Demo now returns read-only canonical permission objects, `/role-templates`, and legacy role rows with UI-compatible fields. Regression covers catalog shape. CI pending.
+
 
 - Added the missing Platform Admin PM governance detail read adapter consumed by Role & Permission UI. The endpoint returns synthetic project/membership/PM role-assignment projection; tests prove assignment is removed on project deactivation while membership and global PM appointment are preserved. CI pending.
 

@@ -231,7 +231,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const viewer = await login("viewer");
     const created = await request("/api/v1/projects", auth(viewer, { method: "POST", body: JSON.stringify({ name: "Viewer forbidden project" }) }));
     expect(created.status).toBe(403);
-    expect(created.body.code).toBe("DEMO_PERMISSION_REQUIRED");
+    expect(created.body.code).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
     const reset = await request("/api/v1/demo/reset", auth(viewer, { method: "POST", body: "{}" }));
     expect(reset.status).toBe(403);
     expect(reset.body.code).toBe("DEMO_ADMIN_REQUIRED");

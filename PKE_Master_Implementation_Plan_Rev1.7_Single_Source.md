@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.90 — Manual Trial work-item compile correction
+# Master Implementation Plan Rev2.91 — Reassignment Project-scope compile fix
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.90 (30 November 2026 — Manual Trial work-item compile correction)  
+**Revision:** 2.91 (30 November 2026 — Reassignment Project-scope compile fix)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A work-item reassignment scope compile fix | The previous correction resolved Project context in the create route but not in PATCH reassignment. Added local Project lookup/404 to the PATCH handler before assignment validation. | CI #3445 exposed `src/demo/routes.ts:279` still referencing undefined `p`; corrected in `a4d2e32`. Exact-head CI pending. | NONE. | Compile correction complete; test/build pending. | Verify latest exact-head CI; continue work-item adversarial cases. |
 | 2026-11-30 | P36-A work-item simulation build correction | Corrected TypeScript compile blocker in work-item reassignment route: Project context was referenced without local resolution. Route now resolves and validates Project before task lookup/assignment. | Build failure on SHA `c8ba368` at `src/demo/routes.ts:278` exposed undefined `p`; corrected in `d5f4802`. Exact-head CI pending. | NONE. | Work-item simulation build correction applied; tests/build pending. | Verify exact-head CI, then extend negative transition and assignment scope tests. |
 | 2026-11-30 | P36-A task workflow finalization — real lifecycle blocker | Fixed a production task-state guard that rejected `close` for `resolved` tasks, making the existing `resolve → close` transition impossible. Guard now permits `close` only from resolved and `reopen` from terminal; all other terminal actions remain blocked. Manual Trial mirrors the same rule. | Failed CI on `eaa07a1` exposed demo `resolve → close` failure. Code commits `53f0c1c`, `c8ba368`; exact-head CI pending. Regression lifecycle test already covers `submit → resolve → close` and event trace. | NONE. | Actual production code blocker fixed; CI and broader lifecycle regression pending. | Verify exact-head CI; add negative transition cases and task role isolation. |
 | 2026-11-30 | P36-A Manual Trial task-workbench finalization | Seeded deterministic role-scoped work items (PM commercial basis, document checklist, warehouse stock hold, field dispatch readiness). Added synthetic Project detail role/member read model and in-memory work-item inbox, events, creation, assignment, acknowledge/start/block/submit/review/resolve/close/reopen/escalate/comment/cancel transitions with permission and owner checks. Added role-scoped lifecycle backtest. | Commits `69550f8`, `a33ebbe`, `d4e03c7`, `d5bcc4e`, `eaa07a1`, `c4aebf7`; exact-head CI pending. | NONE. | Demo task simulation now supports core role inbox/handoff lifecycle; task data is synthetic and not connected to live API, DB, storage or real notifications. | Verify CI; run regression/adversarial cases and role isolation. |
@@ -10532,6 +10533,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- A second compile failure showed the create route's Project variable was fixed but the PATCH assignment handler still lacked its own `p` binding. Added a Project lookup/404 directly to PATCH. Exact-head CI pending.
+
 
 - The work-item simulation build failed on an undefined Project variable in reassignment. Corrected the route to resolve/404 the Project before accessing assignment scope. CI pending.
 

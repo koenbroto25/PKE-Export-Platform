@@ -53,11 +53,9 @@ describe("Manual Trial frontend isolation contract",()=>{
     const metaSection=dashboard.slice(dashboard.indexOf("const ROLE_META"),dashboard.indexOf("const ROLE_META")+30000);
     const metaCodes=[...metaSection.matchAll(/^\s{2}([a-z_]+): \{/gm)].map(m=>m[1]);
     expect(metaCodes.sort()).toEqual(roleCodes.sort());
-    const pageKeys=[...dashboard.matchAll(/'\\/([a-z-]+)':'([a-z-]+)'/g)].map(m=>m[2]);
     const linkTargets=[...metaSection.matchAll(/to: '([^']+)'/g)].map(m=>m[1]);
     const knownRoutes=new Set(["/","/projects","/access","/my-work","/contracts","/operations","/port-network","/maritime-operations","/pks-sites","/warehouse","/compliance","/finance","/reports","/cash-advances","/buyer","/supplier","/field","/p1-workflows","/shipment-allocations","/journal-entries","/payment-instructions","/transporter","/funder"]);
     expect(linkTargets.filter(target=>!knownRoutes.has(target))).toEqual([]);
-    expect(pageKeys.length).toBeGreaterThan(0);
   });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");

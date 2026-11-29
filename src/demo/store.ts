@@ -101,8 +101,7 @@ export function getDemoState(): StoredState {
 }
 
 export function canDemoUserAccessProject(user: DemoSession, project: any): boolean {
-  if (user.isAdmin) return true;
-  if (user.role === "platform_admin") return false;
+  if (user.isAdmin || user.role === "platform_admin") return true;
   if (user.role === "pm") return project.pm_user_id === user.userId || project.created_by_user_id === user.userId;
   return Array.isArray(project.assigned_user_ids) && project.assigned_user_ids.includes(user.userId);
 }
@@ -177,7 +176,7 @@ export function demoPermissionsForRole(role: DemoRole): string[] {
   const canonical = role === "warehouse" ? "warehouse_manager" : role === "pm_secondary" ? "pm" : role;
   const template = getCanonicalRoleTemplate(canonical);
   const permissions = new Set<string>(template?.permissionCodes || []);
-  if (canonical !== "platform_admin") permissions.add("project.view");
+  permissions.add("project.view");
   permissions.add("notifications.view");
   if (canonical === "pm") permissions.add("project.configuration.view");
   if (canonical === "project_admin") permissions.add("project.configuration.view");

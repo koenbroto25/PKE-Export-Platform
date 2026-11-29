@@ -57,7 +57,7 @@ function deterministicSeed(): StoredState {
   const contracts = [{ id: "DEMO-CONTRACT-0001", buyer_id: buyers[0].id, code: "DEMO-CTR-001", name: "Demo Export Contract", start_date: seededAt, end_date: null, is_active: true, created_at: seededAt, updated_at: seededAt }];
   const contractPrograms = [{ id: "DEMO-PROGRAM-0001", name: "Demo Contract Program", buyer_id: buyers[0].id, contract_id: contracts[0].id, settlement_unit: "MT", target_quantity: 1000, cadence: "monthly", generation_mode: "scheduled_draft", description: "Deterministic demo program", is_active: true, created_at: seededAt, updated_at: seededAt }];
   const cyclePolicies = [{ id: "DEMO-CYCLE-0001", contract_program_id: contractPrograms[0].id, cadence: "monthly", target_quantity: 250, generation_mode: "scheduled_draft", is_active: true, created_at: seededAt, updated_at: seededAt }];
-  const demoProjectUsers = Object.values(users).filter(u => !["admin","platform_admin","pm_secondary"].includes(u.role)).map(u => u.id);
+  const demoProjectUsers = Object.entries(users).filter(([personaKey]) => !["admin","platform_admin","pm_secondary"].includes(personaKey)).map(([,u]) => u.id);
   demoProjectUsers.push(users.pm.id, users.admin.id);
   const projects = [{ id: "DEMO-PROJECT-0001", contract_program_id: contractPrograms[0].id, name: "Demo PKE Export Project", description: "In-memory demo project (not persisted to Neon)", status: "active", settlement_unit: "MT", target_quantity: 250, export_country_code: "CN", is_active: true, pm_user_id: users.pm.id, created_by_user_id: users.pm.id, assigned_user_ids: [...new Set(demoProjectUsers)], started_at: seededAt, created_at: seededAt, updated_at: seededAt }];
   const documentRequirements = [

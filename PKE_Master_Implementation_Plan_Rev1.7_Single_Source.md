@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.74 — Demo auth/permission CI pass
+# Master Implementation Plan Rev2.75 — Manual Trial frontend integration
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.74 (30 November 2026 — demo auth/permission CI pass)  
+**Revision:** 2.75 (30 November 2026 — Manual Trial frontend integration)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36 finalization — local Manual Trial frontend login integration | Added explicit opt-in frontend Manual Trial auth adapter: loopback-only, dedicated sessionStorage token, demo login/logout, no Neon Auth calls in trial mode, blocked on non-loopback. Added login persona picker (current 7 demo personas), local Project-context storage isolation, demo identity/PM appointment/project-permission/buyer portal API adapters, logout revocation. Vite development server binds loopback. Added frontend isolation contract test and included it in root CI. | Commits `06a427a`, `2358864`, `f8edcc6`, `f9c93ff`, `be7bcec`, `3cb6a81`, `e4e1aa0`, `6cb30fc`, `1f2aa0b`, `2d7ed7f`, `f9e744b`, `e09c782`, `131b204`. CI for exact head pending. This is source/contract implementation only; browser acceptance not yet performed. | NONE. | Local manual trial can now be reached through guarded frontend auth flow once launcher runs; current seven roles only and dashboard endpoint coverage is partial. Canonical role catalog (39 codes), full task curricula and browser E2E remain open. | Verify CI/build; add accurate API coverage and canonical role-account matrix; only proceed with persona/dashboard integration after tests confirm the current adapter. |
 | 2026-11-30 | Demo auth/permission correction — CI PASS | Completed the corrections and regression coverage for token forgery, reset revocation, commercial/reporting authorization, compliance/document reads, notification isolation and unavailable auth-revocation semantics. | GitHub Actions Unit Tests run **3199** for exact code commit `70420b363d69d0336a9ea41276b82f95a3e8af4d` PASS: **96 test files / 860 tests**, including connected P22 lifecycle backtest, P23 UX gap matrix, P19 assurance, migration release verifiers, backend build/API typecheck, Docker build, frontend typecheck/build. Dependency Audit #1552 PASS for same SHA. Run IDs: `46282002813`, `46282002870`. Latest master-only commit `dfba886` is awaiting duplicate exact-head CI; code unchanged from tested SHA. | NONE. | Demo auth/permission fixes are CI-verified on code SHA; current plan SHA CI pending. This does not prove live browser or Neon integration. | Continue finalization source audit and role/account simulation scope; only claim PASS for the evidence level tested. |
 | 2026-11-30 | CI regression correction — PM appointment-first demo capability | The first CI run exposed an outdated test expectation that only Admin could activate/configure a demo Project; the approved appointment-first model grants PM this scoped capability. Updated the seven-role backtest assertion to expect PM/Admin success and other roles denial. | Failure on commit `2171098`: 95/96 files passed, 859/860 tests passed; sole failure was the obsolete PM expectation at `src/demo/http-integration.test.ts`. Corrected in `70420b3`; exact-head CI pending. | NONE. | Regression isolated to test expectation, not runtime behavior. Revalidation pending. | Check fresh exact-head CI; continue finalization audit. |
 | 2026-11-30 | Finalization Gate 1 — manual-trial default-deny permissions and truthful unavailable states | Added explicit permission checks for demo contract-program/cycle-policy, buyer, contract, report-generation, notification-create and export-document read routes; PM/Admin commercial permissions and Finance report-generation permission are explicit. Notification read state is now per-user rather than globally shared. Compliance check requires document-view permission. Demo session-revocation endpoint no longer returns fake `revoked=true`; it explicitly reports unavailable. Added integration regression tests for unauthorized buyer/viewer actions, PM commercial write, Finance report generation, Admin notification creation, notification read isolation and fake revoke denial. | Code commits `2ac0f33`, `85f59e5`, `ad951ce`, `7e2f41e`, `2171098`; exact-head CI for latest commit pending. Static route scan: all mutation routes are either permission-guarded or explicitly unavailable except route inventory items separately flagged for continued review; project creation has existing permission check. | NONE. | Code changes implemented; CI pending. The demo API is still not a canonical full-role simulator; 7 personas and partial route coverage remain. | Validate exact-head CI; continue source-level route/action audit and expand synthetic role/task acceptance only after safe scope/permission design. |
@@ -10514,6 +10515,17 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.10 Session execution checkpoint — 29 November 2026
 
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
+
+### Local Manual Trial frontend integration — implementation checkpoint
+
+- The frontend now has an explicitly opt-in Manual Trial login path, separate from Neon Auth. The opt-in is `VITE_PKE_MANUAL_TRIAL_MODE=true`; the runtime permits it only on loopback hostnames. A blocked hostname does not fall back into demo authentication.
+- Simulation token/session storage is isolated under `pke.manual-trial.session`; Project context uses `pke.manual-trial.projectId`, separate from the real workspace key. Login/logout use dedicated demo API endpoints; logout revokes the issued session.
+- Login UI currently offers the existing seven personas (Admin Simulator, PM, Finance, Buyer, Supplier/PKS, Warehouse, Viewer). This is a partial identity adapter, not yet the canonical 39-role simulation catalog.
+- Added demo API adapters for frontend identity, PM appointment state, selected-Project permissions, Buyer portal identity and Buyer/Supplier shipment projections. The local Vite server now binds to `127.0.0.1` by default; the existing PowerShell launcher also explicitly uses loopback.
+- Added frontend isolation/source-contract tests to the CI suite. These do not substitute for real browser interaction. Dashboard APIs still have partial simulated coverage; missing/unsupported domains must remain visibly unavailable and cannot be marked accepted.
+- No Production Neon, UAT, external provider, Vercel, merge or release action occurred.
+
+
 
 ### Demo authorization follow-up (same finalization pass)
 

@@ -25,6 +25,10 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain("Manual Trial Mode");
     expect(app).toContain("demoRole");
     expect(app).toContain("authClient.signIn.manualTrial(demoRole)");
+    expect(app).toContain("SIMULATION ONLY");
+    expect(app).toContain("Ganti Persona");
+    expect(app).toContain("Reset Simulasi");
+    expect(app).toContain("post('/demo/reset', {})");
   });
   it("binds frontend dev server to loopback",()=>{
     const vite=source("frontend/vite.config.ts");

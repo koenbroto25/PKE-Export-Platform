@@ -192,10 +192,18 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(created.status).toBe(201);
     const projectId=created.body.project.id;
     const pmUserId=created.body.project.pm_user_id;
+    const governanceBefore=await request(`/api/v1/admin/projects/${projectId}/pm-governance`,auth(platform));
+    expect(governanceBefore.status).toBe(200);
+    expect(governanceBefore.body.project.pm_user_id).toBe(pmUserId);
+    expect(governanceBefore.body.members.some((m:any)=>m.user_id===pmUserId&&m.role_assignments.some((r:any)=>r.roleCode==="pm"&&r.isActive))).toBe(true);
     const deactivated=await request(`/api/v1/admin/projects/${projectId}/pm-appointment/${pmUserId}/deactivate`,auth(platform,{method:"POST",body:JSON.stringify({reason:"Synthetic Project assignment deactivation"})}));
     expect(deactivated.status).toBe(200);
     expect(deactivated.body).toMatchObject({ok:true,deactivatedAssignments:1,membershipPreserved:true});
     expect(deactivated.body.project.pm_user_id).toBe(null);
+    const governanceAfter=await request(`/api/v1/admin/projects/${projectId}/pm-governance`,auth(platform));
+    expect(governanceAfter.body.project.pm_user_id).toBe(null);
+    expect(governanceAfter.body.roles).toHaveLength(0);
+    expect(governanceAfter.body.members.some((m:any)=>m.user_id===pmUserId)).toBe(true); // membership preserved
     expect((await request("/api/v1/pm/appointment/me",auth(pm))).body.canCreateProject).toBe(true);
     expect((await request(`/api/v1/projects/${projectId}`,auth(pm))).status).toBe(404);
     const noReason=await request(`/api/v1/admin/projects/${projectId}/pm-appointment/${pmUserId}/deactivate`,auth(platform,{method:"POST",body:JSON.stringify({reason:"no"})}));

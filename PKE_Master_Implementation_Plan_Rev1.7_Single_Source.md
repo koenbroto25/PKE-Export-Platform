@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.80 — Manual Trial governance convergence CI PASS
+# Master Implementation Plan Rev2.81 — Project PM assignment deactivation parity
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.80 (30 November 2026 — Manual Trial governance convergence CI PASS)  
+**Revision:** 2.81 (30 November 2026 — Project PM assignment deactivation parity)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A UI/API parity — Project PM assignment deactivation | Implemented the Manual Trial adapter for the production UI endpoint `/admin/projects/:projectId/pm-appointment/:userId/deactivate`. Platform Admin only; validates Project/current PM/reason; removes PM ownership but preserves project membership and global PM appointment; emits synthetic audit event. Regression checks success, no-reason rejection, global appointment remains active, and former PM loses Project access. | Commits `ffaf5f3`, `c6d1ad4`, `97e5fe3`; exact-head CI pending. | NONE. | Manual Trial now supports UI project-PM deactivation endpoint; no real DB audit/role assignment behavior implied. | Verify CI; map remaining frontend calls to demo routes and distinguish supported/unavailable. |
 | 2026-11-30 | P36-A role/governance convergence — exact-head CI PASS | Completed the role identity/permission corrections, PM appointment record ID projection, appointed-PM project lifecycle test, PM handover access revocation, and expanded Manual Trial login to canonical role options. | Exact code/master SHA `a5bfb2955f8083ba1b16f66417c3265d0160179b` Unit Tests #3380 **PASS**: all 30 CI steps completed, including 871 unit/integration tests (run step success), P22 connected synthetic lifecycle, P23 UX gap matrix, P19 assurance, migration release verifiers, field-capture contracts, P24 AI benchmark, P25 security matrix, P27 vertical slice, backend build/typecheck, Docker build, frontend typecheck/build. Dependency Audit #1734 **PASS**. | NONE. | Source/contract and build acceptance PASS. Live browser, real API/Neon/storage, and field acceptance remain unverified. | Continue role/task UI source audit and finalization gates; do not treat simulation as live acceptance. |
 | 2026-11-30 | P36-A project handover access isolation | Fixed PM project visibility after handover: access had remained granted to the historical creator even after PM transfer, because visibility used `pm_user_id OR created_by_user_id`. PM access is now based on active appointment and current `pm_user_id`; historical creator is audit metadata only. Added regression asserting former PM gets 404 for the transferred Project and new PM retains access. | CI #3370 on SHA `36589d0`: 870/871 passed; sole remaining failure exposed former-PM access after transfer. Corrected in `460ee55` and `b130e41`; exact-head CI pending. | NONE. | Cross-Project/handover authorization defect fixed in code; pending CI. | Verify latest CI, continue project-scoped authorization audit. |
 | 2026-11-30 | P36-A governance data correctness — PM appointment identity projection | Fixed Admin PM appointment listing projection: it previously spread PM user data after appointment data, overwriting the appointment record `id` with the PM user `id`. The response now preserves appointment ID and provides explicit PM user identity fields (`pm_user_id`, `pm_name`, `pm_email`). Regression asserts appointment ID prefix and difference from user ID. | Root cause confirmed from direct source: projection collision caused PATCH suspension route to receive PM user ID and return 404. Code commits `ef67e7b`, `36589d0`; exact-head CI pending. | NONE. | Data contract bug fixed; pending CI. | Verify CI and continue governance/role matrix. |
@@ -10522,6 +10523,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- Implemented the missing frontend-requested PM assignment deactivation endpoint in the in-memory demo API. It is Platform Admin-only, validates reason and current Project PM, removes Project ownership but preserves the membership and global PM appointment, and writes a synthetic audit event. Regression covers success, invalid reason, global appointment retained, and access removed. CI pending.
+
 
 ### Governance regression correction checkpoint
 

@@ -144,6 +144,24 @@ function App() {
     navigate('/login');
   };
 
+  const resetManualTrial = async () => {
+    if (!manualTrialRequested || activeUser?.isAdmin !== true) return;
+    if (!window.confirm('Reset seluruh data sintetis Manual Trial? Semua sesi persona aktif akan dicabut dan Anda harus login kembali.')) return;
+    try {
+      await post('/demo/reset', {});
+      await authClient.signOut();
+      notify('success', 'Data simulasi di-reset. Semua sesi dicabut; silakan login kembali.');
+      navigate('/login');
+    } catch (error:any) {
+      notify('error', error?.message || 'Reset simulasi gagal.');
+    }
+  };
+
+  const switchManualTrialPersona = async () => {
+    if (!manualTrialRequested) return;
+    await signOut();
+  };
+
   if (session.isPending) return <div className="screen-center"><div className="loader" /><span>Memuat sesi PKE…</span></div>;
   if (!user) return (
     <Routes>
@@ -188,7 +206,7 @@ function App() {
         })}
         </div>
         <div className="sidebar-bottom">
-          <div className="environment"><span className="status-dot" /> Authenticated session active</div>
+          <div className="environment"><span className="status-dot" /> {manualTrialRequested ? 'SIMULATION · In-memory synthetic data' : 'Authenticated session active'}</div>
           <div className="profile-row">
             <div className="avatar">{String(activeUser?.name || activeUser?.email || 'P').slice(0, 1).toUpperCase()}</div>
             <div className="profile-meta"><strong>{activeUser?.name || 'Pengguna PKE'}</strong><small>{activeUser?.email}</small><br /><small style={{ opacity: 0.7 }}>{roleSummary}</small></div>
@@ -209,6 +227,13 @@ function App() {
             <div className="top-user"><div className="avatar avatar-small">{String(activeUser?.name || activeUser?.email || 'P').slice(0, 1).toUpperCase()}</div><span>{activeUser?.name || activeUser?.email}</span><ChevronDown size={15} /></div>
           </div>
         </header>
+        {manualTrialRequested && <div className="manual-trial-banner" role="status">
+          <div><strong>SIMULATION ONLY</strong><span>Synthetic in-memory data · No Neon/Production, storage, payments or external providers</span></div>
+          <div className="manual-trial-actions">
+            <button type="button" className="secondary-button" onClick={switchManualTrialPersona}>Ganti Persona</button>
+            {activeUser?.isAdmin === true && <button type="button" className="secondary-button trial-reset-button" onClick={resetManualTrial}><RefreshCw size={14}/> Reset Simulasi</button>}
+          </div>
+        </div>}
         <div className="page-content">
           <Suspense fallback={<div className="screen-center"><div className="loader" /><span>Memuat halaman workspace…</span></div>}><Routes>
             <Route path="/" element={<RoleGuard allowedKeys={['dashboard']} activeUser={workspaceUser}><RoleDashboardPage projectId={projectId} activeUser={workspaceUser} /></RoleGuard>} />

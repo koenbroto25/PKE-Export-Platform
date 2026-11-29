@@ -191,10 +191,10 @@ export function registerDemoApiRoutes(app: Express) {
     if (!p) return res.status(404).json({ error: "Project not found", demo: true });
     const assigned=new Set([...(Array.isArray(p.assigned_user_ids)?p.assigned_user_ids:[]),...(p.pm_user_id?[p.pm_user_id]:[])]);
     const demoUsers=listDemoUsers().filter((u:any)=>assigned.has(u.id));
-    const roles=Array.from(new Set(demoUsers.map((u:any)=>u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role)))
+    const roles=Array.from(new Set(demoUsers.map((u:any)=>u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role==="admin"?"project_admin":u.role)))
       .map((code:string)=>CANONICAL_ROLE_TEMPLATES.find((r:any)=>r.code===code)).filter(Boolean)
       .map((r:any)=>({id:`DEMO-ROLE-${r.code}`,role_code:r.code,name:r.label,is_active:true,description:r.restrictions.join(" "),demo:true}));
-    const members=demoUsers.map((u:any)=>({id:`DEMO-MEMBER-${p.id}-${u.id}`,user_id:u.id,email:u.email,name:u.name,is_active:true,joined_at:p.created_at||getDemoState().seededAt,expires_at:null,deactivated_at:null,role_assignments:[{id:`DEMO-ROLE-ASSIGNMENT-${p.id}-${u.id}`,projectRoleId:`DEMO-ROLE-${u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role}`,roleCode:u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role,roleName:u.name,isActive:true,roleIsActive:true,expiresAt:null,revokedAt:null}],demo:true}));
+    const members=demoUsers.map((u:any)=>({id:`DEMO-MEMBER-${p.id}-${u.id}`,user_id:u.id,email:u.email,name:u.name,is_active:true,joined_at:p.created_at||getDemoState().seededAt,expires_at:null,deactivated_at:null,role_assignments:[{id:`DEMO-ROLE-ASSIGNMENT-${p.id}-${u.id}`,projectRoleId:`DEMO-ROLE-${u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role==="admin"?"project_admin":u.role}`,roleCode:u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role==="admin"?"project_admin":u.role,roleName:u.name,isActive:true,roleIsActive:true,expiresAt:null,revokedAt:null}],demo:true}));
     ok(res, { project: p, operatingProfile: null, members, roles, moduleReadiness: { demo: true }, demoCapabilities: { operatingProfile: false, projectMembers: false, projectRoles: false, note: "Read-only synthetic Project membership/role projection. Mutations are not simulated." } });
   });
   app.post("/api/v1/projects", (req, res) => {
@@ -252,7 +252,7 @@ export function registerDemoApiRoutes(app: Express) {
     if(body.priority&&!["low","normal","high","critical"].includes(body.priority))return res.status(400).json({error:"Invalid priority",demo:true});
     if(body.workItemType&&!["task","instruction","exception","approval_request","follow_up"].includes(body.workItemType))return res.status(400).json({error:"Invalid workItemType",demo:true});
     if(body.dueAt&&!Number.isFinite(Date.parse(body.dueAt)))return res.status(400).json({error:"Invalid dueAt",demo:true});
-    const assignedUsers=listDemoUsers().filter((u:any)=>p.assigned_user_ids?.includes(u.id)&&((u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role)===ownerRoleCode));
+    const assignedUsers=listDemoUsers().filter((u:any)=>p.assigned_user_ids?.includes(u.id)&&((u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role==="admin"?"project_admin":u.role)===ownerRoleCode));
     if(!assignedUsers.length)return res.status(422).json({error:"Owner role is not active in this Project.",code:"DEMO_PROJECT_ROLE_NOT_ACTIVE",demo:true});
     const assignee=body.assigneeUserId?assignedUsers.find((u:any)=>u.id===body.assigneeUserId):null;if(body.assigneeUserId&&!assignee)return res.status(422).json({error:"Assignee must hold the selected active Project role.",code:"DEMO_ASSIGNEE_ROLE_MISMATCH",demo:true});
     const item={id:nextDemoId("WORK"),project_id:projectId,work_item_type:body.workItemType||"task",title,description:body.description||null,priority:body.priority||"normal",owner_role_code:ownerRoleCode,assignee_user_id:assignee?.id||null,status:"open",due_at:body.dueAt||null,escalation_level:0,created_by:user.id,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
@@ -274,7 +274,7 @@ export function registerDemoApiRoutes(app: Express) {
     const before={status:item.status,owner_role_code:item.owner_role_code,assignee_user_id:item.assignee_user_id};
     if(action==="assign"){
       const targetRole=String(body.ownerRoleCode||"");const reason=String(body.reason||"").trim();if(!targetRole||reason.length<5)return res.status(400).json({error:"ownerRoleCode and reassignment reason are required",demo:true});
-      const targetUsers=listDemoUsers().filter((u:any)=>p.assigned_user_ids?.includes(u.id)&&((u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role)===targetRole));
+      const targetUsers=listDemoUsers().filter((u:any)=>p.assigned_user_ids?.includes(u.id)&&((u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role==="admin"?"project_admin":u.role)===targetRole));
       const target=body.assigneeUserId?targetUsers.find((u:any)=>u.id===body.assigneeUserId):null;if(!targetUsers.length||(body.assigneeUserId&&!target))return res.status(422).json({error:"Assignee must hold active Project role",demo:true});
       item.owner_role_code=targetRole;item.assignee_user_id=target?.id||null;item.status="open";if(body.dueAt!==undefined)item.due_at=body.dueAt||null;if(body.priority!==undefined){if(!["low","normal","high","critical"].includes(body.priority))return res.status(400).json({error:"Invalid priority",demo:true});item.priority=body.priority;}
     } else if(action==="acknowledge"){if(item.status!=="open")return res.status(409).json({error:"Only open tasks can be acknowledged",demo:true});item.status="acknowledged";item.acknowledged_at=new Date().toISOString();

@@ -55,7 +55,7 @@ Write-Host "- NO Neon/PostgreSQL, NO Neon Auth, NO storage, NO external provider
 Write-Host "============================================================" -ForegroundColor Cyan
 
 $apiCmd = "Set-Location -LiteralPath '$root'; `$env:NODE_ENV='development'; `$env:PKE_MANUAL_TRIAL_MODE='true'; `$env:HOST='127.0.0.1'; `$env:PORT='$ApiPort'; `$env:DATABASE_URL=''; `$env:NEON_AUTH_BASE_URL=''; `$env:NEON_AUTH_JWKS_URL=''; npx tsx src/index.ts"
-$feCmd  = "Set-Location -LiteralPath '$root\frontend'; `$env:VITE_PKE_MANUAL_TRIAL_MODE='true'; `$env:VITE_API_BASE='/api/v1'; npx vite --host 127.0.0.1 --port $FrontendPort --strictPort"
+$feCmd  = "Set-Location -LiteralPath '$root\frontend'; `$env:VITE_PKE_MANUAL_TRIAL_MODE='true'; `$env:VITE_API_BASE='/api/v1'; `$env:PKE_MANUAL_TRIAL_API_ORIGIN='http://127.0.0.1:$ApiPort'; npx vite --host 127.0.0.1 --port $FrontendPort --strictPort"
 
 Start-Process -FilePath "powershell" -ArgumentList @('-NoExit','-ExecutionPolicy','Bypass','-Command', $apiCmd) -WorkingDirectory $root | Out-Null
 Start-Sleep -Seconds 2

@@ -75,8 +75,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       expect(loginResult.status, role).toBe(200);
       expect(loginResult.body.user.role, role).toBe(role);
       const token=loginResult.body.token as string;
-      const rolePermissions=await request("/api/v1/permissions",auth(token));
-      expect(rolePermissions.body.permissions,role).toContain("project.view");
+      const roleIdentity=await request("/api/v1/me",auth(token));
+      expect(roleIdentity.body.user.role,role).toBe(role);
+      expect(roleIdentity.body.user.permissions,role).toContain("project.view");
       const roleProjects=await request("/api/v1/projects",auth(token));
       expect(roleProjects.body.projects,role).toHaveLength(1);
       const projectCreate=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Role create gate "+role})}));
@@ -208,6 +209,20 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request(`/api/v1/projects/${projectId}`,auth(pm))).status).toBe(404);
     const noReason=await request(`/api/v1/admin/projects/${projectId}/pm-appointment/${pmUserId}/deactivate`,auth(platform,{method:"POST",body:JSON.stringify({reason:"no"})}));
     expect(noReason.status).toBe(400);
+  });
+
+  it("matches frontend read-only role template and permission catalogue contracts", async () => {
+    const platform=await login("platform_admin");
+    const templates=await request("/api/v1/role-templates",auth(platform));
+    expect(templates.status).toBe(200);
+    expect(templates.body.readOnly).toBe(true);
+    expect(templates.body.templates.length).toBeGreaterThan(0);
+    expect(templates.body.templates.some((r:any)=>r.code==="pm")).toBe(true);
+    const permissions=await request("/api/v1/permissions",auth(platform));
+    expect(permissions.status).toBe(200);
+    expect(permissions.body.permissions.some((p:any)=>p.code==="project.view"&&p.is_active===true)).toBe(true);
+    const roles=await request("/api/v1/roles",auth(platform));
+    expect(roles.body.roles.some((r:any)=>r.code==="pm"&&r.name==="Project Manager"&&r.is_active===true)).toBe(true);
   });
 
   it("returns canonical roles but fails closed on unsupported role/member administration", async () => {

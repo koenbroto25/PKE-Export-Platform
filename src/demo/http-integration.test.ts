@@ -87,6 +87,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const projectAdmin = await login("project_admin");
     const projectReset = await request("/api/v1/demo/reset", auth(projectAdmin, { method: "POST", body: "{}" }));
     expect(projectReset.status).toBe(403);
+    const projectAdminCreate = await request("/api/v1/projects",auth(projectAdmin,{method:"POST",body:JSON.stringify({name:"Project Admin must not create"})}));
+    expect(projectAdminCreate.status).toBe(403);
+    expect(projectAdminCreate.body.code).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
+    const platformCreate = await request("/api/v1/projects",auth(platformAdmin,{method:"POST",body:JSON.stringify({name:"Platform role must not create"})}));
+    expect(platformCreate.status).toBe(403);
+    expect(platformCreate.body.code).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
   });
 
   it("scopes PM personas to assigned Projects and proves one PM can manage multiple Projects", async () => {

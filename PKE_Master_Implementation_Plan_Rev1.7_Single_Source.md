@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.79 — PM transfer isolation correction
+# Master Implementation Plan Rev2.80 — Manual Trial governance convergence CI PASS
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.79 (30 November 2026 — PM transfer isolation correction)  
+**Revision:** 2.80 (30 November 2026 — Manual Trial governance convergence CI PASS)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A role/governance convergence — exact-head CI PASS | Completed the role identity/permission corrections, PM appointment record ID projection, appointed-PM project lifecycle test, PM handover access revocation, and expanded Manual Trial login to canonical role options. | Exact code/master SHA `a5bfb2955f8083ba1b16f66417c3265d0160179b` Unit Tests #3380 **PASS**: all 30 CI steps completed, including 871 unit/integration tests (run step success), P22 connected synthetic lifecycle, P23 UX gap matrix, P19 assurance, migration release verifiers, field-capture contracts, P24 AI benchmark, P25 security matrix, P27 vertical slice, backend build/typecheck, Docker build, frontend typecheck/build. Dependency Audit #1734 **PASS**. | NONE. | Source/contract and build acceptance PASS. Live browser, real API/Neon/storage, and field acceptance remain unverified. | Continue role/task UI source audit and finalization gates; do not treat simulation as live acceptance. |
 | 2026-11-30 | P36-A project handover access isolation | Fixed PM project visibility after handover: access had remained granted to the historical creator even after PM transfer, because visibility used `pm_user_id OR created_by_user_id`. PM access is now based on active appointment and current `pm_user_id`; historical creator is audit metadata only. Added regression asserting former PM gets 404 for the transferred Project and new PM retains access. | CI #3370 on SHA `36589d0`: 870/871 passed; sole remaining failure exposed former-PM access after transfer. Corrected in `460ee55` and `b130e41`; exact-head CI pending. | NONE. | Cross-Project/handover authorization defect fixed in code; pending CI. | Verify latest CI, continue project-scoped authorization audit. |
 | 2026-11-30 | P36-A governance data correctness — PM appointment identity projection | Fixed Admin PM appointment listing projection: it previously spread PM user data after appointment data, overwriting the appointment record `id` with the PM user `id`. The response now preserves appointment ID and provides explicit PM user identity fields (`pm_user_id`, `pm_name`, `pm_email`). Regression asserts appointment ID prefix and difference from user ID. | Root cause confirmed from direct source: projection collision caused PATCH suspension route to receive PM user ID and return 404. Code commits `ef67e7b`, `36589d0`; exact-head CI pending. | NONE. | Data contract bug fixed; pending CI. | Verify CI and continue governance/role matrix. |
 | 2026-11-30 | P36-A corrective pass — role/governance regression findings | Corrected Manual Trial PM permission set to include scoped Project configuration management; normalized PM appointment URL ID; revised regression assertions to reflect Platform Admin's global read visibility and Simulation Trainer's non-Platform-Admin user-list denial; changed authenticated Project creation/activation backtest to use an appointed PM, not Simulation Trainer. | Failed exact CI on SHA `c79d14e`: 867/871 tests passed, 4 failures in `src/demo/http-integration.test.ts` were stale/misaligned assertions (global project count after PM persona creates a Project, PM appointment ID lookup, trainer user-list denial, and Project creation attempted by Admin instead of appointed PM). Corrections committed `5a8fcd7`, `12e64d1`, `36e533b`, `0bf9c8a`; latest exact-head CI pending. | NONE. | Root cause is partly test drift from governance semantics, plus a missing PM configuration permission and route-ID normalization. Do not mark pass until CI exact-head. | Verify latest CI, continue route mutation/permission matrix audit. |
@@ -10524,6 +10525,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 
 ### Governance regression correction checkpoint
 
+- Exact current code/master SHA `a5bfb295` passed Unit Tests workflow #3380 and Dependency Audit #1734. All 30 CI steps completed, including backend/frontend builds, typechecks, Docker build, synthetic lifecycle backtest, UX matrix, security matrix, AI benchmark, release verifiers, and capture contracts. Unit suite step passed (871 tests across 97 files at this checkpoint). This is CI/source acceptance only; browser/live runtime acceptance remains open.
+
+
 - CI's remaining failure exposed a real access-control defect: PM visibility used `pm_user_id OR created_by_user_id`, so a former PM retained access after transfer. Removed the historical creator as an access criterion; active appointment + current assigned PM is the access rule. Added an explicit former-PM 404 regression after transfer. Commits `460ee55`, `b130e41`.
 
 
@@ -10540,7 +10544,7 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 
 - The frontend now has an explicitly opt-in Manual Trial login path, separate from Neon Auth. The opt-in is `VITE_PKE_MANUAL_TRIAL_MODE=true`; the runtime permits it only on loopback hostnames. A blocked hostname does not fall back into demo authentication.
 - Simulation token/session storage is isolated under `pke.manual-trial.session`; Project context uses `pke.manual-trial.projectId`, separate from the real workspace key. Login/logout use dedicated demo API endpoints; logout revokes the issued session.
-- Login UI currently offers the existing seven personas (Admin Simulator, PM, Finance, Buyer, Supplier/PKS, Warehouse, Viewer). This is a partial identity adapter, not yet the canonical 39-role simulation catalog.
+- Login UI now exposes the canonical 39 role codes plus Platform Admin, Simulation Trainer/Admin, second PM persona, and legacy Warehouse alias (42 synthetic account choices). This provides account coverage but is not yet equivalent to full role task/dashboard acceptance.
 - Added demo API adapters for frontend identity, PM appointment state, selected-Project permissions, Buyer portal identity and Buyer/Supplier shipment projections. The local Vite server now binds to `127.0.0.1` by default; the existing PowerShell launcher also explicitly uses loopback.
 - Added frontend isolation/source-contract tests to the CI suite. These do not substitute for real browser interaction. Dashboard APIs still have partial simulated coverage; missing/unsupported domains must remain visibly unavailable and cannot be marked accepted.
 - No Production Neon, UAT, external provider, Vercel, merge or release action occurred.

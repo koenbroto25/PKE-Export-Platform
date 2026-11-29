@@ -42,15 +42,15 @@ export function registerDemoApiRoutes(app: Express) {
   });
   app.get("/api/v1/buyer/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;
-    const enabled=user?.role==="buyer";
-    const projects=enabled?visibleDemoProjects((req as any).demo.session):[];
-    ok(res,{identityMapped:enabled,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
+    if(user?.role!=="buyer") return res.status(403).json({error:"Buyer portal role required",code:"DEMO_ROLE_REQUIRED",demo:true});
+    const projects=visibleDemoProjects((req as any).demo.session);
+    ok(res,{identityMapped:true,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
   });
   app.get("/api/v1/supplier/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;
-    const enabled=user?.role==="supplier";
-    const projects=enabled?visibleDemoProjects((req as any).demo.session):[];
-    ok(res,{identityMapped:enabled,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
+    if(user?.role!=="supplier") return res.status(403).json({error:"Supplier portal role required",code:"DEMO_ROLE_REQUIRED",demo:true});
+    const projects=visibleDemoProjects((req as any).demo.session);
+    ok(res,{identityMapped:true,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
   });
 
   app.get("/api/v1/me", (req: Request, res: Response) => {

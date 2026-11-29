@@ -321,3 +321,12 @@ All 17 commands EXIT 0/1 per spec with logs in `VALIDATION/`:
 - Deleted Neon validation branch br-noisy-fog-b379k1uu after owner-directed waiver. Retained pre-apply restore branch br-restless-sky-b38dsjol.
 - Unit Tests run 44599494672 SUCCESS; Dependency Audit Evidence run 44599494504 SUCCESS.
 - Vercel deployment was explicitly skipped by owner instruction. No new GitHub branch was created and no PM appointment decision was made.
+
+
+## 2026-11-29 — Master-plan governance and roadmap reconciliation
+
+- Refreshed `PKE_P03_PLAN.md` as the single source of truth and added a documentation-first work-package governance directive.
+- Added `docs/PKE_ROADMAP_EVIDENCE_RECONCILIATION_2026-11-29.md` to map P20–P27, P30–P36, and synthetic simulation phases E1–J to implementation, evidence, status, gaps and next action.
+- Reaffirmed that offline CI contract evidence is not live browser/storage/AI/provider acceptance; P31–P34 gaps remain explicit.
+- P36 Simulation & Training Center is approved scope but not implemented complete. P36-A source/role/dashboard/API/test/isolation audit is the next documented work package.
+- No code, Neon Production, Vercel, merge, or release actions were performed.

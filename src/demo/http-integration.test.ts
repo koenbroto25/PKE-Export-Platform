@@ -232,7 +232,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(pmInbox.body.scope).toBe("project");
     expect(pmInbox.body.workItems.length).toBeGreaterThanOrEqual(4);
     const create=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm,{method:"POST",body:JSON.stringify({title:"Synthetic document verification task",description:"Validate checklist metadata.",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0036",priority:"high",dueAt:"2026-12-01T16:00:00.000Z"})}));
-    expect(create.status).toBe(201);
+    expect(create.status,JSON.stringify(create.body)).toBe(201);
     const task=create.body.workItem;
     expect(task).toMatchObject({status:"open",owner_role_code:"document_officer",assignee_user_id:"DEMO-USER-0036"});
     const documentOfficer=await login("document_officer");

@@ -81,10 +81,11 @@ export function registerDemoApiRoutes(app: Express) {
     ok(res, { project: p, operatingProfile: null, members: [], roles: [], moduleReadiness: { demo: true }, demoCapabilities: { operatingProfile: false, projectMembers: false, projectRoles: false, note: "Read-only Project summary; unsupported administration read models are not simulated." } });
   });
   app.post("/api/v1/projects", (req, res) => {
+    const creator=(req as any).user;
+    if(!creator?.isAdmin&&creator?.role!=="pm") return res.status(403).json({error:"Project creation requires an appointed PM in Manual Trial Mode",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
     if (!demoRequireProjectPermission(req, res, "project.configuration.manage") && !(req as any).user?.isAdmin) return;
     const s = getDemoState();
     const body = req.body || {};
-    const creator=(req as any).user;
     const p = { id: nextDemoId("PROJECT"), contract_program_id: body.contractProgramId || s.contractPrograms[0]?.id || null, name: body.name || "Demo Project", description: body.description || null, status: body.status || "draft", settlement_unit: body.settlementUnit || "MT", target_quantity: Number(body.targetQuantity || 0), export_country_code: body.exportCountryCode || null, is_active: true, pm_user_id: creator?.role==="pm"?creator.id:null, created_by_user_id: creator?.id||null, assigned_user_ids: creator?.role==="pm"?[creator.id]:[], started_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
     s.projects.unshift(p); touchDemoState();
     created(res, { project: p, roles: [], demo: true });

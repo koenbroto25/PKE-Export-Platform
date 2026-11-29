@@ -137,6 +137,11 @@ export function createDemoSession(role: DemoRole): DemoSession {
   return session;
 }
 
+export function revokeDemoSession(token: string | null | undefined): boolean {
+  if (!token || typeof token !== "string") return false;
+  return activeDemoSessions.delete(token);
+}
+
 export function parseDemoToken(token: string | null | undefined): DemoSession | null {
   if (!token || typeof token !== "string") return null;
   const session = activeDemoSessions.get(token);

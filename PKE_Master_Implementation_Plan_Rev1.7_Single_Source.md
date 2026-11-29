@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.86 — Canonical role dashboard completeness contract
+# Master Implementation Plan Rev2.87 — Manual Trial UI parity and role coverage CI PASS
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.86 (30 November 2026 — Canonical role dashboard completeness contract)  
+**Revision:** 2.87 (30 November 2026 — Manual Trial UI parity and role coverage CI PASS)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A Manual Trial finalization — exact-head CI PASS & role UX gap mapping | Role/permission catalog API parity, PM governance adapters, unsupported mutation controls, canonical dashboard profile/link coverage contract are included. Direct source audit mapped actual role-specific dashboard output gaps; profiles/navigation coverage is not counted as workflow acceptance. | Exact SHA `c8a395c59a7288008116d6af0660e23006fe7ae2` Unit Tests #3418 **PASS** and Dependency Audit #1772 **PASS**. The latest passing run includes the corrected role-dashboard contract and frontend build/typecheck. Earlier syntax failure on `88fb0c1` was corrected and later SHA passed. | NONE. | Source/CI acceptance PASS; role task screens/data integration, synthetic multi-project scenarios, browser E2E and live API/Neon/storage remain open. | Continue role-dashboard task acceptance and cross-module workflow finalization. |
 | 2026-11-30 | P36-A UX completeness — canonical role dashboard mapping | Source audit verified 39/39 canonical role codes have explicit `ROLE_META` dashboard profiles. Added CI contract requiring exact role-profile coverage and validating every profile link against the supported frontend route list. | Direct comparison: canonical role catalogue 39 codes; dashboard metadata 39; missing=0; extra=0. Commit `44acd6f`; exact-head CI pending. | NONE. | Role profile/link completeness source contract added; content-level and browser navigation acceptance still open. | Verify CI; continue screen/API mapping and task-flow acceptance. |
 | 2026-11-30 | P36-A Manual Trial UX hardening — disable unsupported mutation controls | Access UI now explicitly suppresses account-global status changes, password reset, membership mutations and non-PM role revocation while in Manual Trial. PM appointment/deactivation remain available because their demo API adapters exist. Neon Auth provisioning is not requested in trial and is labeled unavailable. Added source-contract regression. | Commits `31fddd6`, `cbab441`; exact-head CI pending. | NONE. | Avoids false-success/failed-action confusion in simulation; real identity lifecycle remains separate and unverified here. | Verify CI; continue endpoint-to-screen audit. |
 | 2026-11-30 | P36-A Access UI API contract parity — role/permission catalogue | Corrected Manual Trial `/roles` shape to include legacy fields consumed by UI, added read-only `/role-templates` adapter, and changed `/permissions` to match production catalog objects rather than returning current user's permission strings. Current-user permissions remain on `/me`. Regression covers canonical PM template, permission code, and legacy role projections. | Commits `04a55ab`, `3182ef2`; exact-head CI pending. | NONE. | Catalog read views now match frontend contract; account provisioning, role assignment, custom role changes and other unsupported mutations remain explicit unavailable states. | Verify CI; continue UI/API route parity. |
@@ -10528,6 +10529,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- Exact current master/code SHA `c8a395c5` passed Unit Tests #3418 and Dependency Audit #1772. Role/dashboard contract is green: 39/39 role profile keys match the canonical catalogue and profile links map to supported routes. This is not task-completion acceptance.
+- Direct source audit shows remaining role dashboard integration gaps that must stay visible: PKS site actual-production dashboard; production yield/exception synthesis; packing counts/weight and lot genealogy; QC sample/chain-of-custody trends; QA release/hold cross-lot acceptance; lab method/result/sample lineage; warehouse PO matching; transport dispatch board/route/ETA/exception aggregation; driver offline/GPS/photo/sync-conflict acceptance; loading shift/actual reconciliation/final sign-off; terminal berth/slot/independent-checker; shipping AIS freshness and actual milestones; survey certificate/quantity reconciliation; cashier bank execution/reconciliation; document checklist/version/expiry/field cross-check; Field Manager offline capture/server sync and cross-module reconciliation. These are source-documented gaps, not inferred PASS.
+- Manual Trial synthetic seed remains one baseline Project with limited records. The 39-role account catalog and dashboard profiles do not yet prove multi-scenario training/backtest or full end-to-end task acceptance.
+
 
 - Source audit confirmed **39/39 canonical roles** have explicit `ROLE_META` dashboard profiles (no missing or extra role keys). Added CI contract that checks exact role/profile equality and validates dashboard navigation links against the frontend's known route set. This proves mapping coverage, not end-to-end task completion. CI pending.
 

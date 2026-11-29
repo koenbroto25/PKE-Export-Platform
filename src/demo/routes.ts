@@ -13,6 +13,11 @@ function projectById(id: string) {
   return getDemoState().projects.find((p: any) => p.id === id);
 }
 
+function recordDemoWorkItemEvent(item:any,user:any,eventType:string,reason:any,payload:any={}) {
+  const event={id:nextDemoId("WORK-EVENT"),work_item_id:item.id,project_id:item.project_id,event_type:eventType,actor_user_id:user?.id||null,reason:reason||null,payload,occurred_at:new Date().toISOString(),demo:true};
+  getDemoState().workItemEvents.unshift(event);return event;
+}
+
 function demoProjectProjection(p:any) {
   const pm=listDemoUsers().find((u:any)=>u.id===p.pm_user_id);
   const buyer=getDemoState().buyers.find((b:any)=>b.id===p.buyer_id);
@@ -184,7 +189,13 @@ export function registerDemoApiRoutes(app: Express) {
     const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;
     const p = projectById(projectId);
     if (!p) return res.status(404).json({ error: "Project not found", demo: true });
-    ok(res, { project: p, operatingProfile: null, members: [], roles: [], moduleReadiness: { demo: true }, demoCapabilities: { operatingProfile: false, projectMembers: false, projectRoles: false, note: "Read-only Project summary; unsupported administration read models are not simulated." } });
+    const assigned=new Set([...(Array.isArray(p.assigned_user_ids)?p.assigned_user_ids:[]),...(p.pm_user_id?[p.pm_user_id]:[])]);
+    const demoUsers=listDemoUsers().filter((u:any)=>assigned.has(u.id));
+    const roles=Array.from(new Set(demoUsers.map((u:any)=>u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role)))
+      .map((code:string)=>CANONICAL_ROLE_TEMPLATES.find((r:any)=>r.code===code)).filter(Boolean)
+      .map((r:any)=>({id:`DEMO-ROLE-${r.code}`,role_code:r.code,name:r.label,is_active:true,description:r.restrictions.join(" "),demo:true}));
+    const members=demoUsers.map((u:any)=>({id:`DEMO-MEMBER-${p.id}-${u.id}`,user_id:u.id,email:u.email,name:u.name,is_active:true,joined_at:p.created_at||getDemoState().seededAt,expires_at:null,deactivated_at:null,role_assignments:[{id:`DEMO-ROLE-ASSIGNMENT-${p.id}-${u.id}`,projectRoleId:`DEMO-ROLE-${u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role}`,roleCode:u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role,roleName:u.name,isActive:true,roleIsActive:true,expiresAt:null,revokedAt:null}],demo:true}));
+    ok(res, { project: p, operatingProfile: null, members, roles, moduleReadiness: { demo: true }, demoCapabilities: { operatingProfile: false, projectMembers: false, projectRoles: false, note: "Read-only synthetic Project membership/role projection. Mutations are not simulated." } });
   });
   app.post("/api/v1/projects", (req, res) => {
     const creator=(req as any).user;

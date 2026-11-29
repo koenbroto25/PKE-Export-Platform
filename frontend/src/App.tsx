@@ -7,7 +7,7 @@ import {
   LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Ship, Truck,
   Users, Wallet, X, Building2, MapPin, PackageCheck, TrendingUp, Workflow,
 } from 'lucide-react';
-import { authClient, getBearerToken } from './auth-client';
+import { authClient, getBearerToken, manualTrialRequested, manualTrialMode, manualTrialBlocked } from './auth-client';
 import { api, get, patch, post } from './api';
 import AdminControlCenter from './AdminControlCenter';
 import PMProject360 from './PMProject360';
@@ -272,20 +272,25 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [demoRole, setDemoRole] = useState('admin');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !password) {
-      onNotice('error', 'Email dan password wajib diisi.');
-      return;
+    if (!manualTrialRequested) {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail || !password) {
+        onNotice('error', 'Email dan password wajib diisi.');
+        return;
+      }
     }
     setBusy(true);
     try {
-      const result = await authClient.signIn.email({ email: normalizedEmail, password });
+      const result = manualTrialRequested
+        ? await authClient.signIn.manualTrial(demoRole)
+        : await authClient.signIn.email({ email: email.trim().toLowerCase(), password });
       const errMsg = (result as any)?.error?.message || (result as any)?.error;
       if (errMsg) throw new Error(typeof errMsg === 'string' ? errMsg : 'Email atau password tidak sesuai, atau akun belum dapat digunakan.');
       await getBearerToken();
@@ -304,13 +309,22 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
       <div className="login-visual-foot"><span>01 / CONTROL</span><span>02 / EXECUTION</span><span>03 / VISIBILITY</span></div>
     </div>
     <div className="login-form-side"><form className="login-card" onSubmit={submit}>
-      <div className="login-kicker">WELCOME BACK</div><h2>Masuk ke workspace</h2><p className="muted">Gunakan akun PKE yang telah diaktifkan oleh Platform Admin.</p>
-      <label className="field"><span>Email kerja</span><input autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@perusahaan.com" required maxLength={254} /></label>
-      <label className="field"><span>Password</span><div className="password-wrap"><input autoComplete="current-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" required minLength={1} /><button type="button" className="text-button" onClick={() => setShowPassword(v => !v)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div></label>
-      <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
-      <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button></div>
-      <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
-      <div className="login-bottom">Akses hanya melalui undangan Admin · Self-registration dinonaktifkan</div>
+      <div className="login-kicker">{manualTrialRequested ? 'LOCAL SIMULATION' : 'WELCOME BACK'}</div><h2>{manualTrialRequested ? 'Masuk ke akun simulasi' : 'Masuk ke workspace'}</h2><p className="muted">{manualTrialRequested ? 'Manual Trial Mode: data sintetis, sesi lokal, dan tidak menggunakan Neon Auth.' : 'Gunakan akun PKE yang telah diaktifkan oleh Platform Admin.'}</p>
+      {manualTrialRequested ? <>
+        <div className="identity-error" style={{ marginBottom: 12, borderColor: '#d7a64b' }}>{manualTrialBlocked ? 'Mode simulasi diblokir. Jalankan frontend hanya pada localhost/127.0.0.1.' : 'SIMULATION ONLY · Tidak ada data Production/UAT yang diakses.'}</div>
+        <label className="field"><span>Persona simulasi</span><select value={demoRole} onChange={e => setDemoRole(e.target.value} disabled={manualTrialBlocked}>
+          <option value="admin">Admin Simulator</option><option value="pm">Project Manager</option><option value="finance">Finance</option><option value="buyer">Buyer</option><option value="supplier">Supplier / PKS</option><option value="warehouse">Warehouse</option><option value="viewer">Viewer</option>
+        </select></label>
+        <button type="submit" className="primary-button login-submit" disabled={busy || manualTrialBlocked}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk Simulasi <ArrowRight size={17} /></>}</button>
+        <div className="login-security"><ShieldCheck size={16} /><span>Token simulasi terpisah, sesi lokal, dan tidak dapat dipakai untuk autentikasi Neon.</span></div>
+      </> : <>
+        <label className="field"><span>Email kerja</span><input autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@perusahaan.com" required maxLength={254} /></label>
+        <label className="field"><span>Password</span><div className="password-wrap"><input autoComplete="current-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" required minLength={1} /><button type="button" className="text-button" onClick={() => setShowPassword(v => !v)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div></label>
+        <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
+        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button></div>
+        <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
+        <div className="login-bottom">Akses hanya melalui undangan Admin · Self-registration dinonaktifkan</div>
+      </>}
     </form></div>
   </div>;
 }

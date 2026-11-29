@@ -7,7 +7,7 @@ import {
   LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Ship, Truck,
   Users, Wallet, X, Building2, MapPin, PackageCheck, TrendingUp, Workflow,
 } from 'lucide-react';
-import { authClient, getBearerToken, manualTrialRequested, manualTrialMode, manualTrialBlocked } from './auth-client';
+import { authClient, getBearerToken, manualTrialRequested, manualTrialBlocked } from './auth-client';
 import { api, get, patch, post } from './api';
 import AdminControlCenter from './AdminControlCenter';
 import PMProject360 from './PMProject360';

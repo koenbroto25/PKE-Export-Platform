@@ -26,6 +26,28 @@ export function registerDemoApiRoutes(app: Express) {
 
   app.use("/api/v1", (req: Request, res: Response, next) => demoRequireAuth(req, res, next));
 
+  app.get("/api/v1/pm/appointment/me", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    const appointed=user?.role==="pm";
+    ok(res,{appointment:appointed?{status:"active",userId:user.id,role:"pm",demo:true}:null,canCreateProject:appointed||user?.isAdmin===true,demo:true});
+  });
+  app.get("/api/v1/projects/:id/my-permissions", (req: Request, res: Response) => {
+    const p=projectById(req.params.id);
+    if(!p) return res.status(404).json({error:"Project not found",demo:true});
+    const user=(req as any).user;
+    ok(res,{projectId:p.id,permissions:demoPermissionsForRole(user?.role||"viewer"),role:user?.role||"viewer",demo:true});
+  });
+  app.get("/api/v1/buyer/shipments", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    const enabled=user?.role==="buyer";
+    ok(res,{identityMapped:enabled,shipments:enabled?getDemoState().projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})):[],demo:true});
+  });
+  app.get("/api/v1/supplier/shipments", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    const enabled=user?.role==="supplier";
+    ok(res,{identityMapped:enabled,shipments:enabled?getDemoState().projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})):[],demo:true});
+  });
+
   app.get("/api/v1/me", (req: Request, res: Response) => {
     const user = (req as any).user;
     const s = getDemoState();

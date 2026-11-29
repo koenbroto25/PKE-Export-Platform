@@ -294,8 +294,17 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const generated = await request("/api/v1/reports/generate", auth(finance, { method: "POST", body: JSON.stringify({ template: "finance-demo" }) }));
     expect(generated.status).toBe(201);
     const admin = await login("admin");
-    const notification = await request("/api/v1/notifications", auth(admin, { method: "POST", body: JSON.stringify({ title: "Admin test" }) }));
+    const buyerIdentity = await request("/api/v1/me", auth(await login("buyer")));
+    const notification = await request("/api/v1/notifications", auth(admin, { method: "POST", body: JSON.stringify({ title: "Admin test", targetUserId: buyerIdentity.body.user.id }) }));
     expect(notification.status).toBe(201);
+    const buyer = await login("buyer");
+    const buyerNotifications = await request("/api/v1/notifications", auth(buyer));
+    expect(buyerNotifications.body.notifications.some((n:any)=>n.id===notification.body.notification.id)).toBe(true);
+    const viewer = await login("viewer");
+    const viewerNotificationsAfter = await request("/api/v1/notifications", auth(viewer));
+    expect(viewerNotificationsAfter.body.notifications.some((n:any)=>n.id===notification.body.notification.id)).toBe(false);
+    const viewerReadTarget = await request(`/api/v1/notifications/${notification.body.notification.id}/read`,auth(viewer,{method:"PATCH",body:"{}"}));
+    expect(viewerReadTarget.status).toBe(404);
   });
 
   it("backtests the seven demo roles against project and document capabilities", async () => {

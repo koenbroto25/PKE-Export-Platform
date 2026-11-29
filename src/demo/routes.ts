@@ -1,5 +1,5 @@
 ﻿import type { Express, Request, Response } from "express";
-import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects, listDemoUsers } from "./store.ts";
+import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects } from "./store.ts";
 import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
 import { demoRequireAuth, demoRequireAdmin, demoRequireProjectPermission, demoRequireAnyPermission, registerDemoAuthRoutes } from "./auth.ts";
 
@@ -223,7 +223,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.patch("/api/v1/project-export-documents/:id", (_req,res)=>notInDemo(res,"project export documents"));
   app.get("/api/v1/regulatory-sources", emptyList("regulatorySources"));
   app.post("/api/v1/regulatory-sources", (_req,res)=>notInDemo(res,"regulatory sources"));
-  app.get("/api/v1/users", (req,res)=>{ if(!demoRequireAdmin(req,res,()=>{})) return; notInDemo(res,"user administration read model"); });
+  app.get("/api/v1/users", (req,res)=>{ if(!(req as any).user?.isAdmin) return res.status(403).json({error:"Simulation trainer permission required",code:"DEMO_ADMIN_REQUIRED",demo:true}); notInDemo(res,"user administration read model"); });
   app.post("/api/v1/admin/users/:id/password-reset", (_req,res)=>notInDemo(res,"admin password reset (Neon Auth disabled in demo)"));
   app.get("/api/v1/roles", (_req,res)=>ok(res,{roles:CANONICAL_ROLE_TEMPLATES.map(r=>({code:r.code,label:r.label,domain:r.domain,scope:r.scope,classification:r.classification,permissionCodes:[...r.permissionCodes],restrictions:[...r.restrictions]})),demo:true,readOnly:true}));
   app.get("/api/v1/permissions", (_req,res)=>ok(res,{permissions:demoPermissionsForRole((_req as any).user?.role||"viewer"), demo:true}));

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.89 — Task lifecycle close-transition blocker fix
+# Master Implementation Plan Rev2.90 — Manual Trial work-item compile correction
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.89 (30 November 2026 — Task lifecycle close-transition blocker fix)  
+**Revision:** 2.90 (30 November 2026 — Manual Trial work-item compile correction)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A work-item simulation build correction | Corrected TypeScript compile blocker in work-item reassignment route: Project context was referenced without local resolution. Route now resolves and validates Project before task lookup/assignment. | Build failure on SHA `c8ba368` at `src/demo/routes.ts:278` exposed undefined `p`; corrected in `d5f4802`. Exact-head CI pending. | NONE. | Work-item simulation build correction applied; tests/build pending. | Verify exact-head CI, then extend negative transition and assignment scope tests. |
 | 2026-11-30 | P36-A task workflow finalization — real lifecycle blocker | Fixed a production task-state guard that rejected `close` for `resolved` tasks, making the existing `resolve → close` transition impossible. Guard now permits `close` only from resolved and `reopen` from terminal; all other terminal actions remain blocked. Manual Trial mirrors the same rule. | Failed CI on `eaa07a1` exposed demo `resolve → close` failure. Code commits `53f0c1c`, `c8ba368`; exact-head CI pending. Regression lifecycle test already covers `submit → resolve → close` and event trace. | NONE. | Actual production code blocker fixed; CI and broader lifecycle regression pending. | Verify exact-head CI; add negative transition cases and task role isolation. |
 | 2026-11-30 | P36-A Manual Trial task-workbench finalization | Seeded deterministic role-scoped work items (PM commercial basis, document checklist, warehouse stock hold, field dispatch readiness). Added synthetic Project detail role/member read model and in-memory work-item inbox, events, creation, assignment, acknowledge/start/block/submit/review/resolve/close/reopen/escalate/comment/cancel transitions with permission and owner checks. Added role-scoped lifecycle backtest. | Commits `69550f8`, `a33ebbe`, `d4e03c7`, `d5bcc4e`, `eaa07a1`, `c4aebf7`; exact-head CI pending. | NONE. | Demo task simulation now supports core role inbox/handoff lifecycle; task data is synthetic and not connected to live API, DB, storage or real notifications. | Verify CI; run regression/adversarial cases and role isolation. |
 | 2026-11-30 | P36-A Manual Trial finalization — exact-head CI PASS & role UX gap mapping | Role/permission catalog API parity, PM governance adapters, unsupported mutation controls, canonical dashboard profile/link coverage contract are included. Direct source audit mapped actual role-specific dashboard output gaps; profiles/navigation coverage is not counted as workflow acceptance. | Exact SHA `c8a395c59a7288008116d6af0660e23006fe7ae2` Unit Tests #3418 **PASS** and Dependency Audit #1772 **PASS**. The latest passing run includes the corrected role-dashboard contract and frontend build/typecheck. Earlier syntax failure on `88fb0c1` was corrected and later SHA passed. | NONE. | Source/CI acceptance PASS; role task screens/data integration, synthetic multi-project scenarios, browser E2E and live API/Neon/storage remain open. | Continue role-dashboard task acceptance and cross-module workflow finalization. |
@@ -10531,6 +10532,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- The work-item simulation build failed on an undefined Project variable in reassignment. Corrected the route to resolve/404 the Project before accessing assignment scope. CI pending.
+
 
 - CI backtest exposed a genuine production blocker: the terminal-state guard treated `resolved` as terminal and rejected `close`, despite the subsequent handler requiring `resolved` for closing. Fixed production and Manual Trial guard to allow only `close`/`reopen` from `resolved`; `closed`/`cancelled` still require reopen before further action. Regression exercises submit→resolve→close. CI pending.
 

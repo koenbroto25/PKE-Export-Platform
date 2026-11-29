@@ -120,9 +120,9 @@ export function registerDemoApiRoutes(app: Express) {
   app.post("/api/v1/reports/export/audit", (_req,res)=>notInDemo(res,"report audit export"));
 
   // Notifications / workflows
-  app.get("/api/v1/notifications", (_req,res)=>ok(res,{notifications:getDemoState().notifications, demo:true}));
+  app.get("/api/v1/notifications", (req,res)=>{ const userId=(req as any).user?.id; ok(res,{notifications:getDemoState().notifications.map((n:any)=>({...n,is_read:Array.isArray(n.read_by)?n.read_by.includes(userId):false})), demo:true}); });
   app.post("/api/v1/notifications", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"notifications.manage")) return; const s=getDemoState(); const n={id:nextDemoId("NOTIF"), type:req.body?.type||"info", title:req.body?.title||"Demo notification", message:req.body?.message||"", is_read:false, created_at:new Date().toISOString()}; s.notifications.unshift(n); touchDemoState(); created(res,{notification:n,demo:true}); });
-  app.patch("/api/v1/notifications/:id/read", (req,res)=>{ const s=getDemoState(); const n=s.notifications.find((x:any)=>x.id===req.params.id); if(!n) return res.status(404).json({error:"Notification not found",demo:true}); n.is_read=true; n.read_at=new Date().toISOString(); touchDemoState(); ok(res,{notification:n,demo:true}); });
+  app.patch("/api/v1/notifications/:id/read", (req,res)=>{ const s=getDemoState(); const n=s.notifications.find((x:any)=>x.id===req.params.id); if(!n) return res.status(404).json({error:"Notification not found",demo:true}); const userId=(req as any).user?.id; n.read_by=Array.isArray(n.read_by)?n.read_by:[]; if(userId&&!n.read_by.includes(userId)) n.read_by.push(userId); n.is_read=n.read_by.length>0; n.read_at=new Date().toISOString(); touchDemoState(); ok(res,{notification:{...n,is_read:true},demo:true}); });
   app.get("/api/v1/workflows/project/:projectId", (_req,res)=>ok(res,{workflows:getDemoState().workflowDefinitions, demo:true}));
   app.post("/api/v1/workflows", (_req,res)=>notInDemo(res,"workflow creation persistence"));
   app.get("/api/v1/notifications/providers", (_req,res)=>ok(res,{providers:[], demo:true, note:"NOT AVAILABLE IN DEMO: external notification providers disabled"}));
@@ -139,7 +139,7 @@ export function registerDemoApiRoutes(app: Express) {
 
   // Compliance/admin-ish reads
   app.get("/api/v1/regulatory-knowledge", (_req,res)=>ok(res,{regulatoryKnowledge:[], demo:true, note:"NOT AVAILABLE IN DEMO: verified regulatory sources not loaded"}));
-  app.post("/api/v1/compliance-check", (_req,res)=>ok(res,{complianceResult:{compliant:null,status:"requires_human_review",issues:[],message:"NOT AVAILABLE IN DEMO: compliance engine requires verified rules and human review.",demo:true}}));
+  app.post("/api/v1/compliance-check", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"documents.view")) return; ok(res,{complianceResult:{compliant:null,status:"requires_human_review",issues:[],message:"NOT AVAILABLE IN DEMO: compliance engine requires verified rules and human review.",demo:true}}); });
   app.get("/api/v1/country-packs", (_req,res)=>ok(res,{countryPacks:[], demo:true}));
 
   // Generic demo-safe fallbacks for common lists used by UI
@@ -195,7 +195,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.post("/api/v1/admin/users/:id/password-reset", (_req,res)=>notInDemo(res,"admin password reset (Neon Auth disabled in demo)"));
   app.get("/api/v1/roles", (_req,res)=>ok(res,{roles:[], demo:true}));
   app.get("/api/v1/permissions", (_req,res)=>ok(res,{permissions:demoPermissionsForRole((_req as any).user?.role||"viewer"), demo:true}));
-  app.post("/api/v1/auth/revoke-session", (_req,res)=>ok(res,{revoked:true, demo:true, note:"NOT AVAILABLE IN DEMO: no Neon Auth sessions"}));
+  app.post("/api/v1/auth/revoke-session", (_req,res)=>notInDemo(res,"Neon Auth session revocation"));
   app.get("/api/v1/audit/privileged-actions", emptyList("auditEvents"));
   app.post("/api/v1/audit/privileged-actions", (_req,res)=>notInDemo(res,"privileged audit actions"));
 

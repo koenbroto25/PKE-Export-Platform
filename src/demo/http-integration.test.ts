@@ -110,6 +110,26 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(1);
   });
 
+  it("returns canonical roles but fails closed on unsupported role/member administration", async () => {
+    const pm=await login("pm");
+    const roles=await request("/api/v1/roles",auth(pm));
+    expect(roles.status).toBe(200);
+    expect(roles.body.roles).toHaveLength(39);
+    expect(roles.body.readOnly).toBe(true);
+    const projectRoleRead=await request("/api/v1/projects/DEMO-PROJECT-0001/roles",auth(pm));
+    expect(projectRoleRead.status).toBe(501);
+    expect(projectRoleRead.body.code).toBe("DEMO_NOT_AVAILABLE");
+    const projectMembers=await request("/api/v1/projects/DEMO-PROJECT-0001/members",auth(pm));
+    expect(projectMembers.status).toBe(501);
+    const rolePermRead=await request("/api/v1/projects/DEMO-PROJECT-0001/roles/DEMO-ROLE/permissions",auth(pm));
+    expect(rolePermRead.status).toBe(501);
+    const adminUsers=await request("/api/v1/users",auth(pm));
+    expect(adminUsers.status).toBe(403);
+    const trainer=await login("admin");
+    const trainerUsers=await request("/api/v1/users",auth(trainer));
+    expect(trainerUsers.status).toBe(501);
+  });
+
   it("prevents external Buyer/Supplier portals from exposing unassigned Projects", async () => {
     const pm = await login("pm");
     const second = await request("/api/v1/projects", auth(pm, { method: "POST", body: JSON.stringify({ name: "Internal PM Project", targetQuantity: 30, settlementUnit: "MT" }) }));

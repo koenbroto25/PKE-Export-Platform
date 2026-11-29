@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.73 — Finalization convergence / CI regression correction
+# Master Implementation Plan Rev2.74 — Demo auth/permission CI pass
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.73 (30 November 2026 — finalization convergence and CI regression correction)  
+**Revision:** 2.74 (30 November 2026 — demo auth/permission CI pass)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | Demo auth/permission correction — CI PASS | Completed the corrections and regression coverage for token forgery, reset revocation, commercial/reporting authorization, compliance/document reads, notification isolation and unavailable auth-revocation semantics. | GitHub Actions Unit Tests run **3199** for exact code commit `70420b363d69d0336a9ea41276b82f95a3e8af4d` PASS: **96 test files / 860 tests**, including connected P22 lifecycle backtest, P23 UX gap matrix, P19 assurance, migration release verifiers, backend build/API typecheck, Docker build, frontend typecheck/build. Dependency Audit #1552 PASS for same SHA. Run IDs: `46282002813`, `46282002870`. Latest master-only commit `dfba886` is awaiting duplicate exact-head CI; code unchanged from tested SHA. | NONE. | Demo auth/permission fixes are CI-verified on code SHA; current plan SHA CI pending. This does not prove live browser or Neon integration. | Continue finalization source audit and role/account simulation scope; only claim PASS for the evidence level tested. |
 | 2026-11-30 | CI regression correction — PM appointment-first demo capability | The first CI run exposed an outdated test expectation that only Admin could activate/configure a demo Project; the approved appointment-first model grants PM this scoped capability. Updated the seven-role backtest assertion to expect PM/Admin success and other roles denial. | Failure on commit `2171098`: 95/96 files passed, 859/860 tests passed; sole failure was the obsolete PM expectation at `src/demo/http-integration.test.ts`. Corrected in `70420b3`; exact-head CI pending. | NONE. | Regression isolated to test expectation, not runtime behavior. Revalidation pending. | Check fresh exact-head CI; continue finalization audit. |
 | 2026-11-30 | Finalization Gate 1 — manual-trial default-deny permissions and truthful unavailable states | Added explicit permission checks for demo contract-program/cycle-policy, buyer, contract, report-generation, notification-create and export-document read routes; PM/Admin commercial permissions and Finance report-generation permission are explicit. Notification read state is now per-user rather than globally shared. Compliance check requires document-view permission. Demo session-revocation endpoint no longer returns fake `revoked=true`; it explicitly reports unavailable. Added integration regression tests for unauthorized buyer/viewer actions, PM commercial write, Finance report generation, Admin notification creation, notification read isolation and fake revoke denial. | Code commits `2ac0f33`, `85f59e5`, `ad951ce`, `7e2f41e`, `2171098`; exact-head CI for latest commit pending. Static route scan: all mutation routes are either permission-guarded or explicitly unavailable except route inventory items separately flagged for continued review; project creation has existing permission check. | NONE. | Code changes implemented; CI pending. The demo API is still not a canonical full-role simulator; 7 personas and partial route coverage remain. | Validate exact-head CI; continue source-level route/action audit and expand synthetic role/task acceptance only after safe scope/permission design. |
 | 2026-11-30 | Finalization Gate 1 / P36-A source audit — manual-trial authentication hardening | Direct source audit found `parseDemoToken()` accepted any bearer string shaped `demo.<role>.<anything>`, allowing forged Admin/role tokens. Added server-memory allowlist of issued sessions, 8-hour expiry, 48-byte random token entropy, and session invalidation on demo reset. Added HTTP integration regression tests for forged-token denial and reset revocation; updated reset test to re-login after reset. Confirmed single-source governance and deleted parallel docs absent from PR branch tree. | Source edits committed on PR #20: `f6b8e3b` (session registry/expiry/reset revocation), `8fb3fcf` (regression tests), `8b38f08` (reset-test semantics). Exact-head CI not yet returned at ledger update. PR remains OPEN/UNMERGED; no merge/release. | NONE — Production Neon read-only; UAT untouched; Vercel skipped. | P0 code fix implemented; CI pending. Demo remains limited: 7 personas only, in-memory demo state, not connected to full frontend training center, many endpoints explicitly 501, and no full canonical-role matrix/manual browser acceptance. | Await exact-head CI; continue audit/fix of role-permission gaps and finalization gates, then add Simulation/Training only as a finalization acceptance surface within existing scope. |
@@ -10515,6 +10516,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Demo authorization follow-up (same finalization pass)
+
+- Corrected code SHA `70420b3` has green Unit Tests run #3199 (96 files, 860 tests) and Dependency Audit #1552. All CI steps completed, including connected synthetic lifecycle backtest, P23 matrix, release verifier/dry-run checks, backend/API typecheck, Docker build, frontend typecheck and frontend build. The latest plan-only commit remains awaiting its own exact-head run; no application-code delta since the passing SHA.
+
 
 - CI surfaced a single outdated assertion after the approved PM permission change: PM project activation returned 200 but the test expected 403. The regression expectation was corrected to Admin/PM=200 and other personas=403; the corrected commit is pending exact-head CI.
 

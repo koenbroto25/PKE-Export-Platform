@@ -113,7 +113,7 @@ export function isDemoPmAppointed(userId: string): boolean {
 
 export function canDemoUserAccessProject(user: DemoSession, project: any): boolean {
   if (user.isAdmin || user.role === "platform_admin") return true;
-  if (user.role === "pm") return isDemoPmAppointed(user.userId) && (project.pm_user_id === user.userId || project.created_by_user_id === user.userId);
+  if (user.role === "pm") return isDemoPmAppointed(user.userId) && project.pm_user_id === user.userId;
   return Array.isArray(project.assigned_user_ids) && project.assigned_user_ids.includes(user.userId);
 }
 

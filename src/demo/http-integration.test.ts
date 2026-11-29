@@ -185,6 +185,23 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request("/api/v1/pm/portfolio",auth(pm2))).body.projects).toHaveLength(2);
   });
 
+  it("deactivates Project PM assignment without revoking global PM appointment or membership", async () => {
+    const platform=await login("platform_admin");
+    const pm=await login("pm");
+    const created=await request("/api/v1/projects",auth(pm,{method:"POST",body:JSON.stringify({name:"PM Assignment Deactivation Test",targetQuantity:20,settlementUnit:"MT"})}));
+    expect(created.status).toBe(201);
+    const projectId=created.body.project.id;
+    const pmUserId=created.body.project.pm_user_id;
+    const deactivated=await request(`/api/v1/admin/projects/${projectId}/pm-appointment/${pmUserId}/deactivate`,auth(platform,{method:"POST",body:JSON.stringify({reason:"Synthetic Project assignment deactivation"})}));
+    expect(deactivated.status).toBe(200);
+    expect(deactivated.body).toMatchObject({ok:true,deactivatedAssignments:1,membershipPreserved:true});
+    expect(deactivated.body.project.pm_user_id).toBe(null);
+    expect((await request("/api/v1/pm/appointment/me",auth(pm))).body.canCreateProject).toBe(true);
+    expect((await request(`/api/v1/projects/${projectId}`,auth(pm))).status).toBe(404);
+    const noReason=await request(`/api/v1/admin/projects/${projectId}/pm-appointment/${pmUserId}/deactivate`,auth(platform,{method:"POST",body:JSON.stringify({reason:"no"})}));
+    expect(noReason.status).toBe(400);
+  });
+
   it("returns canonical roles but fails closed on unsupported role/member administration", async () => {
     const pm=await login("pm");
     const roles=await request("/api/v1/roles",auth(pm));

@@ -1,5 +1,5 @@
 ﻿import type { Request, Response, NextFunction } from "express";
-import { parseDemoToken, demoPermissionsForRole, createDemoSession, listDemoUsers, type DemoRole } from "./store.ts";
+import { parseDemoToken, revokeDemoSession, demoPermissionsForRole, createDemoSession, listDemoUsers, type DemoRole } from "./store.ts";
 import { DEMO_MODE_HEADER } from "./mode.ts";
 
 function readBearer(req: Request): string | null {
@@ -48,6 +48,13 @@ export function demoRequireProjectPermission(req: Request, res: Response, permis
 export function registerDemoAuthRoutes(app: any) {
   app.get("/api/v1/demo/status", (_req: Request, res: Response) => {
     res.json({ demo: true, mode: "manual-trial", persistence: "in-memory-refresh-safe", storage: "in-memory-only", neon: "disabled" });
+  });
+
+  app.post("/api/v1/demo/logout", (req: Request, res: Response) => {
+    const token = readBearer(req);
+    const session = parseDemoToken(token);
+    if (!session || !revokeDemoSession(token)) return res.status(401).json({ error: "Invalid demo session", code: "DEMO_AUTH_REQUIRED", demo: true });
+    res.json({ loggedOut: true, demo: true });
   });
 
   app.get("/api/v1/demo/users", (_req: Request, res: Response) => {

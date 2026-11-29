@@ -100,6 +100,16 @@ export function registerDemoApiRoutes(app: Express) {
     const status=String(req.body?.status||"");if(!["active","suspended","revoked"].includes(status))return res.status(400).json({error:"Invalid appointment status",code:"DEMO_INVALID_PM_STATUS",demo:true});
     a.status=status;a.is_active=status==="active";a.reason=String(req.body?.reason||"");a.updated_at=new Date().toISOString();touchDemoState();ok(res,{appointment:a,demo:true});
   });
+  app.get("/api/v1/admin/projects/:projectId/pm-governance", (req: Request, res: Response) => {
+    if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
+    const projectId=String(Array.isArray(req.params.projectId)?req.params.projectId[0]:req.params.projectId||"");
+    const p=projectById(projectId);if(!p) return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
+    const assigned=new Set([...(Array.isArray(p.assigned_user_ids)?p.assigned_user_ids:[]),...(p.pm_user_id?[p.pm_user_id]:[])]);
+    const members=listDemoUsers().filter((u:any)=>assigned.has(u.id)).map((u:any)=>({id:`DEMO-MEMBER-${projectId}-${u.id}`,user_id:u.id,email:u.email,name:u.name,is_active:true,joined_at:p.created_at||getDemoState().seededAt,expires_at:null,deactivated_at:null,role_assignments:u.id===p.pm_user_id?[{id:`DEMO-PM-ASSIGNMENT-${projectId}-${u.id}`,projectRoleId:"DEMO-ROLE-PM",roleCode:"pm",roleName:"Project Manager",isActive:true,expiresAt:null,revokedAt:null}]:[],demo:true}));
+    const roles=p.pm_user_id?[{id:"DEMO-ROLE-PM",role_code:"pm",name:"Project Manager",description:"Current Project owner",is_active:true,demo:true}]:[];
+    ok(res,{project:{id:p.id,name:p.name,is_active:p.is_active!==false,pm_user_id:p.pm_user_id||null},members,roles,demo:true});
+  });
+
   app.post("/api/v1/admin/projects/:projectId/pm-appointment/:userId/deactivate", (req: Request, res: Response) => {
     if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
     const projectId=String(Array.isArray(req.params.projectId)?req.params.projectId[0]:req.params.projectId||"");

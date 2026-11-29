@@ -181,6 +181,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(transfer.status).toBe(200);
     expect(transfer.body.project.pm_user_id).toBe("DEMO-USER-0041");
     expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(1);
+    expect((await request(`/api/v1/projects/${createdProject.body.project.id}`,auth(pm))).status).toBe(404); // former PM loses access after handover
     expect((await request("/api/v1/pm/portfolio",auth(pm2))).body.projects).toHaveLength(2);
   });
 

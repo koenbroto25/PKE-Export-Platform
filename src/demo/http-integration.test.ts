@@ -142,9 +142,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request(`/api/v1/projects/${second.body.project.id}`, auth(buyer))).status).toBe(404);
     expect((await request(`/api/v1/project-export-document-requirements?projectId=${second.body.project.id}`,auth(buyer))).status).toBe(404);
     expect((await request(`/api/v1/project-export-documents?projectId=${second.body.project.id}`,auth(buyer))).status).toBe(404);
+    expect((await request("/api/v1/supplier/shipments",auth(buyer))).status).toBe(403);
     const supplier = await login("supplier");
     const supplierPortal = await request("/api/v1/supplier/shipments", auth(supplier));
     expect(supplierPortal.body.shipments.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect((await request("/api/v1/buyer/shipments",auth(supplier))).status).toBe(403);
   });
 
   it("provides frontend identity adapters and logout revocation", async () => {

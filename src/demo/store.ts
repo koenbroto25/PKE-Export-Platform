@@ -192,7 +192,7 @@ export function demoPermissionsForRole(role: DemoRole): string[] {
   if (canonical === "pm") permissions.add("project.configuration.view");
   if (canonical === "project_admin") permissions.add("project.configuration.view");
   if (canonical === "contract_manager") { permissions.add("manage_contract_programs"); permissions.add("contract.manage"); }
-  if (canonical === "pm") { permissions.add("manage_contract_programs"); permissions.add("contract.manage"); }
+  if (canonical === "pm") { permissions.add("project.configuration.manage"); permissions.add("manage_contract_programs"); permissions.add("contract.manage"); }
   if (canonical === "finance") permissions.add("reports.generate");
   if (canonical === "document_officer") permissions.add("documents.review");
   return [...permissions];

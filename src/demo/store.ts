@@ -177,6 +177,7 @@ export function demoPermissionsForRole(role: DemoRole): string[] {
   const canonical = role === "warehouse" ? "warehouse_manager" : role === "pm_secondary" ? "pm" : role;
   const template = getCanonicalRoleTemplate(canonical);
   const permissions = new Set<string>(template?.permissionCodes || []);
+  if (canonical !== "platform_admin") permissions.add("project.view");
   permissions.add("notifications.view");
   if (canonical === "pm") permissions.add("project.configuration.view");
   if (canonical === "project_admin") permissions.add("project.configuration.view");

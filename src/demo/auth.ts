@@ -1,5 +1,5 @@
 ﻿import type { Request, Response, NextFunction } from "express";
-import { parseDemoToken, revokeDemoSession, demoPermissionsForRole, createDemoSession, listDemoUsers, type DemoRole } from "./store.ts";
+import { parseDemoToken, revokeDemoSession, demoPermissionsForRole, createDemoSession, listDemoUsers, getDemoState, canDemoUserAccessProject, type DemoRole } from "./store.ts";
 import { DEMO_MODE_HEADER } from "./mode.ts";
 
 function readBearer(req: Request): string | null {
@@ -38,8 +38,18 @@ export function demoRequireAdmin(req: Request, res: Response, next: NextFunction
 }
 
 export function demoRequireProjectPermission(req: Request, res: Response, permissionCode: string): boolean {
+  const user=(req as any).user;
   const perms: string[] = ((req as any).demo?.permissions) || [];
-  if ((req as any).user?.isAdmin) return true;
+  if (user?.isAdmin) return true;
+  const rawProjectId=(req.params as any)?.projectId ?? (req.params as any)?.id;
+  if (rawProjectId !== undefined) {
+    const projectId=Array.isArray(rawProjectId)?rawProjectId[0]:rawProjectId;
+    const project=getDemoState().projects.find((p:any)=>p.id===projectId);
+    if (!project || !canDemoUserAccessProject((req as any).demo?.session,project)) {
+      res.status(404).json({ error: "Project not found", code: "DEMO_PROJECT_NOT_FOUND", demo: true });
+      return false;
+    }
+  }
   if (perms.includes(permissionCode)) return true;
   res.status(403).json({ error: "Forbidden - demo project permission required", code: "DEMO_PERMISSION_REQUIRED", permission: permissionCode, demo: true });
   return false;

@@ -166,6 +166,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(pm2Created.body.project.pm_user_id).toBe("DEMO-USER-0041");
 
     const appointment=appointments.body.appointments.find((a:any)=>a.user_id==="DEMO-USER-0041");
+    expect(appointment.id).toMatch(/^DEMO-PM-APPOINTMENT-/);
+    expect(appointment.id).not.toBe(appointment.user_id);
     const suspended=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"suspended",reason:"Synthetic suspension backtest"})}));
     expect(suspended.status).toBe(200);
     expect((await request("/api/v1/pm/appointment/me",auth(pm2))).body.canCreateProject).toBe(false);

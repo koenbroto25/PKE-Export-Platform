@@ -1,12 +1,16 @@
 ﻿import crypto from "node:crypto";
+import { CANONICAL_ROLE_TEMPLATES, getCanonicalRoleTemplate } from "../role-catalogue.ts";
 
-export type DemoRole = "admin" | "pm" | "finance" | "buyer" | "supplier" | "warehouse" | "viewer";
+export type CanonicalDemoRole = typeof CANONICAL_ROLE_TEMPLATES[number]["code"];
+export type DemoRole = CanonicalDemoRole | "admin" | "warehouse" | "pm_secondary";
+type DemoPersona = { id: string; email: string; name: string; role: DemoRole; isActive: boolean };
 export type DemoSession = {
   token: string;
   userId: string;
   email: string;
   name: string;
   role: DemoRole;
+  personaKey: string;
   isAdmin: boolean;
   issuedAt: string;
 };
@@ -15,7 +19,7 @@ type StoredState = {
   version: 1;
   updatedAt: string;
   seededAt: string;
-  users: Record<string, { id: string; email: string; name: string; role: DemoRole; isActive: boolean }>;
+  users: Record<string, DemoPersona>;
   projects: any[];
   contractPrograms: any[];
   cyclePolicies: any[];
@@ -40,15 +44,15 @@ function uid(prefix: string, n: number) { return `DEMO-${prefix}-${String(n).pad
 
 function deterministicSeed(): StoredState {
   const seededAt = "2026-11-14T00:00:00.000Z";
-  const users = {
-    admin: { id: "DEMO-USER-0001", email: "admin@demo.pke.local", name: "Demo Admin", role: "admin" as DemoRole, isActive: true },
-    pm: { id: "DEMO-USER-0002", email: "pm@demo.pke.local", name: "Demo Project Manager", role: "pm" as DemoRole, isActive: true },
-    finance: { id: "DEMO-USER-0003", email: "finance@demo.pke.local", name: "Demo Finance", role: "finance" as DemoRole, isActive: true },
-    buyer: { id: "DEMO-USER-0004", email: "buyer@demo.pke.local", name: "Demo Buyer", role: "buyer" as DemoRole, isActive: true },
-    supplier: { id: "DEMO-USER-0005", email: "supplier@demo.pke.local", name: "Demo Supplier", role: "supplier" as DemoRole, isActive: true },
-    warehouse: { id: "DEMO-USER-0006", email: "warehouse@demo.pke.local", name: "Demo Warehouse", role: "warehouse" as DemoRole, isActive: true },
-    viewer: { id: "DEMO-USER-0007", email: "viewer@demo.pke.local", name: "Demo Viewer", role: "viewer" as DemoRole, isActive: true },
+  const users: Record<string, DemoPersona> = {
+    admin: { id: "DEMO-USER-0001", email: "admin@demo.pke.local", name: "Simulation Trainer / Admin", role: "admin", isActive: true },
   };
+  CANONICAL_ROLE_TEMPLATES.forEach((template, index) => {
+    const code = template.code as DemoRole;
+    users[code] = { id: uid("USER", index + 2), email: `${code}@demo.pke.local`, name: template.label, role: code, isActive: true };
+  });
+  users.pm_secondary = { id: "DEMO-USER-0041", email: "pm.secondary@demo.pke.local", name: "Project Manager — Persona 2", role: "pm", isActive: true };
+  users.warehouse = { id: "DEMO-USER-0042", email: "warehouse.legacy@demo.pke.local", name: "Warehouse Legacy Alias", role: "warehouse_manager", isActive: true };
   const buyers = [{ id: "DEMO-BUYER-0001", name: "Demo Buyer Co", code: "DEMOBUY", country_code: "CN", is_active: true, created_at: seededAt, updated_at: seededAt }];
   const contracts = [{ id: "DEMO-CONTRACT-0001", buyer_id: buyers[0].id, code: "DEMO-CTR-001", name: "Demo Export Contract", start_date: seededAt, end_date: null, is_active: true, created_at: seededAt, updated_at: seededAt }];
   const contractPrograms = [{ id: "DEMO-PROGRAM-0001", name: "Demo Contract Program", buyer_id: buyers[0].id, contract_id: contracts[0].id, settlement_unit: "MT", target_quantity: 1000, cadence: "monthly", generation_mode: "scheduled_draft", description: "Deterministic demo program", is_active: true, created_at: seededAt, updated_at: seededAt }];
@@ -112,8 +116,7 @@ export function touchDemoState() {
 }
 
 export function getDemoUserByRole(role: DemoRole) {
-  const s = ensureState();
-  return s.users[role];
+  return ensureState().users[role];
 }
 
 export function listDemoUsers() {
@@ -125,13 +128,8 @@ export function createDemoSession(role: DemoRole): DemoSession {
   if (!user || !user.isActive) throw new Error("Demo user not available");
   const token = `demo.${role}.${crypto.randomBytes(24).toString("hex")}`;
   const session: DemoSession = {
-    token,
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role,
-    isAdmin: role === "admin",
-    issuedAt: nowIso(),
+    token, userId: user.id, email: user.email, name: user.name,
+    role: user.role, personaKey: role, isAdmin: role === "admin", issuedAt: nowIso(),
   };
   activeDemoSessions.set(token, session);
   return session;
@@ -151,7 +149,7 @@ export function parseDemoToken(token: string | null | undefined): DemoSession | 
     activeDemoSessions.delete(token);
     return null;
   }
-  const user = getDemoUserByRole(session.role);
+  const user = getDemoUserByRole(session.personaKey as DemoRole);
   if (!user || !user.isActive || user.id !== session.userId) {
     activeDemoSessions.delete(token);
     return null;
@@ -160,10 +158,16 @@ export function parseDemoToken(token: string | null | undefined): DemoSession | 
 }
 
 export function demoPermissionsForRole(role: DemoRole): string[] {
-  if (role === "admin") return ["project.view","project.configuration.view","project.configuration.manage","manage_contract_programs","buyer.manage","contract.manage","documents.view","documents.create","documents.review","reports.view","reports.generate","workflow.view","notifications.view","notifications.manage"];
-  if (role === "pm") return ["project.view","project.configuration.view","project.configuration.manage","manage_contract_programs","buyer.manage","contract.manage","documents.view","documents.create","reports.view","reports.generate","workflow.view","notifications.view"];
-  if (role === "finance") return ["project.view","documents.view","reports.view","reports.generate","notifications.view"];
-  if (role === "warehouse") return ["project.view","documents.view","notifications.view"];
-  if (role === "buyer" || role === "supplier") return ["project.view","documents.view","notifications.view"];
-  return ["project.view","notifications.view"];
+  if (role === "admin") return ["project.view","project.configuration.view","project.configuration.manage","manage_contract_programs","buyer.manage","contract.manage","documents.view","documents.create","documents.review","reports.view","reports.generate","workflow.view","notifications.view","notifications.manage","project.members.manage","project.roles.manage","project.update"];
+  const canonical = role === "warehouse" ? "warehouse_manager" : role === "pm_secondary" ? "pm" : role;
+  const template = getCanonicalRoleTemplate(canonical);
+  const permissions = new Set<string>(template?.permissionCodes || []);
+  permissions.add("notifications.view");
+  if (canonical === "pm") permissions.add("project.configuration.view");
+  if (canonical === "project_admin") permissions.add("project.configuration.view");
+  if (canonical === "contract_manager") { permissions.add("manage_contract_programs"); permissions.add("contract.manage"); }
+  if (canonical === "pm") { permissions.add("manage_contract_programs"); permissions.add("contract.manage"); }
+  if (canonical === "finance") permissions.add("reports.generate");
+  if (canonical === "document_officer") permissions.add("documents.review");
+  return [...permissions];
 }

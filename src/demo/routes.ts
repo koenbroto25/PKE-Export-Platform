@@ -56,11 +56,13 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/me", (req: Request, res: Response) => {
     const user = (req as any).user;
     const s = getDemoState();
-    const memberships = visibleDemoProjects((req as any).demo.session).map((p: any) => ({ projectId: p.id, projectName: p.name, roleId: null, catalogRoleId: null, catalogRoleName: user.role, projectRoleId: null, roleCode: user.role, roleName: user.role, isActive: true, joinedAt: s.seededAt }));
+    const personaRoleCode=user.personaKey==="admin"?"project_admin":user.role;
+    const personaTemplate=CANONICAL_ROLE_TEMPLATES.find((r:any)=>r.code===personaRoleCode);
     const permissions = demoPermissionsForRole(user.role);
+    const memberships = user.role==="platform_admin"?[]:visibleDemoProjects((req as any).demo.session).map((p: any) => ({ projectId: p.id, projectName: p.name, roleId: null, catalogRoleId: null, catalogRoleName: personaTemplate?.label||user.role, projectRoleId: null, roleCode: personaRoleCode, roleName: personaTemplate?.label||user.role, isActive: true, joinedAt: s.seededAt, roleAssignments:[{roleCode:personaRoleCode,roleName:personaTemplate?.label||user.role,isActive:true,roleIsActive:true,revokedAt:null,expiresAt:null,permissions}] }));
     ok(res, {
       status: "authenticated",
-      user: { ...user, accountStatus: "active", platformAdmin: user.isAdmin === true, projectMemberships: memberships, permissions, portalAccess: ["admin","workspace","field","buyer","partner","reports"] }
+      user: { ...user, accountStatus: "active", platformAdmin: user.role==="platform_admin", simulationTrainer:user.isAdmin===true, projectMemberships: memberships, permissions, portalAccess: ["admin","workspace","field","buyer","partner","reports"] }
     });
   });
 
@@ -224,7 +226,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.patch("/api/v1/project-export-documents/:id", (_req,res)=>notInDemo(res,"project export documents"));
   app.get("/api/v1/regulatory-sources", emptyList("regulatorySources",["regulatory.source.view","compliance.view"]));
   app.post("/api/v1/regulatory-sources", (_req,res)=>notInDemo(res,"regulatory sources"));
-  app.get("/api/v1/users", (req,res)=>{ if(!(req as any).user?.isAdmin) return res.status(403).json({error:"Simulation trainer permission required",code:"DEMO_ADMIN_REQUIRED",demo:true}); notInDemo(res,"user administration read model"); });
+  app.get("/api/v1/users", (_req,res)=>notInDemo(res,"user administration read model"));
   app.post("/api/v1/admin/users/:id/password-reset", (_req,res)=>notInDemo(res,"admin password reset (Neon Auth disabled in demo)"));
   app.get("/api/v1/roles", (_req,res)=>ok(res,{roles:CANONICAL_ROLE_TEMPLATES.map(r=>({code:r.code,label:r.label,domain:r.domain,scope:r.scope,classification:r.classification,permissionCodes:[...r.permissionCodes],restrictions:[...r.restrictions]})),demo:true,readOnly:true}));
   app.get("/api/v1/permissions", (_req,res)=>ok(res,{permissions:demoPermissionsForRole((_req as any).user?.role||"viewer"), demo:true}));

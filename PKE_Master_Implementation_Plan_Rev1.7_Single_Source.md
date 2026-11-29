@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.88 — Manual Trial role work-item backtest
+# Master Implementation Plan Rev2.89 — Task lifecycle close-transition blocker fix
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.88 (30 November 2026 — Manual Trial role work-item backtest)  
+**Revision:** 2.89 (30 November 2026 — Task lifecycle close-transition blocker fix)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A task workflow finalization — real lifecycle blocker | Fixed a production task-state guard that rejected `close` for `resolved` tasks, making the existing `resolve → close` transition impossible. Guard now permits `close` only from resolved and `reopen` from terminal; all other terminal actions remain blocked. Manual Trial mirrors the same rule. | Failed CI on `eaa07a1` exposed demo `resolve → close` failure. Code commits `53f0c1c`, `c8ba368`; exact-head CI pending. Regression lifecycle test already covers `submit → resolve → close` and event trace. | NONE. | Actual production code blocker fixed; CI and broader lifecycle regression pending. | Verify exact-head CI; add negative transition cases and task role isolation. |
 | 2026-11-30 | P36-A Manual Trial task-workbench finalization | Seeded deterministic role-scoped work items (PM commercial basis, document checklist, warehouse stock hold, field dispatch readiness). Added synthetic Project detail role/member read model and in-memory work-item inbox, events, creation, assignment, acknowledge/start/block/submit/review/resolve/close/reopen/escalate/comment/cancel transitions with permission and owner checks. Added role-scoped lifecycle backtest. | Commits `69550f8`, `a33ebbe`, `d4e03c7`, `d5bcc4e`, `eaa07a1`, `c4aebf7`; exact-head CI pending. | NONE. | Demo task simulation now supports core role inbox/handoff lifecycle; task data is synthetic and not connected to live API, DB, storage or real notifications. | Verify CI; run regression/adversarial cases and role isolation. |
 | 2026-11-30 | P36-A Manual Trial finalization — exact-head CI PASS & role UX gap mapping | Role/permission catalog API parity, PM governance adapters, unsupported mutation controls, canonical dashboard profile/link coverage contract are included. Direct source audit mapped actual role-specific dashboard output gaps; profiles/navigation coverage is not counted as workflow acceptance. | Exact SHA `c8a395c59a7288008116d6af0660e23006fe7ae2` Unit Tests #3418 **PASS** and Dependency Audit #1772 **PASS**. The latest passing run includes the corrected role-dashboard contract and frontend build/typecheck. Earlier syntax failure on `88fb0c1` was corrected and later SHA passed. | NONE. | Source/CI acceptance PASS; role task screens/data integration, synthetic multi-project scenarios, browser E2E and live API/Neon/storage remain open. | Continue role-dashboard task acceptance and cross-module workflow finalization. |
 | 2026-11-30 | P36-A UX completeness — canonical role dashboard mapping | Source audit verified 39/39 canonical role codes have explicit `ROLE_META` dashboard profiles. Added CI contract requiring exact role-profile coverage and validating every profile link against the supported frontend route list. | Direct comparison: canonical role catalogue 39 codes; dashboard metadata 39; missing=0; extra=0. Commit `44acd6f`; exact-head CI pending. | NONE. | Role profile/link completeness source contract added; content-level and browser navigation acceptance still open. | Verify CI; continue screen/API mapping and task-flow acceptance. |
@@ -10530,6 +10531,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- CI backtest exposed a genuine production blocker: the terminal-state guard treated `resolved` as terminal and rejected `close`, despite the subsequent handler requiring `resolved` for closing. Fixed production and Manual Trial guard to allow only `close`/`reopen` from `resolved`; `closed`/`cancelled` still require reopen before further action. Regression exercises submit→resolve→close. CI pending.
+
 
 - Manual Trial now has deterministic work-item scenarios and a role-scoped in-memory task workbench: PM can create/assign and review; assigned role users acknowledge/start/block/submit; PM resolve/close; event trace; cross-role access returns no task/404. The Project detail adapter supplies synthetic role/member read data for the UI. Regression backtest added; CI pending.
 

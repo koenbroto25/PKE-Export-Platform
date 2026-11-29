@@ -34,7 +34,10 @@ describe("Manual Trial frontend isolation contract",()=>{
     const vite=source("frontend/vite.config.ts");
     expect(vite).toContain("host: '127.0.0.1'");
     expect(vite).toContain("const manualTrial = env.VITE_PKE_MANUAL_TRIAL_MODE === 'true'");
-    expect(vite).toContain("apiTarget = manualTrial ? 'http://127.0.0.1:3000'");
+    expect(vite).toContain("const apiTarget = manualTrial ? manualTrialTarget");
+    expect(vite).toContain("parsed.hostname === '127.0.0.1'");
+    const launcher=source("scripts/START_PKE_MANUAL_TRIAL.ps1");
+    expect(launcher).toContain("PKE_MANUAL_TRIAL_API_ORIGIN='http://127.0.0.1:$ApiPort'");
   });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");

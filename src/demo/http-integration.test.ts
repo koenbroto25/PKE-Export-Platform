@@ -151,6 +151,32 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(payment.body.code).toBe("PAYMENT_UNAVAILABLE");
   });
 
+  it("enforces default-deny commercial/reporting writes and export-document reads", async () => {
+    const buyer = await login("buyer");
+    const buyerCreate = await request("/api/v1/buyers", auth(buyer, { method: "POST", body: JSON.stringify({ name: "Unauthorized Buyer" }) }));
+    expect(buyerCreate.status).toBe(403);
+    const buyerContract = await request("/api/v1/contracts", auth(buyer, { method: "POST", body: JSON.stringify({ name: "Unauthorized Contract" }) }));
+    expect(buyerContract.status).toBe(403);
+    const buyerReport = await request("/api/v1/reports/generate", auth(buyer, { method: "POST", body: JSON.stringify({}) }));
+    expect(buyerReport.status).toBe(403);
+
+    const viewer = await login("viewer");
+    const requirements = await request("/api/v1/project-export-document-requirements", auth(viewer));
+    expect(requirements.status).toBe(403);
+    const documents = await request("/api/v1/project-export-documents", auth(viewer));
+    expect(documents.status).toBe(403);
+
+    const pm = await login("pm");
+    const program = await request("/api/v1/contract-programs", auth(pm, { method: "POST", body: JSON.stringify({ name: "PM-owned simulated program", settlementUnit: "MT", targetQuantity: 50, cadence: "monthly" }) }));
+    expect(program.status).toBe(201);
+    const finance = await login("finance");
+    const generated = await request("/api/v1/reports/generate", auth(finance, { method: "POST", body: JSON.stringify({ template: "finance-demo" }) }));
+    expect(generated.status).toBe(201);
+    const admin = await login("admin");
+    const notification = await request("/api/v1/notifications", auth(admin, { method: "POST", body: JSON.stringify({ title: "Admin test" }) }));
+    expect(notification.status).toBe(201);
+  });
+
   it("backtests the seven demo roles against project and document capabilities", async () => {
     const roles = ["admin","pm","finance","buyer","supplier","warehouse","viewer"];
     for (const role of roles) {

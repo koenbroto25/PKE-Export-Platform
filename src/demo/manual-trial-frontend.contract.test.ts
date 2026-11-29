@@ -1,0 +1,39 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const source=(path:string)=>readFileSync(resolve(process.cwd(),path),"utf8");
+
+describe("Manual Trial frontend isolation contract",()=>{
+  it("requires explicit opt-in and loopback hostname for simulation auth",()=>{
+    const auth=source("frontend/src/auth-client.ts");
+    expect(auth).toContain("VITE_PKE_MANUAL_TRIAL_MODE === 'true'");
+    expect(auth).toContain("LOOPBACK_HOSTS.has(window.location.hostname)");
+    expect(auth).toContain("pke.manual-trial.session");
+    expect(auth).toContain("MANUAL_TRIAL_REQUESTED");
+  });
+  it("uses dedicated demo login/logout and never requests Neon Auth in trial mode",()=>{
+    const auth=source("frontend/src/auth-client.ts");
+    expect(auth).toContain("/demo/login");
+    expect(auth).toContain("/demo/logout");
+    expect(auth).toContain("Manual Trial Mode hanya boleh berjalan");
+    expect(auth).toContain("Neon Auth Admin tidak tersedia dalam Manual Trial Mode");
+  });
+  it("separates simulation Project context from real workspace storage and exposes role picker",()=>{
+    const app=source("frontend/src/App.tsx");
+    expect(app).toContain("pke.manual-trial.projectId");
+    expect(app).toContain("Manual Trial Mode");
+    expect(app).toContain("demoRole");
+    expect(app).toContain("authClient.signIn.manualTrial(demoRole)");
+  });
+  it("binds frontend dev server to loopback",()=>{
+    const vite=source("frontend/vite.config.ts");
+    expect(vite).toContain("host: '127.0.0.1'");
+  });
+  it("provides manual-trial identity and permission adapters",()=>{
+    const routes=source("src/demo/routes.ts");
+    expect(routes).toContain("/api/v1/pm/appointment/me");
+    expect(routes).toContain("/api/v1/projects/:id/my-permissions");
+    expect(routes).toContain("/api/v1/buyer/shipments");
+  });
+});

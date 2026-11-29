@@ -1,5 +1,5 @@
 ﻿import type { Express, Request, Response } from "express";
-import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects, projectById } from "./store.ts";
+import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects } from "./store.ts";
 import { demoRequireAuth, demoRequireAdmin, demoRequireProjectPermission, registerDemoAuthRoutes } from "./auth.ts";
 
 function ok(res: Response, body: any) { return res.json(body); }

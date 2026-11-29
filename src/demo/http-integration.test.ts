@@ -247,10 +247,10 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
 
   it("completes an authenticated project creation and activation workflow", async () => {
-    const token = await login("admin");
+    const token = await login("pm");
     const me = await request("/api/v1/me", auth(token));
     expect(me.status).toBe(200);
-    expect(me.body.user).toMatchObject({ role: "admin", demo: true, accountStatus: "active" });
+    expect(me.body.user).toMatchObject({ role: "pm", demo: true, accountStatus: "active" });
     const created = await request("/api/v1/projects", auth(token, { method: "POST", body: JSON.stringify({ name: "SIM Integration Project", targetQuantity: 120, settlementUnit: "MT", exportCountryCode: "ID" }) }));
     expect(created.status).toBe(201);
     expect(created.body.project).toMatchObject({ name: "SIM Integration Project", target_quantity: 120, status: "draft" });

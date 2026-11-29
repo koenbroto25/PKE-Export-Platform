@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.78 — PM appointment identity projection fix
+# Master Implementation Plan Rev2.79 — PM transfer isolation correction
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.78 (30 November 2026 — PM appointment identity projection fix)  
+**Revision:** 2.79 (30 November 2026 — PM transfer isolation correction)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A project handover access isolation | Fixed PM project visibility after handover: access had remained granted to the historical creator even after PM transfer, because visibility used `pm_user_id OR created_by_user_id`. PM access is now based on active appointment and current `pm_user_id`; historical creator is audit metadata only. Added regression asserting former PM gets 404 for the transferred Project and new PM retains access. | CI #3370 on SHA `36589d0`: 870/871 passed; sole remaining failure exposed former-PM access after transfer. Corrected in `460ee55` and `b130e41`; exact-head CI pending. | NONE. | Cross-Project/handover authorization defect fixed in code; pending CI. | Verify latest CI, continue project-scoped authorization audit. |
 | 2026-11-30 | P36-A governance data correctness — PM appointment identity projection | Fixed Admin PM appointment listing projection: it previously spread PM user data after appointment data, overwriting the appointment record `id` with the PM user `id`. The response now preserves appointment ID and provides explicit PM user identity fields (`pm_user_id`, `pm_name`, `pm_email`). Regression asserts appointment ID prefix and difference from user ID. | Root cause confirmed from direct source: projection collision caused PATCH suspension route to receive PM user ID and return 404. Code commits `ef67e7b`, `36589d0`; exact-head CI pending. | NONE. | Data contract bug fixed; pending CI. | Verify CI and continue governance/role matrix. |
 | 2026-11-30 | P36-A corrective pass — role/governance regression findings | Corrected Manual Trial PM permission set to include scoped Project configuration management; normalized PM appointment URL ID; revised regression assertions to reflect Platform Admin's global read visibility and Simulation Trainer's non-Platform-Admin user-list denial; changed authenticated Project creation/activation backtest to use an appointed PM, not Simulation Trainer. | Failed exact CI on SHA `c79d14e`: 867/871 tests passed, 4 failures in `src/demo/http-integration.test.ts` were stale/misaligned assertions (global project count after PM persona creates a Project, PM appointment ID lookup, trainer user-list denial, and Project creation attempted by Admin instead of appointed PM). Corrections committed `5a8fcd7`, `12e64d1`, `36e533b`, `0bf9c8a`; latest exact-head CI pending. | NONE. | Root cause is partly test drift from governance semantics, plus a missing PM configuration permission and route-ID normalization. Do not mark pass until CI exact-head. | Verify latest CI, continue route mutation/permission matrix audit. |
 | 2026-11-30 | Manual Trial frontend integration — CI PASS and build correction | Corrected demo project permission route Express parameter type; corrected persona picker JSX. Frontend Manual Trial login and adapters are now build-validated. | Exact code SHA `2036f8783e6f6180e6d15c8ccd7e33a169211257`: Unit Tests run #3235 PASS, Dependency Audit #1588 PASS. Unit job completed every step: offline tests, connected P22 backtest, P23 UX matrix, P19 assurance, release verifier checks, migration dry-run, Field Capture tests, P24 AI, P25 security, P27 vertical slice, backend build/API typecheck, Docker image build, frontend typecheck and frontend build. Run: `46282792372`. | NONE. | Code/build CI PASS. Live browser/role task acceptance not yet proven; simulation remains seven personas and partial endpoint coverage. | Continue route/task/UX coverage audit, reconcile canonical role catalog and add test coverage for unavailable operations. |
@@ -10522,6 +10523,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### Local Manual Trial frontend integration — implementation checkpoint
 
 ### Governance regression correction checkpoint
+
+- CI's remaining failure exposed a real access-control defect: PM visibility used `pm_user_id OR created_by_user_id`, so a former PM retained access after transfer. Removed the historical creator as an access criterion; active appointment + current assigned PM is the access rule. Added an explicit former-PM 404 regression after transfer. Commits `460ee55`, `b130e41`.
+
 
 - Further direct-source diagnosis found the root cause of the remaining 404: PM appointment listing merged the PM user object over the appointment record, overwriting the appointment `id` with the user `id`. Corrected the response projection so the appointment record ID remains stable and PM identity is exposed separately; added regression assertions.
 

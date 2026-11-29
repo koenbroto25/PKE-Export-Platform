@@ -92,7 +92,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(secondaryIdentity.body.user.role).toBe("pm");
     const platformAdmin = await login("platform_admin");
     const platformProjects = await request("/api/v1/projects", auth(platformAdmin));
-    expect(platformProjects.body.projects).toHaveLength(1);
+    expect(platformProjects.body.projects).toHaveLength(2); // baseline plus the canonical PM persona's created Project
     expect((await request("/api/v1/projects/DEMO-PROJECT-0001",auth(platformAdmin))).status).toBe(200);
     const platformIdentity=await request("/api/v1/me",auth(platformAdmin));
     expect(platformIdentity.body.user.platformAdmin).toBe(true);
@@ -203,7 +203,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(trainerIdentity.body.user.simulationTrainer).toBe(true);
     expect(trainerIdentity.body.user.projectMemberships[0].roleAssignments[0].roleCode).toBe("project_admin");
     const trainerUsers=await request("/api/v1/users",auth(trainer));
-    expect(trainerUsers.status).toBe(501);
+    expect(trainerUsers.status).toBe(403); // Simulation Trainer is not Platform Admin and cannot enumerate users
   });
 
   it("prevents external Buyer/Supplier portals from exposing unassigned Projects", async () => {

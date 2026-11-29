@@ -3880,7 +3880,8 @@ app.patch("/api/v1/projects/:projectId/work-items/:id", requireAuth, async (req:
       return res.status(403).json({ error: "Operational status transitions must be performed by the assigned active role/user." });
     if (action === "comment" && !access.is_assigned && !access.can_update)
       return res.status(403).json({ error: "Only the assigned owner or PM may comment on this task." });
-    if (["resolved","closed","cancelled"].includes(item.status) && action !== "reopen") return res.status(409).json({ error: "Terminal task must be reopened before further action." });
+    if (["closed","cancelled"].includes(item.status) && action !== "reopen") return res.status(409).json({ error: "Terminal task must be reopened before further action." });
+    if (item.status === "resolved" && !["close","reopen"].includes(action)) return res.status(409).json({ error: "Resolved task may only be closed or reopened." });
 
     let status = item.status, roleCode = item.owner_role_code, assignee = item.assignee_user_id, due = item.due_at, priority = item.priority;
     let eventType = action === "escalate" ? "escalated" : action === "cancel" ? "cancelled" : action === "comment" ? "commented" : action === "reopen" ? "reopened" : action === "acknowledge" ? "acknowledged" : action === "start" ? "started" : action === "block" ? "blocked" : action === "submit" ? "submitted" : action === "resolve" ? "resolved" : action === "close" ? "closed" : action;

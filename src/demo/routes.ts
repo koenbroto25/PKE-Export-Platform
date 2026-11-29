@@ -108,7 +108,7 @@ export function registerDemoApiRoutes(app: Express) {
     if(reason.length<5) return res.status(400).json({error:"Administrative reason must be at least 5 characters",code:"DEMO_REASON_REQUIRED",demo:true});
     const p=projectById(projectId);if(!p) return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
     if(p.pm_user_id!==userId) return res.status(404).json({error:"No active PM assignment found for this Project and user",code:"DEMO_ACTIVE_PM_ASSIGNMENT_NOT_FOUND",demo:true});
-    p.pm_user_id=null;p.assigned_user_ids=(Array.isArray(p.assigned_user_ids)?p.assigned_user_ids:[]).filter((id:string)=>id!==userId);p.updated_at=new Date().toISOString();
+    p.pm_user_id=null;p.updated_at=new Date().toISOString();
     getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_pm_assignment_deactivated",project_id:projectId,actor_user_id:(req as any).user.id,target_user_id:userId,reason,server_timestamp:new Date().toISOString(),demo:true});
     touchDemoState();ok(res,{ok:true,deactivatedAssignments:1,membershipPreserved:true,project:p,demo:true});
   });

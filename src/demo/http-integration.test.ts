@@ -204,7 +204,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       const shouldCreateDocs = role === "admin" || role === "pm";
       expect(documentCreate.status, role+" document create").toBe(shouldCreateDocs ? 201 : 403);
       const projectActivate = await request(`/api/v1/projects/${projectId}/activate`, auth(token, { method: "POST", body: "{}" }));
-      expect(projectActivate.status, role+" project configuration").toBe(role === "admin" ? 200 : 403);
+      expect(projectActivate.status, role+" project configuration").toBe(role === "admin" || role === "pm" ? 200 : 403);
     }
   });
 

@@ -165,6 +165,18 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(requirements.status).toBe(403);
     const documents = await request("/api/v1/project-export-documents", auth(viewer));
     expect(documents.status).toBe(403);
+    const compliance = await request("/api/v1/compliance-check", auth(viewer, { method: "POST", body: "{}" }));
+    expect(compliance.status).toBe(403);
+    const viewerNotifications = await request("/api/v1/notifications", auth(viewer));
+    const seededNotification = viewerNotifications.body.notifications[0];
+    const markViewerRead = await request(`/api/v1/notifications/${seededNotification.id}/read`, auth(viewer, { method: "PATCH", body: "{}" }));
+    expect(markViewerRead.status).toBe(200);
+    const adminBeforeRead = await login("admin");
+    const adminNotifications = await request("/api/v1/notifications", auth(adminBeforeRead));
+    expect(adminNotifications.body.notifications[0].is_read).toBe(false);
+    const fakeRevoke = await request("/api/v1/auth/revoke-session", auth(adminBeforeRead, { method: "POST", body: "{}" }));
+    expect(fakeRevoke.status).toBe(501);
+    expect(fakeRevoke.body.code).toBe("DEMO_NOT_AVAILABLE");
 
     const pm = await login("pm");
     const program = await request("/api/v1/contract-programs", auth(pm, { method: "POST", body: JSON.stringify({ name: "PM-owned simulated program", settlementUnit: "MT", targetQuantity: 50, cadence: "monthly" }) }));

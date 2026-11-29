@@ -100,6 +100,19 @@ export function registerDemoApiRoutes(app: Express) {
     const status=String(req.body?.status||"");if(!["active","suspended","revoked"].includes(status))return res.status(400).json({error:"Invalid appointment status",code:"DEMO_INVALID_PM_STATUS",demo:true});
     a.status=status;a.is_active=status==="active";a.reason=String(req.body?.reason||"");a.updated_at=new Date().toISOString();touchDemoState();ok(res,{appointment:a,demo:true});
   });
+  app.post("/api/v1/admin/projects/:projectId/pm-appointment/:userId/deactivate", (req: Request, res: Response) => {
+    if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
+    const projectId=String(Array.isArray(req.params.projectId)?req.params.projectId[0]:req.params.projectId||"");
+    const userId=String(Array.isArray(req.params.userId)?req.params.userId[0]:req.params.userId||"");
+    const reason=String(req.body?.reason||"").trim();
+    if(reason.length<5) return res.status(400).json({error:"Administrative reason must be at least 5 characters",code:"DEMO_REASON_REQUIRED",demo:true});
+    const p=projectById(projectId);if(!p) return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
+    if(p.pm_user_id!==userId) return res.status(404).json({error:"No active PM assignment found for this Project and user",code:"DEMO_ACTIVE_PM_ASSIGNMENT_NOT_FOUND",demo:true});
+    p.pm_user_id=null;p.assigned_user_ids=(Array.isArray(p.assigned_user_ids)?p.assigned_user_ids:[]).filter((id:string)=>id!==userId);p.updated_at=new Date().toISOString();
+    getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_pm_assignment_deactivated",project_id:projectId,actor_user_id:(req as any).user.id,target_user_id:userId,reason,server_timestamp:new Date().toISOString(),demo:true});
+    touchDemoState();ok(res,{ok:true,deactivatedAssignments:1,membershipPreserved:true,project:p,demo:true});
+  });
+
   app.post("/api/v1/admin/projects/:id/pm-appointment", (req: Request, res: Response) => {
     if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
     const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;const p=projectById(projectId);if(!p)return res.status(404).json({error:"Project not found",demo:true});

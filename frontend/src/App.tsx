@@ -85,7 +85,8 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
   const [notice, setNotice] = useState<{ kind: 'success' | 'error' | 'info'; text: string } | null>(null);
-  const [projectId, setProjectId] = useState(() => sessionStorage.getItem('pke.projectId') || '');
+  const projectStorageKey = manualTrialRequested ? 'pke.manual-trial.projectId' : 'pke.projectId';
+  const [projectId, setProjectId] = useState(() => sessionStorage.getItem(projectStorageKey) || '');
   const location = useLocation();
   const navigate = useNavigate();
   const user = session.data?.user as AnyRecord | undefined;
@@ -127,7 +128,7 @@ function App() {
   }, []);
 
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
-  useEffect(() => { if (projectId) sessionStorage.setItem('pke.projectId', projectId); else sessionStorage.removeItem('pke.projectId'); }, [projectId]);
+  useEffect(() => { if (projectId) sessionStorage.setItem(projectStorageKey, projectId); else sessionStorage.removeItem(projectStorageKey); }, [projectStorageKey, projectId]);
   useEffect(() => { const active = document.querySelector('.nav-active'); if (active && typeof (active as any).scrollIntoView === 'function') (active as any).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [location.pathname]);
 
   const handleProjectContextChange = (nextProjectId: string) => {

@@ -87,7 +87,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(pm1Projects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
     const created1 = await request("/api/v1/projects", auth(pm1, { method: "POST", body: JSON.stringify({ name: "PM1 Second Project", targetQuantity: 40, settlementUnit: "MT" }) }));
     expect(created1.status).toBe(201);
-    expect(created1.body.project.pm_user_id).toBe("DEMO-USER-0002");
+    const pm1Identity = await request("/api/v1/me", auth(pm1));
+    expect(created1.body.project.pm_user_id).toBe(pm1Identity.body.user.id);
     const pm1After = await request("/api/v1/projects", auth(pm1));
     expect(pm1After.body.projects).toHaveLength(2);
 

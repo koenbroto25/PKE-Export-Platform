@@ -31,7 +31,9 @@ type StoredState = {
 };
 
 const DEMO_STORAGE_KEY = "__PKE_DEMO_STATE__";
+const DEMO_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const stateHolder: any = globalThis as any;
+const activeDemoSessions = new Map<string, DemoSession>();
 
 function nowIso() { return new Date().toISOString(); }
 function uid(prefix: string, n: number) { return `DEMO-${prefix}-${String(n).padStart(4, "0")}`; }
@@ -94,8 +96,8 @@ export function getDemoState(): StoredState {
 
 export function resetDemoState(): StoredState {
   stateHolder[DEMO_STORAGE_KEY] = deterministicSeed();
-  return stateHolder[DEMO_STORAGE_KEY] as StoredState;
-}
+  activeDemoSessions.clear();
+  return stateHolder[DEMO_STORAGE_KEY] as StoredState;}
 
 export function nextDemoId(prefix: string): string {
   const s = ensureState();
@@ -121,8 +123,8 @@ export function listDemoUsers() {
 export function createDemoSession(role: DemoRole): DemoSession {
   const user = getDemoUserByRole(role);
   if (!user || !user.isActive) throw new Error("Demo user not available");
-  const token = `demo.${role}.${crypto.randomBytes(12).toString("hex")}`;
-  return {
+  const token = `demo.${role}.${crypto.randomBytes(24).toString("hex")}`;
+  const session: DemoSession = {
     token,
     userId: user.id,
     email: user.email,
@@ -131,25 +133,25 @@ export function createDemoSession(role: DemoRole): DemoSession {
     isAdmin: role === "admin",
     issuedAt: nowIso(),
   };
+  activeDemoSessions.set(token, session);
+  return session;
 }
 
 export function parseDemoToken(token: string | null | undefined): DemoSession | null {
   if (!token || typeof token !== "string") return null;
-  if (!token.startsWith("demo.")) return null;
-  const parts = token.split(".");
-  const role = parts[1] as DemoRole | undefined;
-  if (!role) return null;
-  const user = getDemoUserByRole(role);
-  if (!user) return null;
-  return {
-    token,
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role,
-    isAdmin: role === "admin",
-    issuedAt: nowIso(),
-  };
+  const session = activeDemoSessions.get(token);
+  if (!session) return null;
+  const issuedAt = Date.parse(session.issuedAt);
+  if (!Number.isFinite(issuedAt) || Date.now() - issuedAt >= DEMO_SESSION_TTL_MS) {
+    activeDemoSessions.delete(token);
+    return null;
+  }
+  const user = getDemoUserByRole(session.role);
+  if (!user || !user.isActive || user.id !== session.userId) {
+    activeDemoSessions.delete(token);
+    return null;
+  }
+  return session;
 }
 
 export function demoPermissionsForRole(role: DemoRole): string[] {

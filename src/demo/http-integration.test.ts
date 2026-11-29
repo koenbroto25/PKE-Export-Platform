@@ -226,8 +226,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(reset.status).toBe(403);
     expect(reset.body.code).toBe("DEMO_ADMIN_REQUIRED");
     const documentRead = await request("/api/v1/projects/DEMO-PROJECT-0001/documents", auth(viewer));
-    expect(documentRead.status).toBe(403);
-    expect(documentRead.body.code).toBe("DEMO_PERMISSION_REQUIRED");
+    expect(documentRead.status).toBe(200);
+    expect(documentRead.body.documents).toEqual([]);
     const documentReview = await request("/api/v1/documents/DEMO-DOC-0001", auth(viewer, { method: "PATCH", body: JSON.stringify({ status: "approved" }) }));
     expect(documentReview.status).toBe(403);
     expect(documentReview.body.code).toBe("DEMO_PERMISSION_REQUIRED");

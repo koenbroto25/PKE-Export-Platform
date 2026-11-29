@@ -55,6 +55,15 @@ export function demoRequireProjectPermission(req: Request, res: Response, permis
   return false;
 }
 
+export function demoRequireAnyPermission(req: Request, res: Response, permissionCodes: string[]): boolean {
+  const user=(req as any).user;
+  if (user?.isAdmin) return true;
+  const perms: string[] = ((req as any).demo?.permissions) || [];
+  if (permissionCodes.some(code=>perms.includes(code))) return true;
+  res.status(403).json({ error: "Forbidden - demo permission required", code: "DEMO_PERMISSION_REQUIRED", permissions: permissionCodes, demo: true });
+  return false;
+}
+
 export function registerDemoAuthRoutes(app: any) {
   app.get("/api/v1/demo/status", (_req: Request, res: Response) => {
     res.json({ demo: true, mode: "manual-trial", persistence: "in-memory-refresh-safe", storage: "in-memory-only", neon: "disabled" });

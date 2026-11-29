@@ -158,7 +158,7 @@ export function registerDemoApiRoutes(app: Express) {
   });
   app.post("/api/v1/projects", (req, res) => {
     const creator=(req as any).user;
-    if(creator?.role!=="pm") return res.status(403).json({error:"Project creation requires an appointed PM in Manual Trial Mode",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
+    if(creator?.role!=="pm"||!isDemoPmAppointed(creator.id)) return res.status(403).json({error:"Project creation requires an active PM appointment in Manual Trial Mode",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
     if (!demoRequireProjectPermission(req, res, "project.configuration.manage") && !(req as any).user?.isAdmin) return;
     const s = getDemoState();
     const body = req.body || {};

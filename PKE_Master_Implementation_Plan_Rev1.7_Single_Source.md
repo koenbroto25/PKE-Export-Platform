@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.85 — Manual Trial unsupported mutation UX
+# Master Implementation Plan Rev2.86 — Canonical role dashboard completeness contract
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.85 (30 November 2026 — Manual Trial unsupported mutation UX)  
+**Revision:** 2.86 (30 November 2026 — Canonical role dashboard completeness contract)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A UX completeness — canonical role dashboard mapping | Source audit verified 39/39 canonical role codes have explicit `ROLE_META` dashboard profiles. Added CI contract requiring exact role-profile coverage and validating every profile link against the supported frontend route list. | Direct comparison: canonical role catalogue 39 codes; dashboard metadata 39; missing=0; extra=0. Commit `44acd6f`; exact-head CI pending. | NONE. | Role profile/link completeness source contract added; content-level and browser navigation acceptance still open. | Verify CI; continue screen/API mapping and task-flow acceptance. |
 | 2026-11-30 | P36-A Manual Trial UX hardening — disable unsupported mutation controls | Access UI now explicitly suppresses account-global status changes, password reset, membership mutations and non-PM role revocation while in Manual Trial. PM appointment/deactivation remain available because their demo API adapters exist. Neon Auth provisioning is not requested in trial and is labeled unavailable. Added source-contract regression. | Commits `31fddd6`, `cbab441`; exact-head CI pending. | NONE. | Avoids false-success/failed-action confusion in simulation; real identity lifecycle remains separate and unverified here. | Verify CI; continue endpoint-to-screen audit. |
 | 2026-11-30 | P36-A Access UI API contract parity — role/permission catalogue | Corrected Manual Trial `/roles` shape to include legacy fields consumed by UI, added read-only `/role-templates` adapter, and changed `/permissions` to match production catalog objects rather than returning current user's permission strings. Current-user permissions remain on `/me`. Regression covers canonical PM template, permission code, and legacy role projections. | Commits `04a55ab`, `3182ef2`; exact-head CI pending. | NONE. | Catalog read views now match frontend contract; account provisioning, role assignment, custom role changes and other unsupported mutations remain explicit unavailable states. | Verify CI; continue UI/API route parity. |
 | 2026-11-30 | P36-A frontend/backend parity — Admin PM governance detail adapter | Added Manual Trial `GET /admin/projects/:projectId/pm-governance` adapter used by Role & Permission UI. Platform Admin-only; returns synthetic Project, members, PM role assignment and role catalog. It keeps PM assignment record separate from membership and exposes current owner; after deactivation, membership remains while PM assignment disappears. Regression covers before/after state. | Commits `e5eb56e`, `748da65`; exact-head CI pending. | NONE. | Source adapter implemented; CI pending. | Verify CI; continue route-to-UI mismatch audit. |
@@ -10527,6 +10528,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- Source audit confirmed **39/39 canonical roles** have explicit `ROLE_META` dashboard profiles (no missing or extra role keys). Added CI contract that checks exact role/profile equality and validates dashboard navigation links against the frontend's known route set. This proves mapping coverage, not end-to-end task completion. CI pending.
+
 
 - Hardened Manual Trial Access UI against unsupported controls: global account status, reset-password, membership management, and non-PM role revocation are now unavailable rather than actionable; Neon Auth provisioning is not queried in trial. Project PM appoint/transfer/deactivate actions remain enabled because their synthetic API paths are implemented. Added frontend contract tests; CI pending.
 

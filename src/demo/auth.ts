@@ -77,7 +77,7 @@ export function registerDemoAuthRoutes(app: any) {
   });
 
   app.get("/api/v1/demo/users", (_req: Request, res: Response) => {
-    res.json({ users: listDemoUsers().map(u => ({ id: u.id, email: u.email, name: u.name, role: u.role })) });
+    res.json({ users: listDemoUsers().map(u => ({ id: u.id, personaKey: u.personaKey, email: u.email, name: u.name, role: u.role })) });
   });
 
   app.post("/api/v1/demo/login", (req: Request, res: Response) => {
@@ -87,6 +87,6 @@ export function registerDemoAuthRoutes(app: any) {
       return res.status(400).json({ error: "Invalid demo role", code: "DEMO_INVALID_ROLE", demo: true });
     }
     const session = createDemoSession(role);
-    res.json({ token: session.token, user: { id: session.userId, email: session.email, name: session.name, role: session.role, isAdmin: session.isAdmin, isActive: true, demo: true } });
+    res.json({ token: session.token, user: { id: session.userId, personaKey: session.personaKey, email: session.email, name: session.name, role: session.role, isAdmin: session.isAdmin, isActive: true, demo: true } });
   });
 }

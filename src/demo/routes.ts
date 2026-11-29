@@ -30,7 +30,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/pm/appointment/me", (req: Request, res: Response) => {
     const user=(req as any).user;
     const appointed=user?.role==="pm";
-    ok(res,{appointment:appointed?{status:"active",userId:user.id,role:"pm",demo:true}:null,canCreateProject:appointed||user?.isAdmin===true,demo:true});
+    ok(res,{appointment:appointed?{status:"active",userId:user.id,role:"pm",demo:true}:null,canCreateProject:appointed,demo:true});
   });
   app.get("/api/v1/projects/:id/my-permissions", (req: Request, res: Response) => {
     if(!demoRequireProjectPermission(req,res,"project.view")) return;
@@ -82,7 +82,7 @@ export function registerDemoApiRoutes(app: Express) {
   });
   app.post("/api/v1/projects", (req, res) => {
     const creator=(req as any).user;
-    if(!creator?.isAdmin&&creator?.role!=="pm") return res.status(403).json({error:"Project creation requires an appointed PM in Manual Trial Mode",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
+    if(creator?.role!=="pm") return res.status(403).json({error:"Project creation requires an appointed PM in Manual Trial Mode",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
     if (!demoRequireProjectPermission(req, res, "project.configuration.manage") && !(req as any).user?.isAdmin) return;
     const s = getDemoState();
     const body = req.body || {};

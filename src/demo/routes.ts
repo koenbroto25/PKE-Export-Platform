@@ -262,6 +262,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.patch("/api/v1/projects/:projectId/work-items/:id", (req, res) => {
     const projectId=String(req.params.projectId||"");const workItemId=String(req.params.id||"");const user=(req as any).user;const perms=(req as any).demo.permissions||[];const body=req.body||{};const action=String(body.action||"");
     if(!demoRequireProjectPermission(req,res,"project.view")) return;
+    const p=projectById(projectId);if(!p)return res.status(404).json({error:"Project not found",demo:true});
     const item=getDemoState().workItems.find((w:any)=>w.id===workItemId&&w.project_id===projectId);if(!item)return res.status(404).json({error:"Work item not found",demo:true});
     if(!["assign","acknowledge","start","block","submit","resolve","close","reopen","escalate","comment","cancel"].includes(action))return res.status(400).json({error:"Unsupported work item action",demo:true});
     const roleCode=user?.role==="warehouse"?"warehouse_manager":user?.role==="pm_secondary"?"pm":user?.role;const assigned=(item.owner_role_code===roleCode&&(!item.assignee_user_id||item.assignee_user_id===user.id));

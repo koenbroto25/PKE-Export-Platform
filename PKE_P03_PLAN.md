@@ -3266,3 +3266,81 @@ Acceptance: security findings categorized Critical/High/Medium/Low; Critical/Hig
 - Exact-head checks: all four check runs successful; no failing or pending checks at final audit.
 - No merge, tag, release, Production migration, Production write, Vercel deployment/retry/promotion/rollback was performed.
 - Release readiness remains **CONDITIONAL / NOT APPROVED** until live P31–P34 gates and external AIS/provider licensing + bank execution integration are resolved and owner review is provided.
+
+
+## P36 — Isolated Simulation & Training Center (owner-confirmed scope)
+**Added:** 2026-11-29. Scope confirmed by owner: simulation accounts are required both for manual real-feature acceptance/backtesting and for employee training/onboarding because PKE workflows and role-specific features are complex. This is a product/acceptance priority, not an optional demo convenience.
+
+### Objectives
+1. Provide separate simulation identities for every active operational/platform role so owner/QA can manually log in and inspect role-specific dashboards, menus, permissions, and workflows.
+2. Provide a guided Training Mode with task-based curriculum, realistic scenarios, hints, feedback, progress, and trainer controls.
+3. Keep all simulation activity isolated from real projects, real transactions, Production data, external communications, bank execution, live AIS/provider calls, and operational document storage.
+4. Permit safe scenario reset/restore and repeatable backtesting without affecting real project records.
+
+### Two distinct modes
+- **Manual Test Mode:** unrestricted exploratory testing within simulation permissions; create/change records, test error/rejection/recovery, inspect role UX, reset fixtures.
+- **Training Mode:** role-specific guided tasks and realistic work situations. Participants execute actions in the real UI; instructions/hints reveal progressively. Training completion measures learning/task completion only and is not an employee performance KPI.
+
+### Account coverage (seed from audited active role catalog; do not assume this list is exhaustive)
+Initial minimum personas: SIM-ADMIN, SIM-PM-01 and SIM-PM-02 (one PM managing multiple projects), SIM-BUYER, SIM-SUPPLIER, SIM-FIELD, SIM-PROCUREMENT, SIM-CHECKER/REVIEWER, SIM-WAREHOUSE, SIM-PACKING, SIM-MASTER-OF-LOADING, SIM-DOCUMENT, SIM-FINANCE, SIM-CASHIER, SIM-ACCOUNTING, SIM-FUNDER, SIM-TRANSPORTER, SIM-EXTERNAL, SIM-VIEWER. Reconcile names and permissions against the current role catalog and actual UX permission matrix before seed generation. Every identity is synthetic and clearly labeled.
+
+### Synthetic project/scenario dataset
+Seed linked synthetic data, not disconnected random records, for at least:
+- SIM-01 normal lifecycle/export;
+- SIM-02 blocked/readiness issues;
+- SIM-03 QC hold;
+- SIM-04 quantity reconciliation conflict;
+- SIM-05 incomplete/rejected documents;
+- SIM-06 financial pending/advance/reconciliation mismatch;
+- delay, partial completion, cancellation, duplicate submission, permission denial, retry/recovery, offline capture/sync conflict, upstream change/invalidation.
+Data must preserve project/entity relationships and business invariants, and use a SIM namespace throughout.
+
+### Training curriculum and evaluation
+- Separate role learning paths; beginner/intermediate/advanced scenarios.
+- Work-task based instructions (why and expected outcome), not merely menu-click memorization.
+- Progressive hints; solution/explanation only after attempt or request.
+- Scenario acceptance criteria verified from persisted simulation state and relevant events, not only user self-report.
+- Progress records: started/completed, retries, hint usage, task outcomes; training data must not be used as employee performance scoring.
+- Cross-role scenarios for a complete project lifecycle and hand-offs/rejections/recovery.
+- Trainer console: choose participant/role/scenario, seed/reset scenario, inject controlled faults, observe task progress, end session, reset training baseline. Trainer role switching must not bypass application authorization.
+
+### UX requirements
+- Clearly persistent Simulation/Training environment badge and synthetic identity/project labels.
+- Simulation Center entry point, role/account selector (only for authorized simulation/trainer context), scenario catalog, learning path, progress and reset controls.
+- Easy but safe reset: reset one scenario/project or all training data to deterministic baseline; protect against accidental reset with confirmation and audit event.
+- Explain missing/external integration behavior honestly and use fixtures/mocks; no fake claims of live execution.
+
+### Mandatory isolation/security acceptance
+- Simulation accounts cannot authenticate into or access real project/workspace data.
+- Simulation namespace/environment boundary enforced server-side and in database/RLS; frontend labels alone are insufficient.
+- Simulation Admin is not a Production/platform administrator.
+- No live bank/payment execution, outbound email, real AIS/provider request, production webhook, or operational storage write from simulation.
+- Storage uses synthetic/test files and separate bucket/namespace if storage is exercised.
+- All simulation records, tokens, sessions, events, uploads and generated artifacts are clearly identifiable and isolated.
+- Reset endpoints/actions are simulation-only, permission-gated, scoped and audited; no reset path can target real data.
+- Tests cover cross-environment read/write denial, cross-project isolation, role privilege boundaries, trainer-switch controls, reset safety, external side-effect suppression, and accidental SIM/REAL mixing.
+
+### Implementation work packages
+- P36-A: audit existing Manual Trial Mode, role catalog, frontend role matrix, demo route coverage and gaps; reuse safe existing components rather than duplicating.
+- P36-B: design isolation boundary and persistence strategy; choose separate simulation schema/database/branch or an equally strong server/database-enforced namespace. Never seed shared UAT/real project tables without proven isolation.
+- P36-C: synthetic role identities/accounts and role-specific session/login experience; account provisioning must not create real Neon Auth users or weaken production auth.
+- P36-D: deterministic linked dataset and scenario factory; baseline/versioning and reset/restore.
+- P36-E: Simulation Center + Manual Test Mode UX.
+- P36-F: Training Center, curriculum, guided scenarios, progressive hints, task evaluator, progress and trainer console.
+- P36-G: complete role/dashboard/workflow manual acceptance matrix and cross-role lifecycle backtests.
+- P36-H: isolation/security, reset, external side-effect and recovery test suites; CI contracts.
+- P36-I: training documentation, role playbooks, scenario acceptance criteria and final manual acceptance checklist.
+
+### Acceptance gate (must be evidence-based)
+- Every active role in the catalog has a simulation persona and role-appropriate dashboard/permissions validated.
+- Owner/QA can manually test all critical dashboard and feature paths without touching real data.
+- At least one linked end-to-end normal lifecycle and the defined exception/recovery scenarios are runnable repeatedly.
+- Training paths for all operational roles exist, with task acceptance criteria and resettable baseline.
+- Trainer can conduct a cross-role training session without role-switch authorization bypass.
+- Isolation negative tests prove no simulation account/action can access or mutate real projects/data.
+- Simulation reset/reseed is deterministic and leaves real data untouched.
+- All external side effects are suppressed or mocked, with honest UI state.
+- CI is green for the latest source and the owner can complete manual acceptance.
+
+### Status
+**P36: APPROVED IN SCOPE / NOT IMPLEMENTED AS A COMPLETE CENTER.** Existing Manual Trial Mode is a partial foundation: seven demo personas (admin, PM, finance, buyer, supplier, warehouse, viewer), deterministic in-memory seed, loopback/development/test guard, Neon disabled, and some route-level tests. It is not yet sufficient for the requested full-role manual acceptance and structured employee training. Current demo API also has explicit unsupported features; do not describe it as full application simulation until gaps are mapped and implemented. No Production changes, real Auth accounts, or Vercel deployment are authorized by this plan addition.

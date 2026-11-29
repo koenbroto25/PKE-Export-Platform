@@ -131,7 +131,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const resetOk = await request("/api/v1/demo/reset", auth(admin, { method: "POST", body: "{}" }));
     expect(resetOk.status).toBe(200);
     expect(resetOk.body.reset).toBe(true);
-    const projects = await request("/api/v1/projects", auth(admin));
+    const postResetAdmin = await login("admin");
+    const projects = await request("/api/v1/projects", auth(postResetAdmin));
     expect(projects.body.projects).toHaveLength(1);
     expect(projects.body.projects[0].id).toBe("DEMO-PROJECT-0001");
   });

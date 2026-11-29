@@ -225,6 +225,37 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(roles.body.roles.some((r:any)=>r.code==="pm"&&r.name==="Project Manager"&&r.is_active===true)).toBe(true);
   });
 
+  it("backtests role-scoped work-item inbox, lifecycle, review, and event trace", async () => {
+    const pm=await login("pm");
+    const pmInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm));
+    expect(pmInbox.status).toBe(200);
+    expect(pmInbox.body.scope).toBe("project");
+    expect(pmInbox.body.workItems.length).toBeGreaterThanOrEqual(4);
+    const create=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm,{method:"POST",body:JSON.stringify({title:"Synthetic document verification task",description:"Validate checklist metadata.",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0037",priority:"high",dueAt:"2026-12-01T16:00:00.000Z"})}));
+    expect(create.status).toBe(201);
+    const task=create.body.workItem;
+    expect(task).toMatchObject({status:"open",owner_role_code:"document_officer",assignee_user_id:"DEMO-USER-0037"});
+    const documentOfficer=await login("document_officer");
+    const assignedInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(documentOfficer));
+    expect(assignedInbox.body.scope).toBe("assigned");
+    expect(assignedInbox.body.workItems.some((w:any)=>w.id===task.id)).toBe(true);
+    for(const action of ["acknowledge","start","submit"]){
+      const result=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({action})}));
+      expect(result.status,action).toBe(200);
+    }
+    const submitted=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"resolve"})}));
+    expect(submitted.body.workItem.status).toBe("resolved");
+    const closed=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"close"})}));
+    expect(closed.body.workItem.status).toBe("closed");
+    const trace=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}/events`,auth(pm));
+    expect(trace.body.events.map((e:any)=>e.event_type)).toEqual(["created","acknowledge","start","submit","resolve","close"]);
+    const buyer=await login("buyer");
+    const buyerInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(buyer));
+    expect(buyerInbox.body.workItems.some((w:any)=>w.id===task.id)).toBe(false);
+    const buyerTrace=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}/events`,auth(buyer));
+    expect(buyerTrace.status).toBe(404);
+  });
+
   it("returns canonical roles but fails closed on unsupported role/member administration", async () => {
     const pm=await login("pm");
     const roles=await request("/api/v1/roles",auth(pm));

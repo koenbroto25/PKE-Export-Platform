@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.70 — 595-test synthetic backtest pass
+# Master Implementation Plan Rev2.71 — Finalization convergence / manual-trial auth hardening
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.70 (25 November 2026 — 595-test synthetic backtest pass)  
+**Revision:** 2.71 (30 November 2026 — finalization convergence and manual-trial auth hardening)  
 
-**Tanggal dokumen:** 25 November 2026  
+**Tanggal dokumen:** 30 November 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | Finalization Gate 1 / P36-A source audit — manual-trial authentication hardening | Direct source audit found `parseDemoToken()` accepted any bearer string shaped `demo.<role>.<anything>`, allowing forged Admin/role tokens. Added server-memory allowlist of issued sessions, 8-hour expiry, 48-byte random token entropy, and session invalidation on demo reset. Added HTTP integration regression tests for forged-token denial and reset revocation; updated reset test to re-login after reset. Confirmed single-source governance and deleted parallel docs absent from PR branch tree. | Source edits committed on PR #20: `f6b8e3b` (session registry/expiry/reset revocation), `8fb3fcf` (regression tests), `8b38f08` (reset-test semantics). Exact-head CI not yet returned at ledger update. PR remains OPEN/UNMERGED; no merge/release. | NONE — Production Neon read-only; UAT untouched; Vercel skipped. | P0 code fix implemented; CI pending. Demo remains limited: 7 personas only, in-memory demo state, not connected to full frontend training center, many endpoints explicitly 501, and no full canonical-role matrix/manual browser acceptance. | Await exact-head CI; continue audit/fix of role-permission gaps and finalization gates, then add Simulation/Training only as a finalization acceptance surface within existing scope. |
 |---|---|---|---|---|---|---|
 | 2026-11-18 | F0 continuation — canonical ledger commit verified | Confirmed CI and Preview completion for the latest canonical-plan commit e6675514bd14166a368f9f97332154cbf691fc6b. | GitHub Actions run 44304605969 SUCCESS. Vercel Preview deployment dpl_53bdk3taSpwNGZzfVy56PcC9CuZe READY; build completed in 48 seconds, 82 tests passed, backend TypeScript and frontend Vite build passed. Preview root and health checks already passed on the preceding app-code commit e9013fd. | NONE — no Production change. | F0 remains OPEN. All automation/code checks in this continuation are green, but external/owner gates remain: Admin Auth lifecycle session tests, second Neon Auth Admin identity reconciliation, cross-project RLS with real project rows, protected API app-layer smoke, automatic backup schedule, Vercel secret visibility, Production redeploy approval, and temporary validation branch cleanup at expiry. | Owner review of second Auth Admin; authenticated Admin session; Neon backup feature enablement; Vercel visibility control; explicit Production redeploy authorization. |
 | 2026-11-18 | F0 continuation — RLS partial behavior, Admin lifecycle CI, Preview recovery, Auth role drift | Corrected lifecycle contract tests to avoid .vercelignore-excluded migration SQL; CI and Preview now pass. Read-only Production Auth role counts and read-only validation RLS context checks completed. | CI run 44304069020 for commit e9013fd32376d84e8998f9623ba3b458ab04134c SUCCESS: 82 tests, Production migration ledger verifier, migration dry-run, backend typecheck. Preview dpl_3fXy3wqPyRRzod4QbnYJbvhAzjyo READY; root HTTP 200 and /api/v1/health HTTP 200, DB connected, environment=production. Protected routes still blocked before app by Deployment Protection share-link auth. Production read-only counts: 2 non-banned Neon Auth Admin users, only 1 linked to a PKE Admin record. RLS test on validation branch: actual Admin sees 1 user, synthetic non-admin sees 0, missing context sees 0; projects/project_members empty. | NONE — no Production SQL/data/Auth/config/deployment changes; no secret values read. | F0.05 PARTIAL PASS only; real two-project isolation not proven. Admin Auth orphan/drift needs owner review; no account modified. Automatic backup schedule provider-disabled. Vercel env edit cannot set visibility=secret because action schema omits visibility. Validation branch contains a temporary role membership grant whose grantor is provider-owned cloud_admin; revoke attempted but connector cannot revoke that grantor's privilege. Branch expires 2026-11-19T06:35Z; no Production effect. Picomatch GHSA remains unpatched and disputed; no forced downgrade. | Keep validation branch isolated until expiry or obtain approval to delete it; reconcile the second Auth Admin with PKE ownership; obtain authorized Admin session for lifecycle tests; ask Neon/Vercel support for backup/secret-visibility controls; obtain explicit Production redeploy approval. |
@@ -10508,6 +10509,33 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 7. The master revision should be incremented once with accurate date and concise revision summary after the consolidated edit. Do not call a package complete solely because it has been documented.
 
 ## 57.10 Session execution checkpoint — 29 November 2026
+
+## 57.11 Finalization convergence checkpoint — 30 November 2026
+
+### P0 finding and corrective code change
+
+- Source-level review of `src/demo/store.ts` showed that `parseDemoToken()` trusted the token's role segment and did not verify that the bearer token had ever been issued. A string such as `demo.admin.not-a-issued-token` could therefore impersonate the Demo Admin. This is a critical authentication defect in the isolated manual-trial service, despite its loopback-only launch guard.
+- Corrected on PR #20: issued-session registry (in-memory allowlist), 48-byte random token, 8-hour expiry, identity/activity revalidation, and clearing active sessions on Demo reset. Reset is now a revocation boundary; users must log in again after reset.
+- Regression coverage added for forged-token denial (401) and reset revocation; the existing reset workflow now re-authenticates afterward. **Status: code implemented; exact-head CI pending.**
+
+### Direct P36-A findings (not assumed from contracts)
+
+- Demo login supports only seven personas: Admin, PM, Finance, Buyer, Supplier, Warehouse, Viewer. This does not cover the canonical role catalogue and cannot serve as complete training/manual-backtest accounts.
+- The demo server and route handlers are a separate in-memory API; demo server startup explicitly avoids Neon/PostgreSQL/Auth/storage/providers. It is not proven to be a frontend-connected Simulation/Training Center or to exercise the full production API workflow.
+- Route inventory contains explicit `501 DEMO_NOT_AVAILABLE` responses, including project role/member management, operating-profile persistence, and storage presigned upload. These are transparent unavailable states, not successful feature simulation.
+- Demo state reset is deterministic, but role isolation and business permission enforcement need a complete canonical-role matrix; token forgery was the first security blocker fixed in this convergence pass.
+- The previously appended P36-A preliminary matrix must be treated as superseded by these direct source findings; no package is marked complete from demo/contract evidence alone.
+
+### Finalization action queue (same Master document only)
+
+1. Verify CI for the exact current PR head after the auth fix; if failing, correct and repeat.
+2. Complete role-by-role runtime permission audit against canonical catalogue and actual route/API checks; fix default-allow/role mismatch and cross-Project issues found.
+3. Reconcile all P36 personas against canonical roles and build isolated synthetic training accounts/data without Production/UAT writes.
+4. Audit full export lifecycle integration and explicit unavailable/external gates; fix code-owned P0/P1/P2/P3 issues directly, retaining evidence boundaries.
+5. Add and run automated browser-level task flows if repository CI capability permits; otherwise classify accurately and specify only the unavoidable owner acceptance.
+6. Re-run current-head CI and update this Master/ledger. Do not merge, deploy, or release without explicit owner approval.
+
+
 
 - Correct single source identified from owner reference: `PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md`. The referenced historical branch currently exposes Rev2.21, while the P20 working branch already contains Rev2.70 and the broader updated UX specification. Preserve the P20 working-branch master as the current editable basis; do not overwrite it with the older linked snapshot.
 - A previous assistant mistakenly edited `PKE_P03_PLAN.md` and created separate roadmap/changelog files. These are contrary to the owner’s single-document policy and are to be removed from the active P20 branch after this master update is committed. Do not create replacement documents.

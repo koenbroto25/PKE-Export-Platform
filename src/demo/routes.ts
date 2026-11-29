@@ -270,7 +270,8 @@ export function registerDemoApiRoutes(app: Express) {
     if(action==="escalate"&&!assigned&&!canEscalate)return res.status(403).json({error:"Only assigned owner or PM may escalate",demo:true});
     if(["acknowledge","start","block","submit"].includes(action)&&!assigned)return res.status(403).json({error:"Only assigned owner may change operational task status",demo:true});
     if(action==="comment"&&!assigned&&!perms.includes("project.tasks.update"))return res.status(403).json({error:"Only assigned owner or PM may comment",demo:true});
-    if(["resolved","closed","cancelled"].includes(item.status)&&action!=="reopen")return res.status(409).json({error:"Terminal task must be reopened before further action",demo:true});
+    if(["closed","cancelled"].includes(item.status)&&action!=="reopen")return res.status(409).json({error:"Terminal task must be reopened before further action",demo:true});
+    if(item.status==="resolved"&&!["close","reopen"].includes(action))return res.status(409).json({error:"Resolved task may only be closed or reopened",demo:true});
     const before={status:item.status,owner_role_code:item.owner_role_code,assignee_user_id:item.assignee_user_id};
     if(action==="assign"){
       const targetRole=String(body.ownerRoleCode||"");const reason=String(body.reason||"").trim();if(!targetRole||reason.length<5)return res.status(400).json({error:"ownerRoleCode and reassignment reason are required",demo:true});

@@ -33,6 +33,8 @@ describe("Manual Trial frontend isolation contract",()=>{
   it("binds frontend dev server to loopback",()=>{
     const vite=source("frontend/vite.config.ts");
     expect(vite).toContain("host: '127.0.0.1'");
+    expect(vite).toContain("const manualTrial = env.VITE_PKE_MANUAL_TRIAL_MODE === 'true'");
+    expect(vite).toContain("apiTarget = manualTrial ? 'http://127.0.0.1:3000'");
   });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");

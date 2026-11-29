@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.71 — Finalization convergence / manual-trial auth hardening
+# Master Implementation Plan Rev2.72 — Finalization convergence / demo authorization hardening
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.71 (30 November 2026 — finalization convergence and manual-trial auth hardening)  
+**Revision:** 2.72 (30 November 2026 — finalization convergence and demo authorization hardening)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | Finalization Gate 1 — manual-trial default-deny permissions and truthful unavailable states | Added explicit permission checks for demo contract-program/cycle-policy, buyer, contract, report-generation, notification-create and export-document read routes; PM/Admin commercial permissions and Finance report-generation permission are explicit. Notification read state is now per-user rather than globally shared. Compliance check requires document-view permission. Demo session-revocation endpoint no longer returns fake `revoked=true`; it explicitly reports unavailable. Added integration regression tests for unauthorized buyer/viewer actions, PM commercial write, Finance report generation, Admin notification creation, notification read isolation and fake revoke denial. | Code commits `2ac0f33`, `85f59e5`, `ad951ce`, `7e2f41e`, `2171098`; exact-head CI for latest commit pending. Static route scan: all mutation routes are either permission-guarded or explicitly unavailable except route inventory items separately flagged for continued review; project creation has existing permission check. | NONE. | Code changes implemented; CI pending. The demo API is still not a canonical full-role simulator; 7 personas and partial route coverage remain. | Validate exact-head CI; continue source-level route/action audit and expand synthetic role/task acceptance only after safe scope/permission design. |
 | 2026-11-30 | Finalization Gate 1 / P36-A source audit — manual-trial authentication hardening | Direct source audit found `parseDemoToken()` accepted any bearer string shaped `demo.<role>.<anything>`, allowing forged Admin/role tokens. Added server-memory allowlist of issued sessions, 8-hour expiry, 48-byte random token entropy, and session invalidation on demo reset. Added HTTP integration regression tests for forged-token denial and reset revocation; updated reset test to re-login after reset. Confirmed single-source governance and deleted parallel docs absent from PR branch tree. | Source edits committed on PR #20: `f6b8e3b` (session registry/expiry/reset revocation), `8fb3fcf` (regression tests), `8b38f08` (reset-test semantics). Exact-head CI not yet returned at ledger update. PR remains OPEN/UNMERGED; no merge/release. | NONE — Production Neon read-only; UAT untouched; Vercel skipped. | P0 code fix implemented; CI pending. Demo remains limited: 7 personas only, in-memory demo state, not connected to full frontend training center, many endpoints explicitly 501, and no full canonical-role matrix/manual browser acceptance. | Await exact-head CI; continue audit/fix of role-permission gaps and finalization gates, then add Simulation/Training only as a finalization acceptance surface within existing scope. |
 |---|---|---|---|---|---|---|
 | 2026-11-18 | F0 continuation — canonical ledger commit verified | Confirmed CI and Preview completion for the latest canonical-plan commit e6675514bd14166a368f9f97332154cbf691fc6b. | GitHub Actions run 44304605969 SUCCESS. Vercel Preview deployment dpl_53bdk3taSpwNGZzfVy56PcC9CuZe READY; build completed in 48 seconds, 82 tests passed, backend TypeScript and frontend Vite build passed. Preview root and health checks already passed on the preceding app-code commit e9013fd. | NONE — no Production change. | F0 remains OPEN. All automation/code checks in this continuation are green, but external/owner gates remain: Admin Auth lifecycle session tests, second Neon Auth Admin identity reconciliation, cross-project RLS with real project rows, protected API app-layer smoke, automatic backup schedule, Vercel secret visibility, Production redeploy approval, and temporary validation branch cleanup at expiry. | Owner review of second Auth Admin; authenticated Admin session; Neon backup feature enablement; Vercel visibility control; explicit Production redeploy authorization. |
@@ -10511,6 +10512,16 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.10 Session execution checkpoint — 29 November 2026
 
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
+
+### Demo authorization follow-up (same finalization pass)
+
+- Hardened write/read boundaries on the manual-trial API: commercial master-data mutations require explicit role permissions; report generation is permission-gated; notification creation is Admin-only; compliance check requires document-view access; export-document listing requires document-view access.
+- PM and Admin receive explicit demo commercial-management permissions; Finance can generate synthetic reports. External Buyer/Supplier and Viewer remain read-only for these operations.
+- Notification read state is user-scoped to prevent one persona's action marking another persona's notification read.
+- `/api/v1/auth/revoke-session` now returns an honest 501 unavailable state instead of claiming a real Neon Auth session was revoked.
+- Regression tests cover the role boundaries and user-isolated notification behavior. These are code/CI checks, not real frontend or live API acceptance.
+
+
 
 ### P0 finding and corrective code change
 

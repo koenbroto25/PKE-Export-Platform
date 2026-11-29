@@ -27,6 +27,8 @@ type StoredState = {
   buyers: any[];
   workflowDefinitions: any[];
   notifications: any[];
+  workItems: any[];
+  workItemEvents: any[];
   exportDocuments: any[];
   documentRequirements: any[];
   reportRuns: any[];
@@ -69,6 +71,13 @@ function deterministicSeed(): StoredState {
   const workflowDefinitions = [{ id: "DEMO-WF-0001", code: "demo-export-flow", name: "Demo Export Workflow", states: ["draft", "in_review", "approved", "ready"], current_state: "draft", created_at: seededAt }];
   const notifications = [{ id: "DEMO-NOTIF-0001", type: "info", title: "Manual Trial Mode Active", message: "Using deterministic in-memory demo data. No production/Neon writes.", is_read: false, created_at: seededAt }];
   const reportRuns: any[] = [];
+  const workItems = [
+    { id:"DEMO-WORK-0001", project_id:projects[0].id, work_item_type:"task", title:"Confirm buyer agreement and commercial basis", description:"Review buyer, target quantity, settlement unit and agreement reference before Project readiness.", priority:"high", owner_role_code:"pm", assignee_user_id:users.pm.id, status:"open", due_at:"2026-11-29T16:00:00.000Z", escalation_level:0, created_by:users.platform_admin.id, created_at:seededAt, updated_at:seededAt, demo:true },
+    { id:"DEMO-WORK-0002", project_id:projects[0].id, work_item_type:"task", title:"Review required export document checklist", description:"Confirm requirements and flag missing evidence; do not mark documents verified without evidence.", priority:"normal", owner_role_code:"document_officer", assignee_user_id:users.document_officer.id, status:"acknowledged", due_at:"2026-12-01T16:00:00.000Z", escalation_level:0, acknowledged_at:seededAt, created_by:users.pm.id, created_at:seededAt, updated_at:seededAt, demo:true },
+    { id:"DEMO-WORK-0003", project_id:projects[0].id, work_item_type:"exception", title:"Confirm warehouse stock availability and hold status", description:"Stock availability is pending independent warehouse verification.", priority:"high", owner_role_code:"warehouse_manager", assignee_user_id:users.warehouse_manager.id, status:"blocked", block_reason:"Synthetic stock verification pending.", due_at:"2026-11-30T16:00:00.000Z", escalation_level:1, created_by:users.pm.id, created_at:seededAt, updated_at:seededAt, demo:true },
+    { id:"DEMO-WORK-0004", project_id:projects[0].id, work_item_type:"follow_up", title:"Capture dispatch readiness evidence", description:"Record field evidence and sync status before the logistics hand-off.", priority:"normal", owner_role_code:"field_manager", assignee_user_id:users.field_manager.id, status:"in_progress", due_at:"2026-12-02T16:00:00.000Z", escalation_level:0, started_at:seededAt, created_by:users.pm.id, created_at:seededAt, updated_at:seededAt, demo:true },
+  ];
+  const workItemEvents:any[] = workItems.map((item:any,index:number)=>({id:`DEMO-WORK-EVENT-${String(index+1).padStart(4,"0")}`,work_item_id:item.id,project_id:item.project_id,event_type:"seeded",actor_user_id:item.created_by,reason:"Deterministic Manual Trial scenario seed",payload:{status:item.status,ownerRoleCode:item.owner_role_code},occurred_at:seededAt,demo:true}));
   const events = [{ id: "DEMO-EVENT-0001", event_type: "demo_seeded", description: "Demo state initialized", server_timestamp: seededAt }];
 
   return {
@@ -83,6 +92,8 @@ function deterministicSeed(): StoredState {
     buyers,
     workflowDefinitions,
     notifications,
+    workItems,
+    workItemEvents,
     exportDocuments,
     documentRequirements,
     reportRuns,

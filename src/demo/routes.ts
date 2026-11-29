@@ -32,6 +32,80 @@ export function registerDemoApiRoutes(app: Express) {
     const appointed=user?.role==="pm"&&isDemoPmAppointed(user.id);
     ok(res,{appointment:appointed?{status:"active",userId:user.id,role:"pm",demo:true}:null,canCreateProject:appointed,demo:true});
   });
+  app.get("/api/v1/pm/portfolio", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    if(user?.role!=="pm"||!isDemoPmAppointed(user.id)) return res.status(403).json({error:"Active PM appointment required",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
+    const projects=visibleDemoProjects((req as any).demo.session).map((p:any)=>({...p,project_id:p.id,project_name:p.name,project_status:p.status,pm_name:user.name,pm_email:user.email,basis_reference:p.basis_reference||null,buyer_name:getDemoState().buyers.find((b:any)=>b.id===p.buyer_id)?.name||null}));
+    ok(res,{projects,portfolioCount:projects.length,demo:true});
+  });
+  app.get("/api/v1/pm/buyers", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    if(user?.role!=="pm"||!isDemoPmAppointed(user.id)) return res.status(403).json({error:"Active PM appointment required",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
+    ok(res,{buyers:getDemoState().buyers.filter((b:any)=>b.is_active!==false),demo:true});
+  });
+  app.post("/api/v1/pm/projects", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    if(user?.role!=="pm"||!isDemoPmAppointed(user.id)) return res.status(403).json({error:"Active PM appointment required",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
+    const body=req.body||{};
+    const key=String(body.idempotencyKey||"").trim();
+    if(!key||key.length>200) return res.status(400).json({error:"A valid idempotency key is required",code:"DEMO_IDEMPOTENCY_KEY_REQUIRED",demo:true});
+    const s=getDemoState();
+    const existingId=s.projectCreationIdempotency[`${user.id}:${key}`];
+    if(existingId){const existing=projectById(existingId);if(existing) return res.status(200).json({project:existing,idempotentReplay:true,demo:true});}
+    const name=String(body.name||"").trim();
+    const quantity=Number(body.targetQuantity);
+    const buyerId=String(body.buyerId||"");
+    const basisReference=String(body.basisReference||"").trim();
+    const buyer=s.buyers.find((b:any)=>b.id===buyerId&&b.is_active!==false);
+    if(name.length<2||!Number.isFinite(quantity)||quantity<=0||!buyer||basisReference.length<2) return res.status(400).json({error:"Project requires a valid name, positive target quantity, active Buyer, and commercial basis reference",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
+    const contractReference=String(body.contractReference||"").trim();
+    let contract:any=null;
+    if(body.basisType==="executed_contract"){
+      if(contractReference.length<2) return res.status(400).json({error:"Executed contract reference is required",code:"DEMO_CONTRACT_REFERENCE_REQUIRED",demo:true});
+      contract=s.contracts.find((x:any)=>x.buyer_id===buyerId&&x.code===contractReference)||null;
+      if(!contract){contract={id:nextDemoId("CONTRACT"),buyer_id:buyerId,code:contractReference,name:contractReference,start_date:body.basisDate||new Date().toISOString(),end_date:null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};s.contracts.unshift(contract);}
+    }
+    const program={id:nextDemoId("PROGRAM"),name:`${name} Contract Program`,buyer_id:buyerId,contract_id:contract?.id||null,settlement_unit:body.settlementUnit||"MT",target_quantity:quantity,cadence:"monthly",generation_mode:"scheduled_draft",description:body.commercialTerms?.summary||body.description||null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    s.contractPrograms.unshift(program);
+    const project={id:nextDemoId("PROJECT"),contract_program_id:program.id,buyer_id:buyerId,contract_id:contract?.id||null,name,description:body.description||null,status:"draft",settlement_unit:body.settlementUnit||"MT",target_quantity:quantity,export_country_code:String(body.exportCountryCode||"").toUpperCase()||null,is_active:true,pm_user_id:user.id,created_by_user_id:user.id,assigned_user_ids:[user.id],basis_type:body.basisType||"buyer_agreement",basis_reference:basisReference,basis_date:body.basisDate||null,contract_reference:contractReference||null,evidence_url:body.evidenceUrl||null,commercial_terms:body.commercialTerms||null,started_at:null,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    s.projects.unshift(project);s.projectCreationIdempotency[`${user.id}:${key}`]=project.id;touchDemoState();
+    created(res,{project,contractProgram:program,demo:true});
+  });
+  app.get("/api/v1/admin/pm-appointments", (req: Request, res: Response) => {
+    if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
+    const users=listDemoUsers();
+    const appointments=getDemoState().pmAppointments.map((a:any)=>({...a,...users.find((u:any)=>u.id===a.user_id),user_id:a.user_id}));
+    ok(res,{appointments,demo:true});
+  });
+  app.post("/api/v1/admin/pm-appointments", (req: Request, res: Response) => {
+    if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
+    const body=req.body||{};const user=listDemoUsers().find((u:any)=>u.id===body.userId&&u.role==="pm");
+    if(!user) return res.status(400).json({error:"Only synthetic PM personas may receive PM appointment",code:"DEMO_PM_USER_REQUIRED",demo:true});
+    const s=getDemoState();const existing=s.pmAppointments.find((a:any)=>a.user_id===user.id);
+    if(existing?.status==="active") return res.status(409).json({error:"PM already has an active appointment",code:"DEMO_PM_ALREADY_APPOINTED",demo:true});
+    if(existing){existing.status="active";existing.is_active=true;existing.reason=String(body.reason||"");existing.appointed_by_user_id=(req as any).user.id;existing.updated_at=new Date().toISOString();touchDemoState();return ok(res,{appointment:existing,demo:true});}
+    const appointment={id:nextDemoId("PM-APPOINTMENT"),user_id:user.id,status:"active",is_active:true,appointed_by_user_id:(req as any).user.id,reason:String(body.reason||""),appointed_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    s.pmAppointments.unshift(appointment);touchDemoState();created(res,{appointment,demo:true});
+  });
+  app.patch("/api/v1/admin/pm-appointments/:id", (req: Request, res: Response) => {
+    if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
+    const a=getDemoState().pmAppointments.find((x:any)=>x.id===req.params.id);if(!a)return res.status(404).json({error:"PM appointment not found",demo:true});
+    const status=String(req.body?.status||"");if(!["active","suspended","revoked"].includes(status))return res.status(400).json({error:"Invalid appointment status",code:"DEMO_INVALID_PM_STATUS",demo:true});
+    a.status=status;a.is_active=status==="active";a.reason=String(req.body?.reason||"");a.updated_at=new Date().toISOString();touchDemoState();ok(res,{appointment:a,demo:true});
+  });
+  app.post("/api/v1/admin/projects/:id/pm-appointment", (req: Request, res: Response) => {
+    if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
+    const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;const p=projectById(projectId);if(!p)return res.status(404).json({error:"Project not found",demo:true});
+    const target=listDemoUsers().find((u:any)=>u.id===req.body?.userId&&u.role==="pm");if(!target||!isDemoPmAppointed(target.id))return res.status(400).json({error:"Target must have active global PM appointment",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
+    p.pm_user_id=target.id;p.created_by_user_id=p.created_by_user_id||target.id;p.assigned_user_ids=[target.id];p.updated_at=new Date().toISOString();touchDemoState();ok(res,{project:p,demo:true});
+  });
+  app.post("/api/v1/admin/projects/:id/pm-transfer", (req: Request, res: Response) => {
+    if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
+    const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;const p=projectById(projectId);if(!p)return res.status(404).json({error:"Project not found",demo:true});
+    const target=listDemoUsers().find((u:any)=>u.id===req.body?.userId&&u.role==="pm");if(!target||!isDemoPmAppointed(target.id))return res.status(400).json({error:"Target must have active global PM appointment",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
+    p.pm_user_id=target.id;p.assigned_user_ids=[target.id];p.updated_at=new Date().toISOString();touchDemoState();ok(res,{project:p,demo:true});
+  });
+
   app.get("/api/v1/projects/:id/my-permissions", (req: Request, res: Response) => {
     if(!demoRequireProjectPermission(req,res,"project.view")) return;
     const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;

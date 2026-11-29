@@ -1,5 +1,5 @@
 ﻿import type { Express, Request, Response } from "express";
-import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects, canDemoUserAccessProject } from "./store.ts";
+import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects, canDemoUserAccessProject, isDemoPmAppointed, listDemoUsers } from "./store.ts";
 import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
 import { demoRequireAuth, demoRequireAdmin, demoRequireProjectPermission, demoRequireAnyPermission, registerDemoAuthRoutes } from "./auth.ts";
 
@@ -29,7 +29,7 @@ export function registerDemoApiRoutes(app: Express) {
 
   app.get("/api/v1/pm/appointment/me", (req: Request, res: Response) => {
     const user=(req as any).user;
-    const appointed=user?.role==="pm";
+    const appointed=user?.role==="pm"&&isDemoPmAppointed(user.id);
     ok(res,{appointment:appointed?{status:"active",userId:user.id,role:"pm",demo:true}:null,canCreateProject:appointed,demo:true});
   });
   app.get("/api/v1/projects/:id/my-permissions", (req: Request, res: Response) => {
@@ -226,7 +226,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.patch("/api/v1/project-export-documents/:id", (_req,res)=>notInDemo(res,"project export documents"));
   app.get("/api/v1/regulatory-sources", emptyList("regulatorySources",["regulatory.source.view","compliance.view"]));
   app.post("/api/v1/regulatory-sources", (_req,res)=>notInDemo(res,"regulatory sources"));
-  app.get("/api/v1/users", (_req,res)=>notInDemo(res,"user administration read model"));
+  app.get("/api/v1/users", (req,res)=>{ if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true}); ok(res,{users:listDemoUsers().map((u:any)=>({id:u.id,email:u.email,name:u.name,role:u.role,is_active:u.isActive,neon_auth_user_id:`SIM-${u.id}`})),demo:true,syntheticAuthIds:true}); });
   app.post("/api/v1/admin/users/:id/password-reset", (_req,res)=>notInDemo(res,"admin password reset (Neon Auth disabled in demo)"));
   app.get("/api/v1/roles", (_req,res)=>ok(res,{roles:CANONICAL_ROLE_TEMPLATES.map(r=>({code:r.code,label:r.label,domain:r.domain,scope:r.scope,classification:r.classification,permissionCodes:[...r.permissionCodes],restrictions:[...r.restrictions]})),demo:true,readOnly:true}));
   app.get("/api/v1/permissions", (_req,res)=>ok(res,{permissions:demoPermissionsForRole((_req as any).user?.role||"viewer"), demo:true}));

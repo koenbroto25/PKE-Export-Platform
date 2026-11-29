@@ -313,7 +313,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
       <div className="login-kicker">{manualTrialRequested ? 'LOCAL SIMULATION' : 'WELCOME BACK'}</div><h2>{manualTrialRequested ? 'Masuk ke akun simulasi' : 'Masuk ke workspace'}</h2><p className="muted">{manualTrialRequested ? 'Manual Trial Mode: data sintetis, sesi lokal, dan tidak menggunakan Neon Auth.' : 'Gunakan akun PKE yang telah diaktifkan oleh Platform Admin.'}</p>
       {manualTrialRequested ? <>
         <div className="identity-error" style={{ marginBottom: 12, borderColor: '#d7a64b' }}>{manualTrialBlocked ? 'Mode simulasi diblokir. Jalankan frontend hanya pada localhost/127.0.0.1.' : 'SIMULATION ONLY · Tidak ada data Production/UAT yang diakses.'}</div>
-        <label className="field"><span>Persona simulasi</span><select value={demoRole} onChange={e => setDemoRole(e.target.value} disabled={manualTrialBlocked}>
+        <label className="field"><span>Persona simulasi</span><select value={demoRole} onChange={e => setDemoRole(e.target.value)} disabled={manualTrialBlocked}>
           <option value="admin">Admin Simulator</option><option value="pm">Project Manager</option><option value="finance">Finance</option><option value="buyer">Buyer</option><option value="supplier">Supplier / PKS</option><option value="warehouse">Warehouse</option><option value="viewer">Viewer</option>
         </select></label>
         <button type="submit" className="primary-button login-submit" disabled={busy || manualTrialBlocked}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk Simulasi <ArrowRight size={17} /></>}</button>

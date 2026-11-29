@@ -31,6 +31,8 @@ type StoredState = {
   documentRequirements: any[];
   reportRuns: any[];
   events: any[];
+  pmAppointments: any[];
+  projectCreationIdempotency: Record<string,string>;
   nextSeq: number;
 };
 
@@ -85,6 +87,11 @@ function deterministicSeed(): StoredState {
     documentRequirements,
     reportRuns,
     events,
+    pmAppointments: [
+      { id: "DEMO-PM-APPOINTMENT-0001", user_id: users.pm.id, status: "active", is_active: true, appointed_by_user_id: users.platform_admin.id, reason: "Synthetic baseline PM appointment for Manual Trial", appointed_at: seededAt, updated_at: seededAt },
+      { id: "DEMO-PM-APPOINTMENT-0002", user_id: users.pm_secondary.id, status: "active", is_active: true, appointed_by_user_id: users.platform_admin.id, reason: "Synthetic secondary PM appointment for multi-Project backtest", appointed_at: seededAt, updated_at: seededAt },
+    ],
+    projectCreationIdempotency: {},
     nextSeq: 100,
   };
 }
@@ -100,9 +107,13 @@ export function getDemoState(): StoredState {
   return ensureState();
 }
 
+export function isDemoPmAppointed(userId: string): boolean {
+  return ensureState().pmAppointments.some((a:any)=>a.user_id===userId&&a.status==="active"&&a.is_active!==false);
+}
+
 export function canDemoUserAccessProject(user: DemoSession, project: any): boolean {
   if (user.isAdmin || user.role === "platform_admin") return true;
-  if (user.role === "pm") return project.pm_user_id === user.userId || project.created_by_user_id === user.userId;
+  if (user.role === "pm") return isDemoPmAppointed(user.userId) && (project.pm_user_id === user.userId || project.created_by_user_id === user.userId);
   return Array.isArray(project.assigned_user_ids) && project.assigned_user_ids.includes(user.userId);
 }
 

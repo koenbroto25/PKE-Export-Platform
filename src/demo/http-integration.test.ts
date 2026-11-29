@@ -74,6 +74,18 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       const loginResult = await request("/api/v1/demo/login", { method: "POST", body: JSON.stringify({ role }) });
       expect(loginResult.status, role).toBe(200);
       expect(loginResult.body.user.role, role).toBe(role);
+      const token=loginResult.body.token as string;
+      const rolePermissions=await request("/api/v1/permissions",auth(token));
+      if(role==="platform_admin") expect(rolePermissions.body.permissions,role).not.toContain("project.view");
+      else expect(rolePermissions.body.permissions,role).toContain("project.view");
+      const roleProjects=await request("/api/v1/projects",auth(token));
+      expect(roleProjects.body.projects,role).toHaveLength(role==="platform_admin"?0:1);
+      const projectCreate=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Role create gate "+role})}));
+      expect(projectCreate.status,role).toBe(role==="pm"?201:403);
+      if(role!=="pm") expect(projectCreate.body.code,role).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
+      const resetAttempt=await request("/api/v1/demo/reset",auth(token,{method:"POST",body:"{}"}));
+      expect(resetAttempt.status,role).toBe(403);
+      expect(resetAttempt.body.code,role).toBe("DEMO_ADMIN_REQUIRED");
     }
     const secondaryPm = await login("pm_secondary");
     const secondaryIdentity = await request("/api/v1/me", auth(secondaryPm));

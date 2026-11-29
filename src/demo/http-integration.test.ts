@@ -40,6 +40,20 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
   beforeEach(() => resetDemoState());
 
+  it("rejects forged role tokens and invalidates issued sessions after reset", async () => {
+    const forgedAdmin = await request("/api/v1/projects", auth("demo.admin.not-a-issued-token"));
+    expect(forgedAdmin.status).toBe(401);
+    expect(forgedAdmin.body.code).toBe("DEMO_AUTH_REQUIRED");
+
+    const issuedAdmin = await login("admin");
+    expect((await request("/api/v1/projects", auth(issuedAdmin))).status).toBe(200);
+    const reset = await request("/api/v1/demo/reset", auth(issuedAdmin, { method: "POST", body: "{}" }));
+    expect(reset.status).toBe(200);
+    const revoked = await request("/api/v1/projects", auth(issuedAdmin));
+    expect(revoked.status).toBe(401);
+    expect(revoked.body.code).toBe("DEMO_AUTH_REQUIRED");
+  });
+
   it("exposes demo status and requires bearer authentication for protected routes", async () => {
     const status = await request("/api/v1/demo/status");
     expect(status.status).toBe(200);

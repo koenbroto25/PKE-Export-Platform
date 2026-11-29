@@ -22,6 +22,7 @@ export function demoRequireAuth(req: Request, res: Response, next: NextFunction)
     email: session.email,
     name: session.name,
     role: session.role,
+    personaKey: session.personaKey,
     isAdmin: session.isAdmin,
     isActive: true,
     mfaVerified: false,

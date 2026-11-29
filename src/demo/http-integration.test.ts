@@ -66,11 +66,19 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   it("offers all canonical role personas and keeps Platform Admin distinct from simulation trainer", async () => {
     const users = await request("/api/v1/demo/users");
     const canonicalCodes = ["platform_admin","project_admin","pm","internal_auditor","procurement","pks_site_manager","supplier","buyer","contract_manager","production_manager","packing_supervisor","qc_officer","qa_manager","laboratory_officer","hse_officer","warehouse_manager","warehouse_officer","inventory_controller","transport_manager","dispatcher","transporter","checker","driver","master_of_loading","loading_supervisor","loading_operator","terminal_representative","shipping_agent","marine_surveyor","ship_master","finance","accounting","cashier","funder","document_officer","external_provider","field_manager","regulatory_compliance_officer","viewer"];
+    const personaKeys=users.body.users.map((u:any)=>u.personaKey);
+    expect(users.body.users).toHaveLength(42);
+    expect(new Set(personaKeys).size).toBe(42);
+    expect(personaKeys).toContain("pm_secondary");
     for (const role of canonicalCodes) {
       const loginResult = await request("/api/v1/demo/login", { method: "POST", body: JSON.stringify({ role }) });
       expect(loginResult.status, role).toBe(200);
       expect(loginResult.body.user.role, role).toBe(role);
     }
+    const secondaryPm = await login("pm_secondary");
+    const secondaryIdentity = await request("/api/v1/me", auth(secondaryPm));
+    expect(secondaryIdentity.body.user.personaKey).toBe("pm_secondary");
+    expect(secondaryIdentity.body.user.role).toBe("pm");
     const platformAdmin = await login("platform_admin");
     const platformProjects = await request("/api/v1/projects", auth(platformAdmin));
     expect(platformProjects.body.projects).toHaveLength(0);

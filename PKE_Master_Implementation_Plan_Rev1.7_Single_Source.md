@@ -10377,3 +10377,140 @@ The synthetic transaction test now asserts exactly 36 fixtures and explicitly ve
 ### 42.39 Final checkpoint for current backtest slice — 25 November 2026
 
 Branch head `989f002826d0ec582d9cd72735b6ea021f3c147c` CI run `45637092523` completed successfully: **58 test files / 595 tests PASS**. Scenario catalog outcome distribution (51 scenarios): 1 READY (baseline only), 24 BLOCKED, 26 REVIEW. This is intentionally fail-safe: realistic exceptions are not forced to READY. Transaction-level fixture count is 36; dashboard link regression and persona coverage pass. No Vercel deployment or Production DB changes were made.
+
+
+
+# 57. P36 — Simulation & Training Center and roadmap reconciliation (29 November 2026)
+
+> **Dokumen tunggal:** seluruh status, keputusan, mapping pekerjaan, acceptance evidence, gap, dan instruksi eksekusi tetap berada di Master Implementation Plan ini. Tidak ada dokumen plan/status/mapping/changelog paralel yang perlu dipelihara.
+
+## 57.1 Owner decision and objective
+
+Owner confirmed that a complete simulation environment is required for (a) manual feature/dashboard/permission testing and repeatable backtesting, and (b) employee onboarding and role-based training. The current platform is sufficiently complex that training must use realistic, repeatable, isolated workflows.
+
+Two separate experiences are required:
+- **Manual Test Mode:** authorized users explore the application in a controlled synthetic environment, test normal and exception flows, permissions, rejections, recovery and reset.
+- **Training Mode:** task-based role curricula, learning objectives, progressive hints, verified task outcomes, progress and trainer controls. Training progress is for learning support, not employee performance scoring.
+
+## 57.2 Existing foundation — preliminary source facts
+
+The existing Manual Trial Mode source located in the P20 working branch includes:
+- `src/demo/mode.ts`: env flag `PKE_MANUAL_TRIAL_MODE`; disabled unless explicitly enabled; blocks `NODE_ENV=production`; requires development/test and loopback host.
+- `src/demo/server.ts`: isolated express demo app; log statement confirms Neon/PostgreSQL/Auth/storage/external providers are not initialized.
+- `src/demo/auth.ts`, `src/demo/routes.ts`, `src/demo/store.ts`: demo token/session, role permission projection, API routes, in-memory state and reset.
+- `src/demo/store.ts`: currently seven DemoRole personas: admin, pm, finance, buyer, supplier, warehouse, viewer; deterministic in-memory seed.
+- `src/demo/routes.ts`: explicit `501 DEMO_NOT_AVAILABLE` responses for unsupported features; reset endpoint is demo-authenticated and demo-admin-gated.
+- Existing tests include `src/demo/release-mode.guard.test.ts`; further test inventory required.
+- Synthetic process simulations already exist under `src/simulation/`, with E1 fixture factory, lifecycle engine, role backtests, chaos/recovery, offline AI evaluation, traceability and full-process tests. These are offline simulation modules, not proof that complete authenticated app dashboards/APIs run end-to-end against a persistent isolated simulation store.
+
+**Disposition:** current Manual Trial Mode is a safety-conscious partial foundation only. It is not the requested all-role Simulation & Training Center. The seven-persona list is not the active application role catalog.
+
+## 57.3 Role catalog reconciliation — mandatory before account generation
+
+The role coverage target must begin with the role/dashboard contract already defined in Section 56.7 of this Master document. That catalog includes, at minimum:
+Admin; PM; Field Manager; Procurement; Checker/QA; Warehouse Manager; Packing Supervisor; Master of Loading; Loading Operator; Document Officer; Finance; Cashier; Accounting; Buyer; Supplier/PKS; Transporter; Warehouse Portal; Terminal Representative; Shipping Agent; Ship Master; Funder; Viewer.
+
+These are business personas/portal profiles, not necessarily a one-to-one list of canonical RBAC role codes. Before creating simulation accounts:
+1. Read the actual runtime role catalog and permission definitions from source/schema.
+2. Reconcile Section 56.7 role names with canonical role IDs/codes, dashboard routes, menus and permissions.
+3. Identify role variants and Project-scoped membership requirements.
+4. Add synthetic personas only for verified active role/portal combinations; record unsupported or unimplemented roles explicitly.
+5. Include at least two PM personas to prove one PM may manage multiple independently assigned Projects.
+6. Do not assume a dashboard is implemented merely because its role appears in the design matrix.
+
+## 57.4 Scenario and linked synthetic data
+
+Simulation data must be relational and preserve real business invariants. Required baseline scenarios:
+1. `SIM-01` normal contract-to-settlement lifecycle.
+2. `SIM-02` readiness blocked by missing prerequisite.
+3. `SIM-03` QC hold/reject and downstream stock/allocation block.
+4. `SIM-04` quantity reconciliation discrepancy across source documents/tally/survey.
+5. `SIM-05` missing, invalid, expired or rejected export documentation.
+6. `SIM-06` financial pending/advance/reconciliation discrepancy without live payment execution.
+7. Delay/shortfall, partial completion, cancellation, duplicate submit, unauthorized action, retry/recovery, offline capture/sync conflict, reassignment and upstream invalidation.
+
+Every scenario must define fixture/version, preconditions, project/entity graph, actor/role, allowed actions, prohibited actions, state/event assertions, reset semantics and side-effect policy. Every visible item must be synthetic-labelled. Do not fabricate live provider/AIS/bank activity.
+
+## 57.5 Isolation architecture and mandatory safety boundaries
+
+The system must enforce SIM-vs-REAL isolation at server and persistent data boundary, not just by UI badge:
+- A simulation principal cannot authenticate into or access real Production projects.
+- A Production user/session cannot accidentally switch context into a privileged simulation identity.
+- Simulation Admin is not platform/Production Admin.
+- Role switching must issue an appropriately constrained persona/session and still pass normal permission checks; trainer controls do not bypass authorization.
+- No simulation action may send external email, real webhooks, live AIS/provider requests, bank/payment execution, or write operational/Production object storage.
+- If persistence is required, use a dedicated simulation database/schema/tenant with independently enforced credentials/RLS. A separate schema alone is insufficient unless grants, search path, functions and all cross-schema access are proven isolated.
+- Do not create a new Neon branch or consume the last branch slot without explicit owner approval. Do not write test fixtures to UAT or Production merely for convenience.
+- Reset/reseed is simulation-only, idempotent, deterministic, bounded to a scenario/session, audited, and tested against attempts to target REAL IDs.
+- Failure to prove isolation means keep simulation disabled/fail-closed; do not ship a weaker substitute.
+
+## 57.6 P36 work packages, dependencies and exit criteria
+
+| ID | Package / dependency | Deliverable and acceptance | Status |
+|---|---|---|---|
+| P36-A | Audit before architecture | Source inventory for demo mode; canonical role catalog; frontend route/dashboard map; API coverage; permission gates; existing synthetic engines; test coverage; reset/data/side-effect guards. Deliver a role × dashboard × route × API × permission × scenario matrix and prioritized gaps **inside this Master document**. | IN PROGRESS — preliminary inventory only |
+| P36-B | Depends on P36-A | Architecture decision for identity/session, persistence, RLS, object storage, external side-effect suppression, environment detection and reset boundaries. Prove SIM/REAL negative tests. | PLANNED |
+| P36-C | Depends on P36-B | Persona/account model for every verified active role; two PM accounts; safe login/selection; no Production Auth account creation or auth weakening. | PLANNED |
+| P36-D | Depends on P36-B | Deterministic, linked, versioned dataset/scenario factory; invariants; repeatable scenario/project/session reset and recovery. | PLANNED |
+| P36-E | Depends on P36-C/D | Simulation Center, persistent environment badge, authorized persona context, scenario selection, manual exploration, scoped reset. | PLANNED |
+| P36-F | Depends on P36-C/D/E | Role curricula, task instructions and outcomes, progressive hints, task evaluator, progress and trainer console. | PLANNED |
+| P36-G | Depends on P36-E/F | Manual role/dashboard/permission/workflow acceptance; cross-role lifecycle, handoff, reviewer and exception scenarios. | PLANNED |
+| P36-H | Parallel after B; final after E/F | Cross-environment read/write denial, cross-project IDOR, role boundary, trainer-switch, reset targeting, side-effect suppression, storage and recovery tests. | PLANNED |
+| P36-I | After all packages | User/trainer playbooks, final evidence, acceptance checklist and handover; recorded in this Master document. | PLANNED |
+
+## 57.7 P36-A source-level preliminary mapping
+
+| Area | Current evidence | Gap to resolve |
+|---|---|---|
+| Environment guard | Development/test only; loopback required; production refused | Confirm guard is invoked by every entrypoint and cannot be bypassed by alternate API/runtime |
+| Authentication | Demo token/session and demo user projection | Verify token signing/expiry/replay, token isolation, no production identity crossover; inspect all login routes |
+| Personas | 7 in-memory demo roles | Compare to active Section 56.7 catalog and actual canonical RBAC roles |
+| Data | Deterministic in-memory store | Not persistent; not linked comprehensively to all business entities; reset/invariants need deeper audit |
+| API surface | Dedicated demo routes with some 501 unsupported feature responses | Enumerate every application feature/API and classify implemented, simulated, unsupported, unsafe or not applicable |
+| Authorization | Demo-specific permission helper; demo admin check | Build complete role × endpoint × action matrix; verify default-deny, project/partner scope and IDOR negatives |
+| UI integration | Demo server/API exists | Identify whether frontend has a complete discoverable simulation experience, role switching, dashboard and route bindings |
+| Synthetic engine | E1/J and role/chaos/traceability modules exist | They are offline contracts/fixtures; prove integration with actual APIs and UI only after isolation architecture |
+| External effects | Demo server reports no Neon/Auth/storage/provider init | Inventory email/webhook/storage/queue/payment/AIS paths and prove all are suppressed |
+| Test coverage | Guard test and route/backtest tests exist | Enumerate test files and missing negative/positive scenarios; prove every entrypoint and reset path |
+
+## 57.8 Master roadmap reconciliation — current disposition
+
+The following is a consolidated status summary. Detailed acceptance rules remain in the relevant domain sections of this Master document; this table is the executive traceability index, not a second plan.
+
+| Package | Current recorded position | Remaining acceptance gap |
+|---|---|---|
+| P20–P27 | PM appointment-first, Field Capture sync/review, UAT migrations 113–117, upload proxy and role-gated review changes recorded in PR #20 | Exact-source re-audit and live browser/mobile multi-role workflow acceptance |
+| P30 | CI recovery recorded PASS on prior exact SHAs | Fresh exact-head CI after current documentation changes |
+| P31 | UAT RLS/grants/private bucket/presigned PUT generation and code contracts recorded | Real signed PUT→HEAD/GET→checksum→cleanup; browser/offline capture |
+| P32 | Offline lifecycle/backtest/integration contracts recorded passing | Live browser/API→Neon→storage end-to-end |
+| P33 | Offline role/dashboard/navigation/readiness contracts recorded passing | Real multi-role browser/mobile task acceptance |
+| P34 | Offline benchmark fixture 30 cases/10 injection cases recorded passing | Live model scoring, calibration, human adjudication and runtime injection/source fidelity |
+| P35 | Recovery clone/snapshot parity rehearsal recorded verified | Revisit only if recovery strategy changes; Production untouched |
+| E1 | Deterministic linked operational fixture factory and validator committed | More complete scenario and actual app-flow integration |
+| E2/E3 | Deterministic 12-stage lifecycle engine, fail-closed downstream cascade and invalidation tests | Bind only to isolated runtime after P36-B |
+| F | Role backtest/coverage test modules | Reconcile role matrix and run against app runtime |
+| G | Chaos/recovery test modules | Add business exception completeness and runtime exercise |
+| H | Offline AI eval fixtures/tests | Live provider/model/human evaluation |
+| I | Traceability modules/tests | Live event lineage/provenance |
+| J | Full-process offline backtest modules | Full isolated API/UI execution |
+| P36 | Owner-approved Simulation & Training scope | P36-A through P36-I not complete |
+
+**Evidence classification:** above statuses are the recorded prior checkpoints, not a new live verification. Run IDs/SHA recorded earlier in this Master or PR history remain historical evidence until rechecked against the exact candidate. P31–P34 remain PARTIAL/GAP; do not mark application complete because offline suites pass.
+
+## 57.9 Documentation and execution discipline reaffirmation
+
+1. This Master document is the sole maintained plan, decision log, mapping, execution ledger and evidence summary.
+2. Do not create or update additional Markdown/CSV/plan/status/report files for the purpose of documenting project progress. Historical files already in the repository remain historical artefacts; do not treat them as active control documents.
+3. At the start of each task, verify this Master document, current GitHub branch/head, PR status and latest exact-SHA checks. Do not assume a branch's plan is newer merely because its commit is newer.
+4. Record every newly discovered gap, code fix, migration status, UAT test, security result, CI result, manual acceptance, owner decision and next action directly in this Master document's relevant domain section and Section 32.5 Living Execution Ledger.
+5. For every package, distinguish source implemented, unit/contract tested, integration tested, browser/manual accepted, and owner accepted.
+6. Preserve all existing owner boundaries: Vercel skipped; Production Neon read-only; no Production migration/write, merge, release, or credential action without explicit owner authorization.
+7. The master revision should be incremented once with accurate date and concise revision summary after the consolidated edit. Do not call a package complete solely because it has been documented.
+
+## 57.10 Session execution checkpoint — 29 November 2026
+
+- Correct single source identified from owner reference: `PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md`. The referenced historical branch currently exposes Rev2.21, while the P20 working branch already contains Rev2.70 and the broader updated UX specification. Preserve the P20 working-branch master as the current editable basis; do not overwrite it with the older linked snapshot.
+- A previous assistant mistakenly edited `PKE_P03_PLAN.md` and created separate roadmap/changelog files. These are contrary to the owner’s single-document policy and are to be removed from the active P20 branch after this master update is committed. Do not create replacement documents.
+- P36 scope is owner-approved; complete Simulation & Training Center remains unimplemented. Current demo foundation is partial, seven persona roles, in-memory and loopback-guarded.
+- No Neon or Vercel actions, no migration, no Production writes, and no PR merge/release were performed in this documentation correction.
+- Next task: complete P36-A source audit and update this document only. The P36-A role/feature matrix must be based on direct code inspection, not inferred solely from planned Section 56.7 roles.

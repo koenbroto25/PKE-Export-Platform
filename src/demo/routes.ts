@@ -223,6 +223,73 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/projects/:projectId/operating-profile", (_req, res) => res.status(404).json({ error: "Operating profile not found", demo: true, note: "NOT AVAILABLE IN DEMO" }));
   app.put("/api/v1/projects/:projectId/operating-profile", (_req, res) => notInDemo(res, "project operating profile persistence"));
   app.patch("/api/v1/projects/:projectId/operating-profile", (_req, res) => notInDemo(res, "project operating profile persistence"));
+  app.get("/api/v1/projects/:projectId/work-items", (req, res) => {
+    const projectId=String(req.params.projectId||"");
+    if(!demoRequireProjectPermission(req,res,"project.view")) return;
+    const p=projectById(projectId);if(!p)return res.status(404).json({error:"Project not found",demo:true});
+    const user=(req as any).user;const perms=(req as any).demo.permissions||[];
+    const canViewAll=user?.isAdmin===true||user?.role==="pm"||perms.includes("project.tasks.view")||perms.includes("project.tasks.resolve")||perms.includes("project.tasks.assign");
+    const roleCode=user?.role==="warehouse"?"warehouse_manager":user?.role==="pm_secondary"?"pm":user?.role;
+    const status=typeof req.query.status==="string"?req.query.status:null;
+    const items=getDemoState().workItems.filter((item:any)=>item.project_id===projectId&&(canViewAll||(item.owner_role_code===roleCode&&(!item.assignee_user_id||item.assignee_user_id===user.id)))&&(!status||item.status===status));
+    ok(res,{workItems:items.map((item:any)=>({...item,is_overdue:!!item.due_at&&new Date(item.due_at).getTime()<Date.now()&&!["resolved","closed","cancelled"].includes(item.status)})),scope:canViewAll?"project":"assigned",dataFreshness:new Date().toISOString(),demo:true});
+  });
+  app.get("/api/v1/projects/:projectId/work-items/:id/events", (req, res) => {
+    const projectId=String(req.params.projectId||"");const workItemId=String(req.params.id||"");
+    if(!demoRequireProjectPermission(req,res,"project.view")) return;
+    const item=getDemoState().workItems.find((w:any)=>w.id===workItemId&&w.project_id===projectId);if(!item)return res.status(404).json({error:"Work item not found",demo:true});
+    const user=(req as any).user;const roleCode=user?.role==="warehouse"?"warehouse_manager":user?.role==="pm_secondary"?"pm":user?.role;const perms=(req as any).demo.permissions||[];
+    const canViewAll=user?.isAdmin===true||user?.role==="pm"||perms.includes("project.tasks.view")||perms.includes("project.tasks.resolve")||perms.includes("project.tasks.assign");
+    if(!canViewAll&&(item.owner_role_code!==roleCode||(item.assignee_user_id&&item.assignee_user_id!==user.id)))return res.status(404).json({error:"Work item not found",demo:true});
+    ok(res,{events:getDemoState().workItemEvents.filter((e:any)=>e.work_item_id===workItemId&&e.project_id===projectId).sort((a:any,b:any)=>a.occurred_at.localeCompare(b.occurred_at)),demo:true});
+  });
+  app.post("/api/v1/projects/:projectId/work-items", (req, res) => {
+    const projectId=String(req.params.projectId||"");const user=(req as any).user;const body=req.body||{};
+    if(!demoRequireProjectPermission(req,res,"project.tasks.create")) return;
+    const p=projectById(projectId);if(!p)return res.status(404).json({error:"Project not found",demo:true});
+    const title=String(body.title||"").trim();const ownerRoleCode=String(body.ownerRoleCode||"");
+    if(title.length<3||title.length>240||!CANONICAL_ROLE_TEMPLATES.some((r:any)=>r.scope==="project"&&r.code===ownerRoleCode))return res.status(400).json({error:"A 3-240 character title and valid Project role are required.",code:"DEMO_WORK_ITEM_VALIDATION_FAILED",demo:true});
+    if(body.priority&&!["low","normal","high","critical"].includes(body.priority))return res.status(400).json({error:"Invalid priority",demo:true});
+    if(body.workItemType&&!["task","instruction","exception","approval_request","follow_up"].includes(body.workItemType))return res.status(400).json({error:"Invalid workItemType",demo:true});
+    if(body.dueAt&&!Number.isFinite(Date.parse(body.dueAt)))return res.status(400).json({error:"Invalid dueAt",demo:true});
+    const assignedUsers=listDemoUsers().filter((u:any)=>p.assigned_user_ids?.includes(u.id)&&((u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role)===ownerRoleCode));
+    if(!assignedUsers.length)return res.status(422).json({error:"Owner role is not active in this Project.",code:"DEMO_PROJECT_ROLE_NOT_ACTIVE",demo:true});
+    const assignee=body.assigneeUserId?assignedUsers.find((u:any)=>u.id===body.assigneeUserId):null;if(body.assigneeUserId&&!assignee)return res.status(422).json({error:"Assignee must hold the selected active Project role.",code:"DEMO_ASSIGNEE_ROLE_MISMATCH",demo:true});
+    const item={id:nextDemoId("WORK"),project_id:projectId,work_item_type:body.workItemType||"task",title,description:body.description||null,priority:body.priority||"normal",owner_role_code:ownerRoleCode,assignee_user_id:assignee?.id||null,status:"open",due_at:body.dueAt||null,escalation_level:0,created_by:user.id,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    getDemoState().workItems.unshift(item);recordDemoWorkItemEvent(item,user,"created",body.reason||"Task created",{ownerRoleCode,assigneeUserId:item.assignee_user_id});touchDemoState();created(res,{workItem:item,demo:true});
+  });
+  app.patch("/api/v1/projects/:projectId/work-items/:id", (req, res) => {
+    const projectId=String(req.params.projectId||"");const workItemId=String(req.params.id||"");const user=(req as any).user;const perms=(req as any).demo.permissions||[];const body=req.body||{};const action=String(body.action||"");
+    if(!demoRequireProjectPermission(req,res,"project.view")) return;
+    const item=getDemoState().workItems.find((w:any)=>w.id===workItemId&&w.project_id===projectId);if(!item)return res.status(404).json({error:"Work item not found",demo:true});
+    if(!["assign","acknowledge","start","block","submit","resolve","close","reopen","escalate","comment","cancel"].includes(action))return res.status(400).json({error:"Unsupported work item action",demo:true});
+    const roleCode=user?.role==="warehouse"?"warehouse_manager":user?.role==="pm_secondary"?"pm":user?.role;const assigned=(item.owner_role_code===roleCode&&(!item.assignee_user_id||item.assignee_user_id===user.id));
+    const canResolve=perms.includes("project.tasks.resolve");const canAssign=perms.includes("project.tasks.assign");const canEscalate=perms.includes("project.tasks.escalate");
+    if(action==="assign"&&!canAssign)return res.status(403).json({error:"Task assignment requires project.tasks.assign",demo:true});
+    if(["resolve","close","reopen","cancel"].includes(action)&&!canResolve)return res.status(403).json({error:"Task resolution requires project.tasks.resolve",demo:true});
+    if(action==="escalate"&&!assigned&&!canEscalate)return res.status(403).json({error:"Only assigned owner or PM may escalate",demo:true});
+    if(["acknowledge","start","block","submit"].includes(action)&&!assigned)return res.status(403).json({error:"Only assigned owner may change operational task status",demo:true});
+    if(action==="comment"&&!assigned&&!perms.includes("project.tasks.update"))return res.status(403).json({error:"Only assigned owner or PM may comment",demo:true});
+    if(["resolved","closed","cancelled"].includes(item.status)&&action!=="reopen")return res.status(409).json({error:"Terminal task must be reopened before further action",demo:true});
+    const before={status:item.status,owner_role_code:item.owner_role_code,assignee_user_id:item.assignee_user_id};
+    if(action==="assign"){
+      const targetRole=String(body.ownerRoleCode||"");const reason=String(body.reason||"").trim();if(!targetRole||reason.length<5)return res.status(400).json({error:"ownerRoleCode and reassignment reason are required",demo:true});
+      const targetUsers=listDemoUsers().filter((u:any)=>p.assigned_user_ids?.includes(u.id)&&((u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role)===targetRole));
+      const target=body.assigneeUserId?targetUsers.find((u:any)=>u.id===body.assigneeUserId):null;if(!targetUsers.length||(body.assigneeUserId&&!target))return res.status(422).json({error:"Assignee must hold active Project role",demo:true});
+      item.owner_role_code=targetRole;item.assignee_user_id=target?.id||null;item.status="open";if(body.dueAt!==undefined)item.due_at=body.dueAt||null;if(body.priority!==undefined){if(!["low","normal","high","critical"].includes(body.priority))return res.status(400).json({error:"Invalid priority",demo:true});item.priority=body.priority;}
+    } else if(action==="acknowledge"){if(item.status!=="open")return res.status(409).json({error:"Only open tasks can be acknowledged",demo:true});item.status="acknowledged";item.acknowledged_at=new Date().toISOString();
+    } else if(action==="start"){if(!["acknowledged","blocked"].includes(item.status))return res.status(409).json({error:"Task must be acknowledged or blocked",demo:true});item.status="in_progress";item.started_at=item.started_at||new Date().toISOString();
+    } else if(action==="block"){if(!["acknowledged","in_progress"].includes(item.status)||String(body.reason||"").trim().length<5)return res.status(400).json({error:"Block reason required",demo:true});item.status="blocked";item.block_reason=String(body.reason).trim();
+    } else if(action==="submit"){if(!["in_progress","blocked","acknowledged"].includes(item.status))return res.status(409).json({error:"Task must be acknowledged or in progress",demo:true});item.status="submitted";item.submitted_at=new Date().toISOString();
+    } else if(action==="resolve"){if(item.status!=="submitted")return res.status(409).json({error:"Only submitted tasks can be resolved",demo:true});item.status="resolved";item.resolved_at=new Date().toISOString();item.resolved_by=user.id;
+    } else if(action==="close"){if(item.status!=="resolved")return res.status(409).json({error:"Only resolved tasks can be closed",demo:true});item.status="closed";item.closed_at=new Date().toISOString();item.closed_by=user.id;
+    } else if(action==="reopen"){if(!["resolved","closed"].includes(item.status)||String(body.reason||"").trim().length<5)return res.status(400).json({error:"Reopen reason required",demo:true});item.status="open";item.resolved_at=null;item.closed_at=null;
+    } else if(action==="cancel"){if(String(body.reason||"").trim().length<5)return res.status(400).json({error:"Cancellation reason required",demo:true});item.status="cancelled";
+    } else if(action==="escalate"){if(["resolved","closed","cancelled"].includes(item.status)||String(body.reason||"").trim().length<5)return res.status(400).json({error:"Escalation reason required",demo:true});item.escalation_level=(item.escalation_level||0)+1;
+    } else if(action==="comment"){if(String(body.comment||"").trim().length<2)return res.status(400).json({error:"Comment required",demo:true});}
+    item.updated_at=new Date().toISOString();recordDemoWorkItemEvent(item,user,action,body.reason||body.comment||null,{action,before,after:{status:item.status,owner_role_code:item.owner_role_code,assignee_user_id:item.assignee_user_id},comment:body.comment||null});touchDemoState();ok(res,{workItem:item,demo:true});
+  });
+
   app.get("/api/v1/projects/:id/module-readiness", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.view")) return; ok(res, { readiness: { demo: true, status: "simulated" } }); });
   app.get("/api/v1/projects/:id/roles", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.roles.manage")) return; notInDemo(res,"project role assignment read model"); });
   app.post("/api/v1/projects/:id/roles", (_req, res) => notInDemo(res, "project role management"));

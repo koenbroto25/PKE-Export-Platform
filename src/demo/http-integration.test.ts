@@ -131,6 +131,57 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(1);
   });
 
+  it("backtests PM appointment governance, commercial-basis Project creation, idempotency and handover", async () => {
+    const platform=await login("platform_admin");
+    const appointments=await request("/api/v1/admin/pm-appointments",auth(platform));
+    expect(appointments.status).toBe(200);
+    expect(appointments.body.appointments.filter((a:any)=>a.status==="active")).toHaveLength(2);
+    const users=await request("/api/v1/users",auth(platform));
+    expect(users.body.users.filter((u:any)=>u.role==="pm")).toHaveLength(2);
+    const nonPmAppointment=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0003",reason:"Not a PM"})}));
+    expect(nonPmAppointment.status).toBe(400);
+    expect(nonPmAppointment.body.code).toBe("DEMO_PM_USER_REQUIRED");
+
+    const pm=await login("pm");
+    const portfolioBefore=await request("/api/v1/pm/portfolio",auth(pm));
+    expect(portfolioBefore.body.projects).toHaveLength(1);
+    const buyers=await request("/api/v1/pm/buyers",auth(pm));
+    expect(buyers.body.buyers).toHaveLength(1);
+    const createBody={name:"Manual Trial Buyer Agreement Cycle",targetQuantity:75,settlementUnit:"MT",buyerId:"DEMO-BUYER-0001",basisType:"buyer_agreement",basisReference:"SIM-AGREEMENT-75",basisDate:"2026-11-30",exportCountryCode:"CN",commercialTerms:{summary:"Synthetic agreement"},idempotencyKey:"SIM-PM-CREATE-KEY-0001"};
+    const createdProject=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify(createBody)}));
+    expect(createdProject.status).toBe(201);
+    expect(createdProject.body.project).toMatchObject({pm_user_id:"DEMO-USER-0004",buyer_id:"DEMO-BUYER-0001",basis_reference:"SIM-AGREEMENT-75",status:"draft"});
+    const replay=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify(createBody)}));
+    expect(replay.status).toBe(200);
+    expect(replay.body.idempotentReplay).toBe(true);
+    expect(replay.body.project.id).toBe(createdProject.body.project.id);
+    expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(2);
+
+    const pm2=await login("pm_secondary");
+    const pm2Portfolio=await request("/api/v1/pm/portfolio",auth(pm2));
+    expect(pm2Portfolio.body.projects).toHaveLength(0);
+    const secondBody={...createBody,name:"PM Persona 2 Cycle",targetQuantity:25,idempotencyKey:"SIM-PM2-CREATE-KEY-0001"};
+    const pm2Created=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify(secondBody)}));
+    expect(pm2Created.status).toBe(201);
+    expect(pm2Created.body.project.pm_user_id).toBe("DEMO-USER-0041");
+
+    const appointment=appointments.body.appointments.find((a:any)=>a.user_id==="DEMO-USER-0041");
+    const suspended=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"suspended",reason:"Synthetic suspension backtest"})}));
+    expect(suspended.status).toBe(200);
+    expect((await request("/api/v1/pm/appointment/me",auth(pm2))).body.canCreateProject).toBe(false);
+    expect((await request("/api/v1/pm/portfolio",auth(pm2))).status).toBe(403);
+    const blockedCreate=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({...secondBody,idempotencyKey:"SIM-PM2-BLOCKED-KEY"})}));
+    expect(blockedCreate.status).toBe(403);
+    const reactivated=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"active",reason:"Synthetic reactivation backtest"})}));
+    expect(reactivated.status).toBe(200);
+
+    const transfer=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",reason:"Synthetic PM handover"})}));
+    expect(transfer.status).toBe(200);
+    expect(transfer.body.project.pm_user_id).toBe("DEMO-USER-0041");
+    expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(1);
+    expect((await request("/api/v1/pm/portfolio",auth(pm2))).body.projects).toHaveLength(1);
+  });
+
   it("returns canonical roles but fails closed on unsupported role/member administration", async () => {
     const pm=await login("pm");
     const roles=await request("/api/v1/roles",auth(pm));

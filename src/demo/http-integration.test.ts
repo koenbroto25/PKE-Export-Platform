@@ -63,6 +63,26 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(unauth.body.code).toBe("DEMO_AUTH_REQUIRED");
   });
 
+  it("provides frontend identity adapters and logout revocation", async () => {
+    const pm = await login("pm");
+    const appointment = await request("/api/v1/pm/appointment/me", auth(pm));
+    expect(appointment.body).toMatchObject({ canCreateProject: true, appointment: { status: "active" } });
+    const projectPermissions = await request("/api/v1/projects/DEMO-PROJECT-0001/my-permissions", auth(pm));
+    expect(projectPermissions.status).toBe(200);
+    expect(projectPermissions.body.permissions).toContain("project.configuration.manage");
+
+    const buyer = await login("buyer");
+    const buyerPortal = await request("/api/v1/buyer/shipments", auth(buyer));
+    expect(buyerPortal.body.identityMapped).toBe(true);
+    const buyerPermissions = await request("/api/v1/projects/DEMO-PROJECT-0001/my-permissions", auth(buyer));
+    expect(buyerPermissions.body.permissions).not.toContain("project.configuration.manage");
+
+    const logout = await request("/api/v1/demo/logout", auth(buyer, { method: "POST", body: "{}" }));
+    expect(logout.status).toBe(200);
+    const revoked = await request("/api/v1/projects", auth(buyer));
+    expect(revoked.status).toBe(401);
+  });
+
   it("completes an authenticated project creation and activation workflow", async () => {
     const token = await login("admin");
     const me = await request("/api/v1/me", auth(token));

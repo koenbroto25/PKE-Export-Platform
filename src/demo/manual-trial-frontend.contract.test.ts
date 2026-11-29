@@ -39,6 +39,13 @@ describe("Manual Trial frontend isolation contract",()=>{
     const launcher=source("scripts/START_PKE_MANUAL_TRIAL.ps1");
     expect(launcher).toContain("PKE_MANUAL_TRIAL_API_ORIGIN='http://127.0.0.1:$ApiPort'");
   });
+  it("does not expose unsupported account and membership mutation actions in manual trial",()=>{
+    const app=source("frontend/src/App.tsx");
+    expect(app).toContain("manualTrialRequested ? <span className=\"muted\">Unavailable in simulation</span>");
+    expect(app).toContain("canManageMemberships && !manualTrialRequested");
+    expect(app).toContain("canManageProjectRoles && !manualTrialRequested");
+    expect(app).toContain("Neon Auth provisioning tidak tersedia dalam Manual Trial Mode.");
+  });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");
     expect(routes).toContain("/api/v1/pm/appointment/me");

@@ -95,7 +95,8 @@ export function registerDemoApiRoutes(app: Express) {
   });
   app.patch("/api/v1/admin/pm-appointments/:id", (req: Request, res: Response) => {
     if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
-    const a=getDemoState().pmAppointments.find((x:any)=>x.id===req.params.id);if(!a)return res.status(404).json({error:"PM appointment not found",demo:true});
+    const appointmentId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;
+    const a=getDemoState().pmAppointments.find((x:any)=>x.id===appointmentId);if(!a)return res.status(404).json({error:"PM appointment not found",demo:true});
     const status=String(req.body?.status||"");if(!["active","suspended","revoked"].includes(status))return res.status(400).json({error:"Invalid appointment status",code:"DEMO_INVALID_PM_STATUS",demo:true});
     a.status=status;a.is_active=status==="active";a.reason=String(req.body?.reason||"");a.updated_at=new Date().toISOString();touchDemoState();ok(res,{appointment:a,demo:true});
   });

@@ -169,7 +169,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(appointment.id).toMatch(/^DEMO-PM-APPOINTMENT-/);
     expect(appointment.id).not.toBe(appointment.user_id);
     const suspended=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"suspended",reason:"Synthetic suspension backtest"})}));
-    expect(suspended.status).toBe(200);
+    expect(suspended.status, JSON.stringify({appointmentId:appointment.id,body:suspended.body})).toBe(200);
     expect((await request("/api/v1/pm/appointment/me",auth(pm2))).body.canCreateProject).toBe(false);
     expect((await request("/api/v1/pm/portfolio",auth(pm2))).status).toBe(403);
     const blockedCreate=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({...secondBody,idempotencyKey:"SIM-PM2-BLOCKED-KEY"})}));

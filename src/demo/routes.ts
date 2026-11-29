@@ -13,6 +13,12 @@ function projectById(id: string) {
   return getDemoState().projects.find((p: any) => p.id === id);
 }
 
+function demoProjectProjection(p:any) {
+  const pm=listDemoUsers().find((u:any)=>u.id===p.pm_user_id);
+  const buyer=getDemoState().buyers.find((b:any)=>b.id===p.buyer_id);
+  return {...p,project_id:p.id,project_name:p.name,project_status:p.status,pm_name:pm?.name||null,pm_email:pm?.email||null,buyer_name:buyer?.name||null,basis_reference:p.basis_reference||null};
+}
+
 export function registerDemoApiRoutes(app: Express) {
   registerDemoAuthRoutes(app);
 
@@ -35,7 +41,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/pm/portfolio", (req: Request, res: Response) => {
     const user=(req as any).user;
     if(user?.role!=="pm"||!isDemoPmAppointed(user.id)) return res.status(403).json({error:"Active PM appointment required",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
-    const projects=visibleDemoProjects((req as any).demo.session).map((p:any)=>({...p,project_id:p.id,project_name:p.name,project_status:p.status,pm_name:user.name,pm_email:user.email,basis_reference:p.basis_reference||null,buyer_name:getDemoState().buyers.find((b:any)=>b.id===p.buyer_id)?.name||null}));
+    const projects=visibleDemoProjects((req as any).demo.session).map(demoProjectProjection);
     ok(res,{projects,portfolioCount:projects.length,demo:true});
   });
   app.get("/api/v1/pm/buyers", (req: Request, res: Response) => {
@@ -141,7 +147,7 @@ export function registerDemoApiRoutes(app: Express) {
   });
 
   // Projects
-  app.get("/api/v1/projects", (req, res) => ok(res, { projects: visibleDemoProjects((req as any).demo.session) }));
+  app.get("/api/v1/projects", (req, res) => ok(res, { projects: visibleDemoProjects((req as any).demo.session).map(demoProjectProjection) }));
   app.get("/api/v1/projects/:id", (req, res) => {
     if (!demoRequireProjectPermission(req,res,"project.view")) return;
     const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;

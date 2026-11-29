@@ -155,9 +155,9 @@ export function parseDemoToken(token: string | null | undefined): DemoSession | 
 }
 
 export function demoPermissionsForRole(role: DemoRole): string[] {
-  if (role === "admin") return ["project.view","project.configuration.view","project.configuration.manage","documents.view","documents.create","documents.review","reports.view","workflow.view","notifications.view"];
-  if (role === "pm") return ["project.view","project.configuration.view","documents.view","documents.create","reports.view","workflow.view","notifications.view"];
-  if (role === "finance") return ["project.view","documents.view","reports.view","notifications.view"];
+  if (role === "admin") return ["project.view","project.configuration.view","project.configuration.manage","manage_contract_programs","buyer.manage","contract.manage","documents.view","documents.create","documents.review","reports.view","reports.generate","workflow.view","notifications.view","notifications.manage"];
+  if (role === "pm") return ["project.view","project.configuration.view","project.configuration.manage","manage_contract_programs","buyer.manage","contract.manage","documents.view","documents.create","reports.view","reports.generate","workflow.view","notifications.view"];
+  if (role === "finance") return ["project.view","documents.view","reports.view","reports.generate","notifications.view"];
   if (role === "warehouse") return ["project.view","documents.view","notifications.view"];
   if (role === "buyer" || role === "supplier") return ["project.view","documents.view","notifications.view"];
   return ["project.view","notifications.view"];

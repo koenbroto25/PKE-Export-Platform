@@ -3,7 +3,9 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const apiTarget = env.PKE_API_ORIGIN || 'http://127.0.0.1:3000';
+  const manualTrial = env.VITE_PKE_MANUAL_TRIAL_MODE === 'true';
+  // Fail closed: Manual Trial must never proxy API traffic to a configured remote backend.
+  const apiTarget = manualTrial ? 'http://127.0.0.1:3000' : (env.PKE_API_ORIGIN || 'http://127.0.0.1:3000');
   return {
     plugins: [react()],
     server: {

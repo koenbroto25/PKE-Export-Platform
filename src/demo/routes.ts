@@ -80,7 +80,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/admin/pm-appointments", (req: Request, res: Response) => {
     if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
     const users=listDemoUsers();
-    const appointments=getDemoState().pmAppointments.map((a:any)=>({...a,...users.find((u:any)=>u.id===a.user_id),user_id:a.user_id}));
+    const appointments=getDemoState().pmAppointments.map((a:any)=>{const pm=users.find((u:any)=>u.id===a.user_id);return {...pm,...a,user_id:a.user_id,pm_user_id:a.user_id,pm_name:pm?.name||null,pm_email:pm?.email||null};});
     ok(res,{appointments,demo:true});
   });
   app.post("/api/v1/admin/pm-appointments", (req: Request, res: Response) => {

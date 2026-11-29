@@ -48,13 +48,14 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/supplier/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;
     const enabled=user?.role==="supplier";
-    ok(res,{identityMapped:enabled,shipments:enabled?getDemoState().projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})):[],demo:true});
+    const projects=enabled?visibleDemoProjects((req as any).demo.session):[];
+    ok(res,{identityMapped:enabled,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
   });
 
   app.get("/api/v1/me", (req: Request, res: Response) => {
     const user = (req as any).user;
     const s = getDemoState();
-    const memberships = s.projects.map((p: any) => ({ projectId: p.id, projectName: p.name, roleId: null, catalogRoleId: null, catalogRoleName: user.role, projectRoleId: null, roleCode: user.role, roleName: user.role, isActive: true, joinedAt: s.seededAt }));
+    const memberships = visibleDemoProjects((req as any).demo.session).map((p: any) => ({ projectId: p.id, projectName: p.name, roleId: null, catalogRoleId: null, catalogRoleName: user.role, projectRoleId: null, roleCode: user.role, roleName: user.role, isActive: true, joinedAt: s.seededAt }));
     const permissions = demoPermissionsForRole(user.role);
     ok(res, {
       status: "authenticated",
@@ -104,13 +105,13 @@ export function registerDemoApiRoutes(app: Express) {
   app.put("/api/v1/projects/:projectId/operating-profile", (_req, res) => notInDemo(res, "project operating profile persistence"));
   app.patch("/api/v1/projects/:projectId/operating-profile", (_req, res) => notInDemo(res, "project operating profile persistence"));
   app.get("/api/v1/projects/:id/module-readiness", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.view")) return; ok(res, { readiness: { demo: true, status: "simulated" } }); });
-  app.get("/api/v1/projects/:id/roles", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.roles.manage")) return; ok(res, { roles: [] }); });
+  app.get("/api/v1/projects/:id/roles", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.roles.manage")) return; notInDemo(res,"project role assignment read model"); });
   app.post("/api/v1/projects/:id/roles", (_req, res) => notInDemo(res, "project role management"));
   app.patch("/api/v1/projects/:id/roles/:roleId", (_req, res) => notInDemo(res, "project role management"));
   app.delete("/api/v1/projects/:id/roles/:roleId", (_req, res) => notInDemo(res, "project role management"));
   app.get("/api/v1/projects/:id/roles/:roleId/permissions", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.roles.manage")) return; ok(res, { permissions: [] }); });
   app.put("/api/v1/projects/:id/roles/:roleId/permissions", (_req, res) => notInDemo(res, "project permissions"));
-  app.get("/api/v1/projects/:id/members", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.members.view")) return; ok(res, { members: [] }); });
+  app.get("/api/v1/projects/:id/members", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.members.view")) return; notInDemo(res,"project membership read model"); });
   app.post("/api/v1/projects/:id/members/invite", (_req, res) => notInDemo(res, "project member management"));
   app.patch("/api/v1/projects/:id/members/:memberId", (_req, res) => notInDemo(res, "project member management"));
   app.post("/api/v1/projects/:id/members/:memberId/revoke", (_req, res) => notInDemo(res, "project member management"));

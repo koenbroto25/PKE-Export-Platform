@@ -63,7 +63,7 @@ export function registerDemoAuthRoutes(app: any) {
 
   app.post("/api/v1/demo/login", (req: Request, res: Response) => {
     const role = String(req.body?.role || "admin") as DemoRole;
-    const allowed: DemoRole[] = ["admin","pm","finance","buyer","supplier","warehouse","viewer"];
+    const allowed: DemoRole[] = ["admin","warehouse","pm_secondary", ...listDemoUsers().map(u => u.role as DemoRole)];
     if (!allowed.includes(role)) {
       return res.status(400).json({ error: "Invalid demo role", code: "DEMO_INVALID_ROLE", demo: true });
     }

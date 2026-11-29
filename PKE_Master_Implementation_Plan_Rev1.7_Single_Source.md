@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.82 — Manual Trial PM governance API parity CI PASS
+# Master Implementation Plan Rev2.83 — PM governance detail UI adapter
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.82 (30 November 2026 — Manual Trial PM governance API parity CI PASS)  
+**Revision:** 2.83 (30 November 2026 — PM governance detail UI adapter)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A frontend/backend parity — Admin PM governance detail adapter | Added Manual Trial `GET /admin/projects/:projectId/pm-governance` adapter used by Role & Permission UI. Platform Admin-only; returns synthetic Project, members, PM role assignment and role catalog. It keeps PM assignment record separate from membership and exposes current owner; after deactivation, membership remains while PM assignment disappears. Regression covers before/after state. | Commits `e5eb56e`, `748da65`; exact-head CI pending. | NONE. | Source adapter implemented; CI pending. | Verify CI; continue route-to-UI mismatch audit. |
 | 2026-11-30 | P36-A governance API parity — exact-head CI PASS | Completed Project PM assignment deactivation API adapter and acceptance coverage, while preserving global PM appointment and Project membership. Earlier fixes include PM record ID projection, PM role permission, current-owner access after transfer, and manual trial login persona catalog. | Code/master SHA `8bcaffc0da92e4e2a0b94f9831c39dc958a9a2f1` Unit Tests #3391 and #3390 **PASS**; Dependency Audit #1744/#1743 **PASS**. All CI steps complete (tests, P22/P23/P19/P24/P25/P27, release verifiers, capture contracts, backend build/typecheck, Docker, frontend typecheck/build). Code included at least through `97e5fe3`; no runtime/live browser acceptance. | NONE. | CI/source acceptance PASS; manual browser + live Neon/storage still unverified. | Continue API-to-UI parity audit and finalization blockers. |
 | 2026-11-30 | P36-A UI/API parity — Project PM assignment deactivation | Implemented the Manual Trial adapter for the production UI endpoint `/admin/projects/:projectId/pm-appointment/:userId/deactivate`. Platform Admin only; validates Project/current PM/reason; removes PM ownership but preserves project membership and global PM appointment; emits synthetic audit event. Regression checks success, no-reason rejection, global appointment remains active, and former PM loses Project access. | Commits `ffaf5f3`, `c6d1ad4`, `97e5fe3`; exact-head CI pending. | NONE. | Manual Trial now supports UI project-PM deactivation endpoint; no real DB audit/role assignment behavior implied. | Verify CI; map remaining frontend calls to demo routes and distinguish supported/unavailable. |
 | 2026-11-30 | P36-A role/governance convergence — exact-head CI PASS | Completed the role identity/permission corrections, PM appointment record ID projection, appointed-PM project lifecycle test, PM handover access revocation, and expanded Manual Trial login to canonical role options. | Exact code/master SHA `a5bfb2955f8083ba1b16f66417c3265d0160179b` Unit Tests #3380 **PASS**: all 30 CI steps completed, including 871 unit/integration tests (run step success), P22 connected synthetic lifecycle, P23 UX gap matrix, P19 assurance, migration release verifiers, field-capture contracts, P24 AI benchmark, P25 security matrix, P27 vertical slice, backend build/typecheck, Docker build, frontend typecheck/build. Dependency Audit #1734 **PASS**. | NONE. | Source/contract and build acceptance PASS. Live browser, real API/Neon/storage, and field acceptance remain unverified. | Continue role/task UI source audit and finalization gates; do not treat simulation as live acceptance. |
@@ -10524,6 +10525,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- Added the missing Platform Admin PM governance detail read adapter consumed by Role & Permission UI. The endpoint returns synthetic project/membership/PM role-assignment projection; tests prove assignment is removed on project deactivation while membership and global PM appointment are preserved. CI pending.
+
 
 - Exact-head CI for Master SHA `8bcaffc` passed Unit Tests #3391/#3390 and Dependency Audit #1744/#1743. The Manual Trial PM governance API now matches the UI endpoint for project-scoped PM deactivation; the API preserves global appointment and membership while removing Project ownership. Full live acceptance is still not claimed.
 

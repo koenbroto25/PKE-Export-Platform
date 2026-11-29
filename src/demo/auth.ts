@@ -42,7 +42,8 @@ export function demoRequireProjectPermission(req: Request, res: Response, permis
   const user=(req as any).user;
   const perms: string[] = ((req as any).demo?.permissions) || [];
   if (user?.isAdmin) return true;
-  const rawProjectId=(req.params as any)?.projectId ?? (req.params as any)?.id ?? (req.query as any)?.projectId;
+  const routePath=String((req as any).route?.path||"");
+  const rawProjectId=(req.params as any)?.projectId ?? (req.query as any)?.projectId ?? (routePath.includes("/projects/:id")?(req.params as any)?.id:undefined;
   if (rawProjectId !== undefined) {
     const projectId=Array.isArray(rawProjectId)?rawProjectId[0]:rawProjectId;
     const project=getDemoState().projects.find((p:any)=>p.id===projectId);

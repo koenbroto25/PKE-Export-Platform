@@ -1,5 +1,6 @@
-# PKE P03 / Phase 0 Execution Plan
-**Updated:** 2026-11-19 00:28 WIB  
+# PKE Master Execution Plan / P03 — Single Source of Truth
+**Updated:** 2026-11-29 WIB
+**Governance:** master roadmap, decisions, execution status, acceptance evidence and guardrails  
 **Execution target:** close all internally controllable F0 gates by 2026-11-19 12:00 WIB. Any external-owner dependency remains explicitly BLOCKED; no false COMPLETE status.
 
 ## Current release baseline
@@ -3344,3 +3345,13 @@ Data must preserve project/entity relationships and business invariants, and use
 
 ### Status
 **P36: APPROVED IN SCOPE / NOT IMPLEMENTED AS A COMPLETE CENTER.** Existing Manual Trial Mode is a partial foundation: seven demo personas (admin, PM, finance, buyer, supplier, warehouse, viewer), deterministic in-memory seed, loopback/development/test guard, Neon disabled, and some route-level tests. It is not yet sufficient for the requested full-role manual acceptance and structured employee training. Current demo API also has explicit unsupported features; do not describe it as full application simulation until gaps are mapped and implemented. No Production changes, real Auth accounts, or Vercel deployment are authorized by this plan addition.
+
+
+## 2026-11-29 — Documentation governance and full roadmap reconciliation
+- This file is the single source of truth for roadmap, decisions, scope, execution status, acceptance criteria and safety guardrails.
+- Companion evidence mapping: `docs/PKE_ROADMAP_EVIDENCE_RECONCILIATION_2026-11-29.md` maps P20–P27, P30–P36 and simulation phases E1–J to implementation, evidence, status and remaining gaps.
+- Documentation-first directive: no new implementation package starts until scope, dependencies, acceptance criteria, risk boundary and evidence plan are recorded here and in the mapping. Discovery/status changes must be documented before dependent implementation proceeds.
+- Offline CI contract PASS is distinct from live storage/browser/AI/provider acceptance. No gap becomes PASS without new evidence.
+- P36 is approved scope, not complete. Next is P36-A full audit of Manual Trial Mode, active roles, dashboards/routes, permissions, API coverage, tests and isolation gaps. Audit matrix and resulting implementation plan must be documented before P36-B.
+- Owner guardrails reaffirmed: Vercel SKIPPED; Production Neon READ-ONLY; no merge/release/deploy/migration unless explicitly authorized.
+- Reconciliation source head at preparation: `1a618e2221576097c618bd0a53113c86b9073aca`. Fresh exact-head CI must be checked after this documentation update.

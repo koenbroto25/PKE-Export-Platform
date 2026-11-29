@@ -1,5 +1,6 @@
 ﻿import type { Express, Request, Response } from "express";
-import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects } from "./store.ts";
+import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects, listDemoUsers } from "./store.ts";
+import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
 import { demoRequireAuth, demoRequireAdmin, demoRequireProjectPermission, demoRequireAnyPermission, registerDemoAuthRoutes } from "./auth.ts";
 
 function ok(res: Response, body: any) { return res.json(body); }
@@ -109,7 +110,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.post("/api/v1/projects/:id/roles", (_req, res) => notInDemo(res, "project role management"));
   app.patch("/api/v1/projects/:id/roles/:roleId", (_req, res) => notInDemo(res, "project role management"));
   app.delete("/api/v1/projects/:id/roles/:roleId", (_req, res) => notInDemo(res, "project role management"));
-  app.get("/api/v1/projects/:id/roles/:roleId/permissions", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.roles.manage")) return; ok(res, { permissions: [] }); });
+  app.get("/api/v1/projects/:id/roles/:roleId/permissions", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.roles.manage")) return; notInDemo(res,"project role permission assignment read model"); });
   app.put("/api/v1/projects/:id/roles/:roleId/permissions", (_req, res) => notInDemo(res, "project permissions"));
   app.get("/api/v1/projects/:id/members", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.members.view")) return; notInDemo(res,"project membership read model"); });
   app.post("/api/v1/projects/:id/members/invite", (_req, res) => notInDemo(res, "project member management"));
@@ -222,9 +223,9 @@ export function registerDemoApiRoutes(app: Express) {
   app.patch("/api/v1/project-export-documents/:id", (_req,res)=>notInDemo(res,"project export documents"));
   app.get("/api/v1/regulatory-sources", emptyList("regulatorySources"));
   app.post("/api/v1/regulatory-sources", (_req,res)=>notInDemo(res,"regulatory sources"));
-  app.get("/api/v1/users", (_req,res)=>ok(res,{users:[], demo:true}));
+  app.get("/api/v1/users", (req,res)=>{ if(!demoRequireAdmin(req,res,()=>{})) return; notInDemo(res,"user administration read model"); });
   app.post("/api/v1/admin/users/:id/password-reset", (_req,res)=>notInDemo(res,"admin password reset (Neon Auth disabled in demo)"));
-  app.get("/api/v1/roles", (_req,res)=>ok(res,{roles:[], demo:true}));
+  app.get("/api/v1/roles", (_req,res)=>ok(res,{roles:CANONICAL_ROLE_TEMPLATES.map(r=>({code:r.code,label:r.label,domain:r.domain,scope:r.scope,classification:r.classification,permissionCodes:[...r.permissionCodes],restrictions:[...r.restrictions]})),demo:true,readOnly:true}));
   app.get("/api/v1/permissions", (_req,res)=>ok(res,{permissions:demoPermissionsForRole((_req as any).user?.role||"viewer"), demo:true}));
   app.post("/api/v1/auth/revoke-session", (_req,res)=>notInDemo(res,"Neon Auth session revocation"));
   app.get("/api/v1/audit/privileged-actions", emptyList("auditEvents"));

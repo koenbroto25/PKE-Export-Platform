@@ -13,6 +13,12 @@ function projectById(id: string) {
   return getDemoState().projects.find((p: any) => p.id === id);
 }
 
+function notifyDemoWorkItem(item:any,targetUserId:string|null,title:string,message:string) {
+  if(!targetUserId)return null;
+  const notification={id:nextDemoId("NOTIF"),type:"task_update",title,message,target_user_id:targetUserId,project_id:item.project_id,work_item_id:item.id,read_by:[],created_at:new Date().toISOString(),demo:true};
+  getDemoState().notifications.unshift(notification);return notification;
+}
+
 function recordDemoWorkItemEvent(item:any,user:any,eventType:string,reason:any,payload:any={}) {
   const event={id:nextDemoId("WORK-EVENT"),work_item_id:item.id,project_id:item.project_id,event_type:eventType,actor_user_id:user?.id||null,reason:reason||null,payload,occurred_at:new Date().toISOString(),demo:true};
   getDemoState().workItemEvents.unshift(event);return event;
@@ -257,7 +263,7 @@ export function registerDemoApiRoutes(app: Express) {
     if(!assignedUsers.length)return res.status(422).json({error:"Owner role is not active in this Project.",code:"DEMO_PROJECT_ROLE_NOT_ACTIVE",demo:true});
     const assignee=body.assigneeUserId?assignedUsers.find((u:any)=>u.id===body.assigneeUserId):null;if(body.assigneeUserId&&!assignee)return res.status(422).json({error:"Assignee must hold the selected active Project role.",code:"DEMO_ASSIGNEE_ROLE_MISMATCH",demo:true});
     const item={id:nextDemoId("WORK"),project_id:projectId,work_item_type:body.workItemType||"task",title,description:body.description||null,priority:body.priority||"normal",owner_role_code:ownerRoleCode,assignee_user_id:assignee?.id||null,status:"open",due_at:body.dueAt||null,escalation_level:0,created_by:user.id,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
-    getDemoState().workItems.unshift(item);recordDemoWorkItemEvent(item,user,"created",body.reason||"Task created",{ownerRoleCode,assigneeUserId:item.assignee_user_id});touchDemoState();created(res,{workItem:item,demo:true});
+    getDemoState().workItems.unshift(item);recordDemoWorkItemEvent(item,user,"created",body.reason||"Task created",{ownerRoleCode,assigneeUserId:item.assignee_user_id});notifyDemoWorkItem(item,item.assignee_user_id||assignedUsers[0]?.id,"Penugasan: "+item.title,"Tugas baru ditugaskan ke role "+ownerRoleCode+".");touchDemoState();created(res,{workItem:item,demo:true});
   });
   app.patch("/api/v1/projects/:projectId/work-items/:id", (req, res) => {
     const projectId=String(req.params.projectId||"");const workItemId=String(req.params.id||"");const user=(req as any).user;const perms=(req as any).demo.permissions||[];const body=req.body||{};const action=String(body.action||"");
@@ -290,7 +296,11 @@ export function registerDemoApiRoutes(app: Express) {
     } else if(action==="cancel"){if(String(body.reason||"").trim().length<5)return res.status(400).json({error:"Cancellation reason required",demo:true});item.status="cancelled";
     } else if(action==="escalate"){if(["resolved","closed","cancelled"].includes(item.status)||String(body.reason||"").trim().length<5)return res.status(400).json({error:"Escalation reason required",demo:true});item.escalation_level=(item.escalation_level||0)+1;
     } else if(action==="comment"){if(String(body.comment||"").trim().length<2)return res.status(400).json({error:"Comment required",demo:true});}
-    item.updated_at=new Date().toISOString();recordDemoWorkItemEvent(item,user,action,body.reason||body.comment||null,{action,before,after:{status:item.status,owner_role_code:item.owner_role_code,assignee_user_id:item.assignee_user_id},comment:body.comment||null});touchDemoState();ok(res,{workItem:item,demo:true});
+    item.updated_at=new Date().toISOString();recordDemoWorkItemEvent(item,user,action,body.reason||body.comment||null,{action,before,after:{status:item.status,owner_role_code:item.owner_role_code,assignee_user_id:item.assignee_user_id},comment:body.comment||null});
+    if(action==="assign")notifyDemoWorkItem(item,item.assignee_user_id||listDemoUsers().find((u:any)=>u.role===item.owner_role_code)?.id,"Penugasan: "+item.title,"Tugas dialihkan ke role "+item.owner_role_code+".");
+    else if(["submit","block","escalate"].includes(action))notifyDemoWorkItem(item,projectById(projectId)?.pm_user_id||null,action==="submit"?"Tugas menunggu review PM: "+item.title:action==="block"?"Tugas terblokir: "+item.title:"Eskalasi tugas: "+item.title,"Status tugas: "+item.status+(body.reason?"; alasan: "+body.reason:""));
+    else if(["resolve","close"].includes(action))notifyDemoWorkItem(item,item.assignee_user_id,"Pembaruan tugas: "+item.title,"Status tugas diperbarui menjadi "+item.status+".");
+    touchDemoState();ok(res,{workItem:item,demo:true});
   });
 
   app.get("/api/v1/projects/:id/module-readiness", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.view")) return; ok(res, { readiness: { demo: true, status: "simulated" } }); });

@@ -248,6 +248,15 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(1);
     expect((await request(`/api/v1/projects/${createdProject.body.project.id}`,auth(pm))).status).toBe(404); // former PM loses access after handover
     expect((await request("/api/v1/pm/portfolio",auth(pm2))).body.projects).toHaveLength(2);
+
+    const missingDirectAssignmentReason=await request(`/api/v1/admin/projects/${pm2Created.body.project.id}/pm-appointment`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0004"})}));
+    expect(missingDirectAssignmentReason.status).toBe(400);
+    expect(missingDirectAssignmentReason.body.code).toBe("DEMO_REASON_REQUIRED");
+    const directAssignment=await request(`/api/v1/admin/projects/${pm2Created.body.project.id}/pm-appointment`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0004",reason:"Synthetic PM assignment correction"})}));
+    expect(directAssignment.status).toBe(200);
+    expect(directAssignment.body.assignment).toMatchObject({fromUserId:"DEMO-USER-0041",toUserId:"DEMO-USER-0004",reason:"Synthetic PM assignment correction"});
+    const assignmentEvent=getDemoState().events.find((e:any)=>e.event_type==="project_pm_assigned"&&e.project_id===pm2Created.body.project.id);
+    expect(assignmentEvent).toMatchObject({from_user_id:"DEMO-USER-0041",to_user_id:"DEMO-USER-0004",reason:"Synthetic PM assignment correction",actor_user_id:"DEMO-USER-0002"});
   });
 
   it("deactivates Project PM assignment without revoking global PM appointment or membership", async () => {

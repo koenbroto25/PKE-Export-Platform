@@ -3,7 +3,7 @@ import { CANONICAL_ROLE_TEMPLATES, getCanonicalRoleTemplate } from "../role-cata
 
 export type CanonicalDemoRole = typeof CANONICAL_ROLE_TEMPLATES[number]["code"];
 export type DemoRole = CanonicalDemoRole | "admin" | "warehouse" | "pm_secondary";
-type DemoPersona = { id: string; email: string; name: string; role: DemoRole; isActive: boolean };
+type DemoPersona = { id: string; email: string; name: string; role: DemoRole; isActive: boolean; buyerId?: string; supplierId?: string };
 export type DemoSession = {
   token: string;
   userId: string;
@@ -54,7 +54,7 @@ function deterministicSeed(): StoredState {
   };
   CANONICAL_ROLE_TEMPLATES.forEach((template, index) => {
     const code = template.code as DemoRole;
-    users[code] = { id: uid("USER", index + 2), email: `${code}@demo.pke.local`, name: template.label, role: code, isActive: true };
+    users[code] = { id: uid("USER", index + 2), email: `${code}@demo.pke.local`, name: template.label, role: code, isActive: true, ...(code==="buyer"?{buyerId:"DEMO-BUYER-0001"}:{}), ...(code==="supplier"?{supplierId:"DEMO-SUPPLIER-UNMAPPED"}:{}) };
   });
   users.pm_secondary = { id: "DEMO-USER-0041", email: "pm.secondary@demo.pke.local", name: "Project Manager — Persona 2", role: "pm", isActive: true };
   users.warehouse = { id: "DEMO-USER-0042", email: "warehouse.legacy@demo.pke.local", name: "Warehouse Legacy Alias", role: "warehouse_manager", isActive: true };

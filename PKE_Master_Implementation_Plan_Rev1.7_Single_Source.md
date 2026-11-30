@@ -11138,3 +11138,12 @@ The following is a consolidated status summary. Detailed acceptance rules remain
   - Dependency Audit **#2112 — SUCCESS** (`46437498783`).
 - Buyer portal now shows entity-scoped Project summaries instead of treating Project rows as shipment/milestone records. Supplier portal loads linked Project summaries. Unimplemented shipment/milestone/product/capacity/allocation features are explicitly labeled unavailable rather than presented as empty or fabricated data.
 - The only CI correction was updating an older source-contract assertion from the removed milestone button to the new honest Project-summary UI.
+
+
+## P36 Manual Trial unsupported-mutation fail-closed acceptance (2026-12-01)
+
+- Added a single HTTP integration acceptance covering 12 unsupported Manual Trial mutation surfaces: project roles, project membership, contract update, report scheduling, workflow persistence, presigned storage upload, truck trips, inventory lots, journal entries, payment instructions, export documents, and regulatory source persistence.
+- Each route must return `501 DEMO_NOT_AVAILABLE`; before/after state counts are compared across Projects, contract programs/contracts, document data, logistics/inventory, finance, workflows/report scheduling, and regulatory sources. This prevents a stub endpoint from appearing to succeed or silently mutating synthetic data.
+- Test commit: `96bfe415fa39130dfc45c6de86de1645622a1bf6`.
+- Exact-head Unit Tests and Dependency Audit evidence pending.
+- No Neon writes, Vercel deployment, PR merge, or release.

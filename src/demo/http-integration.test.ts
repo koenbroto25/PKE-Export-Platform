@@ -406,6 +406,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request("/api/v1/buyers",auth(buyer))).body.buyers.map((b:any)=>b.id)).toEqual(["DEMO-BUYER-0001"]);
     expect((await request("/api/v1/buyers/DEMO-BUYER-0001",auth(buyer))).status).toBe(200);
     expect((await request("/api/v1/buyers/DEMO-BUYER-9999",auth(buyer))).status).toBe(404);
+    const buyerProjectDetail=await request("/api/v1/projects/DEMO-PROJECT-0001/detail",auth(buyer));
+    expect(buyerProjectDetail.status).toBe(200);
+    expect(buyerProjectDetail.body.members).toEqual([]);
+    expect(buyerProjectDetail.body.roles).toEqual([]);
+    expect(buyerProjectDetail.body.project).not.toHaveProperty("assigned_user_ids");
+    expect(buyerProjectDetail.body.project).not.toHaveProperty("created_by_user_id");
     expect((await request(`/api/v1/projects/${second.body.project.id}`, auth(buyer))).status).toBe(404);
     expect((await request(`/api/v1/project-export-document-requirements?projectId=${second.body.project.id}`,auth(buyer))).status).toBe(404);
     expect((await request(`/api/v1/project-export-documents?projectId=${second.body.project.id}`,auth(buyer))).status).toBe(404);

@@ -11237,3 +11237,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - PM commercial Project creation now rejects non-object/array commercial terms and any field outside the supported `summary`; summary must be text ≤4,000 characters. This prevents arbitrary nested or unsupported fields from being silently stored in the Project.
 - Regression rejects array payload and unknown fields and verifies no Project/Contract Program is created.
 - Route commit `d7854fcd99f3f9b7fada998b71e48b64c7bd255d`; test commit `c5717d04a31c7f0aea7d871eccafb81a9b8c9ab1`. Exact-head CI pending.
+
+
+### Appointment-first commercial Project UI contract
+- Added frontend source-contract regression to verify the user-facing PM portfolio uses `POST /pm/projects`, displays the Buyer agreement/contract basis flow, requires commercial Buyer/reference fields, and only enables creation after an active PM appointment.
+- This protects the intended UI flow from accidental regression to the legacy generic Project skeleton endpoint.
+- Test commit: `71268e5effdacf9343346dbbd1ffe5a8955011d7`. Exact-head CI pending.

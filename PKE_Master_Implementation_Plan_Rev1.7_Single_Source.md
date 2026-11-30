@@ -10673,3 +10673,59 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - P36 scope is owner-approved; complete Simulation & Training Center remains unimplemented. Current demo foundation is partial, seven persona roles, in-memory and loopback-guarded.
 - No Neon or Vercel actions, no migration, no Production writes, and no PR merge/release were performed in this documentation correction.
 - Next task: complete P36-A source audit and update this document only. The P36-A role/feature matrix must be based on direct code inspection, not inferred solely from planned Section 56.7 roles.
+
+
+---
+
+## P36-A — Direct Manual Trial / Simulation source audit and corrective hardening (2026-11-30)
+
+### Source basis and document policy
+- Audited the P20 continuation branch directly: canonical role catalogue, Manual Trial auth/store/routes, frontend auth/session/role picker, launcher, HTTP integration tests and frontend contracts.
+- The only project plan updated in this checkpoint is this **Master Implementation Plan**. The obsolete PKE_P03 roadmap is absent from this working branch; no new roadmap, changelog or UX document was created.
+- Working branch: `p20/pm-appointment-first-20261126`. PR #20 remains open/unmerged; no merge/release approval is implied.
+
+### Direct findings — corrected prior preliminary status
+- Manual Trial persona inventory is **42 synthetic account choices**, not seven: 39 canonical role personas plus Simulation Trainer/Admin, PM persona 2 and the legacy Warehouse alias. Canonical role-template catalogue is exposed read-only.
+- Mode isolation is source-enforced: explicit opt-in, development/test only, loopback host, dedicated in-memory API path before normal DB/Auth initialization. The launcher clears database/Auth environment variables and starts API/frontend on loopback.
+- Demo authentication uses issued-session registry, cryptographically random token, 8-hour expiry, identity/activity revalidation and reset revocation. Forged tokens are covered by HTTP regression tests.
+- Implemented synthetic surfaces include PM appointment-first create-Project/portfolio, Buyer/commercial-basis Project creation, PM appointment governance, multi-PM scope, work-item inbox/lifecycle/review/event trace, notification read-state, synthetic document metadata/status transitions, limited reports, and read-only role/permission catalogue.
+- These are **simulation-only source and test capabilities**, not evidence that Production/UAT workflow or browser acceptance is complete.
+
+### Explicit unavailable / partial surfaces found in route inventory
+- Project role/member mutations and their full read models: unavailable (501).
+- Operating-profile persistence: unavailable (501).
+- Private file storage upload/download: unavailable (501); simulated document records are metadata-only.
+- Truck trips, tracking-event creation, warehouse receipts, inventory lots/movements/reservations/holds, shipment allocations, FX records/exposure, journal entries/posting, RAB, chart of accounts, payment instructions, export-document master data, regulatory-source mutation, report export/scheduling, persistent workflow creation, and external notification-provider read models: unavailable or empty synthetic responses. Empty list responses must not be treated as real operational zero or end-to-end PASS.
+- Report file generation is intentionally unavailable. Payment execution remains fail-closed.
+- Manual Trial is not yet a complete Training Center: no proven full export lifecycle simulation, browser-driven role task acceptance, persistent training progress, trainer scoring/lesson orchestration, or production-API parity.
+
+### P36-A corrective findings implemented in source
+1. **Project-context permission bypass:** the shared permission-only guard did not verify Project ownership/assignment when Project context was supplied. A user with the required role permission could request a cross-Project KPI/report or mutation by query/body Project ID. Both permission guards now enforce the same synthetic Project boundary for route params, query and request-body context, fail-closed with 404 on inaccessible/missing Projects, while context-free portfolio/global endpoints remain responsible for filtering visible Projects.
+   - Source commit: `f7eae38f748a0418027dd32c0d7ea41d235d9e58`.
+   - Regression commit: `3edce92aad6a871273d0b5a4ab8a6ea7595227af`.
+   - Added own-Project versus cross-Project query test and cross-Project notification-body denial.
+2. **PM transfer audit gap:** transfer previously changed owner without a required reason or explicit transfer event. It now requires a reason (minimum five characters), returns previous/new owner details and records actor, Project, old/new PM IDs, reason and timestamp in the synthetic event ledger.
+   - Source commit: `7c95c8ce98c2f02ee9a9d521dea671f263949dc2`.
+   - Regression commit: `f48fc8bdb92e0c6687bb48bc781fad53db872216`.
+   - Added missing-reason denial and transfer audit-event assertions.
+3. **Current validation boundary:** these commits are not yet backed by an exact-head GitHub Actions PASS. The connector query for PR-triggered runs returned no run for current commit `f48fc8bdb92e0c6687bb48bc781fad53db872216`; do not infer that push CI passed. The prior documented green checkpoint (96 files/860 tests, Unit Tests run #3199, Dependency Audit #1552) predates these source changes and is not inherited.
+
+### P36-A status
+- Direct source inventory: **COMPLETE for the Manual Trial foundation and route surface reviewed; full canonical-role task acceptance remains OPEN.**
+- Corrective code changes: **IMPLEMENTED / CI PENDING**.
+- Manual Trial feature completeness: **PARTIAL — not release acceptance**.
+- No Neon migration, UAT write, Production write, Vercel action, PR merge, or release action was performed.
+
+### P36-B execution queue — convergence, not scope expansion
+1. Obtain and inspect exact-head Unit Tests + Dependency Audit results for commit `f48fc8bdb92e0c6687bb48bc781fad53db872216`. Resolve all failures and rerun; no PASS until evidence is accessible.
+2. Finish canonical-role API authorization backtest across every role: login/identity, Project visibility, direct Project access, project-context query/body scope, read/write/review, PM appointment lifecycle, reset authority, notifications, documents and reports. Include negative/cross-Project cases and verify empty/unavailable responses are not mistaken for success.
+3. Map every existing UI task to its backend capability. Replace misleading empty/demo data with explicit unavailable/unknown state where needed; keep unsupported mutations fail-closed.
+4. Complete Simulation & Training Center vertical slice only after role-scope foundation is green: trainer console, scenario catalog, isolated account/data reset, scenario progress, task-level pass/fail evidence, and multi-role normal/exception export workflow. Do not create another plan document.
+5. Run synthetic full-process regression and browser-level task flows if supported by repository CI/runtime; otherwise keep browser acceptance explicitly PARTIAL and state the exact external acceptance needed.
+6. Update this Master Plan with exact commit, CI run, tests, failures/fixes and gate status.
+
+### Guardrails reiterated
+- Neon Production remains read-only; UAT schema/data changes require explicit approval and migration SHA verification.
+- Vercel remains completely skipped.
+- PR #20 remains open/unmerged pending review; no merge/release.
+- Only this Master Implementation Plan is the execution/status record.

@@ -399,6 +399,13 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(buyerPortal.body.buyerId).toBe("DEMO-BUYER-0001");
     expect(buyerPortal.body.shipments.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
     expect(buyerPortal.body.shipments.map((p:any)=>p.id)).not.toContain(second.body.project.id);
+    const buyerProjectList=await request("/api/v1/buyer-projects",auth(buyer));
+    expect(buyerProjectList.body.identityMapped).toBe(true);
+    expect(buyerProjectList.body.buyerProjects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect(buyerProjectList.body.buyerProjects.map((p:any)=>p.id)).not.toContain(second.body.project.id);
+    expect((await request("/api/v1/buyers",auth(buyer))).body.buyers.map((b:any)=>b.id)).toEqual(["DEMO-BUYER-0001"]);
+    expect((await request("/api/v1/buyers/DEMO-BUYER-0001",auth(buyer))).status).toBe(200);
+    expect((await request("/api/v1/buyers/DEMO-BUYER-9999",auth(buyer))).status).toBe(404);
     expect((await request(`/api/v1/projects/${second.body.project.id}`, auth(buyer))).status).toBe(404);
     expect((await request(`/api/v1/project-export-document-requirements?projectId=${second.body.project.id}`,auth(buyer))).status).toBe(404);
     expect((await request(`/api/v1/project-export-documents?projectId=${second.body.project.id}`,auth(buyer))).status).toBe(404);
@@ -408,6 +415,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(supplierPortal.body.identityMapped).toBe(false);
     expect(supplierPortal.body.scope).toBe("unmapped-supplier");
     expect(supplierPortal.body.shipments).toEqual([]);
+    const supplierProjects=await request("/api/v1/supplier-projects",auth(supplier));
+    expect(supplierProjects.body.identityMapped).toBe(false);
+    expect(supplierProjects.body.supplierProjects).toEqual([]);
     expect((await request("/api/v1/buyer/shipments",auth(supplier))).status).toBe(403);
   });
 

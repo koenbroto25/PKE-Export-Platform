@@ -128,6 +128,20 @@ export function isDemoPmAppointed(userId: string): boolean {
 export function canDemoUserAccessProject(user: DemoSession, project: any): boolean {
   if (user.isAdmin || user.role === "platform_admin") return true;
   if (user.role === "pm") return isDemoPmAppointed(user.userId) && project.pm_user_id === user.userId;
+  if (user.role === "buyer") {
+    const persona=ensureState().users[user.personaKey];
+    const buyerId=persona?.buyerId;
+    if(!buyerId)return false;
+    const program=ensureState().contractPrograms.find((x:any)=>x.id===project.contract_program_id);
+    const contract=ensureState().contracts.find((x:any)=>x.id===project.contract_id||x.id===program?.contract_id);
+    return project.buyer_id===buyerId||program?.buyer_id===buyerId||contract?.buyer_id===buyerId;
+  }
+  if (user.role === "supplier") {
+    const persona=ensureState().users[user.personaKey];
+    const supplierId=persona?.supplierId;
+    if(!supplierId)return false;
+    return (Array.isArray(project.supplier_ids)&&project.supplier_ids.includes(supplierId))||project.supplier_id===supplierId;
+  }
   return Array.isArray(project.assigned_user_ids) && project.assigned_user_ids.includes(user.userId);
 }
 

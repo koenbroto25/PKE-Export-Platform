@@ -665,6 +665,18 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const program = await request("/api/v1/contract-programs", auth(pm, { method: "POST", body: JSON.stringify({ projectId:pmProjectId,name: "PM-owned simulated program", settlementUnit: "MT", targetQuantity: 50, cadence: "monthly" }) }));
     expect(program.status).toBe(201);
     expect(program.body.contractProgram.project_id).toBe(pmProjectId);
+    const invalidBuyerProgram=await request("/api/v1/contract-programs",auth(pm,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid buyer program",targetQuantity:10,buyerId:"DEMO-BUYER-9999"})}));
+    expect(invalidBuyerProgram.status).toBe(404);
+    expect(invalidBuyerProgram.body.code).toBe("DEMO_BUYER_NOT_FOUND");
+    const invalidUnitProgram=await request("/api/v1/contract-programs",auth(pm,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid unit program",targetQuantity:10,settlementUnit:"BAD"})}));
+    expect(invalidUnitProgram.status).toBe(400);
+    expect(invalidUnitProgram.body.code).toBe("DEMO_CONTRACT_PROGRAM_INVALID");
+    const forbiddenProgramPatch=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({projectId:pmProjectId,buyerId:"DEMO-BUYER-9999",contractId:"DEMO-CONTRACT-9999"})}));
+    expect(forbiddenProgramPatch.status).toBe(400);
+    expect(forbiddenProgramPatch.body.code).toBe("DEMO_CONTRACT_PROGRAM_PATCH_FIELDS_INVALID");
+    const validProgramPatch=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({projectId:pmProjectId,targetQuantity:55,settlementUnit:"MT"})}));
+    expect(validProgramPatch.status).toBe(200);
+    expect(validProgramPatch.body.contractProgram).toMatchObject({target_quantity:55,settlement_unit:"MT"});
     const pmPrograms=await request("/api/v1/contract-programs",auth(pm));
     expect(pmPrograms.body.contractPrograms.every((x:any)=>x.project_id===pmProjectId||x.id===getDemoState().projects.find((p:any)=>p.id===pmProjectId)?.contract_program_id)).toBe(true);
     const pm2=await login("pm_secondary");

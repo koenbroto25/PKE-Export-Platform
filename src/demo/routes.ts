@@ -480,8 +480,8 @@ export function registerDemoApiRoutes(app: Express) {
     const contract=contractId?s.contracts.find((x:any)=>x.id===contractId&&x.is_active!==false):null;
     if(buyerId&&!buyer)return res.status(404).json({error:"Active Buyer not found",code:"DEMO_BUYER_NOT_FOUND",demo:true});
     if(contractId&&(!contract||contract.buyer_id!==buyerId))return res.status(404).json({error:"Active Contract not found for selected Buyer",code:"DEMO_CONTRACT_NOT_FOUND",demo:true});
-    const settlementUnit=String(b.settlementUnit||project.settlement_unit||"MT").toUpperCase();
-    if(!["MT","KG","TON","T"].includes(settlementUnit))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
+    const settlementUnit=normalizeDemoSettlementUnit(b.settlementUnit||project.settlement_unit||"MT");
+    if(!settlementUnit)return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
     const cadence=String(b.cadence||"monthly").trim();
     const generationMode=String(b.generationMode||"scheduled_draft").trim();
     if(cadence.length<2||cadence.length>40||generationMode.length<2||generationMode.length>40)return res.status(400).json({error:"Cadence and generation mode must be valid text values",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});

@@ -11165,3 +11165,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Expanded the same acceptance from the initial 12 routes to a broad set covering operating-profile persistence; role/member CRUD; report scheduler/audit export; tracking and warehouse receipts; inventory movement/reservation/hold; shipment allocations; FX rate/exposure; journal posting/lines; RAB and chart-of-accounts; payment instruction update; export document catalog/requirements/documents; admin password reset; Auth revocation; and privileged audit actions.
 - All routes are expected to return their explicit fail-closed response (501 for unavailable Manual Trial features, 503 for payment execution), with synthetic state snapshot unchanged.
 - Test commit: `6d29065f6e04e40405ad85f53835d2a940e91e09`. Exact-head CI pending.
+
+
+### CI-driven Project PATCH normalization fix
+- Unit Tests run **#3781 FAILED** during backend TypeScript build after route audit revealed an earlier Project PATCH normalization refactor referenced `normalizedSettlementUnit` without declaring it. The test step itself had passed.
+- Added explicit normalization using the existing settlement-unit helper and fail-closed allowed values `MT`, `KG`, `Ton`, `T`; invalid unit aliases (e.g. shipment) are rejected.
+- Regression added for invalid alias and normalized `ton → Ton`.
+- Route commit `6e87e869c0a16ffaad23a8be90e908a4742a2a32`; test commit `0127d921cbb56d6b7d74c5a4dc07d0af6808105a`. Exact-head CI pending.

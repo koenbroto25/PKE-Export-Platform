@@ -11012,3 +11012,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Buyer entity visibility was further narrowed: direct Project reads now use the Buyer-safe Project projection; Project detail omits internal member and role lists and does not expose `assigned_user_ids` or `created_by_user_id`. Internal personas retain their synthetic read-only detail projection.
 - Regression verifies Buyer detail contains no internal membership/role projection or assignment/creator IDs.
 - Commits: `2c5912b2dc114ac41d0b051a6f4329d7bf7bdf13` (route), `622ef0ef9707ca9ea9e49b932e110b21c12d839d` (test). CI pending.
+
+
+### CI-driven Buyer projection correction
+- Unit Tests #3665 isolated a single remaining Buyer portal projection leak: the generic Project projection spread the full Project object, so Buyer-safe detail still exposed `assigned_user_ids`.
+- Replaced the Buyer projection with a minimal allowlisted shape and applied it consistently to Buyer `/projects`, `/projects/:id`, and detail routes. Internal IDs/assignment/creator fields are not returned; safe commercial/operational fields and PM contact display remain.
+- CI #3665: 880/881 passed; 1 test failed specifically on the assignment-field leak. Corrected in `ca48552205b046f5b89e881c2ea67a818fc92e7f`; regression extended in `fde196ade001631cf98180141b0797092e52f2b5`. Latest-head CI pending.

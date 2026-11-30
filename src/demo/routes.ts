@@ -13,6 +13,15 @@ function projectById(id: string) {
   return getDemoState().projects.find((p: any) => p.id === id);
 }
 
+function visibleDemoContractPrograms(session:any, projectId?:string) {
+  const visibleProjects=visibleDemoProjects(session).filter((p:any)=>!projectId||p.id===projectId);
+  const allowedProgramIds=new Set(visibleProjects.map((p:any)=>p.contract_program_id).filter(Boolean));
+  const allowedProjectIds=new Set(visibleProjects.map((p:any)=>p.id));
+  return getDemoState().contractPrograms.filter((program:any)=>
+    allowedProgramIds.has(program.id)||allowedProjectIds.has(program.project_id)
+  );
+}
+
 function demoNotificationProjection(n:any,userId:string) {
   const read=Array.isArray(n.read_by)&&n.read_by.includes(userId);
   const readAt=n.read_at_by?.[userId]||(read?n.created_at:null);
@@ -342,12 +351,57 @@ export function registerDemoApiRoutes(app: Express) {
   app.post("/api/v1/projects/:id/members/:memberId/revoke", (_req, res) => notInDemo(res, "project member management"));
 
   // Commercial
-  app.get("/api/v1/contract-programs", (req, res) => { if(!demoRequireAnyPermission(req,res,["contract.view","manage_contract_programs"])) return; ok(res, { contractPrograms: getDemoState().contractPrograms }); });
-  app.get("/api/v1/contract-programs/:id", (req, res) => { if(!demoRequireAnyPermission(req,res,["contract.view","manage_contract_programs"])) return; const x = getDemoState().contractPrograms.find((i:any)=>i.id===req.params.id); if(!x) return res.status(404).json({error:"Contract Program not found", demo:true}); ok(res,{contractProgram:x}); });
-  app.post("/api/v1/contract-programs", (req, res) => { if (!demoRequireProjectPermission(req,res,"manage_contract_programs")) return; const s=getDemoState(); const b=req.body||{}; const x={id:nextDemoId("PROGRAM"), name:b.name, buyer_id:b.buyerId||null, contract_id:b.contractId||null, settlement_unit:b.settlementUnit, target_quantity:Number(b.targetQuantity||0), cadence:b.cadence, generation_mode:b.generationMode||"scheduled_draft", description:b.description||null, is_active:true, created_at:new Date().toISOString(), updated_at:new Date().toISOString()}; s.contractPrograms.unshift(x); touchDemoState(); created(res,{contractProgram:x,demo:true}); });
-  app.patch("/api/v1/contract-programs/:id", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"manage_contract_programs")) return; const s=getDemoState(); const x=s.contractPrograms.find((i:any)=>i.id===req.params.id); if(!x) return res.status(404).json({error:"Contract program not found", demo:true}); Object.assign(x, req.body||{}, {updated_at:new Date().toISOString()}); touchDemoState(); ok(res,{contractProgram:x,demo:true}); });
-  app.get("/api/v1/cycle-policies", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["manage_contract_programs"])) return; ok(res,{cyclePolicies:getDemoState().cyclePolicies}); });
-  app.post("/api/v1/cycle-policies", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"manage_contract_programs")) return; const s=getDemoState(); const b=req.body||{}; const x={id:nextDemoId("CYCLE"), contract_program_id:b.contractProgramId, cadence:b.cadence, target_quantity:b.targetQuantity??null, generation_mode:b.generationMode, is_active:true, created_at:new Date().toISOString(), updated_at:new Date().toISOString()}; s.cyclePolicies.unshift(x); touchDemoState(); created(res,{cyclePolicy:x,demo:true}); });
+  app.get("/api/v1/contract-programs", (req, res) => {
+    if(!demoRequireAnyPermission(req,res,["contract.view","manage_contract_programs"])) return;
+    const session=(req as any).demo.session;const projectId=String(req.query.projectId||"");
+    ok(res,{contractPrograms:visibleDemoContractPrograms(session,projectId||undefined),demo:true});
+  });
+  app.get("/api/v1/contract-programs/:id", (req, res) => {
+    if(!demoRequireAnyPermission(req,res,["contract.view","manage_contract_programs"])) return;
+    const session=(req as any).demo.session;const projectId=String(req.query.projectId||"");
+    const x=visibleDemoContractPrograms(session,projectId||undefined).find((i:any)=>i.id===req.params.id);
+    if(!x)return res.status(404).json({error:"Contract Program not found",demo:true});
+    ok(res,{contractProgram:x,demo:true});
+  });
+  app.post("/api/v1/contract-programs", (req, res) => {
+    if(!demoRequireProjectPermission(req,res,"manage_contract_programs")) return;
+    const s=getDemoState();const b=req.body||{};const projectId=String(b.projectId||b.project_id||"");const project=projectById(projectId);
+    if(!project||!canDemoUserAccessProject((req as any).demo.session,project))return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
+    const name=String(b.name||"").trim();const quantity=Number(b.targetQuantity);
+    if(name.length<2||!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Name and positive target quantity required",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
+    const x={id:nextDemoId("PROGRAM"),project_id:project.id,name,buyer_id:b.buyerId||project.buyer_id||null,contract_id:b.contractId||project.contract_id||null,settlement_unit:b.settlementUnit||project.settlement_unit,target_quantity:quantity,cadence:b.cadence||"monthly",generation_mode:b.generationMode||"scheduled_draft",description:b.description||null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    s.contractPrograms.unshift(x);touchDemoState();created(res,{contractProgram:x,demo:true});
+  });
+  app.patch("/api/v1/contract-programs/:id", (req,res) => {
+    if(!demoRequireProjectPermission(req,res,"manage_contract_programs")) return;
+    const s=getDemoState();const b=req.body||{};const projectId=String(b.projectId||b.project_id||req.query.projectId||"");const project=projectById(projectId);
+    if(!project||!canDemoUserAccessProject((req as any).demo.session,project))return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
+    const x=visibleDemoContractPrograms((req as any).demo.session,projectId).find((i:any)=>i.id===req.params.id);
+    if(!x)return res.status(404).json({error:"Contract program not found",demo:true});
+    if(b.name!==undefined)x.name=String(b.name).trim();
+    if(b.settlementUnit!==undefined)x.settlement_unit=b.settlementUnit;
+    if(b.targetQuantity!==undefined){const quantity=Number(b.targetQuantity);if(!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Target quantity must be positive",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true};x.target_quantity=quantity;}
+    if(b.cadence!==undefined)x.cadence=b.cadence;
+    if(b.generationMode!==undefined)x.generation_mode=b.generationMode;
+    if(b.description!==undefined)x.description=b.description;
+    if(b.isActive!==undefined)x.is_active=!!b.isActive;
+    x.updated_at=new Date().toISOString();touchDemoState();ok(res,{contractProgram:x,demo:true});
+  });
+  app.get("/api/v1/cycle-policies", (req,res) => {
+    if(!demoRequireAnyPermission(req,res,["manage_contract_programs"])) return;
+    const session=(req as any).demo.session;const programs=visibleDemoContractPrograms(session,String(req.query.projectId||"")||undefined);
+    const ids=new Set(programs.map((p:any)=>p.id));
+    ok(res,{cyclePolicies:getDemoState().cyclePolicies.filter((x:any)=>ids.has(x.contract_program_id)),demo:true});
+  });
+  app.post("/api/v1/cycle-policies", (req,res) => {
+    if(!demoRequireProjectPermission(req,res,"manage_contract_programs")) return;
+    const s=getDemoState();const b=req.body||{};const projectId=String(b.projectId||b.project_id||"");const project=projectById(projectId);
+    if(!project||!canDemoUserAccessProject((req as any).demo.session,project))return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
+    const program=visibleDemoContractPrograms((req as any).demo.session,projectId).find((p:any)=>p.id===b.contractProgramId);
+    if(!program)return res.status(404).json({error:"Contract Program not found",code:"DEMO_CONTRACT_PROGRAM_NOT_FOUND",demo:true});
+    const x={id:nextDemoId("CYCLE"),project_id:project.id,contract_program_id:program.id,cadence:b.cadence||program.cadence,target_quantity:b.targetQuantity??program.target_quantity,generation_mode:b.generationMode||program.generation_mode,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    s.cyclePolicies.unshift(x);touchDemoState();created(res,{cyclePolicy:x,demo:true});
+  });
   app.get("/api/v1/buyers", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["buyer.manage","buyer.requirement.view"])) return; const role=(req as any).user?.role; const buyers=getDemoState().buyers.filter((b:any)=>role!=="buyer"||b.id==="DEMO-BUYER-0001"); ok(res,{buyers}); });
   app.post("/api/v1/buyers", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"buyer.manage")) return; const s=getDemoState(); const b=req.body||{}; const x={id:nextDemoId("BUYER"), name:b.name, code:b.code||null, country_code:b.countryCode||null, is_active:true, created_at:new Date().toISOString(), updated_at:new Date().toISOString()}; s.buyers.unshift(x); touchDemoState(); created(res,{buyer:x,demo:true}); });
   app.patch("/api/v1/buyers/:id", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"buyer.manage")) return; const s=getDemoState(); const x=s.buyers.find((i:any)=>i.id===req.params.id); if(!x) return res.status(404).json({error:"Buyer not found", demo:true}); Object.assign(x,{name:req.body?.name??x.name, code:req.body?.code??x.code, country_code:req.body?.countryCode??x.country_code, is_active:req.body?.isActive??x.is_active, updated_at:new Date().toISOString()}); touchDemoState(); ok(res,{buyer:x,demo:true}); });

@@ -17,12 +17,15 @@ export function demoRequireAuth(req: Request, res: Response, next: NextFunction)
     return res.status(401).json({ error: "Unauthorized (demo)", code: "DEMO_AUTH_REQUIRED", demo: true });
   }
   const permissions = demoPermissionsForRole(session.role);
+  const persona=listDemoUsers().find((u:any)=>u.id===session.userId);
   (req as any).user = {
     id: session.userId,
     email: session.email,
     name: session.name,
     role: session.role,
     personaKey: session.personaKey,
+    buyerId: persona?.buyerId,
+    supplierId: persona?.supplierId,
     isAdmin: session.isAdmin,
     isActive: true,
     mfaVerified: false,

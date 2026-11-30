@@ -222,14 +222,27 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/buyer/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;
     if(user?.role!=="buyer") return res.status(403).json({error:"Buyer portal role required",code:"DEMO_ROLE_REQUIRED",demo:true});
-    const projects=visibleDemoProjects((req as any).demo.session);
-    ok(res,{identityMapped:true,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
+    const state=getDemoState();
+    const buyerId=String((user as any).buyerId||"");
+    // Buyer portal is entity-scoped, not merely role/project-membership scoped.
+    // Manual Trial personas must be explicitly mapped to a Buyer entity; no implicit all-project visibility.
+    if(!buyerId) return ok(res,{identityMapped:false,shipments:[],scope:"unmapped-buyer",demo:true});
+    const projects=state.projects.filter((p:any)=>{
+      const program=state.contractPrograms.find((x:any)=>x.id===p.contract_program_id);
+      const contract=state.contracts.find((x:any)=>x.id===p.contract_id||x.id===program?.contract_id);
+      return p.buyer_id===buyerId||program?.buyer_id===buyerId||contract?.buyer_id===buyerId;
+    });
+    ok(res,{identityMapped:true,buyerId,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
   });
   app.get("/api/v1/supplier/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;
     if(user?.role!=="supplier") return res.status(403).json({error:"Supplier portal role required",code:"DEMO_ROLE_REQUIRED",demo:true});
-    const projects=visibleDemoProjects((req as any).demo.session);
-    ok(res,{identityMapped:true,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
+    const state=getDemoState();
+    const supplierId=String((user as any).supplierId||"");
+    // Supplier association is not modeled in the current synthetic dataset. Fail closed until
+    // an explicit Project-Supplier link exists rather than leaking every assigned Project.
+    const projects=supplierId?state.projects.filter((p:any)=>(Array.isArray(p.supplier_ids)&&p.supplier_ids.includes(supplierId))||(p.supplier_id===supplierId)): [];
+    ok(res,{identityMapped:!!supplierId,supplierId:supplierId||null,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),scope:supplierId?"mapped-supplier":"unmapped-supplier",demo:true});
   });
 
   app.get("/api/v1/me", (req: Request, res: Response) => {

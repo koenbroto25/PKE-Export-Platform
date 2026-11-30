@@ -10741,3 +10741,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Workflows are configured to run on push to `p20/pm-appointment-first-20261126`. No local execution environment was available in this session, so no test result is claimed.
 - No Neon/UAT/Production mutation, Vercel action, PR merge, or release was performed.
 - Next action remains exact-head CI evidence, followed by fixing any failures before further feature work.
+
+
+### Exact-head evidence recheck (2026-11-30, final in-session checkpoint)
+- Canonical role catalogue count verified directly: **39 canonical roles**. Manual Trial offers 42 persona/account choices after Simulation Trainer/Admin, PM-secondary and legacy Warehouse alias.
+- `PKE_P03_PLAN.md` fetch on the working branch returns NOT_FOUND; the active single-source record is `PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md`.
+- Current application/test head: `5a47209e6389dca10aa7f874f31fcb8942de5270`. Latest plan checkpoint commit: `86441e6d5f61f99dc6df7d852126b9dccbe7454a`.
+- GitHub combined commit-status query returned **no status entries** for the code head or latest plan checkpoint; the workflow-run connector also returned no run. This is **NO EVIDENCE / NOT VERIFIED**, not PASS or FAIL. Push triggers are present for both Unit Tests and Dependency Audit on the working branch.
+- Therefore stop code expansion at this checkpoint until the exact-head CI evidence can be retrieved or tests can be run in a permitted environment. Fix any actual failures, then resume P36-B role-scope backtest.

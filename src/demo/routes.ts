@@ -103,8 +103,8 @@ export function registerDemoApiRoutes(app: Express) {
     let contract:any=null;
     if(body.basisType==="executed_contract"){
       if(contractReference.length<2) return res.status(400).json({error:"Executed contract reference is required",code:"DEMO_CONTRACT_REFERENCE_REQUIRED",demo:true});
-      contract=s.contracts.find((x:any)=>x.buyer_id===buyerId&&x.code===contractReference)||null;
-      if(!contract){contract={id:nextDemoId("CONTRACT"),buyer_id:buyerId,code:contractReference,name:contractReference,start_date:body.basisDate||new Date().toISOString(),end_date:null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};s.contracts.unshift(contract);}
+      contract=s.contracts.find((x:any)=>x.buyer_id===buyerId&&x.code===contractReference&&x.is_active!==false)||null;
+      if(!contract) return res.status(404).json({error:"No active executed contract matches the selected Buyer and reference. Create/verify the contract first; Manual Trial will not invent executed-contract records.",code:"DEMO_EXECUTED_CONTRACT_NOT_FOUND",demo:true});
     }
     const program={id:nextDemoId("PROGRAM"),name:`${name} Contract Program`,buyer_id:buyerId,contract_id:contract?.id||null,settlement_unit:body.settlementUnit||"MT",target_quantity:quantity,cadence:"monthly",generation_mode:"scheduled_draft",description:body.commercialTerms?.summary||body.description||null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
     s.contractPrograms.unshift(program);

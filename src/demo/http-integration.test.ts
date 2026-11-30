@@ -559,8 +559,14 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const pm2Cycles=await request(`/api/v1/cycle-policies?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));
     expect(pm2Cycles.body.cyclePolicies).toEqual([pm2Cycle.body.cyclePolicy]);
     const finance = await login("finance");
-    const generated = await request("/api/v1/reports/generate", auth(finance, { method: "POST", body: JSON.stringify({ template: "finance-demo" }) }));
+    const generated = await request("/api/v1/reports/generate", auth(finance, { method: "POST", body: JSON.stringify({ template: "finance-demo", projectId:"DEMO-PROJECT-0001" }) }));
     expect(generated.status).toBe(201);
+    expect(generated.body.run).toMatchObject({project_id:"DEMO-PROJECT-0001",created_by_user_id:"DEMO-USER-0034",status:"unavailable_in_demo"});
+    const financeRuns=await request("/api/v1/reports/runs",auth(finance));
+    expect(financeRuns.body.runs.some((x:any)=>x.id===generated.body.run.id)).toBe(true);
+    const pm2ForReports=await login("pm_secondary");
+    const pm2ReportRuns=await request("/api/v1/reports/runs",auth(pm2ForReports));
+    expect(pm2ReportRuns.body.runs.some((x:any)=>x.id===generated.body.run.id)).toBe(false);
     const admin = await login("admin");
     const buyerIdentity = await request("/api/v1/me", auth(buyer));
     const notification = await request("/api/v1/notifications", auth(admin, { method: "POST", body: JSON.stringify({ title: "Admin test", targetUserId: buyerIdentity.body.user.id }) }));

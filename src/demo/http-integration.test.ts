@@ -259,6 +259,14 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(closed.body.workItem.status).toBe("closed");
     const trace=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}/events`,auth(pm));
     expect(trace.body.events.map((e:any)=>e.event_type)).toEqual(["created","acknowledge","start","submit","resolve","close"]);
+    const assignmentTask=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm,{method:"POST",body:JSON.stringify({title:"Synthetic reassignment contract",ownerRoleCode:"pm",assigneeUserId:"DEMO-USER-0004"})}));
+    expect(assignmentTask.status).toBe(201);
+    const assigned=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${assignmentTask.body.workItem.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"assign",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0036",reason:"Reassign to document owner"})}));
+    expect(assigned.status).toBe(200);
+    expect(assigned.body.workItem).toMatchObject({owner_role_code:"document_officer",assignee_user_id:"DEMO-USER-0036",status:"open"});
+    const invalidAssign=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${assignmentTask.body.workItem.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"assign",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0009",reason:"Wrong role"})}));
+    expect(invalidAssign.status).toBe(422);
+
     const buyer=await login("buyer");
     const buyerInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(buyer));
     expect(buyerInbox.body.workItems.some((w:any)=>w.id===task.id)).toBe(false);

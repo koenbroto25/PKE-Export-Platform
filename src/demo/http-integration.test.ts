@@ -146,6 +146,35 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(crossProjectNotification.body.code).toBe("DEMO_PROJECT_NOT_FOUND");
   });
 
+  it("backtests project-context isolation across all canonical personas for query and mutation body", async () => {
+    resetDemoState();
+    const pm2 = await login("pm_secondary");
+    const created2 = await request("/api/v1/projects", auth(pm2, {
+      method: "POST",
+      body: JSON.stringify({ name: "Isolation Matrix Project", targetQuantity: 60, settlementUnit: "MT" }),
+    }));
+    expect(created2.status).toBe(201);
+    const targetProjectId = created2.body.project.id;
+
+    const personas = (await request("/api/v1/demo/users")).body.users;
+    expect(personas.length).toBeGreaterThanOrEqual(40);
+    for (const persona of personas) {
+      const token = await login(persona.personaKey);
+      const kpi = await request(`/api/v1/reports/kpis/operational?projectId=${encodeURIComponent(targetProjectId)}`, auth(token));
+      const expectedKpiStatus = persona.personaKey === "admin" ? 200 : persona.personaKey === "pm_secondary" ? 200 : persona.personaKey === "platform_admin" ? 403 : 404;
+      expect(kpi.status, persona.personaKey + " query Project isolation").toBe(expectedKpiStatus);
+      if (kpi.status === 404) expect(kpi.body.code, persona.personaKey + " scope code").toBe("DEMO_PROJECT_NOT_FOUND");
+
+      const notification = await request("/api/v1/notifications", auth(token, {
+        method: "POST",
+        body: JSON.stringify({ title: "Persona scope matrix", projectId: targetProjectId }),
+      }));
+      const expectedNotificationStatus = ["admin", "pm_secondary"].includes(persona.personaKey) ? 201 : persona.personaKey === "platform_admin" ? 403 : 404;
+      expect(notification.status, persona.personaKey + " mutation-body Project isolation").toBe(expectedNotificationStatus);
+      if (notification.status === 404) expect(notification.body.code, persona.personaKey + " mutation scope code").toBe("DEMO_PROJECT_NOT_FOUND");
+    }
+  });
+
   it("backtests PM appointment governance, commercial-basis Project creation, idempotency and handover", async () => {
     const platform=await login("platform_admin");
     const appointments=await request("/api/v1/admin/pm-appointments",auth(platform));

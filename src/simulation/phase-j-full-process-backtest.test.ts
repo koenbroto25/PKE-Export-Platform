@@ -101,4 +101,22 @@ describe("P22 connected export lifecycle backtest", () => {
     d.ownershipEvents[0].projectId = "SIM-PROJECT-999";
     expect(validateP22Dataset(d)).toEqual(expect.arrayContaining(["buyer-fk:SIM-PROJ-001", "executed-contract-basis:SIM-PROJ-001", "duplicate-idempotency-key", "ownership-project-fk:SIM-PROJECT-999"]));
   });
+  it("requires downstream re-evaluation after an upstream exception is repaired", () => {
+    const d = createP22Dataset();
+    const clean = d.shipments.find(s => s.scenario === "clean-complete")!;
+    const failed = cascadeStageChange(clean, "loading", "conflict");
+    const afterFault = simulateLifecycle(failed);
+    expect(afterFault.stages.find(s => s.stage === "loading")?.status).toBe("conflict");
+    expect(afterFault.stages.slice(8).every(s => s.status !== "ready")).toBe(true);
+
+    const repaired = cascadeStageChange(failed, "loading", "ready");
+    expect(repaired.stageState.loading).toBe("ready");
+    expect(repaired.stageState.documents).toBe("pending");
+    expect(repaired.stageState.customs).toBe("pending");
+    expect(repaired.stageState.voyage).toBe("pending");
+    expect(repaired.stageState.settlement).toBe("pending");
+    expect(simulateLifecycle(repaired).terminalStatus).toBe("incomplete");
+    expect(simulateLifecycle(repaired).stages.slice(8).every(s => s.status !== "ready")).toBe(true);
+  });
+
 });

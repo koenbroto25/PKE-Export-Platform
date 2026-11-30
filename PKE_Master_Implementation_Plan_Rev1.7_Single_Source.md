@@ -11147,3 +11147,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Test commit: `96bfe415fa39130dfc45c6de86de1645622a1bf6`.
 - Exact-head Unit Tests and Dependency Audit evidence pending.
 - No Neon writes, Vercel deployment, PR merge, or release.
+
+
+### CI-driven test-fixture correction
+- First Unit Tests run **#3773 FAILED** in the new fail-closed acceptance because several optional seeded state arrays (e.g. `truckTrips`) are intentionally absent from the synthetic Manual Trial state and the test snapshot dereferenced them.
+- Corrected the test to count only arrays present and compare a key-based state snapshot. No product behavior changed.
+- Fix commit: `863d8291ac8b44a0f4685a4c7e02ac414b6827e3`; rerun pending.

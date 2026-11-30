@@ -11153,3 +11153,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - First Unit Tests run **#3773 FAILED** in the new fail-closed acceptance because several optional seeded state arrays (e.g. `truckTrips`) are intentionally absent from the synthetic Manual Trial state and the test snapshot dereferenced them.
 - Corrected the test to count only arrays present and compare a key-based state snapshot. No product behavior changed.
 - Fix commit: `863d8291ac8b44a0f4685a4c7e02ac414b6827e3`; rerun pending.
+
+
+### CI-driven fail-closed status normalization
+- Unit Tests run **#3777** exposed a second expectation mismatch: Payment Instructions intentionally use the stronger `503 PAYMENT_UNAVAILABLE` contract rather than the generic `501 DEMO_NOT_AVAILABLE`.
+- Adjusted acceptance to require that exact payment-specific fail-closed response, while all other unsupported mutation stubs return 501. State snapshots remain the no-mutation assertion.
+- Test commit: `b1687423849344c7ecc1e0f5075a87a607a20c0a`; rerun pending.

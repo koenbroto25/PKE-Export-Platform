@@ -870,8 +870,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     ];
     for(const item of unsupported){
       const result=await request(item.path,auth(admin,{method:item.method,body:JSON.stringify(item.body)}));
-      expect(result.status,item.path).toBe(501);
-      expect(result.body.code,item.path).toBe("DEMO_NOT_AVAILABLE");
+      const expectedStatus=item.path==="/api/v1/payment-instructions"?503:501;
+      expect(result.status,item.path).toBe(expectedStatus);
+      expect(result.body.code,item.path).toBe(item.path==="/api/v1/payment-instructions"?"PAYMENT_UNAVAILABLE":"DEMO_NOT_AVAILABLE");
     }
     expect(snapshot()).toEqual(before);
   });

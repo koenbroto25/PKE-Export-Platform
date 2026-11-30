@@ -63,6 +63,14 @@ describe("Manual Trial frontend isolation contract",()=>{
     const knownRoutes=new Set(["/","/projects","/access","/my-work","/contracts","/operations","/port-network","/maritime-operations","/pks-sites","/warehouse","/compliance","/finance","/reports","/cash-advances","/buyer","/supplier","/field","/p1-workflows","/shipment-allocations","/journal-entries","/payment-instructions","/transporter","/funder"]);
     expect(linkTargets.filter(target=>!knownRoutes.has(target))).toEqual([]);
   });
+  it("canonicalizes PM-secondary and Warehouse persona aliases in Training Center UI/API",()=>{
+    const app=source("frontend/src/App.tsx");
+    const routes=source("src/demo/routes.ts");
+    expect(app).toContain("activeUser?.role==='pm_secondary'?'pm'");
+    expect(app).toContain("activeUser?.role==='warehouse'?'warehouse_manager'");
+    expect(routes).toContain('user?.role==="pm_secondary"?"pm":user?.role==="warehouse"?"warehouse_manager":user?.role');
+    expect(routes).toContain("step.roleCodes.includes(trainingRoleCode)");
+  });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");
     expect(routes).toContain("/api/v1/pm/appointment/me");

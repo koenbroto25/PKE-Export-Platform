@@ -201,6 +201,16 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(replay.body.project.id).toBe(createdProject.body.project.id);
     expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(2);
 
+    const contractsBefore=getDemoState().contracts.length;
+    const missingExecutedContract=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisType:"executed_contract",basisReference:"SIM-NOT-EXECUTED",contractReference:"SIM-NOT-EXECUTED",idempotencyKey:"SIM-EXECUTED-CONTRACT-MISSING"})}));
+    expect(missingExecutedContract.status).toBe(404);
+    expect(missingExecutedContract.body.code).toBe("DEMO_EXECUTED_CONTRACT_NOT_FOUND");
+    expect(getDemoState().contracts).toHaveLength(contractsBefore); // no placeholder contract is silently invented
+
+    const validExecutedContract=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisType:"executed_contract",basisReference:"DEMO-CTR-001",contractReference:"DEMO-CTR-001",idempotencyKey:"SIM-EXECUTED-CONTRACT-VALID"})}));
+    expect(validExecutedContract.status).toBe(201);
+    expect(validExecutedContract.body.project.contract_id).toBe("DEMO-CONTRACT-0001");
+
     const pm2=await login("pm_secondary");
     const pm2Portfolio=await request("/api/v1/pm/portfolio",auth(pm2));
     expect(pm2Portfolio.body.projects).toHaveLength(0);

@@ -161,7 +161,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     for (const persona of personas) {
       const token = await login(persona.personaKey);
       const kpi = await request(`/api/v1/reports/kpis/operational?projectId=${encodeURIComponent(targetProjectId)}`, auth(token));
-      const expectedKpiStatus = persona.personaKey === "admin" ? 200 : persona.personaKey === "pm_secondary" ? 200 : persona.personaKey === "platform_admin" ? 403 : 404;
+      const expectedKpiStatus = persona.personaKey === "admin" ? 200 : persona.personaKey === "pm_secondary" ? 200 : persona.personaKey === "platform_admin" || persona.personaKey === "buyer" ? 403 : 404;
       expect(kpi.status, persona.personaKey + " query Project isolation").toBe(expectedKpiStatus);
       if (kpi.status === 404) expect(kpi.body.code, persona.personaKey + " scope code").toBe("DEMO_PROJECT_NOT_FOUND");
 

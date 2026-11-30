@@ -183,8 +183,13 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const appointment=appointments.body.appointments.find((a:any)=>a.user_id==="DEMO-USER-0041");
     expect(appointment.id).toMatch(/^DEMO-PM-APPOINTMENT-/);
     expect(appointment.id).not.toBe(appointment.user_id);
+    const noStatusReason=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"suspended",reason:"no"})}));
+    expect(noStatusReason.status).toBe(400);
+    expect(noStatusReason.body.code).toBe("DEMO_REASON_REQUIRED");
     const suspended=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"suspended",reason:"Synthetic suspension backtest"})}));
     expect(suspended.status, JSON.stringify({appointmentId:appointment.id,body:suspended.body})).toBe(200);
+    const appointmentEvent=getDemoState().events.find((e:any)=>e.event_type==="pm_appointment_status_changed"&&e.pm_appointment_id===appointment.id);
+    expect(appointmentEvent).toMatchObject({from_status:"active",to_status:"suspended",reason:"Synthetic suspension backtest",actor_user_id:"DEMO-USER-0002"});
     expect((await request("/api/v1/pm/appointment/me",auth(pm2))).body.canCreateProject).toBe(false);
     expect((await request("/api/v1/pm/portfolio",auth(pm2))).status).toBe(403);
     const blockedCreate=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({...secondBody,idempotencyKey:"SIM-PM2-BLOCKED-KEY"})}));

@@ -475,6 +475,30 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(viewerReadTarget.status).toBe(404);
   });
 
+  it("authenticates every canonical simulation persona and denies reset outside the trainer persona", async () => {
+    resetDemoState();
+    const directory = await request("/api/v1/demo/users");
+    expect(directory.status).toBe(200);
+    const personas = directory.body.users;
+    expect(personas.length).toBeGreaterThanOrEqual(40);
+    const personaKeys = new Set(personas.map((p:any)=>p.personaKey));
+    expect(personaKeys.has("pm")).toBe(true);
+    expect(personaKeys.has("pm_secondary")).toBe(true);
+    for (const persona of personas) {
+      const token = await login(persona.personaKey);
+      const identity = await request("/api/v1/me", auth(token));
+      expect(identity.status, persona.personaKey+" identity").toBe(200);
+      expect(identity.body.user.id, persona.personaKey+" user id").toBe(persona.id);
+      expect(identity.body.user.role, persona.personaKey+" canonical role").toBe(persona.role);
+      const projects = await request("/api/v1/projects", auth(token));
+      expect(projects.status, persona.personaKey+" project list").toBe(200);
+      if (persona.personaKey !== "admin") {
+        const reset = await request("/api/v1/demo/reset", auth(token,{method:"POST",body:"{}"}));
+        expect(reset.status, persona.personaKey+" reset denial").toBe(403);
+      }
+    }
+  });
+
   it("backtests the seven demo roles against project and document capabilities", async () => {
     const roles = ["admin","pm","finance","buyer","supplier","warehouse","viewer"];
     for (const role of roles) {

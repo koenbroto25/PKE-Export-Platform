@@ -10804,3 +10804,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### Remaining audit focus
 - Continue object-scope checks for contracts, buyers, supplier/shipment portals, document metadata and report runs. Distinguish global master data from Project-owned records and ensure project associations are enforced on detail/update paths.
 - Then complete the Training Center slice and full normal/exception export lifecycle backtest, using this Master Plan only.
+
+
+### Post-checkpoint correction — PM2 project-program fixture (2026-11-30)
+- Reviewed the expanded commercial-isolation test against PM2 Project creation behavior: Project creation automatically seeds its own Contract Program, so PM2's visible list correctly contains the linked auto-created program plus the separately created program.
+- Adjusted regression expectations to assert both remain Project-linked and PM2 cannot retrieve PM1's program by detail ID.
+- Latest code/test commit: `5721c30172ed0bf50a51af41a7977c9ac2160a75`.
+- Latest plan commit before this note: `bd8b895bb2d5e55405d35a1e014283bc96cecfb1`.
+- Exact-head CI/status retrieval for `5721c30172ed0bf50a51af41a7977c9ac2160a75` returned no workflow runs/status entries. Execution remains **NOT VERIFIED**.

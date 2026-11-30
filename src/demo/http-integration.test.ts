@@ -550,6 +550,10 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(pm2Programs.body.contractPrograms.some((x:any)=>x.id===pm2Program.body.contractProgram.id)).toBe(true);
     const crossProgram=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));
     expect(crossProgram.status).toBe(404);
+    const crossProgramPatch=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}`,auth(pm2,{method:"PATCH",body:JSON.stringify({projectId:pm2Project.body.project.id,name:"Attempt cross-PM mutation",buyerId:"DEMO-BUYER-9999"})}));
+    expect(crossProgramPatch.status).toBe(404);
+    const pm2CycleWrongProgram=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:program.body.contractProgram.id,cadence:"monthly",targetQuantity:15,generationMode:"scheduled_draft"})}));
+    expect(pm2CycleWrongProgram.status).toBe(404);
     const pm2Cycle=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:pm2Program.body.contractProgram.id,cadence:"monthly",targetQuantity:15,generationMode:"scheduled_draft"})}));
     expect(pm2Cycle.status).toBe(201);
     const pm2Cycles=await request(`/api/v1/cycle-policies?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));

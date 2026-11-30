@@ -11087,3 +11087,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Buyer/Supplier Project report responses now use their respective allowlisted Project projections; external report-run lists omit creator identity and retain only report metadata for visible Projects.
 - This is defense-in-depth for future permission changes; current external roles are still permission-gated.
 - Commit: `b1e64a217d02ddc4c5566c19a1444d583f1635d8`. CI pending.
+
+
+### Contract and external-report audit — CI convergence
+- Contract integrity code/test head `7baf15c57f1a6b1faad160f640fea0615bb5508e`: Unit Tests **#3719 — SUCCESS** (`46435422031`) and Dependency Audit **#2072 — SUCCESS** (`46435422005`).
+- External report minimization source head `b1e64a217d02ddc4c5566c19a1444d583f1635d8`: Unit Tests **#3723 — SUCCESS** (`46435703889`) and Dependency Audit **#2076 — SUCCESS** (`46435704020`). Full backend/frontend build and all P19/P22/P23/P24/P25/P27 gates passed.

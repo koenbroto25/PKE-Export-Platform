@@ -553,22 +553,28 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     }
   });
 
-  it("backtests the seven demo roles against project and document capabilities", async () => {
-    const roles = ["admin","pm","finance","buyer","supplier","warehouse","viewer"];
-    for (const role of roles) {
+  it("backtests project/document/configuration capabilities across all simulation personas", async () => {
+    const personas = (await request("/api/v1/demo/users")).body.users;
+    expect(personas.length).toBeGreaterThanOrEqual(40);
+    for (const persona of personas) {
       resetDemoState();
-      const token = await login(role);
+      const token = await login(persona.personaKey);
       const projectRead = await request("/api/v1/projects", auth(token));
-      expect(projectRead.status, role+" project list").toBe(200);
+      expect(projectRead.status, persona.personaKey+" project list").toBe(200);
       const projectId = "DEMO-PROJECT-0001";
+      const permissionRead = await request(`/api/v1/projects/${projectId}/my-permissions`, auth(token));
+      expect(permissionRead.status, persona.personaKey+" permission projection").toBe(200);
+      const permissions: string[] = permissionRead.body.permissions || [];
+      const isAdmin = persona.personaKey === "admin";
       const documentRead = await request(`/api/v1/projects/${projectId}/documents`, auth(token));
-      const shouldViewDocs = ["admin","pm","buyer","supplier","viewer"].includes(role);
-      expect(documentRead.status, role+" document view").toBe(shouldViewDocs ? 200 : 403);
-      const documentCreate = await request(`/api/v1/projects/${projectId}/documents`, auth(token, { method: "POST", body: JSON.stringify({ projectRequirementId: "DEMO-REQ-0001", fileReference: "SIM-ROLE-"+role, originalFilename: role+".pdf" }) }));
-      const shouldCreateDocs = role === "admin";
-      expect(documentCreate.status, role+" document create").toBe(shouldCreateDocs ? 201 : 403);
+      const shouldViewDocs = isAdmin || permissions.includes("documents.view");
+      expect(documentRead.status, persona.personaKey+" document view").toBe(shouldViewDocs ? 200 : 403);
+      const documentCreate = await request(`/api/v1/projects/${projectId}/documents`, auth(token, { method: "POST", body: JSON.stringify({ projectRequirementId: "DEMO-REQ-0001", fileReference: "SIM-ROLE-"+persona.personaKey, originalFilename: persona.personaKey+".pdf" }) }));
+      const shouldCreateDocs = isAdmin || permissions.includes("documents.create");
+      expect(documentCreate.status, persona.personaKey+" document create").toBe(shouldCreateDocs ? 201 : 403);
       const projectActivate = await request(`/api/v1/projects/${projectId}/activate`, auth(token, { method: "POST", body: "{}" }));
-      expect(projectActivate.status, role+" project configuration").toBe(role === "admin" || role === "pm" ? 200 : 403);
+      const shouldManageProject = isAdmin || permissions.includes("project.configuration.manage");
+      expect(projectActivate.status, persona.personaKey+" project configuration").toBe(shouldManageProject ? 200 : 403);
     }
   });
 

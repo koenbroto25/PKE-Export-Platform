@@ -10934,3 +10934,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Regression covers exact replay and same-key quantity change rejection.
 - Route commit: `0e40f70082ba7857e5e3577584aef302388e6394`; test commit: `4150178416b15ff7140b90700d167ab9275d3074`.
 - This remains synthetic Manual Trial behavior only. CI is pending for the new exact head; no Neon writes, Vercel, merge or release.
+
+
+### Idempotency payload coverage extension
+- Expanded the same-key payload comparison to include descriptive/evidence fields (`description`, `basisDate`, `evidenceUrl`, `commercialTerms`) in addition to the commercial identity, quantity and Project fields, so replays cannot silently discard changed evidence/context.
+- Commit: `7916cd0c4a35a984762985a12145a032f4bd0c4c`. Exact-head CI evidence is pending.

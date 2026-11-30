@@ -504,6 +504,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const invalidUnit=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({settlementUnit:"shipment"})}));
     expect(invalidUnit.status).toBe(400);
     expect(invalidUnit.body.code).toBe("DEMO_PROJECT_PATCH_INVALID");
+    const invalidDescription=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({description:{unexpected:"object"}})}));
+    expect(invalidDescription.status).toBe(400);
+    expect(invalidDescription.body.code).toBe("DEMO_PROJECT_PATCH_INVALID");
+    const oversizedDescription=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({description:"x".repeat(2001)})}));
+    expect(oversizedDescription.status).toBe(400);
     const normalizedUnit=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({settlementUnit:"ton"})}));
     expect(normalizedUnit.status).toBe(200);
     expect(normalizedUnit.body.project.settlement_unit).toBe("Ton");

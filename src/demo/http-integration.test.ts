@@ -79,7 +79,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       expect(roleIdentity.body.user.role,role).toBe(role);
       expect(roleIdentity.body.user.permissions,role).toContain("project.view");
       const roleProjects=await request("/api/v1/projects",auth(token));
-      expect(roleProjects.body.projects,role).toHaveLength(role==="supplier"?0:1);
+      expect(roleProjects.body.projects,role).toHaveLength(1);
       const projectCreate=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Role create gate "+role})}));
       expect(projectCreate.status,role).toBe(role==="pm"?201:403);
       if(role!=="pm") expect(projectCreate.body.code,role).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
@@ -771,11 +771,6 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
         projectId = ownProject.body.project.id;
       }
       const permissionRead = await request(`/api/v1/projects/${projectId}/my-permissions`, auth(token));
-      if(persona.personaKey==="supplier"){
-        expect(permissionRead.status,persona.personaKey+" unmapped Project scope").toBe(404);
-        expect(permissionRead.body.code).toBe("DEMO_PROJECT_NOT_FOUND");
-        continue;
-      }
       expect(permissionRead.status, persona.personaKey+" permission projection").toBe(200);
       const permissions: string[] = permissionRead.body.permissions || [];
       const isAdmin = persona.personaKey === "admin";

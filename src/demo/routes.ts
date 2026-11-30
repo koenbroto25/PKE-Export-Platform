@@ -156,8 +156,11 @@ export function registerDemoApiRoutes(app: Express) {
     const basisDate=String(body.basisDate||"").trim()||null;
     const evidenceUrl=String(body.evidenceUrl||"").trim()||null;
     const description=String(body.description||"").trim()||null;
-    const commercialSummary=body.commercialTerms?.summary;
-    if(name.length<2||name.length>200||!Number.isFinite(quantity)||quantity<=0||!buyer||basisReference.length<2||basisReference.length>200||!settlementUnit||(exportCountryCode&&!/^[A-Z]{2}$/.test(exportCountryCode))||(basisDate&&!Number.isFinite(Date.parse(basisDate)))||(evidenceUrl&&!isValidDemoHttpsUrl(evidenceUrl))||(description&&description.length>2000)||(commercialSummary!==undefined&&(typeof commercialSummary!=="string"||commercialSummary.length>4000))) return res.status(400).json({error:"Project requires valid name, quantity, Buyer, commercial basis, settlement unit, country/date/evidence and terms",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
+    const commercialTerms=body.commercialTerms;
+    const commercialTermsProvided=commercialTerms!==undefined&&commercialTerms!==null;
+    const commercialTermsInvalid=commercialTermsProvided&&(typeof commercialTerms!=="object"||Array.isArray(commercialTerms)||Object.keys(commercialTerms).some((key:any)=>key!=="summary")||(commercialTerms.summary!==undefined&&(typeof commercialTerms.summary!=="string"||commercialTerms.summary.length>4000)));
+    const commercialSummary=commercialTerms?.summary;
+    if(name.length<2||name.length>200||!Number.isFinite(quantity)||quantity<=0||!buyer||basisReference.length<2||basisReference.length>200||!settlementUnit||(exportCountryCode&&!/^[A-Z]{2}$/.test(exportCountryCode))||(basisDate&&!Number.isFinite(Date.parse(basisDate)))||(evidenceUrl&&!isValidDemoHttpsUrl(evidenceUrl))||(description&&description.length>2000)||commercialTermsInvalid||(commercialSummary!==undefined&&(typeof commercialSummary!=="string"||commercialSummary.length>4000))) return res.status(400).json({error:"Project requires valid name, quantity, Buyer, commercial basis, settlement unit, country/date/evidence and terms",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
     const contractReference=String(body.contractReference||"").trim();
     if(contractReference.length>60)return res.status(400).json({error:"Contract reference is too long",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
     let contract:any=null;

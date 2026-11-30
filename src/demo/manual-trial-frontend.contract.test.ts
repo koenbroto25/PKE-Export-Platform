@@ -63,6 +63,16 @@ describe("Manual Trial frontend isolation contract",()=>{
     const knownRoutes=new Set(["/","/projects","/access","/my-work","/contracts","/operations","/port-network","/maritime-operations","/pks-sites","/warehouse","/compliance","/finance","/reports","/cash-advances","/buyer","/supplier","/field","/p1-workflows","/shipment-allocations","/journal-entries","/payment-instructions","/transporter","/funder"]);
     expect(linkTargets.filter(target=>!knownRoutes.has(target))).toEqual([]);
   });
+  it("keeps user-facing PM Project creation appointment-first and commercial-basis driven",()=>{
+    const app=source("frontend/src/App.tsx");
+    expect(app).toContain("Project dibuat oleh PM dari kesepakatan Buyer atau kontrak.");
+    expect(app).toContain("post('/pm/projects'");
+    expect(app).toContain("Project baru dari Buyer agreement/contract");
+    expect(app).toContain("basisType");
+    expect(app).toContain("buyerId");
+    expect(app).toContain("contractReference");
+    expect(app).toContain("appointment.data?.canCreateProject === true");
+  });
   it("canonicalizes PM-secondary and Warehouse persona aliases in Training Center UI/API",()=>{
     const app=source("frontend/src/App.tsx");
     const routes=source("src/demo/routes.ts");

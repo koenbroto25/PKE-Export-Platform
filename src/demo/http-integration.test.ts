@@ -452,6 +452,13 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const created = await request("/api/v1/projects", auth(token, { method: "POST", body: JSON.stringify({ name: "SIM Integration Project", targetQuantity: 120, settlementUnit: "MT", exportCountryCode: "ID" }) }));
     expect(created.status).toBe(201);
     expect(created.body.project).toMatchObject({ name: "SIM Integration Project", target_quantity: 120, status: "draft" });
+    const immutableFields=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({buyer_id:"DEMO-BUYER-0001",pm_user_id:"DEMO-USER-0041",assigned_user_ids:["DEMO-USER-0041"],contract_program_id:"DEMO-PROGRAM-0001",status:"archived"})}));
+    expect(immutableFields.status).toBe(400);
+    expect(immutableFields.body.code).toBe("DEMO_PROJECT_PATCH_FIELDS_INVALID");
+    expect(immutableFields.body.fields).toContain("pm_user_id");
+    const safePatch=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({name:"SIM Integration Project Updated",targetQuantity:125,exportCountryCode:"ID"})}));
+    expect(safePatch.status).toBe(200);
+    expect(safePatch.body.project).toMatchObject({name:"SIM Integration Project Updated",target_quantity:125,export_country_code:"ID"});
     const activated = await request(`/api/v1/projects/${created.body.project.id}/activate`, auth(token, { method: "POST", body: "{}" }));
     expect(activated.status).toBe(200);
     expect(activated.body.project.status).toBe("active");

@@ -225,6 +225,16 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(blockedCreate.status).toBe(403);
     const reactivated=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"active",reason:"Synthetic reactivation backtest"})}));
     expect(reactivated.status).toBe(200);
+    const revokedForReappointment=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"revoked",reason:"Synthetic reappointment test"})}));
+    expect(revokedForReappointment.status).toBe(200);
+    const missingAppointmentReason=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041"})}));
+    expect(missingAppointmentReason.status).toBe(400);
+    expect(missingAppointmentReason.body.code).toBe("DEMO_REASON_REQUIRED");
+    const reappointment=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",reason:"Synthetic reappointment approval"})}));
+    expect(reappointment.status).toBe(200);
+    expect(reappointment.body).toMatchObject({previousStatus:"revoked",status:"active",reason:"Synthetic reappointment approval"});
+    const reappointmentEvent=getDemoState().events.find((e:any)=>e.event_type==="pm_appointment_reactivated"&&e.pm_appointment_id===appointment.id);
+    expect(reappointmentEvent).toMatchObject({from_status:"revoked",to_status:"active",reason:"Synthetic reappointment approval",actor_user_id:"DEMO-USER-0002"});
 
     const missingTransferReason=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041"})}));
     expect(missingTransferReason.status).toBe(400);

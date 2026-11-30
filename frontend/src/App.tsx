@@ -1600,41 +1600,44 @@ function PaymentInstructionsPage({ onNotice }: { onNotice: (kind: 'success' | 'e
 }
 
 function BuyerWorkspacePage({ projectId, onNotice }: { projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
-  const [shipments,setShipments]=useState<AnyRecord[]>([]);
+  const [projects,setProjects]=useState<AnyRecord[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
-  const [selectedShipment,setSelectedShipment]=useState<string|null>(null);
-  const [milestones,setMilestones]=useState<AnyRecord[]>([]);
-  const [milestoneLoading,setMilestoneLoading]=useState(false);
-  const [milestoneError,setMilestoneError]=useState('');
-  async function viewMilestones(id:string){setSelectedShipment(id);setMilestones([]);setMilestoneError('');setMilestoneLoading(true);try{const r=await get<{milestones?:AnyRecord[]}>('/buyer/shipments/'+encodeURIComponent(id)+'/milestones');setMilestones(Array.isArray(r.milestones)?r.milestones:[]);}catch(e){setMilestoneError(e instanceof Error?e.message:'Milestone belum tersedia untuk grant ini.');}finally{setMilestoneLoading(false);}}
-  useEffect(()=>{let active=true;setLoading(true);setError('');setSelectedShipment(null);setMilestones([]);
-    get<{shipments?:AnyRecord[]}>('/buyer/shipments').then(result=>{if(active)setShipments(Array.isArray(result.shipments)?result.shipments:[]);})
+  useEffect(()=>{let active=true;setLoading(true);setError('');
+    get<{shipments?:AnyRecord[];identityMapped?:boolean}>('/buyer/shipments').then(result=>{if(active){setProjects(Array.isArray(result.shipments)?result.shipments:[]);if(result.identityMapped===false)setError('Identitas Buyer belum dipetakan ke entitas Buyer.');}})
       .catch(e=>{if(active)setError(e instanceof Error?e.message:'Buyer access belum tersedia.');})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
   },[projectId]);
   return <>
-    <PageTitle eyebrow="BUYER PORTAL" title="Workspace Buyer" subtitle="Hanya shipment yang dibagikan melalui identity mapping dan visibility grant aktif." />
+    <PageTitle eyebrow="BUYER PORTAL" title="Workspace Buyer" subtitle="Ringkasan Project yang terkait dengan identitas Buyer terverifikasi. Data shipment/milestone belum tersedia di Manual Trial." />
     {error&&<div className="inline-warning"><CircleAlert size={17} /> Akses Buyer belum tersedia: {error}. Identitas tidak pernah ditentukan dari email, URL, atau BuyerId yang dikirim client.</div>}
-    <div className="metric-grid three"><Metric label="Pengiriman dibagikan" value={loading?'…':String(shipments.length)} foot="Dari grant aktif server-side" icon={Truck} tone="blue" /><Metric label="Kontrak" value="—" foot="Belum termasuk proyeksi kontrak" icon={BriefcaseBusiness} tone="navy" /><Metric label="Dokumen" value="—" foot="Dokumen tetap ditahan sampai scope dokumen tersedia" icon={FileCheck2} tone="green" /></div>
-    <Card><PanelHeading title="Pengiriman Saya" description="Ringkasan shipment yang secara eksplisit dibagikan untuk Buyer." />
-      {loading?<div className="empty-state">Memuat shipment…</div>:error?<div className="empty-state">Data tidak ditampilkan karena otorisasi belum tersedia.</div>:shipments.length?<div className="stack-list">{shipments.map(s=><div className="list-row" key={s.id}><strong>{s.shipment_code||shortId(s.id)}</strong><p>{s.status} · {number(s.quantity)} {s.unit_code||''}</p><small>Port tujuan: {s.destination_port||'Belum ditentukan'} · ETA {dateTime(s.planned_arrival_at)}</small><button type="button" className="secondary" onClick={()=>void viewMilestones(s.id)}>Lihat milestone</button></div>)}</div>:<div className="empty-state"><CircleAlert size={24}/><div className="empty-title">Belum ada shipment yang dibagikan</div><div className="empty-desc">Tidak ada grant aktif untuk identitas Buyer yang terverifikasi.</div></div>}
+    <div className="metric-grid three"><Metric label="Project terhubung" value={loading?'…':String(projects.length)} foot="Entity mapping server-side" icon={BriefcaseBusiness} tone="blue" /><Metric label="Shipment" value="—" foot="Belum ada shipment sintetis" icon={Truck} tone="navy" /><Metric label="Dokumen" value="—" foot="Grant dokumen eksternal belum tersedia" icon={FileCheck2} tone="green" /></div>
+    <Card><PanelHeading title="Project Buyer" description="Hanya Project yang terkait dengan Buyer entity ini." />
+      {loading?<div className="empty-state">Memuat Project…</div>:error?<div className="empty-state">Data tidak ditampilkan karena otorisasi belum tersedia.</div>:projects.length?<div className="stack-list">{projects.map(p=><div className="list-row" key={p.id}><strong>{p.projectName||p.name||shortId(p.id)}</strong><p>{p.status} · Target {number(p.targetQuantity)} {p.settlementUnit||''}</p><small>Negara ekspor: {p.exportCountryCode||'Belum ditentukan'} · Project ID {shortId(p.id)}</small></div>)}</div>:<div className="empty-state"><CircleAlert size={24}/><div className="empty-title">Belum ada Project yang dibagikan</div><div className="empty-desc">Tidak ada Project dengan Buyer linkage aktif untuk identitas ini.</div></div>}
     </Card>
-    {selectedShipment&&<Card><PanelHeading title="Shipment milestones" description={shipments.find(s=>s.id===selectedShipment)?.shipment_code||shortId(selectedShipment)} />
-      {milestoneLoading?<div className="empty-state">Memuat milestone…</div>:milestoneError?<div className="inline-warning">{milestoneError}</div>:milestones.length?<div className="stack-list">{milestones.map(m=><div className="list-row" key={m.id}><strong>{m.event_type} · {m.status}</strong><p>{dateTime(m.event_timestamp)}</p>{m.quantity_delta!=null&&<small>Quantity change: {number(m.quantity_delta)} {m.unit_code||""}</small>}</div>)}</div>:<div className="empty-state">Belum ada milestone yang dibagikan untuk shipment ini.</div>}
-    </Card>}
-    <Card><PanelHeading title="Kontrak & Dokumen" description="Ditampilkan hanya setelah endpoint dan grant khusus dokumen diterapkan." /><div className="empty-state">Belum ada proyeksi kontrak atau dokumen yang diizinkan untuk ditampilkan.</div></Card>
+    <Card><PanelHeading title="Shipment, Milestone, Kontrak & Dokumen" description="Tidak menampilkan data yang belum memiliki model/grant khusus." /><div className="empty-state">Shipment, milestone, proyeksi kontrak, dan dokumen eksternal belum diaktifkan pada Manual Trial.</div></Card>
   </>;
 }
 
 function SupplierWorkspacePage({ projectId, onNotice }: { projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+  const [projects,setProjects]=useState<AnyRecord[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState('');
+  useEffect(()=>{let active=true;setLoading(true);setError('');
+    get<{shipments?:AnyRecord[];identityMapped?:boolean}>('/supplier/shipments').then(result=>{if(active){setProjects(Array.isArray(result.shipments)?result.shipments:[]);if(result.identityMapped===false)setError('Identitas Supplier belum dipetakan ke entitas Supplier.');}})
+      .catch(e=>{if(active)setError(e instanceof Error?e.message:'Supplier access belum tersedia.');})
+      .finally(()=>{if(active)setLoading(false);});
+    return()=>{active=false;};
+  },[projectId]);
   return <>
-    <PageTitle eyebrow="SUPPLIER PORTAL" title="Workspace Supplier / PKS" subtitle="Lihat fasilitas, produk, kapasitas, dan alokasi pengiriman untuk supplier." />
-    <div className="metric-grid three"><Metric label="Fasilitas" value="—" foot="Tidak ada data dummy" icon={Building2} tone="navy" /><Metric label="Produk" value="—" foot="Menunggu data nyata" icon={Boxes} tone="blue" /><Metric label="Alokasi" value="—" foot="Tidak ada dummy" icon={PackageCheck} tone="green" /></div>
-    <Card><PanelHeading title="Profil Supplier" description="Informasi profil dan fasilitas supplier." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada data supplier</div><div className="empty-desc">Data supplier hanya ditampilkan setelah profile ditetapkan pada project.</div></div></Card>
-    <Card><PanelHeading title="Kapasitas & Produk" description="Kapasitas produksi dan produk yang tersedia." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada data produk</div><div className="empty-desc">Produk dan kapasitas hanya ditampilkan setelah ditetapkan pada project supplier.</div></div></Card>
-    <Card><PanelHeading title="Alokasi Pengiriman" description="Alokasi stok yang terkait pada supplier ini." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada alokasi</div><div className="empty-desc">Alokasi hanya ditampilkan setelah dibuat dengan supplier scope yang sah.</div></div></Card>
+    <PageTitle eyebrow="SUPPLIER PORTAL" title="Workspace Supplier / PKS" subtitle="Ringkasan Project yang secara eksplisit terkait dengan Supplier entity terverifikasi." />
+    {error&&<div className="inline-warning"><CircleAlert size={17}/> Akses Supplier belum tersedia: {error}</div>}
+    <div className="metric-grid three"><Metric label="Project terhubung" value={loading?'…':String(projects.length)} foot="Supplier linkage server-side" icon={Building2} tone="navy" /><Metric label="Produk & Kapasitas" value="—" foot="Belum ada data supplier product" icon={Boxes} tone="blue" /><Metric label="Alokasi" value="—" foot="Belum ada data alokasi sintetis" icon={PackageCheck} tone="green" /></div>
+    <Card><PanelHeading title="Project Supplier" description="Project yang memiliki Supplier linkage eksplisit." />
+      {loading?<div className="empty-state">Memuat Project…</div>:error?<div className="empty-state">Data tidak ditampilkan karena otorisasi belum tersedia.</div>:projects.length?<div className="stack-list">{projects.map(p=><div className="list-row" key={p.id}><strong>{p.projectName||p.name||shortId(p.id)}</strong><p>{p.status} · Target {number(p.targetQuantity)} {p.settlementUnit||''}</p><small>Negara ekspor: {p.exportCountryCode||'Belum ditentukan'} · Project ID {shortId(p.id)}</small></div>)}</div>:<div className="empty-state"><CircleAlert size={24}/><div className="empty-title">Belum ada Project terhubung</div><div className="empty-desc">Project hanya ditampilkan setelah Supplier linkage ditetapkan.</div></div>}
+    </Card>
+    <Card><PanelHeading title="Profil Supplier, Produk, Kapasitas & Alokasi" description="Data ini belum tersedia dalam synthetic dataset." /><div className="empty-state">Profil fasilitas, produk, kapasitas, dan alokasi stok belum diaktifkan pada Manual Trial.</div></Card>
   </>;
 }
 

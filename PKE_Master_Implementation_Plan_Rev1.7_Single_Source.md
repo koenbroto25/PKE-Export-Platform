@@ -11092,3 +11092,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### Contract and external-report audit — CI convergence
 - Contract integrity code/test head `7baf15c57f1a6b1faad160f640fea0615bb5508e`: Unit Tests **#3719 — SUCCESS** (`46435422031`) and Dependency Audit **#2072 — SUCCESS** (`46435422005`).
 - External report minimization source head `b1e64a217d02ddc4c5566c19a1444d583f1635d8`: Unit Tests **#3723 — SUCCESS** (`46435703889`) and Dependency Audit **#2076 — SUCCESS** (`46435704020`). Full backend/frontend build and all P19/P22/P23/P24/P25/P27 gates passed.
+
+
+### Buyer Contract read-scope derivation correction
+- Audit found baseline seeded Buyer Project did not carry direct `buyer_id`/`contract_id`; those associations lived on its Contract Program. Contract read-scope helper therefore could omit the Buyer’s linked Contract despite correctly scoped Project access.
+- Contract visibility now derives Buyer and Contract linkage through the visible Project’s Contract Program for Buyer/internal personas. Supplier scope deliberately does not inherit Buyer/Contract linkage; Supplier sees only explicit Project Contract linkage.
+- Regression verifies Buyer can read the linked baseline Contract through entity scope. Commit `3d5b2be57c90e14e1a6d143b127130cb6ab52cea` (helper), `3c634de8460ef07ead186b82513866a1de5f33fc` (test). CI pending.

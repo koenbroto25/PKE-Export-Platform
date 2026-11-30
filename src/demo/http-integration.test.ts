@@ -411,6 +411,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request(`/api/v1/project-export-documents?projectId=${second.body.project.id}`,auth(buyer))).status).toBe(404);
     expect((await request("/api/v1/supplier/shipments",auth(buyer))).status).toBe(403);
     const supplier = await login("supplier");
+    expect((await request("/api/v1/projects",auth(supplier))).body.projects).toEqual([]);
+    expect((await request(`/api/v1/projects/DEMO-PROJECT-0001`,auth(supplier))).status).toBe(404);
     const supplierPortal = await request("/api/v1/supplier/shipments", auth(supplier));
     expect(supplierPortal.body.identityMapped).toBe(false);
     expect(supplierPortal.body.scope).toBe("unmapped-supplier");

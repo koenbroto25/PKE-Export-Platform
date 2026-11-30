@@ -417,8 +417,20 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/reports/portfolio", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","report.view","reports.create"])) return; const projects=visibleDemoProjects((req as any).demo.session); ok(res,{activeProjects:projects.filter((p:any)=>p.status==="active").length, contractVolume:projects.reduce((a:number,p:any)=>a+Number(p.target_quantity||0),0), approvedBudget:null, shipmentCount:0, committedCost:null, actualCost:null, outstandingReceivables:null, criticalComplianceBlockers:null, dataFreshness:new Date().toISOString(), demo:true}); });
   app.get("/api/v1/reports/project/:projectId", (req,res)=>{ if(!demoRequireProjectPermission(req,res,"project.view")||!demoRequireAnyPermission(req,res,["reports.view","report.view"])) return; const projectId=Array.isArray(req.params.projectId)?req.params.projectId[0]:req.params.projectId; const p=projectById(projectId); if(!p) return res.status(404).json({error:"Project not found",demo:true}); ok(res,{project:p, demo:true, activeProjects:1, contractVolume:Number(p.target_quantity||0), approvedBudget:null, shipmentCount:0, dataFreshness:new Date().toISOString()}); });
   app.get("/api/v1/reports/templates", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","report.view"])) return; ok(res,{templates:[{id:"DEMO-TPL-001",name:"Demo Portfolio Summary",type:"portfolio"}], demo:true}); });
-  app.get("/api/v1/reports/runs", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","report.view"])) return; const allowed=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id)); const runs=getDemoState().reportRuns.filter((r:any)=>!r.project_id||allowed.has(r.project_id)); ok(res,{runs, demo:true}); });
-  app.post("/api/v1/reports/generate", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"reports.generate")) return; const s=getDemoState(); const run={id:nextDemoId("REPORT"), project_id:req.body?.projectId||null, template:req.body?.template||"demo", status:"unavailable_in_demo", note:"NOT AVAILABLE IN DEMO: report file generation/storage is disabled in manual trial mode.", created_at:new Date().toISOString()}; s.reportRuns.unshift(run); touchDemoState(); created(res,{run,demo:true}); });
+  app.get("/api/v1/reports/runs", (req,res)=>{
+    if(!demoRequireAnyPermission(req,res,["reports.view","report.view"])) return;
+    const user=(req as any).user;const allowed=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id));
+    const runs=getDemoState().reportRuns.filter((r:any)=>r.project_id?allowed.has(r.project_id):(user?.isAdmin===true||r.created_by_user_id===user?.id));
+    ok(res,{runs,demo:true});
+  });
+  app.post("/api/v1/reports/generate", (req,res)=>{
+    if(!demoRequireProjectPermission(req,res,"reports.generate")) return;
+    const projectId=String(req.body?.projectId||"");const project=projectId?projectById(projectId):null;
+    if(!project&&((req as any).user?.isAdmin!==true))return res.status(400).json({error:"Project context is required for report generation",code:"DEMO_REPORT_PROJECT_REQUIRED",demo:true});
+    if(project&&!canDemoUserAccessProject((req as any).demo.session,project))return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
+    const s=getDemoState();const run={id:nextDemoId("REPORT"),project_id:project?.id||null,created_by_user_id:(req as any).user?.id||null,template:req.body?.template||req.body?.templateId||"demo",status:"unavailable_in_demo",note:"NOT AVAILABLE IN DEMO: report file generation/storage is disabled in manual trial mode.",created_at:new Date().toISOString()};
+    s.reportRuns.unshift(run);touchDemoState();created(res,{run,demo:true});
+  });
   app.get("/api/v1/reports/export/projects", (_req,res)=>notInDemo(res,"report export"));
   app.get("/api/v1/reports/kpis/operational", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["operations.view","logistics.view","inventory.view","warehouse.view","shipping.view"])) return; ok(res,{kpis:{demo:true}, message:"Simulated demo KPI data", demo:true}); });
   app.get("/api/v1/reports/kpis/financial", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["finance.view","accounting.view"])) return; ok(res,{kpis:{demo:true}, message:"Simulated demo KPI data", demo:true}); });

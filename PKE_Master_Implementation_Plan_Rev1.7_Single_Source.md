@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.93 — Notification read-contract parity
+# Master Implementation Plan Rev2.94 — Work-item reassignment negative backtest
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.93 (30 November 2026 — Notification read-contract parity)  
+**Revision:** 2.94 (30 November 2026 — Work-item reassignment negative backtest)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A task assignment security backtest | Added regression for PM reassignment to an active role/user and rejection when assignee does not hold the selected role. Reassignment must reopen task, update role/assignee, and record event. | Commit `3dca46e`; exact-head CI pending. | NONE. | Assignment scope negative test added; CI pending. | Verify CI and continue lifecycle/role isolation. |
 | 2026-11-30 | P36-A notification UI contract parity | Manual Trial notification read API now returns production/frontend camelCase fields (`workItemId`, `projectId`, `createdAt`, `readAt`, `recipient`, `eventId`) and `unreadCount`, while retaining legacy snake_case/is_read fields for compatibility. Per-user `read_at_by` timestamps are tracked separately; PATCH read is user-scoped. Added regression for notification assignment, unread/read timestamp and count. | Commits `f189a2f`, `21f3e552`; exact-head CI pending. | NONE. | Corrects prior mismatch where frontend used `readAt` but demo exposed only `is_read`; synthetic notifications now match UI contract. | Verify CI and continue notification/role isolation checks. |
 | 2026-11-30 | P36-A task notification/handoff finalization | Manual Trial task create/assign now emits user-scoped notification; submit/block/escalate notify current PM; resolve/close notify assignee. Added regression for assignee and PM notifications. Task notifications use the existing per-user read isolation. | Commits `fa3ba20`, `6638c21`, `b0f8fd2`; exact-head CI pending. | NONE. | Synthetic notification integration added; real delivery provider remains disabled in Manual Trial. | Verify CI; continue task permission/transition negative tests. |
 | 2026-11-30 | P36-A work-item reassignment scope compile fix | The previous correction resolved Project context in the create route but not in PATCH reassignment. Added local Project lookup/404 to the PATCH handler before assignment validation. | CI #3445 exposed `src/demo/routes.ts:279` still referencing undefined `p`; corrected in `a4d2e32`. Exact-head CI pending. | NONE. | Compile correction complete; test/build pending. | Verify latest exact-head CI; continue work-item adversarial cases. |
@@ -10535,6 +10536,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- Added assignment backtest: PM creates a PM-owned task, reassigns it to Document Officer with a reason, and wrong-role Buyer assignee is rejected (422). CI pending.
+
 
 - Corrected notification API contract: frontend expects `readAt` and camelCase `workItemId`/`projectId`, while demo had only snake_case plus `is_read`. Demo now emits both forms, per-user read timestamps, and unreadCount; read actions remain user-isolated. Regression covers this. CI pending.
 

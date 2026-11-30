@@ -209,6 +209,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(missingExecutedContract.status).toBe(404);
     expect(missingExecutedContract.body.code).toBe("DEMO_EXECUTED_CONTRACT_NOT_FOUND");
     expect(getDemoState().contracts).toHaveLength(contractsBefore); // no placeholder contract is silently invented
+    const invalidBasis=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisType:"invented_basis",idempotencyKey:"SIM-INVALID-BASIS-TYPE"})}));
+    expect(invalidBasis.status).toBe(400);
+    expect(invalidBasis.body.code).toBe("DEMO_COMMERCIAL_BASIS_INVALID");
 
     const validExecutedContract=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisType:"executed_contract",basisReference:"DEMO-CTR-001",contractReference:"DEMO-CTR-001",idempotencyKey:"SIM-EXECUTED-CONTRACT-VALID"})}));
     expect(validExecutedContract.status).toBe(201);

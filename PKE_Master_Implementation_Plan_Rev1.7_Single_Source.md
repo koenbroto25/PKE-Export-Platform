@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.91 — Reassignment Project-scope compile fix
+# Master Implementation Plan Rev2.92 — Task notification handoff integration
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.91 (30 November 2026 — Reassignment Project-scope compile fix)  
+**Revision:** 2.92 (30 November 2026 — Task notification handoff integration)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A task notification/handoff finalization | Manual Trial task create/assign now emits user-scoped notification; submit/block/escalate notify current PM; resolve/close notify assignee. Added regression for assignee and PM notifications. Task notifications use the existing per-user read isolation. | Commits `fa3ba20`, `6638c21`, `b0f8fd2`; exact-head CI pending. | NONE. | Synthetic notification integration added; real delivery provider remains disabled in Manual Trial. | Verify CI; continue task permission/transition negative tests. |
 | 2026-11-30 | P36-A work-item reassignment scope compile fix | The previous correction resolved Project context in the create route but not in PATCH reassignment. Added local Project lookup/404 to the PATCH handler before assignment validation. | CI #3445 exposed `src/demo/routes.ts:279` still referencing undefined `p`; corrected in `a4d2e32`. Exact-head CI pending. | NONE. | Compile correction complete; test/build pending. | Verify latest exact-head CI; continue work-item adversarial cases. |
 | 2026-11-30 | P36-A work-item simulation build correction | Corrected TypeScript compile blocker in work-item reassignment route: Project context was referenced without local resolution. Route now resolves and validates Project before task lookup/assignment. | Build failure on SHA `c8ba368` at `src/demo/routes.ts:278` exposed undefined `p`; corrected in `d5f4802`. Exact-head CI pending. | NONE. | Work-item simulation build correction applied; tests/build pending. | Verify exact-head CI, then extend negative transition and assignment scope tests. |
 | 2026-11-30 | P36-A task workflow finalization — real lifecycle blocker | Fixed a production task-state guard that rejected `close` for `resolved` tasks, making the existing `resolve → close` transition impossible. Guard now permits `close` only from resolved and `reopen` from terminal; all other terminal actions remain blocked. Manual Trial mirrors the same rule. | Failed CI on `eaa07a1` exposed demo `resolve → close` failure. Code commits `53f0c1c`, `c8ba368`; exact-head CI pending. Regression lifecycle test already covers `submit → resolve → close` and event trace. | NONE. | Actual production code blocker fixed; CI and broader lifecycle regression pending. | Verify exact-head CI; add negative transition cases and task role isolation. |
@@ -10533,6 +10534,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- Added task notification handoff to the synthetic Manual Trial: assignment/create informs the assignee (or PM for unassigned), submit/block/escalate informs PM, resolve/close informs assignee. Tests assert notifications are user-scoped and arrive for expected task. No real email/webhook/provider delivery occurs. CI pending.
+
 
 - A second compile failure showed the create route's Project variable was fixed but the PATCH assignment handler still lacked its own `p` binding. Added a Project lookup/404 directly to PATCH. Exact-head CI pending.
 

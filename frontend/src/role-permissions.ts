@@ -91,7 +91,7 @@ function hasAuthorizedRoleForPage(user: WorkspaceAccessUser, allowedRoles: Set<s
 
 export function hasPageAccess(pageKey: WorkspacePageKey | string, user: WorkspaceAccessUser): boolean {
   if (pageKey === 'notifications') return true;
-  if (pageKey === 'training') return user.manualTrialMode === true && user.isAdmin === true;
+  if (pageKey === 'training') return user.manualTrialMode === true && (user.isAdmin === true || user.platformAdmin === true || hasActiveProjectMembership(user));
   if (pageKey === 'port-network') return user.platformAdmin === true || hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['port-network'], user);
   if (pageKey === 'maritime-operations') return Boolean(user.selectedProjectId) && (user.platformAdmin === true || hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['maritime-operations'], user));
   if (pageKey === 'access') return user.platformAdmin === true || hasAnyProjectPermission(['project.members.view', 'project.members.manage', 'project.roles.manage'], user);

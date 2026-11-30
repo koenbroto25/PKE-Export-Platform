@@ -380,7 +380,7 @@ export function registerDemoApiRoutes(app: Express) {
     if(!x)return res.status(404).json({error:"Contract program not found",demo:true});
     if(b.name!==undefined)x.name=String(b.name).trim();
     if(b.settlementUnit!==undefined)x.settlement_unit=b.settlementUnit;
-    if(b.targetQuantity!==undefined){const quantity=Number(b.targetQuantity);if(!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Target quantity must be positive",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true};x.target_quantity=quantity;}
+    if(b.targetQuantity!==undefined){const quantity=Number(b.targetQuantity);if(!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Target quantity must be positive",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.target_quantity=quantity;}
     if(b.cadence!==undefined)x.cadence=b.cadence;
     if(b.generationMode!==undefined)x.generation_mode=b.generationMode;
     if(b.description!==undefined)x.description=b.description;

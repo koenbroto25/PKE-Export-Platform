@@ -11159,3 +11159,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests run **#3777** exposed a second expectation mismatch: Payment Instructions intentionally use the stronger `503 PAYMENT_UNAVAILABLE` contract rather than the generic `501 DEMO_NOT_AVAILABLE`.
 - Adjusted acceptance to require that exact payment-specific fail-closed response, while all other unsupported mutation stubs return 501. State snapshots remain the no-mutation assertion.
 - Test commit: `b1687423849344c7ecc1e0f5075a87a607a20c0a`; rerun pending.
+
+
+### Unsupported mutation matrix expansion
+- Expanded the same acceptance from the initial 12 routes to a broad set covering operating-profile persistence; role/member CRUD; report scheduler/audit export; tracking and warehouse receipts; inventory movement/reservation/hold; shipment allocations; FX rate/exposure; journal posting/lines; RAB and chart-of-accounts; payment instruction update; export document catalog/requirements/documents; admin password reset; Auth revocation; and privileged audit actions.
+- All routes are expected to return their explicit fail-closed response (501 for unavailable Manual Trial features, 503 for payment execution), with synthetic state snapshot unchanged.
+- Test commit: `6d29065f6e04e40405ad85f53835d2a940e91e09`. Exact-head CI pending.

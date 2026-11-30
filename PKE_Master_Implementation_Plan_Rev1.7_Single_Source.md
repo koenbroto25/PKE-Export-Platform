@@ -11243,3 +11243,12 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Added frontend source-contract regression to verify the user-facing PM portfolio uses `POST /pm/projects`, displays the Buyer agreement/contract basis flow, requires commercial Buyer/reference fields, and only enables creation after an active PM appointment.
 - This protects the intended UI flow from accidental regression to the legacy generic Project skeleton endpoint.
 - Test commit: `71268e5effdacf9343346dbbd1ffe5a8955011d7`. Exact-head CI pending.
+
+
+## P36 PM commercial-input validation + appointment-first UI contracts — exact-head CI green (2026-12-01)
+
+- Latest code/test head `71268e5effdacf9343346dbbd1ffe5a8955011d7`.
+- Unit Tests **#3835 — SUCCESS** (`46541154774`): **97/97 test files, 885/885 tests passed**; P22 lifecycle, P23 UX, P19 assurance, migration/release checks, Field Capture, P24/P25/P27, backend build/typecheck, Docker, frontend typecheck/build green.
+- Dependency Audit **#2188 — SUCCESS** (`46541154690`).
+- Included validated commercial terms allowlist and no-mutation regressions; PM Project PATCH description/unit validation; PM-secondary Training Center role alias and participant UI access; source-contract assertion for appointment-first commercial PM creation.
+- No Neon writes, Production changes, PR merge/release, or manual Vercel action.

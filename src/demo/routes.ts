@@ -115,7 +115,11 @@ export function registerDemoApiRoutes(app: Express) {
     const appointmentId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;
     const a=getDemoState().pmAppointments.find((x:any)=>x.id===appointmentId);if(!a)return res.status(404).json({error:"PM appointment not found",demo:true});
     const status=String(req.body?.status||"");if(!["active","suspended","revoked"].includes(status))return res.status(400).json({error:"Invalid appointment status",code:"DEMO_INVALID_PM_STATUS",demo:true});
-    a.status=status;a.is_active=status==="active";a.reason=String(req.body?.reason||"");a.updated_at=new Date().toISOString();touchDemoState();ok(res,{appointment:a,demo:true});
+    const reason=String(req.body?.reason||"").trim();if(reason.length<5)return res.status(400).json({error:"Administrative reason must be at least 5 characters",code:"DEMO_REASON_REQUIRED",demo:true});
+    const previousStatus=a.status;
+    a.status=status;a.is_active=status==="active";a.reason=reason;a.updated_at=new Date().toISOString();
+    getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"pm_appointment_status_changed",pm_appointment_id:a.id,user_id:a.user_id,actor_user_id:(req as any).user.id,from_status:previousStatus,to_status:status,reason,server_timestamp:new Date().toISOString(),demo:true});
+    touchDemoState();ok(res,{appointment:a,previousStatus,status,reason,demo:true});
   });
   app.get("/api/v1/admin/projects/:projectId/pm-governance", (req: Request, res: Response) => {
     if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});

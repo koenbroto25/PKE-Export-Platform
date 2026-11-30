@@ -516,7 +516,9 @@ export function registerDemoApiRoutes(app: Express) {
     if(!run)return res.status(404).json({error:"Training run not found",code:"DEMO_TRAINING_RUN_NOT_FOUND",demo:true});
     const project=projectById(run.project_id);const session=(req as any).demo.session;const user=(req as any).user;
     if(!project||!canDemoUserAccessProject(session,project))return res.status(404).json({error:"Training run not found",code:"DEMO_TRAINING_RUN_NOT_FOUND",demo:true});
-    const scenario=trainingScenarios.find((s:any)=>s.id===run.scenario_id);const step=scenario?.steps.find((x:any)=>x.id===req.params.stepId);
+    const scenario=trainingScenarios.find((s:any)=>s.id===run.scenario_id);
+    if(!scenario)return res.status(404).json({error:"Training scenario not found",code:"DEMO_TRAINING_SCENARIO_NOT_FOUND",demo:true});
+    const step=scenario.steps.find((x:any)=>x.id===req.params.stepId);
     if(!step)return res.status(404).json({error:"Training step not found",code:"DEMO_TRAINING_STEP_NOT_FOUND",demo:true});
     if(user?.role!=="admin"&&!step.roleCodes.includes(user?.role))return res.status(403).json({error:"Persona is not authorized for this training step",code:"DEMO_TRAINING_ROLE_REQUIRED",requiredRoles:step.roleCodes,demo:true});
     const results=Array.isArray(run.step_results)?run.step_results:[];

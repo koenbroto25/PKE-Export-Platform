@@ -2,7 +2,7 @@ export type WorkspacePageKey =
   | 'dashboard' | 'projects' | 'contracts' | 'operations' | 'finance' | 'compliance'
   | 'reports' | 'notifications' | 'access' | 'journal-entries' | 'shipment-allocations'
   | 'cash-advances' | 'payment-instructions' | 'my-work' | 'project-detail' | 'project-edit' | 'project-configuration' | 'project-roles' | 'project-members' | 'buyer' | 'supplier' | 'transporter'
-  | 'warehouse' | 'warehouse_manager' | 'funder' | 'field' | 'p1-workflows' | 'pks-sites' | 'port-network' | 'maritime-operations';
+  | 'warehouse' | 'warehouse_manager' | 'funder' | 'field' | 'p1-workflows' | 'pks-sites' | 'port-network' | 'maritime-operations' | 'training';
 
 export interface WorkspaceAccessUser {
   platformAdmin?: boolean;
@@ -89,6 +89,7 @@ function hasAuthorizedRoleForPage(user: WorkspaceAccessUser, allowedRoles: Set<s
 
 export function hasPageAccess(pageKey: WorkspacePageKey | string, user: WorkspaceAccessUser): boolean {
   if (pageKey === 'notifications') return true;
+  if (pageKey === 'training') return user.manualTrialMode === true && user.isAdmin === true;
   if (pageKey === 'port-network') return user.platformAdmin === true || hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['port-network'], user);
   if (pageKey === 'maritime-operations') return Boolean(user.selectedProjectId) && (user.platformAdmin === true || hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['maritime-operations'], user));
   if (pageKey === 'access') return user.platformAdmin === true || hasAnyProjectPermission(['project.members.view', 'project.members.manage', 'project.roles.manage'], user);
@@ -135,6 +136,6 @@ export function hasPageAccess(pageKey: WorkspacePageKey | string, user: Workspac
 }
 
 export function visiblePageKeys(user: WorkspaceAccessUser): WorkspacePageKey[] {
-  const keys: WorkspacePageKey[] = ['dashboard', 'projects', 'contracts', 'operations', 'finance', 'compliance', 'journal-entries', 'shipment-allocations', 'cash-advances', 'payment-instructions', 'reports', 'notifications', 'access', 'buyer', 'supplier', 'transporter', 'warehouse', 'funder', 'field', 'p1-workflows', 'pks-sites', 'port-network', 'maritime-operations'];
+  const keys: WorkspacePageKey[] = ['dashboard', 'projects', 'contracts', 'operations', 'finance', 'compliance', 'journal-entries', 'shipment-allocations', 'cash-advances', 'payment-instructions', 'reports', 'notifications', 'access', 'buyer', 'supplier', 'transporter', 'warehouse', 'funder', 'field', 'p1-workflows', 'pks-sites', 'port-network', 'maritime-operations', 'training'];
   return keys.filter(key => hasPageAccess(key, user));
 }

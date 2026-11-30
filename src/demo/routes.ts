@@ -297,7 +297,7 @@ export function registerDemoApiRoutes(app: Express) {
     } else if(action==="escalate"){if(["resolved","closed","cancelled"].includes(item.status)||String(body.reason||"").trim().length<5)return res.status(400).json({error:"Escalation reason required",demo:true});item.escalation_level=(item.escalation_level||0)+1;
     } else if(action==="comment"){if(String(body.comment||"").trim().length<2)return res.status(400).json({error:"Comment required",demo:true});}
     item.updated_at=new Date().toISOString();recordDemoWorkItemEvent(item,user,action,body.reason||body.comment||null,{action,before,after:{status:item.status,owner_role_code:item.owner_role_code,assignee_user_id:item.assignee_user_id},comment:body.comment||null});
-    if(action==="assign")notifyDemoWorkItem(item,item.assignee_user_id||listDemoUsers().find((u:any)=>u.role===item.owner_role_code)?.id,"Penugasan: "+item.title,"Tugas dialihkan ke role "+item.owner_role_code+".");
+    if(action==="assign")notifyDemoWorkItem(item,item.assignee_user_id||projectById(projectId)?.pm_user_id||null,"Penugasan: "+item.title,"Tugas dialihkan ke role "+item.owner_role_code+".");
     else if(["submit","block","escalate"].includes(action))notifyDemoWorkItem(item,projectById(projectId)?.pm_user_id||null,action==="submit"?"Tugas menunggu review PM: "+item.title:action==="block"?"Tugas terblokir: "+item.title:"Eskalasi tugas: "+item.title,"Status tugas: "+item.status+(body.reason?"; alasan: "+body.reason:""));
     else if(["resolve","close"].includes(action))notifyDemoWorkItem(item,item.assignee_user_id,"Pembaruan tugas: "+item.title,"Status tugas diperbarui menjadi "+item.status+".");
     touchDemoState();ok(res,{workItem:item,demo:true});

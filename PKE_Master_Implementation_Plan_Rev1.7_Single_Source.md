@@ -11172,3 +11172,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Added explicit normalization using the existing settlement-unit helper and fail-closed allowed values `MT`, `KG`, `Ton`, `T`; invalid unit aliases (e.g. shipment) are rejected.
 - Regression added for invalid alias and normalized `ton → Ton`.
 - Route commit `6e87e869c0a16ffaad23a8be90e908a4742a2a32`; test commit `0127d921cbb56d6b7d74c5a4dc07d0af6808105a`. Exact-head CI pending.
+
+
+### CI-driven payment route matrix matcher correction
+- Unit Tests **#3785 FAILED** only because the expanded fail-closed matrix matched the exact POST payment path but not the PATCH path. Both routes correctly returned `503 PAYMENT_UNAVAILABLE`; test matching now treats all payment-instruction paths as the payment fail-closed contract.
+- Matcher fix commit: `751ad547d73a32a2672d53076d522ec52c6ec010`; exact-head rerun pending.

@@ -486,6 +486,44 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(projects.body.projects[0].id).toBe("DEMO-PROJECT-0001");
   });
 
+  it("backtests trainer-started training progress with role-specific evidence preconditions", async () => {
+    resetDemoState();
+    const admin=await login("admin");
+    const scenarios=await request("/api/v1/demo/training/scenarios",auth(admin));
+    expect(scenarios.status).toBe(200);
+    expect(scenarios.body.scenarios.map((x:any)=>x.id)).toEqual(["export-readiness","document-exception-recovery"]);
+    const runStart=await request("/api/v1/demo/training/runs",auth(admin,{method:"POST",body:JSON.stringify({scenarioId:"export-readiness",projectId:"DEMO-PROJECT-0001"})}));
+    expect(runStart.status).toBe(201);
+    const runId=runStart.body.run.id;
+
+    const pm=await login("pm");
+    const pmStep=await request(`/api/v1/demo/training/runs/${runId}/steps/pm-appointment/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(pmStep.status).toBe(200);
+    const taskStep=await request(`/api/v1/demo/training/runs/${runId}/steps/work-item-assigned/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(taskStep.status).toBe(200);
+
+    const documentOfficer=await login("document_officer");
+    const earlyMetadata=await request(`/api/v1/demo/training/runs/${runId}/steps/document-metadata/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(earlyMetadata.status).toBe(409);
+    expect(earlyMetadata.body.code).toBe("DEMO_TRAINING_STEP_NOT_READY");
+    const upload=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(documentOfficer,{method:"POST",body:JSON.stringify({projectRequirementId:"DEMO-REQ-0001",fileReference:"SIM-TRAINING-001",originalFilename:"training-document.pdf"})}));
+    expect(upload.status).toBe(201);
+    const metadataStep=await request(`/api/v1/demo/training/runs/${runId}/steps/document-metadata/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass",note:"Synthetic metadata captured"})}));
+    expect(metadataStep.status).toBe(200);
+    const inReview=await request(`/api/v1/documents/${upload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"in_review"})}));
+    expect(inReview.status).toBe(200);
+    const approved=await request(`/api/v1/documents/${upload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"approved",notes:"Synthetic review accepted"})}));
+    expect(approved.status).toBe(200);
+    const reviewStep=await request(`/api/v1/demo/training/runs/${runId}/steps/document-reviewed/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass",note:"Synthetic independent review completed"})}));
+    expect(reviewStep.status).toBe(200);
+    expect(reviewStep.body.run.status).toBe("completed");
+    const pmRuns=await request("/api/v1/demo/training/runs",auth(pm));
+    expect(pmRuns.body.runs.some((x:any)=>x.id===runId&&x.status==="completed")).toBe(true);
+    const wrongRole=await request(`/api/v1/demo/training/runs/${runId}/steps/document-reviewed/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(wrongRole.status).toBe(403);
+    expect(wrongRole.body.code).toBe("DEMO_TRAINING_ROLE_REQUIRED");
+  });
+
   it("returns honest unavailable states for integrations rather than fake readiness", async () => {
     const token = await login("pm");
     const compliance = await request("/api/v1/compliance-check", auth(token, { method: "POST", body: JSON.stringify({}) }));

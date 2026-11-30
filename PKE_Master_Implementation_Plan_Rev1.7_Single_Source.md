@@ -11066,3 +11066,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Buyer PATCH now uses an allowlist, validates all fields, prevents identity/association field injection, validates boolean active status, and rejects duplicate codes.
 - Regression covers duplicate Buyer code, invalid country, and forbidden Buyer PATCH fields.
 - Route commit `70d33f4f3e5a96b5be3635ea4b6ae3426415f796`; test commit `bb90b151c88fc0aa9b6d0100ff9dd54c6eda68a1`. CI pending.
+
+
+### Commercial data validation checkpoint — exact code/test head green (2026-11-30)
+- Latest code/test head `bb90b151c88fc0aa9b6d0100ff9dd54c6eda68a1` verified:
+  - Unit Tests **#3709 — SUCCESS** (`46434906238`): full offline tests, P22, P23, P19, migration/release verifiers, Field Capture, P24/P25/P27, backend build/typecheck, Docker production image, frontend typecheck/build passed.
+  - Dependency Audit **#2062 — SUCCESS** (`46434906546`): root/frontend production dependency audits, tree audits and evidence passed.
+- New integrity fixes covered: Contract Program Buyer/Contract validation and update allowlist; Cycle Policy positive quantity/text validation; Buyer master-data uniqueness/ISO country/allowlisted patch validation.
+- Exact code/test head is green. Master Plan doc-only checkpoint will trigger its own CI. No Neon Production writes, merge, release, or manual Vercel action.

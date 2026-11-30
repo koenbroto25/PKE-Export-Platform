@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.94 — Work-item reassignment negative backtest
+# Master Implementation Plan Rev2.95 — Manual Trial task-workbench CI PASS
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.94 (30 November 2026 — Work-item reassignment negative backtest)  
+**Revision:** 2.95 (30 November 2026 — Manual Trial task-workbench CI PASS)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -6709,6 +6709,7 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-11-30 | P36-A task workbench — exact-head CI PASS | Completed deterministic task seed, role/member detail projection, role-scoped inbox, create/assign, state transitions, event history, notifications and per-user notification read timestamps. Negative wrong-role assignment rejection is included. Fixed production resolved→closed transition and demo reassignment scope. | Exact code SHA `3dca46ef75d456c4e4b5d4209e4d703b766d3584` Unit Tests #3467 **PASS** (all 30 workflow steps; offline unit/integration, P22/P23/P19/P24/P25/P27, migration/release verifiers, Field Capture contracts, backend build/typecheck, Docker, frontend typecheck/build). Dependency Audit #1820 **PASS**. | NONE. | CI/source acceptance PASS. Live browser, real Neon/storage, notification provider and user acceptance remain unverified. | Continue remaining role task workflows and integration gaps; keep Simulation/Real isolated. |
 | 2026-11-30 | P36-A task assignment security backtest | Added regression for PM reassignment to an active role/user and rejection when assignee does not hold the selected role. Reassignment must reopen task, update role/assignee, and record event. | Commit `3dca46e`; exact-head CI pending. | NONE. | Assignment scope negative test added; CI pending. | Verify CI and continue lifecycle/role isolation. |
 | 2026-11-30 | P36-A notification UI contract parity | Manual Trial notification read API now returns production/frontend camelCase fields (`workItemId`, `projectId`, `createdAt`, `readAt`, `recipient`, `eventId`) and `unreadCount`, while retaining legacy snake_case/is_read fields for compatibility. Per-user `read_at_by` timestamps are tracked separately; PATCH read is user-scoped. Added regression for notification assignment, unread/read timestamp and count. | Commits `f189a2f`, `21f3e552`; exact-head CI pending. | NONE. | Corrects prior mismatch where frontend used `readAt` but demo exposed only `is_read`; synthetic notifications now match UI contract. | Verify CI and continue notification/role isolation checks. |
 | 2026-11-30 | P36-A task notification/handoff finalization | Manual Trial task create/assign now emits user-scoped notification; submit/block/escalate notify current PM; resolve/close notify assignee. Added regression for assignee and PM notifications. Task notifications use the existing per-user read isolation. | Commits `fa3ba20`, `6638c21`, `b0f8fd2`; exact-head CI pending. | NONE. | Synthetic notification integration added; real delivery provider remains disabled in Manual Trial. | Verify CI; continue task permission/transition negative tests. |
@@ -10536,6 +10537,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ## 57.11 Finalization convergence checkpoint — 30 November 2026
 
 ### Local Manual Trial frontend integration — implementation checkpoint
+
+- Exact code SHA `3dca46ef` passed Unit Tests #3467 and Dependency Audit #1820. All 30 workflow steps green, including the new task-role assignment/rejection, notification/read contract, PM lifecycle, all backtests, backend/frontend typechecks/builds and Docker. This is offline/source acceptance only; live browser and external delivery remain open.
+
 
 - Added assignment backtest: PM creates a PM-owned task, reassigns it to Document Officer with a reason, and wrong-role Buyer assignee is rejected (422). CI pending.
 

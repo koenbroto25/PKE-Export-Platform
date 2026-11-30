@@ -11188,3 +11188,13 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Project PATCH settlement-unit validation/normalization regression passed.
 - Earlier fixture/assertion mismatches were corrected via CI; final code/test head is green.
 - No Neon writes, Production changes, PR merge, or release. Vercel auto-redeploy may occur from GitHub integration; no manual Vercel operation.
+
+
+## P36 Training Center persona-role alias correction (2026-12-01)
+
+- Direct frontend/API audit found the Training Center's PM step role gate used raw persona role strings. The secondary PM persona (`pm_secondary`) is canonically a PM for permissions/Project governance, but was not recognized as `pm` by the Training step, creating an inconsistent backend denial and disabled UI action.
+- Corrected API role normalization: `pm_secondary → pm`, `warehouse → warehouse_manager`. Training result records canonical role code while retaining actual actor ID.
+- Frontend action availability uses the same canonical mapping.
+- Regression: secondary PM creates an owned synthetic Project, Trainer starts its run, secondary PM completes PM appointment step; evidence records canonical `pm`.
+- Route commit `ec83d9e5dd72f09ac38e76564d603140e945d42f`; frontend commit `c1f9d399ebb66e0d9647a7f9a2a86cfc426ecfca`; test commit `0d8beef218861f2b94b890262645ea1fc6c34195`.
+- Exact-head CI pending.

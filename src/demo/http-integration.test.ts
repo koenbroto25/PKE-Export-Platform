@@ -558,6 +558,21 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(pm2Cycle.status).toBe(201);
     const pm2Cycles=await request(`/api/v1/cycle-policies?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));
     expect(pm2Cycles.body.cyclePolicies).toEqual([pm2Cycle.body.cyclePolicy]);
+
+    const newBuyer=await request("/api/v1/buyers",auth(pm,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"PM2 Isolated Buyer",code:"SIM-BUYER-2",countryCode:"ID"})}));
+    expect(newBuyer.status).toBe(201);
+    const buyer2Project=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({name:"PM2 Buyer-2 Contract Project",targetQuantity:20,settlementUnit:"MT",buyerId:newBuyer.body.buyer.id,basisType:"buyer_agreement",basisReference:"SIM-BUYER2-AGREEMENT",idempotencyKey:"SIM-PM2-BUYER2-001"})}));
+    expect(buyer2Project.status).toBe(201);
+    const buyer2Contract=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:newBuyer.body.buyer.id,code:"SIM-CTR-B2",name:"PM2 Buyer 2 Contract",startDate:"2026-11-30"})}));
+    expect(buyer2Contract.status).toBe(201);
+    const pm1Contracts=await request("/api/v1/contracts",auth(pm));
+    expect(pm1Contracts.body.contracts.some((x:any)=>x.id===buyer2Contract.body.contract.id)).toBe(false);
+    const pm1CrossContract=await request(`/api/v1/contracts/${buyer2Contract.body.contract.id}`,auth(pm));
+    expect(pm1CrossContract.status).toBe(404);
+    const pm2Contracts=await request("/api/v1/contracts",auth(pm2));
+    expect(pm2Contracts.body.contracts.some((x:any)=>x.id===buyer2Contract.body.contract.id)).toBe(true);
+    const pm2ContractDetail=await request(`/api/v1/contracts/${buyer2Contract.body.contract.id}?projectId=${encodeURIComponent(buyer2Project.body.project.id)}`,auth(pm2));
+    expect(pm2ContractDetail.status).toBe(200);
     const finance = await login("finance");
     const generated = await request("/api/v1/reports/generate", auth(finance, { method: "POST", body: JSON.stringify({ template: "finance-demo", projectId:"DEMO-PROJECT-0001" }) }));
     expect(generated.status).toBe(201);

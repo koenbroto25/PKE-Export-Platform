@@ -11110,3 +11110,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Buyer/Supplier notification projection now omits creator/recipient internal IDs, read-by identity arrays, and internal raw identity fields while retaining notification content, project/work-item context, timestamp, read state, priority and category.
 - Regression creates a Project-targeted notification to the Buyer persona and verifies the external projection does not expose internal identity/read-tracking fields.
 - Route commit `2736cae9aae72cfbe6a17d8d6dff0ae09561ab98`; test commits `fb9f9405a1cb2304586ab8fa62c85c0ffbe7bcaf`, `ebcf36d451a61340eaa7dcd51cae8db2132e8d8a`. CI pending.
+
+
+### External portal identity/data minimization — exact-head CI green (2026-11-30)
+- Latest code/test head `ebcf36d451a61340eaa7dcd51cae8db2132e8d8a` verified:
+  - Unit Tests **#3745 — SUCCESS** (`46436602169`): all offline/security tests, P22 lifecycle, P23 UX, P19 assurance, migrations/release verifiers, Field Capture contracts, P24/P25/P27, backend/frontend typecheck/build and Docker production build passed.
+  - Dependency Audit **#2098 — SUCCESS** (`46436602117`): root/frontend production audits, tree audits, evidence upload passed.
+- External portal scope now includes explicit Buyer and Supplier associations, scoped Project/Contract reads, minimized Project/report/document/requirement/notification projections, cross-Project denial, and positive/negative synthetic portal tests.

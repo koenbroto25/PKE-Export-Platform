@@ -10859,3 +10859,32 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Vercel remains skipped.
 - PR #20 remains open/unmerged.
 - No release.
+
+
+## P36-B — Simulation & Training Center vertical slice (2026-11-30)
+
+### Implemented
+- Added isolated in-memory `trainingRuns` state; reset clears runs and revokes sessions as before.
+- Added read-only scenario catalog:
+  - `export-readiness`: PM appointment/ownership, assigned work item, document metadata, independent document review.
+  - `document-exception-recovery`: documented exception, correction resubmission, final approval.
+- Trainer/Admin-only run creation, Project-scoped visibility, role-gated step completion, server-evaluated evidence preconditions, failure-note minimum, idempotent passed-step replay, participant tracking, run completion state, and event ledger entries.
+- Added API integration tests for both scenarios, early completion denial, role mismatch denial, exception recovery, required failure note, Project scope, and reset-clears-progress.
+- Added frontend Training Center route/menu/page for Manual Trial Trainer/Admin only; scenario catalog, Project selection, run start, role-specific step completion, evidence/progress display, refresh, and explicit synthetic-only boundary. Added responsive CSS.
+
+### Commits
+- Training state: `d82b998a5f50762107f8a303485c21a7f5d42bec`.
+- Training API: `2f4d2bcaa0b503398b986288d8c788c2ee522858`; type guard correction `95548f58e46f0f700d6d60f43f3f7c94f2ad8d61`.
+- Training UI: `a3a865fb06c7ca2253eaeecc1f59b39f7d9a8131`; styles `7b269e632ea1c2835d13a718f5384599b2dab34a`; trainer permission context type `6ec5bb5f9cd46df296289c008909631e10d84e2f`.
+- Training regression: `94a571aff188da6de017a93d7fc0d831a7088b1d`, exception recovery `204a64f80292c7303d197acb9806c4a406d048b0`, trainer/project visibility `f319b54be8c81b7e217d4929931c30f864ffbaab`, reset coverage `141f00169b26763ba508c7385480b1e2c46a24d9`.
+
+### Validation status
+- Latest Unit Tests run **#3579**: unit/security suite and all offline backtests/contracts passed; backend build and backend typecheck passed. Docker build was still running at last poll; frontend typecheck/build are pending.
+- Earlier Unit Tests #3573 surfaced the expected frontend type error for the training page gate; added `isAdmin` and `manualTrialMode` to the workspace-access type. Latest run #3579 includes this fix.
+- Latest exact source/test head: `141f00169b26763ba508c7385480b1e2c46a24d9`.
+- Training Center API and UI remain **synthetic-only**. No live storage, camera/GPS, Neon, external integrations, production API parity, or real training persistence.
+
+### Next
+1. Finish exact-head Unit Tests #3579 (Docker + frontend typecheck/build) and Dependency Audit #1932.
+2. If green, run one final exact-head regression after updating this plan.
+3. Continue remaining route/object-scope audit and normal/exception export lifecycle acceptance; maintain explicit gaps for live browser/API/storage acceptance.

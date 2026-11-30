@@ -522,6 +522,30 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const wrongRole=await request(`/api/v1/demo/training/runs/${runId}/steps/document-reviewed/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));
     expect(wrongRole.status).toBe(403);
     expect(wrongRole.body.code).toBe("DEMO_TRAINING_ROLE_REQUIRED");
+
+    const exceptionRunStart=await request("/api/v1/demo/training/runs",auth(admin,{method:"POST",body:JSON.stringify({scenarioId:"document-exception-recovery",projectId:"DEMO-PROJECT-0001"})}));
+    expect(exceptionRunStart.status).toBe(201);
+    const exceptionRunId=exceptionRunStart.body.run.id;
+    const exceptionUpload=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(documentOfficer,{method:"POST",body:JSON.stringify({projectRequirementId:"DEMO-REQ-0001",fileReference:"SIM-TRAINING-EXCEPTION-001",originalFilename:"exception-document.pdf"})}));
+    expect(exceptionUpload.status).toBe(201);
+    const missingFailureNote=await request(`/api/v1/demo/training/runs/${exceptionRunId}/steps/document-exception/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"fail"})}));
+    expect(missingFailureNote.status).toBe(400);
+    expect(missingFailureNote.body.code).toBe("DEMO_TRAINING_NOTE_REQUIRED");
+    const exceptionInReview=await request(`/api/v1/documents/${exceptionUpload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"in_review"})}));
+    expect(exceptionInReview.status).toBe(200);
+    const needsCorrection=await request(`/api/v1/documents/${exceptionUpload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"needs_correction",notes:"Synthetic exception requires correction"})}));
+    expect(needsCorrection.status).toBe(200);
+    const exceptionStep=await request(`/api/v1/demo/training/runs/${exceptionRunId}/steps/document-exception/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass",note:"Exception evidence recorded"})}));
+    expect(exceptionStep.status).toBe(200);
+    const resubmitted=await request(`/api/v1/documents/${exceptionUpload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"in_review",notes:"Synthetic corrected evidence resubmitted"})}));
+    expect(resubmitted.status).toBe(200);
+    const resubmittedStep=await request(`/api/v1/demo/training/runs/${exceptionRunId}/steps/document-resubmitted/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(resubmittedStep.status).toBe(200);
+    const exceptionApproved=await request(`/api/v1/documents/${exceptionUpload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"approved",notes:"Synthetic corrected evidence approved"})}));
+    expect(exceptionApproved.status).toBe(200);
+    const finalStep=await request(`/api/v1/demo/training/runs/${exceptionRunId}/steps/document-final-review/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(finalStep.status).toBe(200);
+    expect(finalStep.body.run.status).toBe("completed");
   });
 
   it("returns honest unavailable states for integrations rather than fake readiness", async () => {

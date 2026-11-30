@@ -10915,3 +10915,13 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Test commit: `650723eaa7bfe0b39b4491adfd64ac4672d5dd7a`.
 - Exact-head Unit Tests and Dependency Audit are **PENDING** until GitHub Actions evidence is retrieved.
 - No database writes, Vercel actions, PR merge, or release.
+
+
+## P36 commercial-basis integrity correction — executed-contract creation (2026-11-30)
+
+- Route audit found PM Project creation with `basisType=executed_contract` silently created a new active Contract placeholder whenever the Buyer/reference did not match an existing contract. This could falsely represent an unverified reference as an executed contract.
+- Corrected Manual Trial route: an executed-contract Project now requires an existing **active** Contract matched to both Buyer and reference. Missing/mismatched contract returns `404 DEMO_EXECUTED_CONTRACT_NOT_FOUND`; no Contract record is created as a side effect.
+- Regression added: unknown contract reference fails without changing contract count; valid seeded contract succeeds and links its Contract ID.
+- Route commit: `46242c765b60e269f380c227b2209485db1afb87`; regression commit: `3c6f3a6cb9c96620c20d57399729cd34140e8422`.
+- This is a Manual Trial simulation integrity fix; it does not change Neon schema/data or live Production behavior.
+- Exact-head CI pending; no Neon writes, Vercel actions, merge, or release.

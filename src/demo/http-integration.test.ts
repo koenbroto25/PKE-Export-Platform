@@ -538,7 +538,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(program.status).toBe(201);
     expect(program.body.contractProgram.project_id).toBe(pmProjectId);
     const pmPrograms=await request("/api/v1/contract-programs",auth(pm));
-    expect(pmPrograms.body.contractPrograms.every((x:any)=>x.project_id===pmProjectId||x.id===getDemoState().projects.find((p:any)=>p.id===pmProjectId)?.contract_program_id).toBe(true);
+    expect(pmPrograms.body.contractPrograms.every((x:any)=>x.project_id===pmProjectId||x.id===getDemoState().projects.find((p:any)=>p.id===pmProjectId)?.contract_program_id)).toBe(true);
     const pm2=await login("pm_secondary");
     const pm2Project=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({name:"PM2 Contract Scope",targetQuantity:30,settlementUnit:"MT",buyerId:"DEMO-BUYER-0001",basisType:"buyer_agreement",basisReference:"SIM-PM2-SCOPE",idempotencyKey:"SIM-PM2-SCOPE-001"})}));
     expect(pm2Project.status).toBe(201);

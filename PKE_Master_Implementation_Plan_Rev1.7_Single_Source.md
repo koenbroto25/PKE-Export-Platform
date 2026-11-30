@@ -10906,3 +10906,12 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 3. Complete normal + exception export lifecycle simulation beyond Training Center: commercial basis, Project ownership, task/review, document status, logistics hand-off, shipment allocation, finance/reporting boundaries, and exception/recovery scenarios. Keep unsupported surfaces visibly unavailable.
 4. Close external acceptance gaps only when authorized test providers/runtime exist: private storage HTTP round-trip, AIS licensing/provider, bank execution, live model calibration/human adjudication.
 5. Keep release CONDITIONAL until all release-critical acceptance gaps have evidence and PR review/approval.
+
+
+## P22 recovery acceptance extension — downstream evidence invalidation (2026-11-30)
+
+- Added a regression to the existing P22 full-process backtest: when a previously complete shipment develops a loading quantity conflict, downstream document/customs/voyage/settlement readiness is suppressed; after loading is repaired, those downstream stages remain **pending** and the shipment remains incomplete until each is re-evaluated.
+- This protects against a false-green recovery shortcut where resolving one upstream exception could reuse stale downstream readiness.
+- Test commit: `650723eaa7bfe0b39b4491adfd64ac4672d5dd7a`.
+- Exact-head Unit Tests and Dependency Audit are **PENDING** until GitHub Actions evidence is retrieved.
+- No database writes, Vercel actions, PR merge, or release.

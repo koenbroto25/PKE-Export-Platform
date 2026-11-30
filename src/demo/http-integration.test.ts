@@ -169,7 +169,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
         method: "POST",
         body: JSON.stringify({ title: "Persona scope matrix", projectId: targetProjectId }),
       }));
-      const expectedNotificationStatus = ["admin", "pm_secondary"].includes(persona.personaKey) ? 201 : persona.personaKey === "platform_admin" ? 403 : 404;
+      const expectedNotificationStatus = persona.personaKey === "admin" ? 201 : persona.personaKey === "platform_admin" || persona.personaKey === "pm_secondary" ? 403 : 404;
       expect(notification.status, persona.personaKey + " mutation-body Project isolation").toBe(expectedNotificationStatus);
       if (notification.status === 404) expect(notification.body.code, persona.personaKey + " mutation scope code").toBe("DEMO_PROJECT_NOT_FOUND");
     }

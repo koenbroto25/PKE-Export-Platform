@@ -6,6 +6,8 @@ export type WorkspacePageKey =
 
 export interface WorkspaceAccessUser {
   platformAdmin?: boolean;
+  isAdmin?: boolean;
+  manualTrialMode?: boolean;
   selectedProjectId?: string;
   projectPermissions?: string[];
   projectPermissionsLoading?: boolean;

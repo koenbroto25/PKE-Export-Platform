@@ -10993,3 +10993,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Adjusted persona scope tests to treat Supplier as unmapped (no generic Project access) and Buyer KPI permission denial as 403, while the direct Buyer cross-Project/resource isolation checks remain 404.
 - Corrected portal test expectations to require only the Buyer-linked Project and zero Supplier Projects until an explicit Supplier association exists.
 - CI #3637 initial result: 4 expectation failures in the external persona tests (877/881 tests passed); source fixes are in commits `4a3165cc100925237e61bf4316e04b3ccfea6a40`, `6c31774f4d77efbb7045113e902b42f59e4d2dcb`, and `8a6605fb797d4c6101df953dc17f9860ae99cdbf`. New exact-head CI pending.
+
+
+### Project mutation governance audit — direct PATCH bypass closed
+- Further audit found generic `PATCH /api/v1/projects/:id` previously used unrestricted `Object.assign`, allowing an authorized Project configurator to bypass PM transfer/appointment governance by changing `pm_user_id`, `assigned_user_ids`, Buyer/Contract linkage, or lifecycle status directly.
+- PATCH is now allowlisted to safe editable attributes (name, description, target quantity, settlement unit, export country). Governance-owned fields and unsupported fields are rejected with `400 DEMO_PROJECT_PATCH_FIELDS_INVALID`; supported values are validated.
+- Regression verifies ownership/linkage/assignment/status mutation rejection and a valid name/quantity/country update. Portfolio fixture quantity expectation updated accordingly.
+- Commits: `19e4b893d5d0a2f0d4e2c903ed2094f2edddc6bf` (route), `ab6634740fbd13be577c3db3ab56fe5b79ee952f` (test), `cba148382665980f1caf83c566dd96e46d81f8e6` (KPI fixture), `29317202b4d8f8e900c08fc09f6fe15298cc71f5` (external persona scope expectation).
+- CI run `#3645` had one remaining assertion mismatch after identity scope enforcement (Buyer cross-Project KPI correctly returned 404 rather than the expected 403); this expectation was corrected. Exact latest-head CI pending.

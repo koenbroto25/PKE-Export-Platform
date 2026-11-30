@@ -80,7 +80,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       expect(roleIdentity.body.user.permissions,role).toContain("project.view");
       const roleProjects=await request("/api/v1/projects",auth(token));
       expect(roleProjects.body.projects,role).toHaveLength(1);
-      const projectCreate=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Role create gate "+role})}));
+      const projectCreate=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Role create gate "+role,targetQuantity:10,settlementUnit:"MT"})}));
       expect(projectCreate.status,role).toBe(role==="pm"?201:403);
       if(role!=="pm") expect(projectCreate.body.code,role).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
       const resetAttempt=await request("/api/v1/demo/reset",auth(token,{method:"POST",body:"{}"}));
@@ -503,6 +503,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const me = await request("/api/v1/me", auth(token));
     expect(me.status).toBe(200);
     expect(me.body.user).toMatchObject({ role: "pm", demo: true, accountStatus: "active" });
+    const invalidSkeletonQuantity=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Invalid skeleton",targetQuantity:0,settlementUnit:"MT"})}));
+    expect(invalidSkeletonQuantity.status).toBe(400);
+    expect(invalidSkeletonQuantity.body.code).toBe("DEMO_PROJECT_CREATE_INVALID");
+    const forbiddenSkeletonLifecycle=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Invalid lifecycle skeleton",targetQuantity:10,settlementUnit:"MT",status:"active"})}));
+    expect(forbiddenSkeletonLifecycle.status).toBe(400);
+    expect(forbiddenSkeletonLifecycle.body.code).toBe("DEMO_PROJECT_CREATE_FIELDS_INVALID");
     const created = await request("/api/v1/projects", auth(token, { method: "POST", body: JSON.stringify({ name: "SIM Integration Project", targetQuantity: 120, settlementUnit: "MT", exportCountryCode: "ID" }) }));
     expect(created.status).toBe(201);
     expect(created.body.project).toMatchObject({ name: "SIM Integration Project", target_quantity: 120, status: "draft" });

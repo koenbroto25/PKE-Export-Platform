@@ -395,6 +395,13 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const syntheticDocument=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(admin,{method:"POST",body:JSON.stringify({projectRequirementId:"DEMO-REQ-0001",fileReference:"SIM-INTERNAL-FILE-REF",objectKey:"private/synthetic/internal-key",originalFilename:"buyer-visible-certificate.pdf",mimeType:"application/pdf",sha256Checksum:"synthetic-checksum",notes:"Synthetic metadata visible to external Buyer"})}));
     expect(syntheticDocument.status).toBe(201);
     const buyer = await login("buyer");
+    const buyerIdentity=await request("/api/v1/me",auth(buyer));
+    const targetedBuyerNotification=await request("/api/v1/notifications",auth(admin,{method:"POST",body:JSON.stringify({title:"Synthetic Buyer update",message:"Buyer-visible project notice",targetUserId:buyerIdentity.body.user.id,projectId:"DEMO-PROJECT-0001"})}));
+    expect(targetedBuyerNotification.status).toBe(201);
+    const buyerNotifications=await request("/api/v1/notifications",auth(buyer));
+    const externalNotification=buyerNotifications.body.notifications.find((n:any)=>n.id===targetedBuyerNotification.body.notification.id);
+    expect(externalNotification).toMatchObject({title:"Synthetic Buyer update",projectId:"DEMO-PROJECT-0001",recipient:undefined,createdBy:undefined});
+    for(const internalField of ["created_by","createdBy","target_user_id","recipient","read_by","read_at_by"])expect(externalNotification).not.toHaveProperty(internalField);
     const buyerProjects = await request("/api/v1/projects", auth(buyer));
     expect(buyerProjects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
     expect(buyerProjects.body.projects[0]).not.toHaveProperty("assigned_user_ids");

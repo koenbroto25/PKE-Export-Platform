@@ -636,7 +636,8 @@ export function registerDemoApiRoutes(app: Express) {
     if(!scenario)return res.status(404).json({error:"Training scenario not found",code:"DEMO_TRAINING_SCENARIO_NOT_FOUND",demo:true});
     const step=scenario.steps.find((x:any)=>x.id===req.params.stepId);
     if(!step)return res.status(404).json({error:"Training step not found",code:"DEMO_TRAINING_STEP_NOT_FOUND",demo:true});
-    if(user?.role!=="admin"&&!step.roleCodes.includes(user?.role))return res.status(403).json({error:"Persona is not authorized for this training step",code:"DEMO_TRAINING_ROLE_REQUIRED",requiredRoles:step.roleCodes,demo:true});
+    const trainingRoleCode=user?.role==="pm_secondary"?"pm":user?.role==="warehouse"?"warehouse_manager":user?.role;
+    if(user?.role!=="admin"&&!step.roleCodes.includes(trainingRoleCode))return res.status(403).json({error:"Persona is not authorized for this training step",code:"DEMO_TRAINING_ROLE_REQUIRED",requiredRoles:step.roleCodes,demo:true});
     const results=Array.isArray(run.step_results)?run.step_results:[];
     const prior=results.find((x:any)=>x.step_id===step.id&&x.result==="pass");
     if(prior)return ok(res,{run,stepResult:prior,idempotentReplay:true,demo:true});
@@ -647,7 +648,7 @@ export function registerDemoApiRoutes(app: Express) {
     }else if(outcome!=="pass")return res.status(400).json({error:"Invalid training result",code:"DEMO_TRAINING_RESULT_INVALID",demo:true});
     const ready=evaluateTrainingStep(step.id,project);
     if(outcome==="pass"&&!ready)return res.status(409).json({error:"Training step precondition not satisfied",code:"DEMO_TRAINING_STEP_NOT_READY",stepId:step.id,evidenceHint:step.evidenceHint,demo:true});
-    const stepResult={id:nextDemoId("TRAINING-RESULT"),step_id:step.id,step_label:step.label,role_code:user?.role||null,actor_user_id:user?.id||null,result:outcome,note:note||null,observed_ready:ready,completed_at:new Date().toISOString(),demo:true};
+    const stepResult={id:nextDemoId("TRAINING-RESULT"),step_id:step.id,step_label:step.label,role_code:trainingRoleCode||null,actor_user_id:user?.id||null,result:outcome,note:note||null,observed_ready:ready,completed_at:new Date().toISOString(),demo:true};
     results.push(stepResult);run.step_results=results;
     if(user?.id&&!run.participants.includes(user.id))run.participants.push(user.id);
     run.status=scenario.steps.every((s:any)=>results.some((x:any)=>x.step_id===s.id&&x.result==="pass"))?"completed":"in_progress";

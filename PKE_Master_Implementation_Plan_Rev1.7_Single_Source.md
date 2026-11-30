@@ -11215,3 +11215,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### Project PATCH description validation
 - Added validation parity with Project creation: descriptions must be text and capped at 2,000 characters. Invalid object payload and oversized text now return `400 DEMO_PROJECT_PATCH_INVALID` before mutation.
 - Route commit `78874dd0466deef8e969b2c5d6d8ec54dfd9681e`; regression commit `3a42d30ba0ef411c54240936776e69d15a4a58b7`. Exact-head CI pending.
+
+
+### Training Center role aliases + participant access — exact-head CI green
+- Code/test head `bb8ce5415308266b8a937f38c4a2a33a48b40019`.
+- Unit Tests **#3815 — SUCCESS** (`46540447206`): **97/97 test files, 884/884 tests passed**; backend build/typecheck, Docker, frontend typecheck/build and all P19/P22/P23/P24/P25/P27 and migration gates green.
+- Dependency Audit **#2168 — SUCCESS** (`46540447229`).
+- Verified: PM-secondary can complete PM role step through canonical alias; Training Center is accessible to Manual Trial project participants but run creation remains trainer/admin-only.

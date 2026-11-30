@@ -347,6 +347,7 @@ export function registerDemoApiRoutes(app: Express) {
     const name=body.name===undefined?undefined:String(body.name).trim();
     const quantity=body.targetQuantity??body.target_quantity;
     if(name!==undefined&&(name.length<2||name.length>200))return res.status(400).json({error:"Project name must be 2-200 characters",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
+    if(body.description!==undefined&&body.description!==null&&(typeof body.description!=="string"||body.description.length>2000))return res.status(400).json({error:"Description must be text up to 2000 characters",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
     if(quantity!==undefined&&(!Number.isFinite(Number(quantity))||Number(quantity)<=0))return res.status(400).json({error:"Target quantity must be positive",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
     const settlementUnit=body.settlementUnit??body.settlement_unit;
     const normalizedSettlementUnit=settlementUnit===undefined?undefined:normalizeDemoSettlementUnit(settlementUnit);

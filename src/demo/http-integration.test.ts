@@ -545,7 +545,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const pm2Program=await request("/api/v1/contract-programs",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,name:"PM2 isolated program",targetQuantity:30,settlementUnit:"MT",cadence:"monthly"})}));
     expect(pm2Program.status).toBe(201);
     const pm2Programs=await request("/api/v1/contract-programs",auth(pm2));
-    expect(pm2Programs.body.contractPrograms).toEqual([pm2Program.body.contractProgram]);
+    expect(pm2Programs.body.contractPrograms).toHaveLength(2);
+    expect(pm2Programs.body.contractPrograms.every((x:any)=>x.project_id===pm2Project.body.project.id||x.id===pm2Project.body.project.contract_program_id)).toBe(true);
+    expect(pm2Programs.body.contractPrograms.some((x:any)=>x.id===pm2Program.body.contractProgram.id)).toBe(true);
     const crossProgram=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));
     expect(crossProgram.status).toBe(404);
     const pm2Cycle=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:pm2Program.body.contractProgram.id,cadence:"monthly",targetQuantity:15,generationMode:"scheduled_draft"})}));

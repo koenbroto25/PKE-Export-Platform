@@ -11177,3 +11177,14 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### CI-driven payment route matrix matcher correction
 - Unit Tests **#3785 FAILED** only because the expanded fail-closed matrix matched the exact POST payment path but not the PATCH path. Both routes correctly returned `503 PAYMENT_UNAVAILABLE`; test matching now treats all payment-instruction paths as the payment fail-closed contract.
 - Matcher fix commit: `751ad547d73a32a2672d53076d522ec52c6ec010`; exact-head rerun pending.
+
+
+## P36 expanded fail-closed matrix + Project PATCH normalization — exact-head CI green (2026-12-01)
+
+- Latest code/test head: `751ad547d73a32a2672d53076d522ec52c6ec010`.
+- Unit Tests **#3795 — SUCCESS** (run `46539544518`): full offline security/unit suite, P22 lifecycle, P23 UX matrix, P19 assurance, migration/release verifiers 052/054/055/113–117, Field Capture contracts, P24/P25/P27 readiness, backend build/typecheck, Docker image, frontend typecheck/build all passed.
+- Dependency Audit **#2148 — SUCCESS** (run `46539544555`): root/frontend production audits, dependency-tree audits and evidence passed.
+- Expanded fail-closed acceptance now checks all listed unsupported Manual Trial mutation surfaces and verifies state snapshot unchanged; payment-instruction mutations must return `503 PAYMENT_UNAVAILABLE`, all other unsupported routes `501 DEMO_NOT_AVAILABLE`.
+- Project PATCH settlement-unit validation/normalization regression passed.
+- Earlier fixture/assertion mismatches were corrected via CI; final code/test head is green.
+- No Neon writes, Production changes, PR merge, or release. Vercel auto-redeploy may occur from GitHub integration; no manual Vercel operation.

@@ -10822,3 +10822,40 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - No further code additions until the exact-head rerun is available. The connector has not yet surfaced a workflow run for the corrected commit; status is **PENDING**.
 - Dependency Audit run #1886 was still in progress at the last poll. Continue polling its exact run and collect final result.
 - Current test/code fix head: `a1c06a435fa04a07d4e0d0c62029c3a33fe560a3`.
+
+
+## P36-B — CI-driven correction and reporting/contract visibility hardening (2026-11-30)
+
+### CI findings resolved in source/test
+- Unit Tests #3533 identified an integration-test syntax error (missing parenthesis); corrected.
+- Unit Tests #3539 exposed an over-escaped Bearer-token whitespace regex in `src/demo/auth.ts`. It was a real Manual Trial auth defect: issued bearer tokens were not parsed, causing widespread 401s. Corrected to parse standard Authorization: Bearer whitespace.
+- Unit Tests #3545 then isolated the Project-isolation matrix expectation: PM-secondary has Project access but not notification-manage permission. Updated expected response to 403 (permission denied) rather than 201; unrelated personas remain 404 scope denial.
+- Unit Tests #3553 isolated the seeded Finance persona ID expectation; corrected fixture assertion to the actual seeded Finance identity `DEMO-USER-0032`.
+- Latest test-fix commit: `8737c3ade3a98d705a3d135fd224e363f0b87fb5`. Exact-head CI is pending retrieval.
+
+### Further data-scope corrections
+1. **Contract Programs / Cycle Policies**
+   - Project association and visibility filter enforced for list/detail.
+   - Writes require accessible Project context; Contract Program mutation now allowlisted rather than mass-assignment.
+   - Cycle Policies are filtered to visible Contract Program IDs; creation must reference a Contract Program visible within the same Project.
+2. **Contracts**
+   - Contract list/detail now filter to contracts linked to the caller's visible Project contract/buyer associations; optional Project context further restricts visibility.
+   - PM1 vs PM2 regression fixture uses a second Buyer and Project, ensuring PM1 cannot retrieve PM2's contract while PM2 can access its own.
+3. **Reports**
+   - Report runs with Project context are visible only to users with access to that Project.
+   - Non-admin report generation requires Project context.
+   - Global synthetic report runs are limited to the creator and trainer Admin.
+   - Regression tests cover Project report visibility, missing Project rejection, admin global report, and PM2 cross-Project denial.
+
+### Evidence
+- Dependency Audit Evidence run #1906 completed successfully for the reporting/contract test checkpoint; root and frontend production audit steps both succeeded.
+- Unit Tests run #3553 failed one assertion only: seeded Finance ID in test expectation. The failure was corrected in commit `8737c3ade3a98d705a3d135fd224e363f0b87fb5`.
+- Other observed Unit Test failures during convergence were each traced to the test-source defect/expected status and corrected; no release status is inferred from prior failing runs.
+- Current code/test head: `8737c3ade3a98d705a3d135fd224e363f0b87fb5`.
+- Unit Tests and Dependency Audit for this exact head: **PENDING / NOT VERIFIED** at this checkpoint.
+
+### Guardrails
+- Neon Production/UAT not modified.
+- Vercel remains skipped.
+- PR #20 remains open/unmerged.
+- No release.

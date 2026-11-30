@@ -192,6 +192,15 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const buyers=await request("/api/v1/pm/buyers",auth(pm));
     expect(buyers.body.buyers).toHaveLength(1);
     const createBody={name:"Manual Trial Buyer Agreement Cycle",targetQuantity:75,settlementUnit:"MT",buyerId:"DEMO-BUYER-0001",basisType:"buyer_agreement",basisReference:"SIM-AGREEMENT-75",basisDate:"2026-11-30",exportCountryCode:"CN",commercialTerms:{summary:"Synthetic agreement"},idempotencyKey:"SIM-PM-CREATE-KEY-0001"};
+    const invalidSettlement=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,settlementUnit:"Unknown",idempotencyKey:"SIM-INVALID-UNIT"})}));
+    expect(invalidSettlement.status).toBe(400);
+    expect(invalidSettlement.body.code).toBe("DEMO_PM_PROJECT_VALIDATION_FAILED");
+    const invalidCountry=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,exportCountryCode:"CHN",idempotencyKey:"SIM-INVALID-COUNTRY"})}));
+    expect(invalidCountry.status).toBe(400);
+    const invalidEvidence=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,evidenceUrl:"http://example.com/evidence",idempotencyKey:"SIM-INVALID-EVIDENCE"})}));
+    expect(invalidEvidence.status).toBe(400);
+    const invalidBasisDate=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisDate:"not-a-date",idempotencyKey:"SIM-INVALID-DATE"})}));
+    expect(invalidBasisDate.status).toBe(400);
     const createdProject=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify(createBody)}));
     expect(createdProject.status).toBe(201);
     expect(createdProject.body.project).toMatchObject({pm_user_id:"DEMO-USER-0004",buyer_id:"DEMO-BUYER-0001",basis_reference:"SIM-AGREEMENT-75",status:"draft"});

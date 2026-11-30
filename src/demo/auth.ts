@@ -5,7 +5,7 @@ import { DEMO_MODE_HEADER } from "./mode.ts";
 function readBearer(req: Request): string | null {
   const value = req.header("authorization");
   if (!value) return null;
-  const m = /^Bearer\\s+(.+)$/i.exec(value.trim());
+  const m = /^Bearer\s+(.+)$/i.exec(value.trim());
   return m?.[1] ?? null;
 }
 

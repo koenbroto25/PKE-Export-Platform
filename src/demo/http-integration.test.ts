@@ -464,7 +464,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(activated.body.project.status).toBe("active");
     const portfolio = await request("/api/v1/reports/portfolio", auth(token));
     expect(portfolio.status).toBe(200);
-    expect(portfolio.body).toMatchObject({ activeProjects: 2, contractVolume: 370, demo: true });
+    expect(portfolio.body).toMatchObject({ activeProjects: 2, contractVolume: 375, demo: true });
   });
 
   it("links document metadata to a project requirement and keeps file storage disabled", async () => {

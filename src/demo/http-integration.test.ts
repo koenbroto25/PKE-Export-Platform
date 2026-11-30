@@ -240,7 +240,13 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(assignedInbox.body.scope).toBe("assigned");
     expect(assignedInbox.body.workItems.some((w:any)=>w.id===task.id)).toBe(true);
     const docNotifications=await request("/api/v1/notifications",auth(documentOfficer));
-    expect(docNotifications.body.notifications.some((n:any)=>n.work_item_id===task.id)).toBe(true);
+    const assignmentNotification=docNotifications.body.notifications.find((n:any)=>n.workItemId===task.id);
+    expect(assignmentNotification).toBeTruthy();
+    expect(assignmentNotification.readAt).toBe(null);
+    expect(docNotifications.body.unreadCount).toBeGreaterThan(0);
+    const markNotificationRead=await request(`/api/v1/notifications/${assignmentNotification.id}/read`,auth(documentOfficer,{method:"PATCH",body:"{}"}));
+    expect(markNotificationRead.body.notification.readAt).toBeTruthy();
+    expect((await request("/api/v1/notifications",auth(documentOfficer))).body.notifications.find((n:any)=>n.workItemId===task.id).readAt).toBeTruthy();
     for(const action of ["acknowledge","start","submit"]){
       const result=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({action})}));
       expect(result.status,action).toBe(200);

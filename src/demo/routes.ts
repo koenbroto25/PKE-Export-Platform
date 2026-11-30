@@ -92,7 +92,21 @@ export function registerDemoApiRoutes(app: Express) {
     if(!key||key.length>200) return res.status(400).json({error:"A valid idempotency key is required",code:"DEMO_IDEMPOTENCY_KEY_REQUIRED",demo:true});
     const s=getDemoState();
     const existingId=s.projectCreationIdempotency[`${user.id}:${key}`];
-    if(existingId){const existing=projectById(existingId);if(existing) return res.status(200).json({project:existing,idempotentReplay:true,demo:true});}
+    if(existingId){
+      const existing=projectById(existingId);
+      if(existing){
+        const replayMatches=existing.name===String(body.name||"").trim()
+          &&Number(existing.target_quantity)===Number(body.targetQuantity)
+          &&existing.buyer_id===String(body.buyerId||"")
+          &&existing.basis_type===(body.basisType||"buyer_agreement")
+          &&existing.basis_reference===String(body.basisReference||"").trim()
+          &&existing.contract_reference===String(body.contractReference||"").trim()
+          &&existing.settlement_unit===(body.settlementUnit||"MT")
+          &&existing.export_country_code===(String(body.exportCountryCode||"").toUpperCase()||null);
+        if(!replayMatches)return res.status(409).json({error:"Idempotency key was already used for a different Project creation payload",code:"DEMO_IDEMPOTENCY_CONFLICT",demo:true});
+        return res.status(200).json({project:existing,idempotentReplay:true,demo:true});
+      }
+    }
     const name=String(body.name||"").trim();
     const quantity=Number(body.targetQuantity);
     const buyerId=String(body.buyerId||"");

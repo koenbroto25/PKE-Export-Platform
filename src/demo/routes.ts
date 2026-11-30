@@ -104,11 +104,18 @@ export function registerDemoApiRoutes(app: Express) {
     if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
     const body=req.body||{};const user=listDemoUsers().find((u:any)=>u.id===body.userId&&u.role==="pm");
     if(!user) return res.status(400).json({error:"Only synthetic PM personas may receive PM appointment",code:"DEMO_PM_USER_REQUIRED",demo:true});
+    const reason=String(body.reason||"").trim();if(reason.length<5)return res.status(400).json({error:"Appointment reason must be at least 5 characters",code:"DEMO_REASON_REQUIRED",demo:true});
     const s=getDemoState();const existing=s.pmAppointments.find((a:any)=>a.user_id===user.id);
     if(existing?.status==="active") return res.status(409).json({error:"PM already has an active appointment",code:"DEMO_PM_ALREADY_APPOINTED",demo:true});
-    if(existing){existing.status="active";existing.is_active=true;existing.reason=String(body.reason||"");existing.appointed_by_user_id=(req as any).user.id;existing.updated_at=new Date().toISOString();touchDemoState();return ok(res,{appointment:existing,demo:true});}
-    const appointment={id:nextDemoId("PM-APPOINTMENT"),user_id:user.id,status:"active",is_active:true,appointed_by_user_id:(req as any).user.id,reason:String(body.reason||""),appointed_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
-    s.pmAppointments.unshift(appointment);touchDemoState();created(res,{appointment,demo:true});
+    if(existing){
+      const previousStatus=existing.status;existing.status="active";existing.is_active=true;existing.reason=reason;existing.appointed_by_user_id=(req as any).user.id;existing.updated_at=new Date().toISOString();
+      s.events.unshift({id:nextDemoId("EVENT"),event_type:"pm_appointment_reactivated",pm_appointment_id:existing.id,user_id:user.id,actor_user_id:(req as any).user.id,from_status:previousStatus,to_status:"active",reason,server_timestamp:new Date().toISOString(),demo:true});
+      touchDemoState();return ok(res,{appointment:existing,previousStatus,status:"active",reason,demo:true});
+    }
+    const appointment={id:nextDemoId("PM-APPOINTMENT"),user_id:user.id,status:"active",is_active:true,appointed_by_user_id:(req as any).user.id,reason,appointed_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    s.pmAppointments.unshift(appointment);
+    s.events.unshift({id:nextDemoId("EVENT"),event_type:"pm_appointment_created",pm_appointment_id:appointment.id,user_id:user.id,actor_user_id:(req as any).user.id,to_status:"active",reason,server_timestamp:new Date().toISOString(),demo:true});
+    touchDemoState();created(res,{appointment,demo:true});
   });
   app.patch("/api/v1/admin/pm-appointments/:id", (req: Request, res: Response) => {
     if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});

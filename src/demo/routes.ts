@@ -40,10 +40,12 @@ function visibleDemoContracts(session:any, projectId?:string) {
   );
 }
 
-function demoNotificationProjection(n:any,userId:string) {
+function demoNotificationProjection(n:any,userId:string,external=false) {
   const read=Array.isArray(n.read_by)&&n.read_by.includes(userId);
   const readAt=n.read_at_by?.[userId]||(read?n.created_at:null);
-  return {...n,eventId:n.event_id||null,projectId:n.project_id||null,workItemId:n.work_item_id||null,recipient:n.target_user_id||null,createdBy:n.created_by||null,createdAt:n.created_at,readAt,deliveryStatus:"delivered",retryCount:0,templateVersion:1,is_read:!!read,read_by:Array.isArray(n.read_by)?n.read_by:[],work_item_id:n.work_item_id||null,project_id:n.project_id||null,target_user_id:n.target_user_id||null,created_at:n.created_at};
+  const projection={id:n.id,type:n.type,title:n.title,message:n.message,eventId:n.event_id||null,projectId:n.project_id||null,workItemId:n.work_item_id||null,createdAt:n.created_at,readAt,deliveryStatus:"delivered",retryCount:0,templateVersion:1,is_read:!!read,priority:n.priority,category:n.category,created_at:n.created_at};
+  if(external)return projection;
+  return {...n,...projection,recipient:n.target_user_id||null,createdBy:n.created_by||null,read_by:Array.isArray(n.read_by)?n.read_by:[],work_item_id:n.work_item_id||null,project_id:n.project_id||null,target_user_id:n.target_user_id||null};
 }
 
 function notifyDemoWorkItem(item:any,targetUserId:string|null,title:string,message:string) {
@@ -561,7 +563,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.post("/api/v1/reports/export/audit", (_req,res)=>notInDemo(res,"report audit export"));
 
   // Notifications / workflows
-  app.get("/api/v1/notifications", (req,res)=>{ const user=(req as any).user; const visible=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id)); const rows=getDemoState().notifications.filter((n:any)=>!n.target_user_id||n.target_user_id===user.id).filter((n:any)=>!n.project_id||visible.has(n.project_id)); const notifications=rows.map((n:any)=>demoNotificationProjection(n,user.id)); ok(res,{notifications,unreadCount:notifications.filter((n:any)=>!n.readAt).length,demo:true}); });
+  app.get("/api/v1/notifications", (req,res)=>{ const user=(req as any).user; const visible=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id)); const rows=getDemoState().notifications.filter((n:any)=>!n.target_user_id||n.target_user_id===user.id).filter((n:any)=>!n.project_id||visible.has(n.project_id)); const notifications=rows.map((n:any)=>demoNotificationProjection(n,user.id,user?.role==="buyer"||user?.role==="supplier")); ok(res,{notifications,unreadCount:notifications.filter((n:any)=>!n.readAt).length,demo:true}); });
   app.post("/api/v1/notifications", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"notifications.manage")) return; const s=getDemoState(); const n={id:nextDemoId("NOTIF"), type:req.body?.type||"info", title:req.body?.title||"Demo notification", message:req.body?.message||"", target_user_id:req.body?.targetUserId||req.body?.recipient||null, project_id:req.body?.projectId||null, read_by:[],read_at_by:{},priority:req.body?.priority||"normal",category:req.body?.category||"info",created_by:(req as any).user?.id,created_at:new Date().toISOString(),demo:true}; if(n.project_id&&!s.projects.some((p:any)=>p.id===n.project_id)) return res.status(404).json({error:"Project not found",demo:true}); s.notifications.unshift(n); touchDemoState(); created(res,{notification:n,demo:true}); });
   app.patch("/api/v1/notifications/:id/read", (req,res)=>{ const s=getDemoState(); const n=s.notifications.find((x:any)=>x.id===req.params.id); const user=(req as any).user; const visible=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id)); if(!n|| (n.target_user_id&&n.target_user_id!==user?.id) || (n.project_id&&!visible.has(n.project_id)) ) return res.status(404).json({error:"Notification not found",demo:true}); n.read_by=Array.isArray(n.read_by)?n.read_by:[]; n.read_at_by=n.read_at_by&&typeof n.read_at_by==="object"?n.read_at_by:{}; if(user?.id&&!n.read_by.includes(user.id)) n.read_by.push(user.id); if(user?.id)n.read_at_by[user.id]=new Date().toISOString(); touchDemoState(); ok(res,{notification:demoNotificationProjection(n,user.id),demo:true}); });
   app.get("/api/v1/workflows/project/:projectId", (req,res)=>{ if(!demoRequireProjectPermission(req,res,"project.view")||!demoRequireAnyPermission(req,res,["workflow.view"])) return; ok(res,{workflows:getDemoState().workflowDefinitions, demo:true}); });

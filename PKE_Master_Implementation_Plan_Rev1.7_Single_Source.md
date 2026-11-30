@@ -10729,3 +10729,15 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Vercel remains completely skipped.
 - PR #20 remains open/unmerged pending review; no merge/release.
 - Only this Master Implementation Plan is the execution/status record.
+
+
+## P36-A follow-on hardening checkpoint — PM governance audit (2026-11-30)
+
+- Extended the governance audit beyond PM transfer: PM appointment status changes now require an administrative reason of at least five characters and record an event containing appointment/user, actor, previous status, new status, reason and timestamp.
+- Added regression assertions for missing-reason rejection and the resulting suspension audit event.
+- Source commit: `d55bdf8bd9233e4283d40031dfb65c86018b54aa`.
+- Test commit / current code head: `5a47209e6389dca10aa7f874f31fcb8942de5270`.
+- Exact-head workflow-run retrieval still returned no runs through the available connector. Unit Tests and Dependency Audit are **PENDING / NOT VERIFIED**; previous green runs do not apply to this code head.
+- Workflows are configured to run on push to `p20/pm-appointment-first-20261126`. No local execution environment was available in this session, so no test result is claimed.
+- No Neon/UAT/Production mutation, Vercel action, PR merge, or release was performed.
+- Next action remains exact-head CI evidence, followed by fixing any failures before further feature work.

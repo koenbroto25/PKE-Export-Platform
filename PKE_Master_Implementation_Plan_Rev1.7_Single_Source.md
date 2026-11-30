@@ -11098,3 +11098,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Audit found baseline seeded Buyer Project did not carry direct `buyer_id`/`contract_id`; those associations lived on its Contract Program. Contract read-scope helper therefore could omit the Buyer’s linked Contract despite correctly scoped Project access.
 - Contract visibility now derives Buyer and Contract linkage through the visible Project’s Contract Program for Buyer/internal personas. Supplier scope deliberately does not inherit Buyer/Contract linkage; Supplier sees only explicit Project Contract linkage.
 - Regression verifies Buyer can read the linked baseline Contract through entity scope. Commit `3d5b2be57c90e14e1a6d143b127130cb6ab52cea` (helper), `3c634de8460ef07ead186b82513866a1de5f33fc` (test). CI pending.
+
+
+### External document metadata minimization
+- Buyer/Supplier document and requirement list responses now use allowlisted projections. External personas do not receive internal storage object keys/file references, uploader/reviewer IDs, requirement override reasons, or other internal requirement fields.
+- Regression creates synthetic metadata with deliberately populated internal storage and actor fields, then verifies Buyer-visible document fields omit them. No actual file storage is used.
+- Route commit `d04c3499c31ec8c80f8a8fefcb1294f5605c6c50`; test commit `96b5d129dcc697d21e7cb876f01c1aabc9e11544`. CI pending.

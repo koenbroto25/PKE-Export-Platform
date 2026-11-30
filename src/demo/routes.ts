@@ -286,7 +286,9 @@ export function registerDemoApiRoutes(app: Express) {
     if (!demoRequireProjectPermission(req, res, "project.configuration.manage") && !(req as any).user?.isAdmin) return;
     const s = getDemoState();
     const body = req.body || {};
-    const p = { id: nextDemoId("PROJECT"), contract_program_id: body.contractProgramId || s.contractPrograms[0]?.id || null, name: body.name || "Demo Project", description: body.description || null, status: body.status || "draft", settlement_unit: body.settlementUnit || "MT", target_quantity: Number(body.targetQuantity || 0), export_country_code: body.exportCountryCode || null, is_active: true, pm_user_id: creator?.role==="pm"?creator.id:null, created_by_user_id: creator?.id||null, assigned_user_ids: creator?.role==="pm"?[creator.id]:[], started_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+    const contractProgramId=String(body.contractProgramId||"").trim()||null;
+    if(contractProgramId&&!visibleDemoContractPrograms((req as any).demo.session).some((x:any)=>x.id===contractProgramId))return res.status(404).json({error:"Contract Program not found",code:"DEMO_CONTRACT_PROGRAM_NOT_FOUND",demo:true});
+    const p = { id: nextDemoId("PROJECT"), contract_program_id: contractProgramId, name: body.name || "Demo Project", description: body.description || null, status: body.status || "draft", settlement_unit: body.settlementUnit || "MT", target_quantity: Number(body.targetQuantity || 0), export_country_code: body.exportCountryCode || null, is_active: true, pm_user_id: creator?.role==="pm"?creator.id:null, created_by_user_id: creator?.id||null, assigned_user_ids: creator?.role==="pm"?[creator.id]:[], started_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
     s.projects.unshift(p); touchDemoState();
     created(res, { project: p, roles: [], demo: true });
   });

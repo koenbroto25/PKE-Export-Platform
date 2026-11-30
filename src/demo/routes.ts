@@ -265,7 +265,9 @@ export function registerDemoApiRoutes(app: Express) {
     const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;
     const p = projectById(projectId);
     if (!p) return res.status(404).json({ error: "Project not found", demo: true });
-    ok(res, { project: p });
+    const user=(req as any).user;
+    const project=user?.role==="buyer"?demoProjectProjection(p):p;
+    ok(res, { project, demo:true });
   });
   app.get("/api/v1/projects/:id/detail", (req, res) => {
     if (!demoRequireProjectPermission(req,res,"project.view")) return;
@@ -278,7 +280,9 @@ export function registerDemoApiRoutes(app: Express) {
       .map((code:string)=>CANONICAL_ROLE_TEMPLATES.find((r:any)=>r.code===code)).filter(Boolean)
       .map((r:any)=>({id:`DEMO-ROLE-${r.code}`,role_code:r.code,name:r.label,is_active:true,description:r.restrictions.join(" "),demo:true}));
     const members=demoUsers.map((u:any)=>({id:`DEMO-MEMBER-${p.id}-${u.id}`,user_id:u.id,email:u.email,name:u.name,is_active:true,joined_at:p.created_at||getDemoState().seededAt,expires_at:null,deactivated_at:null,role_assignments:[{id:`DEMO-ROLE-ASSIGNMENT-${p.id}-${u.id}`,projectRoleId:`DEMO-ROLE-${u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role==="admin"?"project_admin":u.role}`,roleCode:u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role==="admin"?"project_admin":u.role,roleName:u.name,isActive:true,roleIsActive:true,expiresAt:null,revokedAt:null}],demo:true}));
-    ok(res, { project: p, operatingProfile: null, members, roles, moduleReadiness: { demo: true }, demoCapabilities: { operatingProfile: false, projectMembers: false, projectRoles: false, note: "Read-only synthetic Project membership/role projection. Mutations are not simulated." } });
+    const user=(req as any).user;
+    const externalBuyer=user?.role==="buyer";
+    ok(res, { project: externalBuyer?demoProjectProjection(p):p, operatingProfile: null, members:externalBuyer?[]:members, roles:externalBuyer?[]:roles, moduleReadiness: { demo: true }, demoCapabilities: { operatingProfile: false, projectMembers: false, projectRoles: false, note: externalBuyer?"Buyer portal detail excludes internal membership and role data.":"Read-only synthetic Project membership/role projection. Mutations are not simulated." } });
   });
   app.post("/api/v1/projects", (req, res) => {
     const creator=(req as any).user;

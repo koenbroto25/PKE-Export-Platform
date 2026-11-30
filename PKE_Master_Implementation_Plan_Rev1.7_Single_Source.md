@@ -11231,3 +11231,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Dependency Audit **#2174 — SUCCESS** (`46540621995`).
 - Project PATCH now also rejects non-string and >2,000-character descriptions; invalid payloads are tested before mutation.
 - No Neon writes, Production changes, merge/release, or manual Vercel action.
+
+
+### PM Project commercial-terms payload allowlist
+- PM commercial Project creation now rejects non-object/array commercial terms and any field outside the supported `summary`; summary must be text ≤4,000 characters. This prevents arbitrary nested or unsupported fields from being silently stored in the Project.
+- Regression rejects array payload and unknown fields and verifies no Project/Contract Program is created.
+- Route commit `d7854fcd99f3f9b7fada998b71e48b64c7bd255d`; test commit `c5717d04a31c7f0aea7d871eccafb81a9b8c9ab1`. Exact-head CI pending.

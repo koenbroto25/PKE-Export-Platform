@@ -155,7 +155,11 @@ export function registerDemoApiRoutes(app: Express) {
     if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
     const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;const p=projectById(projectId);if(!p)return res.status(404).json({error:"Project not found",demo:true});
     const target=listDemoUsers().find((u:any)=>u.id===req.body?.userId&&u.role==="pm");if(!target||!isDemoPmAppointed(target.id))return res.status(400).json({error:"Target must have active global PM appointment",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
-    p.pm_user_id=target.id;p.created_by_user_id=p.created_by_user_id||target.id;p.assigned_user_ids=[target.id];p.updated_at=new Date().toISOString();touchDemoState();ok(res,{project:p,demo:true});
+    const reason=String(req.body?.reason||"").trim();if(reason.length<5)return res.status(400).json({error:"Project PM assignment reason must be at least 5 characters",code:"DEMO_REASON_REQUIRED",demo:true});
+    const previousPmUserId=p.pm_user_id||null;
+    p.pm_user_id=target.id;p.created_by_user_id=p.created_by_user_id||target.id;p.assigned_user_ids=[target.id];p.updated_at=new Date().toISOString();
+    getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_pm_assigned",project_id:projectId,actor_user_id:(req as any).user.id,from_user_id:previousPmUserId,to_user_id:target.id,reason,server_timestamp:new Date().toISOString(),demo:true});
+    touchDemoState();ok(res,{project:p,assignment:{fromUserId:previousPmUserId,toUserId:target.id,reason},demo:true});
   });
   app.post("/api/v1/admin/projects/:id/pm-transfer", (req: Request, res: Response) => {
     if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});

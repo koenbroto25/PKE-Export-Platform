@@ -10974,3 +10974,14 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Latest source/test commit above is green. The Master Plan documentation checkpoint is being recorded in this commit; its own doc-only CI may still be running.
 - **No Neon changes, no Vercel deploy, no PR merge, no release.** PR #20 remains open/unmerged; live browser/storage/provider acceptance remains a gap.
 - Next marathon focus: remaining external/object-scope audit and acceptance evidence, then close browser/manual-trial and full multi-role lifecycle gaps without using unauthorized Production data writes.
+
+
+## External portal identity/scope audit continuation — fail-closed correction (2026-11-30)
+
+- The route audit identified a synthetic Manual Trial scope defect: Buyer/Supplier portal shipment and project-list endpoints were using general assigned-Project visibility. The seeded demo Project included external personas in its generic assignment list, which was not equivalent to Buyer/Supplier entity linkage.
+- Buyer portal now requires an explicit persona-to-Buyer identity (`buyerId`) and filters Projects through direct Buyer linkage, Contract Program Buyer, or Contract Buyer. The seeded Buyer persona is explicitly linked to `DEMO-BUYER-0001`.
+- Supplier portal and supplier-project list now fail closed until a Supplier identity and explicit Project-Supplier linkage exist. The synthetic dataset currently has no supplier association, so the Supplier persona receives empty results and `identityMapped=false`; it no longer sees all assigned Projects.
+- General Project visibility helper was hardened too: Buyer visibility follows Buyer entity linkage; Supplier visibility follows explicit Project-Supplier linkage; otherwise denied. PM appointment ownership and other internal role assignment rules remain unchanged.
+- External project-list endpoints (`buyer-projects`, `supplier-projects`) are entity-scoped; Buyer read of Buyer records is identity-limited. Regression tests cover Buyer isolation from a PM-created unrelated Project, Supplier empty/unmapped state, and Supplier direct Project access denial.
+- Commits: `c30f2972193eefb718ea4d294efd26f70d46e3c9` (portal routes), `8e9a6e73c9960f687b9e906b785eec456950a27` (Buyer persona identity), `ec49d300e82b632a1e77f2ed8f6acf720d46532b` (Supplier remains unmapped), `16c0ceeb09100551c0437a49fbe2fe3800eeee81` (auth identity context), `0f0c05e56759abc0d24a689909acfac2028fbaff` (project lists), `364cf589f9a38c81a47be9a911ab081f574e509d` (portal tests), `a5912280f14b516a48ae997aed3cb34dfc585c5c` (generic project visibility), `5b180a07f0a242e42e0174f893c72bec73851768` (Supplier cross-scope test).
+- Exact-head CI pending. This audit correction is synthetic Manual Trial only; no Neon Production data changes.

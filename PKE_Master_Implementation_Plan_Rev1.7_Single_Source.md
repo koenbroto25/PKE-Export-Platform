@@ -10939,3 +10939,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### Idempotency payload coverage extension
 - Expanded the same-key payload comparison to include descriptive/evidence fields (`description`, `basisDate`, `evidenceUrl`, `commercialTerms`) in addition to the commercial identity, quantity and Project fields, so replays cannot silently discard changed evidence/context.
 - Commit: `7916cd0c4a35a984762985a12145a032f4bd0c4c`. Exact-head CI evidence is pending.
+
+
+### Commercial-basis enum validation
+- Added fail-closed validation for unknown commercial basis values. Only `buyer_agreement` and `executed_contract` are accepted; malformed values now return `400 DEMO_COMMERCIAL_BASIS_INVALID`.
+- Regression added for an invented basis type. Commit: `40a53521b3e132394da4e48b58403b0f0b45e7ee`; test commit: `1a3b5d0b644c08f9ab6ebbfc0c834b733f65a3b7`.
+- CI remains pending for the latest code/test head.

@@ -11018,3 +11018,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests #3665 isolated a single remaining Buyer portal projection leak: the generic Project projection spread the full Project object, so Buyer-safe detail still exposed `assigned_user_ids`.
 - Replaced the Buyer projection with a minimal allowlisted shape and applied it consistently to Buyer `/projects`, `/projects/:id`, and detail routes. Internal IDs/assignment/creator fields are not returned; safe commercial/operational fields and PM contact display remain.
 - CI #3665: 880/881 passed; 1 test failed specifically on the assignment-field leak. Corrected in `ca48552205b046f5b89e881c2ea67a818fc92e7f`; regression extended in `fde196ade001631cf98180141b0797092e52f2b5`. Latest-head CI pending.
+
+
+### Synthetic Supplier association added for positive portal backtest
+- The earlier fail-closed Supplier fixture was upgraded to a positive and negative scenario: Manual Trial now seeds `DEMO-SUPPLIER-0001` and explicitly links it to the baseline Project. New PM-created Projects do not inherit that linkage.
+- Supplier persona is mapped to this Supplier; Supplier portals/project lists return the linked baseline Project only and reject cross-Project access.
+- Supplier Project list/detail projections now minimize returned fields and suppress internal membership/role and Buyer/commercial information.
+- Regression verifies positive linkage, unrelated PM Project isolation, and minimized Supplier detail projection.
+- Commits: `897a61e0f447e41855f4523639f91cb0c491d282` (synthetic Supplier/link), `3efdb0ae82851c9dc0b18be5bb464be4b99f47da` (portal positive/negative tests), `0c8fb2a351701d7743aaa2b81c9dbfc1f5921c7e` (Supplier projection), `fa50545491fa04bfaf94471720e36fb5f7cf7410` (projection test). CI pending.

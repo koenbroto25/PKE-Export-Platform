@@ -25,6 +25,7 @@ type StoredState = {
   cyclePolicies: any[];
   contracts: any[];
   buyers: any[];
+  suppliers: any[];
   workflowDefinitions: any[];
   notifications: any[];
   workItems: any[];
@@ -54,17 +55,18 @@ function deterministicSeed(): StoredState {
   };
   CANONICAL_ROLE_TEMPLATES.forEach((template, index) => {
     const code = template.code as DemoRole;
-    users[code] = { id: uid("USER", index + 2), email: `${code}@demo.pke.local`, name: template.label, role: code, isActive: true, ...(code==="buyer"?{buyerId:"DEMO-BUYER-0001"}:{}),  };
+    users[code] = { id: uid("USER", index + 2), email: `${code}@demo.pke.local`, name: template.label, role: code, isActive: true, ...(code==="buyer"?{buyerId:"DEMO-BUYER-0001"}:{}), ...(code==="supplier"?{supplierId:"DEMO-SUPPLIER-0001"}:{}),  };
   });
   users.pm_secondary = { id: "DEMO-USER-0041", email: "pm.secondary@demo.pke.local", name: "Project Manager — Persona 2", role: "pm", isActive: true };
   users.warehouse = { id: "DEMO-USER-0042", email: "warehouse.legacy@demo.pke.local", name: "Warehouse Legacy Alias", role: "warehouse_manager", isActive: true };
   const buyers = [{ id: "DEMO-BUYER-0001", name: "Demo Buyer Co", code: "DEMOBUY", country_code: "CN", is_active: true, created_at: seededAt, updated_at: seededAt }];
+  const suppliers = [{ id: "DEMO-SUPPLIER-0001", name: "Demo PKE Supplier Co", code: "DEMOSUP", country_code: "ID", is_active: true, created_at: seededAt, updated_at: seededAt }];
   const contracts = [{ id: "DEMO-CONTRACT-0001", buyer_id: buyers[0].id, code: "DEMO-CTR-001", name: "Demo Export Contract", start_date: seededAt, end_date: null, is_active: true, created_at: seededAt, updated_at: seededAt }];
   const contractPrograms = [{ id: "DEMO-PROGRAM-0001", name: "Demo Contract Program", buyer_id: buyers[0].id, contract_id: contracts[0].id, settlement_unit: "MT", target_quantity: 1000, cadence: "monthly", generation_mode: "scheduled_draft", description: "Deterministic demo program", is_active: true, created_at: seededAt, updated_at: seededAt }];
   const cyclePolicies = [{ id: "DEMO-CYCLE-0001", contract_program_id: contractPrograms[0].id, cadence: "monthly", target_quantity: 250, generation_mode: "scheduled_draft", is_active: true, created_at: seededAt, updated_at: seededAt }];
   const demoProjectUsers = Object.entries(users).filter(([personaKey]) => !["admin","platform_admin","pm_secondary"].includes(personaKey)).map(([,u]) => u.id);
   demoProjectUsers.push(users.pm.id, users.admin.id);
-  const projects = [{ id: "DEMO-PROJECT-0001", contract_program_id: contractPrograms[0].id, name: "Demo PKE Export Project", description: "In-memory demo project (not persisted to Neon)", status: "active", settlement_unit: "MT", target_quantity: 250, export_country_code: "CN", is_active: true, pm_user_id: users.pm.id, created_by_user_id: users.pm.id, assigned_user_ids: [...new Set(demoProjectUsers)], started_at: seededAt, created_at: seededAt, updated_at: seededAt }];
+  const projects = [{ id: "DEMO-PROJECT-0001", contract_program_id: contractPrograms[0].id, name: "Demo PKE Export Project", description: "In-memory demo project (not persisted to Neon)", status: "active", settlement_unit: "MT", target_quantity: 250, export_country_code: "CN", is_active: true, pm_user_id: users.pm.id, created_by_user_id: users.pm.id, assigned_user_ids: [...new Set(demoProjectUsers)], supplier_ids:[suppliers[0].id], started_at: seededAt, created_at: seededAt, updated_at: seededAt }];
   const documentRequirements = [
     { id: "DEMO-REQ-0001", project_id: projects[0].id, country_requirement_id: "DEMO-COUNTRY-REQ-0001", country_code: "CN", country_name: "China", document_type_id: "DEMO-DOC-TYPE-0001", document_code: "COO", document_name: "Certificate of Origin", document_category: "compliance", description: "Demo requirement", importing_authority: "Demo Authority", is_required: true, country_mandatory: true, status: "pending", country_status: "verified", override_reason: null, overridden_by: null, effective_from: null, effective_to: null, official_source_url: null, country_notes: "Demo data", created_at: seededAt, updated_at: seededAt },
   ];
@@ -92,6 +94,7 @@ function deterministicSeed(): StoredState {
     cyclePolicies,
     contracts,
     buyers,
+    suppliers,
     workflowDefinitions,
     notifications,
     workItems,

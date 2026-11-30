@@ -10957,3 +10957,20 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests run **#3611 FAILED** in the same PM governance integration test after the new executed-contract success path correctly created a second PM-owned Project. The later transfer assertions still expected the pre-addition portfolio count.
 - Updated the expected post-transfer portfolio to retain the original PM's initial Project plus the executed-contract Project; the transferred agreement Project is no longer visible to the former PM. Test commit: `17ebe4166417cacc0c463dac8632fc5b5bf1614e`.
 - This is an expected fixture accounting correction; exact-head rerun pending.
+
+
+## P36/P22 maraton checkpoint — exact code/test head verified (2026-11-30)
+
+- Latest code/test head: `17ebe4166417cacc0c463dac8632fc5b5bf1614e`.
+- GitHub Actions exact-head evidence:
+  - Unit Tests **#3615 — SUCCESS** (run `46424885606`): **97/97 test files, 881/881 tests passed**; connected P22 lifecycle backtest, P23 UX matrix, P19 assurance contracts, migration/release gates 052/054/055/113–117, Field Capture contracts, P24 AI benchmark, P25 security matrix, P27 operational vertical-slice matrix, backend build/typecheck, Docker build, frontend typecheck/build all passed.
+  - Dependency Audit Evidence **#1968 — SUCCESS** (run `46424885616`): root/frontend production dependency audits and dependency-tree evidence passed.
+- Corrective convergence completed:
+  1. Recovery acceptance: downstream stages are invalidated and require re-evaluation after upstream repair.
+  2. Executed-contract basis: no placeholder contract creation; active Buyer-matched executed Contract must already exist.
+  3. Project idempotency: conflicting payload reuse returns 409; exact replay works. Optional contract reference normalization fixed after CI identified null-vs-empty mismatch.
+  4. Commercial-basis enum: fail-closed for unknown values.
+  5. PM portfolio transfer fixture adjusted for the added executed-contract Project.
+- Latest source/test commit above is green. The Master Plan documentation checkpoint is being recorded in this commit; its own doc-only CI may still be running.
+- **No Neon changes, no Vercel deploy, no PR merge, no release.** PR #20 remains open/unmerged; live browser/storage/provider acceptance remains a gap.
+- Next marathon focus: remaining external/object-scope audit and acceptance evidence, then close browser/manual-trial and full multi-role lifecycle gaps without using unauthorized Production data writes.

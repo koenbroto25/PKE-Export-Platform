@@ -17,6 +17,9 @@ function normalizeDemoSettlementUnit(value:any):string|null {
   const units:Record<string,string>={mt:"MT",kg:"KG",ton:"Ton",t:"T",shipment:"Shipment",tranche:"Tranche"};
   return units[raw]||null;
 }
+function isValidDemoHttpsUrl(value:string):boolean {
+  try { const url=new URL(value); return url.protocol==="https:"&&!!url.hostname; } catch { return false; }
+}
 
 function visibleDemoContractPrograms(session:any, projectId?:string) {
   const visibleProjects=visibleDemoProjects(session).filter((p:any)=>!projectId||p.id===projectId);
@@ -131,7 +134,7 @@ export function registerDemoApiRoutes(app: Express) {
           &&existing.basis_type===(body.basisType||"buyer_agreement")
           &&existing.basis_reference===String(body.basisReference||"").trim()
           &&existing.contract_reference===(String(body.contractReference||"").trim()||null)
-          &&existing.settlement_unit===(body.settlementUnit||"MT")
+          &&existing.settlement_unit===normalizeDemoSettlementUnit(body.settlementUnit||"MT")
           &&existing.export_country_code===(String(body.exportCountryCode||"").toUpperCase()||null)
           &&existing.description===(body.description||null)
           &&existing.basis_date===(body.basisDate||null)
@@ -154,7 +157,7 @@ export function registerDemoApiRoutes(app: Express) {
     const evidenceUrl=String(body.evidenceUrl||"").trim()||null;
     const description=String(body.description||"").trim()||null;
     const commercialSummary=body.commercialTerms?.summary;
-    if(name.length<2||name.length>200||!Number.isFinite(quantity)||quantity<=0||!buyer||basisReference.length<2||basisReference.length>200||!settlementUnit||(exportCountryCode&&!/^[A-Z]{2}$/.test(exportCountryCode))||(basisDate&&!Number.isFinite(Date.parse(basisDate)))||(evidenceUrl&&(!/^https:\/\//i.test(evidenceUrl)||!/^https:\/\//i.test(evidenceUrl)))||(description&&description.length>2000)||(commercialSummary!==undefined&&(typeof commercialSummary!=="string"||commercialSummary.length>4000))) return res.status(400).json({error:"Project requires valid name, quantity, Buyer, commercial basis, settlement unit, country/date/evidence and terms",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
+    if(name.length<2||name.length>200||!Number.isFinite(quantity)||quantity<=0||!buyer||basisReference.length<2||basisReference.length>200||!settlementUnit||(exportCountryCode&&!/^[A-Z]{2}$/.test(exportCountryCode))||(basisDate&&!Number.isFinite(Date.parse(basisDate)))||(evidenceUrl&&!isValidDemoHttpsUrl(evidenceUrl))||(description&&description.length>2000)||(commercialSummary!==undefined&&(typeof commercialSummary!=="string"||commercialSummary.length>4000))) return res.status(400).json({error:"Project requires valid name, quantity, Buyer, commercial basis, settlement unit, country/date/evidence and terms",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
     const contractReference=String(body.contractReference||"").trim();
     if(contractReference.length>60)return res.status(400).json({error:"Contract reference is too long",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
     let contract:any=null;
@@ -352,7 +355,7 @@ export function registerDemoApiRoutes(app: Express) {
     if(name!==undefined)p.name=name;
     if(body.description!==undefined)p.description=body.description===null?null:String(body.description);
     if(quantity!==undefined)p.target_quantity=Number(quantity);
-    if(settlementUnit!==undefined)p.settlement_unit=String(settlementUnit).toUpperCase();
+    if(settlementUnit!==undefined)p.settlement_unit=normalizedSettlementUnit;
     if(country!==undefined)p.export_country_code=String(country||"").toUpperCase()||null;
     p.updated_at=new Date().toISOString();touchDemoState();
     ok(res, { project: p, demo: true });

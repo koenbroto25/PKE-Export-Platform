@@ -11038,3 +11038,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests #3685 found one timing-sensitive assertion: work-item events sorted only by timestamp could reorder two events sharing the same millisecond timestamp. The recorded transition sequence is logically submit → resolve → close, but equal timestamps caused the trace to display resolve before submit.
 - Added deterministic ID tie-breaker after timestamp ordering so same-timestamp events retain creation sequence.
 - CI #3685: 880/881 passed; the only failure was this event-order assertion. Fix commit: `920e92f968fdc2d1b123adec2e2e66fcc466ac30`. Exact-head CI pending.
+
+
+### Exact-head convergence after portal and event-trace audit (2026-11-30)
+- Latest source/test head `920e92f968fdc2d1b123adec2e2e66fcc466ac30` verified:
+  - Unit Tests **#3689 — SUCCESS** (run `46434010022`): offline security/unit tests, P22 lifecycle, P23 UX matrix, P19 assurance, migrations/release verifiers, Field Capture contracts, P24/P25/P27 readiness, backend build/typecheck, Docker build, frontend typecheck/build all green.
+  - Dependency Audit **#2042 — SUCCESS** (run `46434010160`): root/frontend production audits, dependency-tree audits and evidence upload green.
+- Latest audited behaviors: explicit Buyer/Supplier identity linkage; both external portals are entity-scoped; Supplier mapped positive access plus cross-Project denial; Buyer/Supplier-safe Project projections; PM generic Project creation no longer implicitly inherits Buyer Contract Program; Project PATCH allowlist prevents PM/Buyer/assignment/contract/status governance bypass; work-item event trace ordering is deterministic for equal timestamps.
+- No Neon write, Production mutation, merge or release. PR #20 remains open/unmerged. Vercel may automatically redeploy from GitHub commits as noted by the user; no manual Vercel deployment action was initiated.

@@ -410,6 +410,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(buyerPortal.body.identityMapped).toBe(true);
     expect(buyerPortal.body.buyerId).toBe("DEMO-BUYER-0001");
     expect(buyerPortal.body.shipments.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect(buyerPortal.body.shipments[0]).toMatchObject({exportCountryCode:"CN",settlementUnit:"MT"});
     expect(buyerPortal.body.shipments.map((p:any)=>p.id)).not.toContain(second.body.project.id);
     const buyerProjectList=await request("/api/v1/buyer-projects",auth(buyer));
     expect(buyerProjectList.body.identityMapped).toBe(true);
@@ -450,6 +451,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(supplierPortal.body.identityMapped).toBe(true);
     expect(supplierPortal.body.supplierId).toBe("DEMO-SUPPLIER-0001");
     expect(supplierPortal.body.shipments.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect(supplierPortal.body.shipments[0]).toMatchObject({exportCountryCode:"CN",settlementUnit:"MT"});
     expect(supplierPortal.body.shipments.map((p:any)=>p.id)).not.toContain(second.body.project.id);
     const supplierProjects=await request("/api/v1/supplier-projects",auth(supplier));
     expect(supplierProjects.body.identityMapped).toBe(true);

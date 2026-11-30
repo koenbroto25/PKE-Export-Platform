@@ -400,7 +400,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(targetedBuyerNotification.status).toBe(201);
     const buyerNotifications=await request("/api/v1/notifications",auth(buyer));
     const externalNotification=buyerNotifications.body.notifications.find((n:any)=>n.id===targetedBuyerNotification.body.notification.id);
-    expect(externalNotification).toMatchObject({title:"Synthetic Buyer update",projectId:"DEMO-PROJECT-0001",recipient:undefined,createdBy:undefined});
+    expect(externalNotification).toMatchObject({title:"Synthetic Buyer update",projectId:"DEMO-PROJECT-0001"});
     for(const internalField of ["created_by","createdBy","target_user_id","recipient","read_by","read_at_by"])expect(externalNotification).not.toHaveProperty(internalField);
     const buyerProjects = await request("/api/v1/projects", auth(buyer));
     expect(buyerProjects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);

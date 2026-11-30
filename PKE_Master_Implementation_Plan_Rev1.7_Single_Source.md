@@ -11210,3 +11210,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Training Center page access now requires Manual Trial mode plus either trainer/admin authority, platform-admin view, or active Project membership. Run creation remains trainer-only in the page and API; step completion remains server role/precondition gated and Project-scoped.
 - Role-access matrix regression covers trainer, PM-secondary, Document Officer, non-trial and no-membership denial.
 - Code commit `a69d965008ceffd8614f2001b04fd5aecba26ac7`; test commit `bb8ce5415308266b8a937f38c4a2a33a48b40019`. Exact-head CI pending.
+
+
+### Project PATCH description validation
+- Added validation parity with Project creation: descriptions must be text and capped at 2,000 characters. Invalid object payload and oversized text now return `400 DEMO_PROJECT_PATCH_INVALID` before mutation.
+- Route commit `78874dd0466deef8e969b2c5d6d8ec54dfd9681e`; regression commit `3a42d30ba0ef411c54240936776e69d15a4a58b7`. Exact-head CI pending.

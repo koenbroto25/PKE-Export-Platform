@@ -53,6 +53,11 @@ function demoProjectProjection(p:any) {
   const buyer=getDemoState().buyers.find((b:any)=>b.id===p.buyer_id);
   return {...p,project_id:p.id,project_name:p.name,project_status:p.status,pm_name:pm?.name||null,pm_email:pm?.email||null,buyer_name:buyer?.name||null,basis_reference:p.basis_reference||null};
 }
+function demoBuyerProjectProjection(p:any) {
+  const pm=listDemoUsers().find((u:any)=>u.id===p.pm_user_id);
+  const buyer=getDemoState().buyers.find((b:any)=>b.id===p.buyer_id);
+  return {id:p.id,project_id:p.id,name:p.name,project_name:p.name,status:p.status,project_status:p.status,target_quantity:p.target_quantity,settlement_unit:p.settlement_unit,export_country_code:p.export_country_code||null,buyer_name:buyer?.name||null,pm_name:pm?.name||null,pm_email:pm?.email||null,basis_type:p.basis_type||null,basis_reference:p.basis_reference||null,contract_reference:p.contract_reference||null,created_at:p.created_at,updated_at:p.updated_at};
+}
 
 export function registerDemoApiRoutes(app: Express) {
   registerDemoAuthRoutes(app);
@@ -259,14 +264,14 @@ export function registerDemoApiRoutes(app: Express) {
   });
 
   // Projects
-  app.get("/api/v1/projects", (req, res) => ok(res, { projects: visibleDemoProjects((req as any).demo.session).map(demoProjectProjection) }));
+  app.get("/api/v1/projects", (req, res) => { const user=(req as any).user;const projects=visibleDemoProjects((req as any).demo.session);ok(res,{projects:projects.map((p:any)=>user?.role==="buyer"?demoBuyerProjectProjection(p):demoProjectProjection(p))}); });
   app.get("/api/v1/projects/:id", (req, res) => {
     if (!demoRequireProjectPermission(req,res,"project.view")) return;
     const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;
     const p = projectById(projectId);
     if (!p) return res.status(404).json({ error: "Project not found", demo: true });
     const user=(req as any).user;
-    const project=user?.role==="buyer"?demoProjectProjection(p):p;
+    const project=user?.role==="buyer"?demoBuyerProjectProjection(p):p;
     ok(res, { project, demo:true });
   });
   app.get("/api/v1/projects/:id/detail", (req, res) => {
@@ -282,7 +287,7 @@ export function registerDemoApiRoutes(app: Express) {
     const members=demoUsers.map((u:any)=>({id:`DEMO-MEMBER-${p.id}-${u.id}`,user_id:u.id,email:u.email,name:u.name,is_active:true,joined_at:p.created_at||getDemoState().seededAt,expires_at:null,deactivated_at:null,role_assignments:[{id:`DEMO-ROLE-ASSIGNMENT-${p.id}-${u.id}`,projectRoleId:`DEMO-ROLE-${u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role==="admin"?"project_admin":u.role}`,roleCode:u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role==="admin"?"project_admin":u.role,roleName:u.name,isActive:true,roleIsActive:true,expiresAt:null,revokedAt:null}],demo:true}));
     const user=(req as any).user;
     const externalBuyer=user?.role==="buyer";
-    ok(res, { project: externalBuyer?demoProjectProjection(p):p, operatingProfile: null, members:externalBuyer?[]:members, roles:externalBuyer?[]:roles, moduleReadiness: { demo: true }, demoCapabilities: { operatingProfile: false, projectMembers: false, projectRoles: false, note: externalBuyer?"Buyer portal detail excludes internal membership and role data.":"Read-only synthetic Project membership/role projection. Mutations are not simulated." } });
+    ok(res, { project: externalBuyer?demoBuyerProjectProjection(p):p, operatingProfile: null, members:externalBuyer?[]:members, roles:externalBuyer?[]:roles, moduleReadiness: { demo: true }, demoCapabilities: { operatingProfile: false, projectMembers: false, projectRoles: false, note: externalBuyer?"Buyer portal detail excludes internal membership and role data.":"Read-only synthetic Project membership/role projection. Mutations are not simulated." } });
   });
   app.post("/api/v1/projects", (req, res) => {
     const creator=(req as any).user;

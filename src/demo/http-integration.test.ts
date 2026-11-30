@@ -261,7 +261,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(transfer.body.transfer).toMatchObject({fromUserId:"DEMO-USER-0004",toUserId:"DEMO-USER-0041",reason:"Synthetic PM handover"});
     const transferEvent=getDemoState().events.find((e:any)=>e.event_type==="project_pm_transferred"&&e.project_id===createdProject.body.project.id);
     expect(transferEvent).toMatchObject({from_user_id:"DEMO-USER-0004",to_user_id:"DEMO-USER-0041",reason:"Synthetic PM handover",actor_user_id:"DEMO-USER-0002"});
-    expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(1);
+    expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(2); // initial Project plus executed-contract Project remain with PM
     expect((await request(`/api/v1/projects/${createdProject.body.project.id}`,auth(pm))).status).toBe(404); // former PM loses access after handover
     expect((await request("/api/v1/pm/portfolio",auth(pm2))).body.projects).toHaveLength(2);
 

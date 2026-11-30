@@ -2484,7 +2484,8 @@ function TrainingCenterPage({projectId,activeUser,onNotice}:{projectId:string;ac
           <div className="training-run-header"><div><strong>{run.scenario_title}</strong><p className="muted">{run.id} · {run.project_id}</p></div><StatusPill value={run.status}/></div>
           <div className="training-step-list">{(scenario?.steps||[]).map((step:any)=>{
             const prior=results.find((x:any)=>x.step_id===step.id&&x.result==='pass');
-            const allowed=activeUser?.isAdmin===true||step.roleCodes.includes(activeUser?.role);
+            const trainingRoleCode=activeUser?.role==='pm_secondary'?'pm':activeUser?.role==='warehouse'?'warehouse_manager':activeUser?.role;
+            const allowed=activeUser?.isAdmin===true||step.roleCodes.includes(trainingRoleCode);
             return <div className="training-step-row" key={step.id}><div className="training-step-copy"><strong>{step.label}</strong><small>Role: {step.roleCodes.join(' / ')} · {step.evidenceHint}</small>{prior&&<small className="training-step-evidence">Lulus oleh {prior.actor_user_id} · {prior.completed_at}</small>}</div><div className="training-step-action">{prior?<StatusPill value="completed"/>:<ActionButton variant="secondary" disabled={!allowed||busy===run.id+':'+step.id||run.status==='completed'} onClick={()=>completeStep(run.id,step.id)}>{busy===run.id+':'+step.id?'Memproses…':'Catat lulus'}</ActionButton>}</div></div>;
           })}</div>
         </div>;

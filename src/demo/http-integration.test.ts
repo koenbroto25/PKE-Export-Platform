@@ -594,6 +594,13 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const pm2=await login("pm_secondary");
     const pm2TrainingRuns=await request("/api/v1/demo/training/runs",auth(pm2));
     expect(pm2TrainingRuns.body.runs).toHaveLength(0);
+    const pm2Project=await request("/api/v1/projects",auth(pm2,{method:"POST",body:JSON.stringify({name:"PM Secondary Training Project",targetQuantity:15,settlementUnit:"MT"})}));
+    expect(pm2Project.status).toBe(201);
+    const pm2Run=await request("/api/v1/demo/training/runs",auth(admin,{method:"POST",body:JSON.stringify({scenarioId:"export-readiness",projectId:pm2Project.body.project.id})}));
+    expect(pm2Run.status).toBe(201);
+    const pm2Step=await request(`/api/v1/demo/training/runs/${pm2Run.body.run.id}/steps/pm-appointment/complete`,auth(pm2,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(pm2Step.status).toBe(200);
+    expect(pm2Step.body.stepResult.role_code).toBe("pm");
     const pmStep=await request(`/api/v1/demo/training/runs/${runId}/steps/pm-appointment/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));
     expect(pmStep.status).toBe(200);
     const taskStep=await request(`/api/v1/demo/training/runs/${runId}/steps/work-item-assigned/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));

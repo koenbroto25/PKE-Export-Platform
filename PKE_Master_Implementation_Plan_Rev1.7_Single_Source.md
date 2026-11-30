@@ -10925,3 +10925,12 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Route commit: `46242c765b60e269f380c227b2209485db1afb87`; regression commit: `3c6f3a6cb9c96620c20d57399729cd34140e8422`.
 - This is a Manual Trial simulation integrity fix; it does not change Neon schema/data or live Production behavior.
 - Exact-head CI pending; no Neon writes, Vercel actions, merge, or release.
+
+
+## P36 idempotency payload integrity correction (2026-11-30)
+
+- Follow-up route audit found Project creation idempotency replay accepted a reused key for the same PM even if the request changed Buyer, commercial basis/reference, quantity, name, settlement unit, or export country. The endpoint returned the prior Project without identifying a conflicting payload.
+- Implemented a normalized payload match for the core Project-creation fields. Exact replay remains idempotent; changed payload returns `409 DEMO_IDEMPOTENCY_CONFLICT` without creating another Project.
+- Regression covers exact replay and same-key quantity change rejection.
+- Route commit: `0e40f70082ba7857e5e3577584aef302388e6394`; test commit: `4150178416b15ff7140b90700d167ab9275d3074`.
+- This remains synthetic Manual Trial behavior only. CI is pending for the new exact head; no Neon writes, Vercel, merge or release.

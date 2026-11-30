@@ -102,7 +102,11 @@ export function registerDemoApiRoutes(app: Express) {
           &&existing.basis_reference===String(body.basisReference||"").trim()
           &&existing.contract_reference===String(body.contractReference||"").trim()
           &&existing.settlement_unit===(body.settlementUnit||"MT")
-          &&existing.export_country_code===(String(body.exportCountryCode||"").toUpperCase()||null);
+          &&existing.export_country_code===(String(body.exportCountryCode||"").toUpperCase()||null)
+          &&existing.description===(body.description||null)
+          &&existing.basis_date===(body.basisDate||null)
+          &&existing.evidence_url===(body.evidenceUrl||null)
+          &&JSON.stringify(existing.commercial_terms||null)===JSON.stringify(body.commercialTerms||null);
         if(!replayMatches)return res.status(409).json({error:"Idempotency key was already used for a different Project creation payload",code:"DEMO_IDEMPOTENCY_CONFLICT",demo:true});
         return res.status(200).json({project:existing,idempotentReplay:true,demo:true});
       }

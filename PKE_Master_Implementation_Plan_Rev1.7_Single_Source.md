@@ -11252,3 +11252,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Dependency Audit **#2188 — SUCCESS** (`46541154690`).
 - Included validated commercial terms allowlist and no-mutation regressions; PM Project PATCH description/unit validation; PM-secondary Training Center role alias and participant UI access; source-contract assertion for appointment-first commercial PM creation.
 - No Neon writes, Production changes, PR merge/release, or manual Vercel action.
+
+
+### Legacy generic Project skeleton endpoint hardening
+- Audited the legacy PM-only `POST /projects` route, which is not the user-facing portfolio creation flow. It could accept malformed quantity/unit/country/description and caller-supplied lifecycle status, producing an invalid or prematurely active Project.
+- Added strict field allowlist and validation (name 2–200, positive quantity, supported unit, ISO alpha-2 country, text description ≤2,000); lifecycle status is fixed to `draft`. Caller-supplied status/ownership/buyer/contract fields are rejected. Contract Program linkage remains visible-Project checked. New generic skeletons are explicitly marked `commercial_basis_status: pending`.
+- Regression rejects zero quantity and lifecycle-field injection; canonical PM gate fixture now supplies valid quantity/unit.
+- Route commit `c6b9abe623108a8e99f33e89ece0b360e04ec830`; test commit `d888c98c9b67d7f5b1c7943d3b16ab96171efa66`. Exact-head CI pending.

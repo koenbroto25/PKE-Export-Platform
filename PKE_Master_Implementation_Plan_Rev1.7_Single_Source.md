@@ -10951,3 +10951,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests run **#3609 FAILED** only on the new exact-replay assertion: optional `contractReference` was persisted as `null` but the replay comparison normalized omission to an empty string. This was a normalization mismatch, not a product workflow failure.
 - Corrected the comparison to normalize blank/omitted contract reference to `null`, matching the stored Project representation. Commit: `2b8ea54177a5fc6c054bbb4f037a93c9b5c68073`.
 - Rerun exact-head CI is pending. Prior failure: 96 test files passed; 880/881 tests passed; 1 assertion failed.
+
+
+### CI-driven fixture-count correction
+- Unit Tests run **#3611 FAILED** in the same PM governance integration test after the new executed-contract success path correctly created a second PM-owned Project. The later transfer assertions still expected the pre-addition portfolio count.
+- Updated the expected post-transfer portfolio to retain the original PM's initial Project plus the executed-contract Project; the transferred agreement Project is no longer visible to the former PM. Test commit: `17ebe4166417cacc0c463dac8632fc5b5bf1614e`.
+- This is an expected fixture accounting correction; exact-head rerun pending.

@@ -420,7 +420,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request("/api/v1/supplier/shipments",auth(buyer))).status).toBe(403);
     const supplier = await login("supplier");
     expect((await request("/api/v1/projects",auth(supplier))).body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
-    expect((await request(`/api/v1/projects/DEMO-PROJECT-0001`,auth(supplier))).status).toBe(200);
+    const supplierProjectDetail=await request(`/api/v1/projects/DEMO-PROJECT-0001/detail`,auth(supplier));
+    expect(supplierProjectDetail.status).toBe(200);
+    expect(supplierProjectDetail.body.members).toEqual([]);
+    expect(supplierProjectDetail.body.roles).toEqual([]);
+    expect(supplierProjectDetail.body.project).not.toHaveProperty("assigned_user_ids");
+    expect(supplierProjectDetail.body.project).not.toHaveProperty("buyer_name");
     expect((await request(`/api/v1/projects/${second.body.project.id}`,auth(supplier))).status).toBe(404);
     const supplierPortal = await request("/api/v1/supplier/shipments", auth(supplier));
     expect(supplierPortal.body.identityMapped).toBe(true);

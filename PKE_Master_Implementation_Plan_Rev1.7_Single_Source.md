@@ -11059,3 +11059,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Cycle Policy creation now validates bounded cadence/generation-mode values and a positive finite target quantity before persistence; invalid payloads return `400 DEMO_CYCLE_POLICY_INVALID`.
 - Regression rejects zero target quantity and confirms a valid PM-scoped Cycle Policy still creates.
 - Route commit `88d643575411f9db900c67ae0622b25128168158`; test commit `96ed1d0a18e715d005cd21afc442e4249307f1a5`. CI pending.
+
+
+### Buyer master-data mutation validation
+- Buyer creation now validates name, optional code uniqueness/length, and ISO alpha-2 country. Duplicate codes return `409 DEMO_BUYER_CODE_CONFLICT`; invalid fields return `400 DEMO_BUYER_INVALID`.
+- Buyer PATCH now uses an allowlist, validates all fields, prevents identity/association field injection, validates boolean active status, and rejects duplicate codes.
+- Regression covers duplicate Buyer code, invalid country, and forbidden Buyer PATCH fields.
+- Route commit `70d33f4f3e5a96b5be3635ea4b6ae3426415f796`; test commit `bb90b151c88fc0aa9b6d0100ff9dd54c6eda68a1`. CI pending.

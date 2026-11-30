@@ -251,7 +251,7 @@ function App() {
             <Route path="/operations" element={<RoleGuard allowedKeys={['operations']} activeUser={workspaceUser}><OperationsPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/p1-workflows" element={<RoleGuard allowedKeys={['p1-workflows']} activeUser={workspaceUser}><P1WorkflowWorkbench projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/my-work" element={<RoleGuard allowedKeys={['my-work']} activeUser={workspaceUser}><MyWorkPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
-            <Route path="/field" element={<RoleGuard allowedKeys={['field']} activeUser={workspaceUser}><FieldCapturePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
+            <Route path="/field" element={<RoleGuard allowedKeys={['field']} activeUser={workspaceUser}>{manualTrialRequested ? <ManualTrialUnavailablePage title="Field Capture" description="Offline capture, geotag/photo evidence, and server sync are not part of this in-memory simulation." /> : <FieldCapturePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} />}</RoleGuard>} />
             <Route path="/finance" element={<RoleGuard allowedKeys={['finance']} activeUser={workspaceUser}><FinancePage projectId={projectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/compliance" element={<RoleGuard allowedKeys={['compliance']} activeUser={workspaceUser}><CompliancePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/journal-entries" element={<RoleGuard allowedKeys={['journal-entries']} activeUser={workspaceUser}><JournalEntriesPage projectId={projectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
@@ -2434,6 +2434,10 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
     </>}
   </>;
 }
+function ManualTrialUnavailablePage({title,description}:{title:string;description:string}) {
+  return <div className="role-dashboard"><PageTitle eyebrow="MANUAL TRIAL · SYNTHETIC ONLY" title={title} subtitle={description}/><Card><PanelHeading title="Tidak disimulasikan pada Manual Trial" description="Halaman ini memerlukan perangkat lapangan, layanan eksternal, atau koneksi storage/live API yang sengaja tidak diaktifkan pada mode lokal."/><div className="identity-error"><strong>Acceptance boundary</strong><p>Manual Trial tidak mengakses kamera/GPS, Neon, object storage, provider eksternal, atau mengirim data real. Jangan menafsirkan halaman ini sebagai bukti field-capture atau sync berhasil.</p></div><div className="form-actions"><Link className="secondary-button" to="/my-work">Kembali ke Task Inbox</Link><Link className="secondary-button" to="/">Dashboard Simulasi</Link></div></Card></div>;
+}
+
 function ForgotPasswordPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');

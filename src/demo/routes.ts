@@ -100,7 +100,7 @@ export function registerDemoApiRoutes(app: Express) {
           &&existing.buyer_id===String(body.buyerId||"")
           &&existing.basis_type===(body.basisType||"buyer_agreement")
           &&existing.basis_reference===String(body.basisReference||"").trim()
-          &&existing.contract_reference===String(body.contractReference||"").trim()
+          &&existing.contract_reference===(String(body.contractReference||"").trim()||null)
           &&existing.settlement_unit===(body.settlementUnit||"MT")
           &&existing.export_country_code===(String(body.exportCountryCode||"").toUpperCase()||null)
           &&existing.description===(body.description||null)

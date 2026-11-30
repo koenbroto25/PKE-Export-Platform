@@ -486,7 +486,11 @@ export function registerDemoApiRoutes(app: Express) {
     if(!project||!canDemoUserAccessProject((req as any).demo.session,project))return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
     const program=visibleDemoContractPrograms((req as any).demo.session,projectId).find((p:any)=>p.id===b.contractProgramId);
     if(!program)return res.status(404).json({error:"Contract Program not found",code:"DEMO_CONTRACT_PROGRAM_NOT_FOUND",demo:true});
-    const x={id:nextDemoId("CYCLE"),project_id:project.id,contract_program_id:program.id,cadence:b.cadence||program.cadence,target_quantity:b.targetQuantity??program.target_quantity,generation_mode:b.generationMode||program.generation_mode,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    const cadence=String(b.cadence||program.cadence||"").trim();
+    const quantity=Number(b.targetQuantity??program.target_quantity);
+    const generationMode=String(b.generationMode||program.generation_mode||"").trim();
+    if(cadence.length<2||cadence.length>40||generationMode.length<2||generationMode.length>40||!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Cycle policy requires valid cadence, generation mode, and positive target quantity",code:"DEMO_CYCLE_POLICY_INVALID",demo:true});
+    const x={id:nextDemoId("CYCLE"),project_id:project.id,contract_program_id:program.id,cadence,target_quantity:quantity,generation_mode:generationMode,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
     s.cyclePolicies.unshift(x);touchDemoState();created(res,{cyclePolicy:x,demo:true});
   });
   app.get("/api/v1/buyers", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["buyer.manage","buyer.requirement.view"])) return; const user=(req as any).user; const buyers=getDemoState().buyers.filter((b:any)=>user?.role!=="buyer"||b.id===user?.buyerId); ok(res,{buyers,demo:true}); });

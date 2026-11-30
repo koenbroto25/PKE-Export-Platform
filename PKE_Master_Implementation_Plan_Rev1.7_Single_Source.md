@@ -11198,3 +11198,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Regression: secondary PM creates an owned synthetic Project, Trainer starts its run, secondary PM completes PM appointment step; evidence records canonical `pm`.
 - Route commit `ec83d9e5dd72f09ac38e76564d603140e945d42f`; frontend commit `c1f9d399ebb66e0d9647a7f9a2a86cfc426ecfca`; test commit `0d8beef218861f2b94b890262645ea1fc6c34195`.
 - Exact-head CI pending.
+
+
+### Training Center role-alias frontend contract
+- Added source-contract regression ensuring the Training Center UI and API normalize `pm_secondary → pm` and `warehouse → warehouse_manager` consistently.
+- Contract test commit: `4daf8fa2fab40c52d3c7d00151b437c8618e81c8`; exact-head CI pending.

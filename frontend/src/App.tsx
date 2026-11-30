@@ -22,7 +22,7 @@ const RegulatoryCoreWorkspace = lazy(() => import('./RegulatoryCoreWorkspace'));
 const FieldCapturePage = lazy(() => import('./FieldCapturePage'));
 
 type AnyRecord = Record<string, any>;
-type PageKey = 'dashboard' | 'field' | 'projects' | 'contracts' | 'operations' | 'finance' | 'compliance' | 'reports' | 'notifications' | 'access' | 'journal-entries' | 'shipment-allocations' | 'cash-advances' | 'payment-instructions' | 'my-work' | 'buyer' | 'supplier' | 'transporter' | 'warehouse' | 'funder' | 'p1-workflows' | 'pks-sites' | 'port-network' | 'maritime-operations';
+type PageKey = 'dashboard' | 'field' | 'projects' | 'contracts' | 'operations' | 'finance' | 'compliance' | 'reports' | 'notifications' | 'access' | 'journal-entries' | 'shipment-allocations' | 'cash-advances' | 'payment-instructions' | 'my-work' | 'buyer' | 'supplier' | 'transporter' | 'warehouse' | 'funder' | 'p1-workflows' | 'pks-sites' | 'port-network' | 'maritime-operations' | 'training';
 
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
@@ -47,6 +47,7 @@ const navItems: { to: string; key: PageKey; label: string; icon: typeof LayoutDa
   { to: '/reports', key: 'reports', label: 'Laporan', icon: TrendingUp, group: 'CONTROL & INTELLIGENCE' },
   { to: '/notifications', key: 'notifications', label: 'Notifikasi', icon: Bell, group: 'ADMINISTRATION' },
   { to: '/access', key: 'access', label: 'Role & Permission', icon: Users, group: 'ADMINISTRATION' },
+  { to: '/training', key: 'training', label: 'Simulation & Training Center', icon: ClipboardCheck, group: 'ADMINISTRATION' },
   { to: '/buyer', key: 'buyer', label: 'Buyer Portal', icon: Building2, group: 'PARTNER PORTALS' },
   { to: '/supplier', key: 'supplier', label: 'Supplier / PKS', icon: PackageCheck, group: 'PARTNER PORTALS' },
   { to: '/transporter', key: 'transporter', label: 'Transporter', icon: Truck, group: 'PARTNER PORTALS' },
@@ -111,6 +112,7 @@ function App() {
     projectPermissionsError: projectAccess.error,
     buyerPortalEnabled: buyerAccess.data?.identityMapped === true,
     globalPmAppointed: globalPmAppointment.data?.canCreateProject === true,
+    manualTrialMode: manualTrialRequested,
   } : activeUser;
   const selectedMembership = workspaceUser?.projectMemberships?.find((membership: AnyRecord) => membership.projectId === projectId && membership.isActive === true);
   const selectedProjectRoles = (selectedMembership?.roleAssignments || [])
@@ -251,6 +253,7 @@ function App() {
             <Route path="/operations" element={<RoleGuard allowedKeys={['operations']} activeUser={workspaceUser}><OperationsPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/p1-workflows" element={<RoleGuard allowedKeys={['p1-workflows']} activeUser={workspaceUser}><P1WorkflowWorkbench projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/my-work" element={<RoleGuard allowedKeys={['my-work']} activeUser={workspaceUser}><MyWorkPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
+            <Route path="/training" element={<RoleGuard allowedKeys={['training']} activeUser={workspaceUser}>{manualTrialRequested ? <TrainingCenterPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /> : <ManualTrialUnavailablePage title="Simulation & Training Center" description="Training runs are isolated synthetic Manual Trial features." />}</RoleGuard>} />
             <Route path="/field" element={<RoleGuard allowedKeys={['field']} activeUser={workspaceUser}>{manualTrialRequested ? <ManualTrialUnavailablePage title="Field Capture" description="Offline capture, geotag/photo evidence, and server sync are not part of this in-memory simulation." /> : <FieldCapturePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} />}</RoleGuard>} />
             <Route path="/finance" element={<RoleGuard allowedKeys={['finance']} activeUser={workspaceUser}><FinancePage projectId={projectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/compliance" element={<RoleGuard allowedKeys={['compliance']} activeUser={workspaceUser}><CompliancePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
@@ -2434,6 +2437,60 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
     </>}
   </>;
 }
+function TrainingCenterPage({projectId,activeUser,onNotice}:{projectId:string;activeUser?:AnyRecord;onNotice:(kind:'success'|'error'|'info',text:string)=>void}) {
+  const scenarios=useLoad<{scenarios?:AnyRecord[]}>(()=>get('/demo/training/scenarios'),[]);
+  const runs=useLoad<{runs?:AnyRecord[]}>(()=>get('/demo/training/runs'),[activeUser?.id]);
+  const projects=useLoad<{projects?:AnyRecord[]}>(()=>get('/projects'),[]);
+  const [scenarioId,setScenarioId]=useState('export-readiness');
+  const [selectedProjectId,setSelectedProjectId]=useState(projectId||'');
+  const [busy,setBusy]=useState('');
+  const scenarioRows=scenarios.data?.scenarios||[];
+  const projectRows=projects.data?.projects||[];
+  useEffect(()=>{if(!selectedProjectId&&projectRows.length)setSelectedProjectId(projectRows[0].id);},[selectedProjectId,projectRows]);
+  const startRun=async()=>{
+    if(!selectedProjectId||!scenarioId)return;
+    setBusy('start');
+    try{await post('/demo/training/runs',{scenarioId,projectId:selectedProjectId});runs.refresh();onNotice('success','Training run dimulai dengan data sintetis.');}
+    catch(e:any){onNotice('error',e?.message||'Training run tidak dapat dimulai.');}
+    finally{setBusy('');}
+  };
+  const completeStep=async(runId:string,stepId:string)=>{
+    const key=runId+':'+stepId;setBusy(key);
+    try{await post(`/demo/training/runs/${encodeURIComponent(runId)}/steps/${encodeURIComponent(stepId)}/complete`,{result:'pass'});runs.refresh();onNotice('success','Bukti langkah training tercatat.');}
+    catch(e:any){onNotice('error',e?.message||'Langkah belum memenuhi prasyarat.');}
+    finally{setBusy('');}
+  };
+  return <div className="role-dashboard">
+    <PageTitle eyebrow="MANUAL TRIAL · SYNTHETIC ONLY" title="Simulation & Training Center" subtitle="Scenario training terisolasi. Progress hanya dicatat di memori; tidak menyentuh Neon, storage, atau proses produksi." />
+    <Card><PanelHeading title="Mulai skenario" description="Trainer/Admin memulai run untuk Project sintetis. Setiap langkah hanya dapat lulus jika prasyarat data aktual dalam simulasi terpenuhi." />
+      <div className="form-grid">
+        <FormField label="Project simulasi"><select value={selectedProjectId} onChange={e=>setSelectedProjectId(e.target.value)}><option value="">Pilih Project</option>{projectRows.map(p=><option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}</select></FormField>
+        <FormField label="Scenario"><select value={scenarioId} onChange={e=>setScenarioId(e.target.value)}>{scenarioRows.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></FormField>
+      </div>
+      {scenarioRows.find(s=>s.id===scenarioId)?.description&&<p className="muted">{scenarioRows.find(s=>s.id===scenarioId)?.description}</p>}
+      <div className="form-actions"><ActionButton onClick={startRun} disabled={!selectedProjectId||!scenarioId||busy==='start'||activeUser?.isAdmin!==true}>{busy==='start'?'Memulai…':'Mulai Training Run'}</ActionButton></div>
+    </Card>
+    <Card><PanelHeading title="Scenario catalog" description="Step, role peserta, dan bukti yang akan dievaluasi server." />
+      <DataTable columns={[{key:'title',label:'Scenario'},{key:'description',label:'Deskripsi'},{key:'stepCount',label:'Langkah'},{key:'steps',label:'Role',render:s=><span>{Array.from(new Set((s.steps||[]).flatMap((x:any)=>x.roleCodes))).join(', ')}</span>}]} rows={scenarioRows} emptyTitle="Scenario belum tersedia" emptyText="API training belum memuat catalog." />
+    </Card>
+    <Card><PanelHeading title="Training progress" description="Peserta menyelesaikan langkah dengan role yang sesuai. Tombol completion menjalankan evaluasi prasyarat di API." action={<ActionButton variant="secondary" onClick={()=>runs.refresh()}>Refresh</ActionButton>} />
+      {(runs.data?.runs||[]).map((run:any)=>{
+        const scenario=scenarioRows.find(s=>s.id===run.scenario_id);
+        const results=run.step_results||[];
+        return <div key={run.id} className="training-run-card">
+          <div className="training-run-header"><div><strong>{run.scenario_title}</strong><p className="muted">{run.id} · {run.project_id}</p></div><StatusPill value={run.status}/></div>
+          <div className="training-step-list">{(scenario?.steps||[]).map((step:any)=>{
+            const prior=results.find((x:any)=>x.step_id===step.id&&x.result==='pass');
+            const allowed=activeUser?.isAdmin===true||step.roleCodes.includes(activeUser?.role);
+            return <div className="training-step-row" key={step.id}><div className="training-step-copy"><strong>{step.label}</strong><small>Role: {step.roleCodes.join(' / ')} · {step.evidenceHint}</small>{prior&&<small className="training-step-evidence">Lulus oleh {prior.actor_user_id} · {prior.completed_at}</small>}</div><div className="training-step-action">{prior?<StatusPill value="completed"/>:<ActionButton variant="secondary" disabled={!allowed||busy===run.id+':'+step.id||run.status==='completed'} onClick={()=>completeStep(run.id,step.id)}>{busy===run.id+':'+step.id?'Memproses…':'Catat lulus'}</ActionButton>}</div></div>;
+          })}</div>
+        </div>;
+      })}
+      {!runs.loading&&!runs.data?.runs?.length&&<EmptyState title="Belum ada training run" desc="Trainer/Admin dapat memulai skenario di atas."/>}
+    </Card>
+  </div>;
+}
+
 function ManualTrialUnavailablePage({title,description}:{title:string;description:string}) {
   return <div className="role-dashboard"><PageTitle eyebrow="MANUAL TRIAL · SYNTHETIC ONLY" title={title} subtitle={description}/><Card><PanelHeading title="Tidak disimulasikan pada Manual Trial" description="Halaman ini memerlukan perangkat lapangan, layanan eksternal, atau koneksi storage/live API yang sengaja tidak diaktifkan pada mode lokal."/><div className="identity-error"><strong>Acceptance boundary</strong><p>Manual Trial tidak mengakses kamera/GPS, Neon, object storage, provider eksternal, atau mengirim data real. Jangan menafsirkan halaman ini sebagai bukti field-capture atau sync berhasil.</p></div><div className="form-actions"><Link className="secondary-button" to="/my-work">Kembali ke Task Inbox</Link><Link className="secondary-button" to="/">Dashboard Simulasi</Link></div></Card></div>;
 }

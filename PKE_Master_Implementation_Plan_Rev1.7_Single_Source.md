@@ -11006,3 +11006,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### Buyer master-record identity enforcement
 - Buyer list/detail read endpoints previously hard-coded the synthetic Buyer ID for the Buyer persona. They now use the authenticated persona's explicit `buyerId` mapping, preserving entity-scoped behavior if additional Buyer personas are introduced.
 - Commit: `f5f89e9a9bc1d0df7dea769008f803c9b728cd8c`. CI pending.
+
+
+### Buyer Project detail minimization
+- Buyer entity visibility was further narrowed: direct Project reads now use the Buyer-safe Project projection; Project detail omits internal member and role lists and does not expose `assigned_user_ids` or `created_by_user_id`. Internal personas retain their synthetic read-only detail projection.
+- Regression verifies Buyer detail contains no internal membership/role projection or assignment/creator IDs.
+- Commits: `2c5912b2dc114ac41d0b051a6f4329d7bf7bdf13` (route), `622ef0ef9707ca9ea9e49b932e110b21c12d839d` (test). CI pending.

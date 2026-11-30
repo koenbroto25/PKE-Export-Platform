@@ -471,6 +471,73 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/notifications/providers", (_req,res)=>notInDemo(res,"external notification provider read model"));
   app.get("/api/v1/kpis", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","operations.view","logistics.view","finance.view","inventory.view","warehouse.view"])) return; ok(res,{kpis:[],demo:true,note:"No synthetic KPI records seeded."}); });
 
+  // Simulation & Training Center — isolated, synthetic, evidence-backed progress
+  const trainingScenarios = [
+    {id:"export-readiness",title:"Project readiness and document hand-off",description:"Practice PM ownership, task assignment, document metadata capture and independent document review.",steps:[
+      {id:"pm-appointment",label:"Confirm active PM appointment and Project ownership",roleCodes:["pm"],evidenceHint:"The selected Project is owned by an actively appointed PM."},
+      {id:"work-item-assigned",label:"Verify an assigned Project work item",roleCodes:["pm","project_admin"],evidenceHint:"A Project work item is assigned to a user."},
+      {id:"document-metadata",label:"Capture required document metadata",roleCodes:["document_officer"],evidenceHint:"Document metadata is linked to the Project requirement."},
+      {id:"document-reviewed",label:"Complete an independent document review",roleCodes:["document_officer"],evidenceHint:"A document has reached an approved, rejected, or needs-correction review state."}
+    ]},
+    {id:"document-exception-recovery",title:"Document exception and recovery",description:"Practice a documented correction loop and final review; file storage remains disabled.",steps:[
+      {id:"document-exception",label:"Record a document exception",roleCodes:["document_officer"],evidenceHint:"A document is rejected or marked needs-correction with a reason."},
+      {id:"document-resubmitted",label:"Return corrected evidence to review",roleCodes:["document_officer"],evidenceHint:"A document has returned to in-review state."},
+      {id:"document-final-review",label:"Record final independent review",roleCodes:["document_officer"],evidenceHint:"A document is approved after the correction loop."}
+    ]}
+  ];
+  const evaluateTrainingStep=(stepId:string,project:any)=>{
+    const state=getDemoState();
+    if(stepId==="pm-appointment")return !!project.pm_user_id&&isDemoPmAppointed(project.pm_user_id);
+    if(stepId==="work-item-assigned")return state.workItems.some((x:any)=>x.project_id===project.id&&!!x.assignee_user_id);
+    if(stepId==="document-metadata")return state.exportDocuments.some((x:any)=>x.project_id===project.id&&!!x.project_requirement_id&&!!x.original_filename);
+    if(stepId==="document-reviewed")return state.exportDocuments.some((x:any)=>x.project_id===project.id&&["approved","rejected","needs_correction"].includes(x.status));
+    if(stepId==="document-exception")return state.exportDocuments.some((x:any)=>x.project_id===project.id&&["rejected","needs_correction"].includes(x.status)&&!!String(x.notes||"").trim());
+    if(stepId==="document-resubmitted")return state.exportDocuments.some((x:any)=>x.project_id===project.id&&x.status==="in_review");
+    if(stepId==="document-final-review")return state.exportDocuments.some((x:any)=>x.project_id===project.id&&x.status==="approved");
+    return false;
+  };
+  app.get("/api/v1/demo/training/scenarios",(req,res)=>ok(res,{scenarios:trainingScenarios.map((s:any)=>({...s,stepCount:s.steps.length})),demo:true,readOnly:true}));
+  app.post("/api/v1/demo/training/runs",(req,res)=>{
+    if((req as any).user?.role!=="admin")return res.status(403).json({error:"Simulation Trainer/Admin required",code:"DEMO_TRAINER_REQUIRED",demo:true});
+    const scenario=trainingScenarios.find((s:any)=>s.id===req.body?.scenarioId);
+    if(!scenario)return res.status(404).json({error:"Training scenario not found",code:"DEMO_TRAINING_SCENARIO_NOT_FOUND",demo:true});
+    const projectId=String(req.body?.projectId||"");const project=projectById(projectId);
+    if(!project)return res.status(400).json({error:"Project context is required",code:"DEMO_TRAINING_PROJECT_REQUIRED",demo:true});
+    const run={id:nextDemoId("TRAINING"),scenario_id:scenario.id,scenario_title:scenario.title,project_id:project.id,started_by_user_id:(req as any).user.id,status:"in_progress",step_results:[],participants:[],created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    getDemoState().trainingRuns.unshift(run);touchDemoState();created(res,{run,demo:true});
+  });
+  app.get("/api/v1/demo/training/runs",(req,res)=>{
+    const user=(req as any).user;const visible=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id));
+    const runs=getDemoState().trainingRuns.filter((r:any)=>user?.role==="admin"||visible.has(r.project_id));
+    ok(res,{runs,demo:true});
+  });
+  app.post("/api/v1/demo/training/runs/:runId/steps/:stepId/complete",(req,res)=>{
+    const state=getDemoState();const run=state.trainingRuns.find((x:any)=>x.id===req.params.runId);
+    if(!run)return res.status(404).json({error:"Training run not found",code:"DEMO_TRAINING_RUN_NOT_FOUND",demo:true});
+    const project=projectById(run.project_id);const session=(req as any).demo.session;const user=(req as any).user;
+    if(!project||!canDemoUserAccessProject(session,project))return res.status(404).json({error:"Training run not found",code:"DEMO_TRAINING_RUN_NOT_FOUND",demo:true});
+    const scenario=trainingScenarios.find((s:any)=>s.id===run.scenario_id);const step=scenario?.steps.find((x:any)=>x.id===req.params.stepId);
+    if(!step)return res.status(404).json({error:"Training step not found",code:"DEMO_TRAINING_STEP_NOT_FOUND",demo:true});
+    if(user?.role!=="admin"&&!step.roleCodes.includes(user?.role))return res.status(403).json({error:"Persona is not authorized for this training step",code:"DEMO_TRAINING_ROLE_REQUIRED",requiredRoles:step.roleCodes,demo:true});
+    const results=Array.isArray(run.step_results)?run.step_results:[];
+    const prior=results.find((x:any)=>x.step_id===step.id&&x.result==="pass");
+    if(prior)return ok(res,{run,stepResult:prior,idempotentReplay:true,demo:true});
+    const outcome=String(req.body?.result||"pass");
+    const note=String(req.body?.note||"").trim();
+    if(outcome==="fail"){
+      if(note.length<5)return res.status(400).json({error:"Failure evidence note must be at least 5 characters",code:"DEMO_TRAINING_NOTE_REQUIRED",demo:true});
+    }else if(outcome!=="pass")return res.status(400).json({error:"Invalid training result",code:"DEMO_TRAINING_RESULT_INVALID",demo:true});
+    const ready=evaluateTrainingStep(step.id,project);
+    if(outcome==="pass"&&!ready)return res.status(409).json({error:"Training step precondition not satisfied",code:"DEMO_TRAINING_STEP_NOT_READY",stepId:step.id,evidenceHint:step.evidenceHint,demo:true});
+    const stepResult={id:nextDemoId("TRAINING-RESULT"),step_id:step.id,step_label:step.label,role_code:user?.role||null,actor_user_id:user?.id||null,result:outcome,note:note||null,observed_ready:ready,completed_at:new Date().toISOString(),demo:true};
+    results.push(stepResult);run.step_results=results;
+    if(user?.id&&!run.participants.includes(user.id))run.participants.push(user.id);
+    run.status=scenario.steps.every((s:any)=>results.some((x:any)=>x.step_id===s.id&&x.result==="pass"))?"completed":"in_progress";
+    run.updated_at=new Date().toISOString();
+    state.events.unshift({id:nextDemoId("EVENT"),event_type:"training_step_recorded",training_run_id:run.id,project_id:run.project_id,step_id:step.id,actor_user_id:user?.id||null,result:outcome,observed_ready:ready,server_timestamp:stepResult.completed_at,demo:true});
+    touchDemoState();ok(res,{run,stepResult,demo:true});
+  });
+
   // Documents/storage (simulated, no real storage)
   app.get("/api/v1/projects/:projectId/document-requirements", (req,res)=>{ if(!demoRequireProjectPermission(req,res,"documents.view")) return; ok(res,{documentRequirements:getDemoState().documentRequirements.filter((d:any)=>d.project_id===req.params.projectId), demo:true}); });
   app.get("/api/v1/projects/:projectId/documents", (req,res)=>{ if(!demoRequireProjectPermission(req,res,"documents.view")) return; ok(res,{documents:getDemoState().exportDocuments.filter((d:any)=>d.project_id===req.params.projectId), demo:true}); });

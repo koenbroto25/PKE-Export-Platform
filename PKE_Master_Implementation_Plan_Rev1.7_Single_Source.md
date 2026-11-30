@@ -11124,3 +11124,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Supplier Workspace now loads the authenticated `/supplier/shipments` projection and displays only linked Project summaries instead of a static no-data page. Product, capacity, and allocation data remain clearly marked unavailable until modeled.
 - External summary endpoints now include safe export-country code, and regression verifies both Buyer and Supplier summaries.
 - Frontend commit `4e3f03024f2a6a3cb2fc88c4f8857bf60f6fd2c3`; API commit `dc8491a2a40986324b27ff2742a1f6ce3e4db60c`; test commit `56fb1d7d4be8c921cfb3a1b65c8522c436e6b6e0`. CI pending.
+
+
+### CI-driven Buyer Portal contract expectation update
+- Unit Tests #3755 caught one stale source-contract assertion in the older P17 Buyer Portal test that required the removed “Lihat milestone” UI. The new portal correctly no longer calls an unavailable milestone endpoint and explicitly labels milestone/document/contract grant functionality unavailable.
+- Updated the source-contract test to assert the new accurate Project-summary UX and absence of the obsolete milestone control.
+- CI #3755: 880/881 passed; this was a stale UI expectation only. Test correction commit `8e54f24c72060169658dd70f2844665e18efb994`. Exact-head rerun pending.

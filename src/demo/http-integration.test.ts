@@ -552,6 +552,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const finalStep=await request(`/api/v1/demo/training/runs/${exceptionRunId}/steps/document-final-review/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass"})}));
     expect(finalStep.status).toBe(200);
     expect(finalStep.body.run.status).toBe("completed");
+    const resetTraining=await request("/api/v1/demo/reset",auth(admin,{method:"POST",body:"{}"}));
+    expect(resetTraining.status).toBe(200);
+    const freshAdmin=await login("admin");
+    const trainingAfterReset=await request("/api/v1/demo/training/runs",auth(freshAdmin));
+    expect(trainingAfterReset.body.runs).toHaveLength(0);
   });
 
   it("returns honest unavailable states for integrations rather than fake readiness", async () => {

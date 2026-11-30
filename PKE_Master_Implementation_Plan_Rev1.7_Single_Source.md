@@ -11026,3 +11026,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Supplier Project list/detail projections now minimize returned fields and suppress internal membership/role and Buyer/commercial information.
 - Regression verifies positive linkage, unrelated PM Project isolation, and minimized Supplier detail projection.
 - Commits: `897a61e0f447e41855f4523639f91cb0c491d282` (synthetic Supplier/link), `3efdb0ae82851c9dc0b18be5bb464be4b99f47da` (portal positive/negative tests), `0c8fb2a351701d7743aaa2b81c9dbfc1f5921c7e` (Supplier projection), `fa50545491fa04bfaf94471720e36fb5f7cf7410` (projection test). CI pending.
+
+
+### CI fixture correction — Supplier is now mapped
+- Unit Tests #3681 correctly identified two stale persona assumptions after the positive Supplier fixture was added: canonical persona visibility still expected Supplier to have no Project, and capability backtest still treated Supplier as unmapped.
+- Updated both tests to include the linked baseline Project and exercise its capability matrix; cross-Project denial is still explicitly covered against a PM-created Project in the external portal test.
+- CI #3681: 879/881 tests passed; 2 failures were fixture expectations only. Test correction: `78296c561d702dcc0fa8f10eca8a932b0c100121`. Exact-head CI pending.

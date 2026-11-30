@@ -10812,3 +10812,13 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Latest code/test commit: `5721c30172ed0bf50a51af41a7977c9ac2160a75`.
 - Latest plan commit before this note: `bd8b895bb2d5e55405d35a1e014283bc96cecfb1`.
 - Exact-head CI/status retrieval for `5721c30172ed0bf50a51af41a7977c9ac2160a75` returned no workflow runs/status entries. Execution remains **NOT VERIFIED**.
+
+
+## CI failure diagnosis and immediate fix (2026-11-30)
+
+- GitHub Actions was finally visible for commit `46436868cb4ddf47354251295660405af0748488`: Unit Tests run **#3533 FAILED** at the first test step because of one syntax error in the new PM contract-program isolation assertion (missing closing parenthesis).
+- The failure was a test-source parse error, not a runtime authorization assertion. Test summary from run #3533: **860 passed tests**, 96 passing test files, one suite failed to transform (`src/demo/http-integration.test.ts`).
+- Corrected the assertion and committed `a1c06a435fa04a07d4e0d0c62029c3a33fe560a3`.
+- No further code additions until the exact-head rerun is available. The connector has not yet surfaced a workflow run for the corrected commit; status is **PENDING**.
+- Dependency Audit run #1886 was still in progress at the last poll. Continue polling its exact run and collect final result.
+- Current test/code fix head: `a1c06a435fa04a07d4e0d0c62029c3a33fe560a3`.

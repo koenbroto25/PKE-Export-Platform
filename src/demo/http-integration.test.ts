@@ -239,12 +239,16 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const assignedInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(documentOfficer));
     expect(assignedInbox.body.scope).toBe("assigned");
     expect(assignedInbox.body.workItems.some((w:any)=>w.id===task.id)).toBe(true);
+    const docNotifications=await request("/api/v1/notifications",auth(documentOfficer));
+    expect(docNotifications.body.notifications.some((n:any)=>n.work_item_id===task.id)).toBe(true);
     for(const action of ["acknowledge","start","submit"]){
       const result=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({action})}));
       expect(result.status,action).toBe(200);
     }
     const submitted=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"resolve"})}));
     expect(submitted.body.workItem.status).toBe("resolved");
+    const pmNotifications=await request("/api/v1/notifications",auth(pm));
+    expect(pmNotifications.body.notifications.some((n:any)=>n.work_item_id===task.id&&n.title.includes("review PM"))).toBe(true);
     const closed=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"close"})}));
     expect(closed.body.workItem.status).toBe("closed");
     const trace=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}/events`,auth(pm));

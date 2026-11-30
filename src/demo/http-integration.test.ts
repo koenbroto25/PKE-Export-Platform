@@ -199,6 +199,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(replay.status).toBe(200);
     expect(replay.body.idempotentReplay).toBe(true);
     expect(replay.body.project.id).toBe(createdProject.body.project.id);
+    const conflictingReplay=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,targetQuantity:76})}));
+    expect(conflictingReplay.status).toBe(409);
+    expect(conflictingReplay.body.code).toBe("DEMO_IDEMPOTENCY_CONFLICT");
     expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(2);
 
     const contractsBefore=getDemoState().contracts.length;

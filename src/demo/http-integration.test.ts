@@ -694,6 +694,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(crossProgramPatch.status).toBe(404);
     const pm2CycleWrongProgram=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:program.body.contractProgram.id,cadence:"monthly",targetQuantity:15,generationMode:"scheduled_draft"})}));
     expect(pm2CycleWrongProgram.status).toBe(404);
+    const invalidCycle=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:pm2Program.body.contractProgram.id,cadence:"monthly",targetQuantity:0,generationMode:"scheduled_draft"})}));
+    expect(invalidCycle.status).toBe(400);
+    expect(invalidCycle.body.code).toBe("DEMO_CYCLE_POLICY_INVALID");
     const pm2Cycle=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:pm2Program.body.contractProgram.id,cadence:"monthly",targetQuantity:15,generationMode:"scheduled_draft"})}));
     expect(pm2Cycle.status).toBe(201);
     const pm2Cycles=await request(`/api/v1/cycle-policies?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));

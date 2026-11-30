@@ -11130,3 +11130,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests #3755 caught one stale source-contract assertion in the older P17 Buyer Portal test that required the removed “Lihat milestone” UI. The new portal correctly no longer calls an unavailable milestone endpoint and explicitly labels milestone/document/contract grant functionality unavailable.
 - Updated the source-contract test to assert the new accurate Project-summary UX and absence of the obsolete milestone control.
 - CI #3755: 880/881 passed; this was a stale UI expectation only. Test correction commit `8e54f24c72060169658dd70f2844665e18efb994`. Exact-head rerun pending.
+
+
+### Buyer/Supplier portal UX checkpoint — CI green
+- Exact source/test head `8e54f24c72060169658dd70f2844665e18efb994` verified:
+  - Unit Tests **#3759 — SUCCESS** (`46437498787`).
+  - Dependency Audit **#2112 — SUCCESS** (`46437498783`).
+- Buyer portal now shows entity-scoped Project summaries instead of treating Project rows as shipment/milestone records. Supplier portal loads linked Project summaries. Unimplemented shipment/milestone/product/capacity/allocation features are explicitly labeled unavailable rather than presented as empty or fabricated data.
+- The only CI correction was updating an older source-contract assertion from the removed milestone button to the new honest Project-summary UI.

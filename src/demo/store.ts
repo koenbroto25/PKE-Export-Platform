@@ -32,6 +32,7 @@ type StoredState = {
   exportDocuments: any[];
   documentRequirements: any[];
   reportRuns: any[];
+  trainingRuns: any[];
   events: any[];
   pmAppointments: any[];
   projectCreationIdempotency: Record<string,string>;
@@ -71,6 +72,7 @@ function deterministicSeed(): StoredState {
   const workflowDefinitions = [{ id: "DEMO-WF-0001", code: "demo-export-flow", name: "Demo Export Workflow", states: ["draft", "in_review", "approved", "ready"], current_state: "draft", created_at: seededAt }];
   const notifications = [{ id: "DEMO-NOTIF-0001", type: "info", title: "Manual Trial Mode Active", message: "Using deterministic in-memory demo data. No production/Neon writes.", is_read: false, created_at: seededAt }];
   const reportRuns: any[] = [];
+  const trainingRuns: any[] = [];
   const workItems = [
     { id:"DEMO-WORK-0001", project_id:projects[0].id, work_item_type:"task", title:"Confirm buyer agreement and commercial basis", description:"Review buyer, target quantity, settlement unit and agreement reference before Project readiness.", priority:"high", owner_role_code:"pm", assignee_user_id:users.pm.id, status:"open", due_at:"2026-11-29T16:00:00.000Z", escalation_level:0, created_by:users.platform_admin.id, created_at:seededAt, updated_at:seededAt, demo:true },
     { id:"DEMO-WORK-0002", project_id:projects[0].id, work_item_type:"task", title:"Review required export document checklist", description:"Confirm requirements and flag missing evidence; do not mark documents verified without evidence.", priority:"normal", owner_role_code:"document_officer", assignee_user_id:users.document_officer.id, status:"acknowledged", due_at:"2026-12-01T16:00:00.000Z", escalation_level:0, acknowledged_at:seededAt, created_by:users.pm.id, created_at:seededAt, updated_at:seededAt, demo:true },
@@ -97,6 +99,7 @@ function deterministicSeed(): StoredState {
     exportDocuments,
     documentRequirements,
     reportRuns,
+    trainingRuns,
     events,
     pmAppointments: [
       { id: "DEMO-PM-APPOINTMENT-0001", user_id: users.pm.id, status: "active", is_active: true, appointed_by_user_id: users.platform_admin.id, reason: "Synthetic baseline PM appointment for Manual Trial", appointed_at: seededAt, updated_at: seededAt },

@@ -497,6 +497,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const runId=runStart.body.run.id;
 
     const pm=await login("pm");
+    const nonTrainerStart=await request("/api/v1/demo/training/runs",auth(pm,{method:"POST",body:JSON.stringify({scenarioId:"export-readiness",projectId:"DEMO-PROJECT-0001"})}));
+    expect(nonTrainerStart.status).toBe(403);
+    expect(nonTrainerStart.body.code).toBe("DEMO_TRAINER_REQUIRED");
+    const pm2=await login("pm_secondary");
+    const pm2TrainingRuns=await request("/api/v1/demo/training/runs",auth(pm2));
+    expect(pm2TrainingRuns.body.runs).toHaveLength(0);
     const pmStep=await request(`/api/v1/demo/training/runs/${runId}/steps/pm-appointment/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));
     expect(pmStep.status).toBe(200);
     const taskStep=await request(`/api/v1/demo/training/runs/${runId}/steps/work-item-assigned/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));

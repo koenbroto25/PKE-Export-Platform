@@ -11081,3 +11081,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - New Contract records retain explicit `project_id`; scoped contract reads now include project-linked Contracts, in addition to existing Buyer/Contract linkage.
 - Regression covers Buyer mismatch, invalid dates, duplicate code, and valid Contract creation.
 - Commits: `accd9a80bde5b7fd822b3262b2238d48425f4352` (create validation), `158a9d820eb1509908220c3abe78b5863745b265` (read-scope linkage), `7baf15c57f1a6b1faad160f640fea0615bb5508e` (tests). CI pending.
+
+
+### External reporting projection minimization
+- Buyer/Supplier Project report responses now use their respective allowlisted Project projections; external report-run lists omit creator identity and retain only report metadata for visible Projects.
+- This is defense-in-depth for future permission changes; current external roles are still permission-gated.
+- Commit: `b1e64a217d02ddc4c5566c19a1444d583f1635d8`. CI pending.

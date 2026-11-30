@@ -10888,3 +10888,21 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 1. Finish exact-head Unit Tests #3579 (Docker + frontend typecheck/build) and Dependency Audit #1932.
 2. If green, run one final exact-head regression after updating this plan.
 3. Continue remaining route/object-scope audit and normal/exception export lifecycle acceptance; maintain explicit gaps for live browser/API/storage acceptance.
+
+
+## P36-B final exact-head convergence checkpoint (2026-11-30)
+
+- Exact branch checkpoint validated by GitHub Actions:
+  - Unit Tests **#3581 — SUCCESS** (`46419923637`): offline security/unit suite, P22 export lifecycle backtest, P23 UX matrix, P19 assurance contracts, migration/release-package verifiers 052/054/055/113–117, Field Capture contracts, P24 AI benchmark, P25 security matrix, P27 operational vertical-slice matrix, backend build/typecheck, Docker build, frontend typecheck and frontend build all completed successfully.
+  - Dependency Audit Evidence **#1934 — SUCCESS** (`46419923677`): root/frontend production dependency audits, tree audits and evidence upload succeeded.
+- Exact validated plan/head commit: `b2f39700a03f1eb96967abe0c4141cbc6e613011`. Code/test head represented in that commit: `141f00169b26763ba508c7385480b1e2c46a24d9`.
+- Training Center normal and exception-recovery scenario tests passed as part of the offline security/unit test step. The earlier frontend gate typecheck issue and backend missing-scenario guard were corrected before this green checkpoint.
+- P36-B current status: **IMPLEMENTED / CI GREEN** for the source/test/UI slice. Live browser/multi-role acceptance and live external integrations remain **PARTIAL/GAP**, not claimed complete.
+- PR #20 remains open/unmerged; no merge/release action. Vercel skipped. Neon Production/UAT unchanged.
+
+### Next execution queue — remaining product acceptance
+1. Continue object-scope audit for contracts, buyer/supplier/transporter portals, document metadata, report runs and unsupported mutation routes. The newly scoped commercial/contracts/report surfaces are covered by synthetic regression.
+2. Run browser-level multi-role/manual-trial acceptance for Training Center, Project selection, task/document workflows, mobile responsive layout, and reset/session invalidation. CI typecheck/build does not substitute for browser acceptance.
+3. Complete normal + exception export lifecycle simulation beyond Training Center: commercial basis, Project ownership, task/review, document status, logistics hand-off, shipment allocation, finance/reporting boundaries, and exception/recovery scenarios. Keep unsupported surfaces visibly unavailable.
+4. Close external acceptance gaps only when authorized test providers/runtime exist: private storage HTTP round-trip, AIS licensing/provider, bank execution, live model calibration/human adjudication.
+5. Keep release CONDITIONAL until all release-critical acceptance gaps have evidence and PR review/approval.

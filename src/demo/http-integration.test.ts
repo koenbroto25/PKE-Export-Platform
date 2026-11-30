@@ -849,4 +849,59 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     }
   });
 
+  it("fails closed for unsupported Manual Trial persistence mutations without changing seeded state", async () => {
+    const admin=await login("admin");
+    const state=getDemoState();
+    const before={
+      projects:state.projects.length,
+      contractPrograms:state.contractPrograms.length,
+      contracts:state.contracts.length,
+      exportDocuments:state.exportDocuments.length,
+      documentRequirements:state.documentRequirements.length,
+      truckTrips:state.truckTrips.length,
+      inventoryLots:state.inventoryLots.length,
+      journalEntries:state.journalEntries.length,
+      paymentInstructions:state.paymentInstructions.length,
+      workflowDefinitions:state.workflowDefinitions.length,
+      reportSchedules:state.reportSchedules.length,
+      reportRuns:state.reportRuns.length,
+      regulatorySources:state.regulatorySources.length,
+    };
+    const unsupported=[
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/roles",method:"POST",body:{roleCode:"finance"}},
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/members/invite",method:"POST",body:{email:"sim@example.invalid"}},
+      {path:"/api/v1/contracts/DEMO-CONTRACT-0001",method:"PATCH",body:{name:"Changed contract"}},
+      {path:"/api/v1/reports/schedules",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/workflows",method:"POST",body:{projectId:"DEMO-PROJECT-0001",name:"Simulated workflow"}},
+      {path:"/api/v1/storage/presigned-upload",method:"POST",body:{projectId:"DEMO-PROJECT-0001",filename:"sim.pdf"}},
+      {path:"/api/v1/truck-trips",method:"POST",body:{projectId:"DEMO-PROJECT-0001",tripCode:"SIM-TRIP"}},
+      {path:"/api/v1/inventory-lots",method:"POST",body:{projectId:"DEMO-PROJECT-0001",lotCode:"SIM-LOT"}},
+      {path:"/api/v1/journal-entries",method:"POST",body:{projectId:"DEMO-PROJECT-0001",entryDate:"2026-11-30"}},
+      {path:"/api/v1/payment-instructions",method:"POST",body:{projectId:"DEMO-PROJECT-0001",amount:100}},
+      {path:"/api/v1/project-export-documents",method:"POST",body:{projectId:"DEMO-PROJECT-0001",documentType:"SIM"}},
+      {path:"/api/v1/regulatory-sources",method:"POST",body:{sourceName:"SIM"}},
+    ];
+    for(const item of unsupported){
+      const result=await request(item.path,auth(admin,{method:item.method,body:JSON.stringify(item.body)}));
+      expect(result.status,item.path).toBe(501);
+      expect(result.body.code,item.path).toBe("DEMO_NOT_AVAILABLE");
+    }
+    const after=getDemoState();
+    expect({
+      projects:after.projects.length,
+      contractPrograms:after.contractPrograms.length,
+      contracts:after.contracts.length,
+      exportDocuments:after.exportDocuments.length,
+      documentRequirements:after.documentRequirements.length,
+      truckTrips:after.truckTrips.length,
+      inventoryLots:after.inventoryLots.length,
+      journalEntries:after.journalEntries.length,
+      paymentInstructions:after.paymentInstructions.length,
+      workflowDefinitions:after.workflowDefinitions.length,
+      reportSchedules:after.reportSchedules.length,
+      reportRuns:after.reportRuns.length,
+      regulatorySources:after.regulatorySources.length,
+    }).toEqual(before);
+  });
+
 });

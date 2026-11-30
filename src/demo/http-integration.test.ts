@@ -503,6 +503,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
 
   it("enforces default-deny commercial/reporting writes and export-document reads", async () => {
+    resetDemoState();
     const buyer = await login("buyer");
     const buyerCreate = await request("/api/v1/buyers", auth(buyer, { method: "POST", body: JSON.stringify({ name: "Unauthorized Buyer" }) }));
     expect(buyerCreate.status).toBe(403);
@@ -531,8 +532,26 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(fakeRevoke.body.code).toBe("DEMO_NOT_AVAILABLE");
 
     const pm = await login("pm");
-    const program = await request("/api/v1/contract-programs", auth(pm, { method: "POST", body: JSON.stringify({ name: "PM-owned simulated program", settlementUnit: "MT", targetQuantity: 50, cadence: "monthly" }) }));
+    const pmProjects=(await request("/api/v1/projects",auth(pm))).body.projects;
+    const pmProjectId=pmProjects[0].id;
+    const program = await request("/api/v1/contract-programs", auth(pm, { method: "POST", body: JSON.stringify({ projectId:pmProjectId,name: "PM-owned simulated program", settlementUnit: "MT", targetQuantity: 50, cadence: "monthly" }) }));
     expect(program.status).toBe(201);
+    expect(program.body.contractProgram.project_id).toBe(pmProjectId);
+    const pmPrograms=await request("/api/v1/contract-programs",auth(pm));
+    expect(pmPrograms.body.contractPrograms.every((x:any)=>x.project_id===pmProjectId||x.id===getDemoState().projects.find((p:any)=>p.id===pmProjectId)?.contract_program_id).toBe(true);
+    const pm2=await login("pm_secondary");
+    const pm2Project=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({name:"PM2 Contract Scope",targetQuantity:30,settlementUnit:"MT",buyerId:"DEMO-BUYER-0001",basisType:"buyer_agreement",basisReference:"SIM-PM2-SCOPE",idempotencyKey:"SIM-PM2-SCOPE-001"})}));
+    expect(pm2Project.status).toBe(201);
+    const pm2Program=await request("/api/v1/contract-programs",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,name:"PM2 isolated program",targetQuantity:30,settlementUnit:"MT",cadence:"monthly"})}));
+    expect(pm2Program.status).toBe(201);
+    const pm2Programs=await request("/api/v1/contract-programs",auth(pm2));
+    expect(pm2Programs.body.contractPrograms).toEqual([pm2Program.body.contractProgram]);
+    const crossProgram=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));
+    expect(crossProgram.status).toBe(404);
+    const pm2Cycle=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:pm2Program.body.contractProgram.id,cadence:"monthly",targetQuantity:15,generationMode:"scheduled_draft"})}));
+    expect(pm2Cycle.status).toBe(201);
+    const pm2Cycles=await request(`/api/v1/cycle-policies?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));
+    expect(pm2Cycles.body.cyclePolicies).toEqual([pm2Cycle.body.cyclePolicy]);
     const finance = await login("finance");
     const generated = await request("/api/v1/reports/generate", auth(finance, { method: "POST", body: JSON.stringify({ template: "finance-demo" }) }));
     expect(generated.status).toBe(201);

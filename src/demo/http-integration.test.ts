@@ -851,22 +851,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
   it("fails closed for unsupported Manual Trial persistence mutations without changing seeded state", async () => {
     const admin=await login("admin");
-    const state=getDemoState();
-    const before={
-      projects:state.projects.length,
-      contractPrograms:state.contractPrograms.length,
-      contracts:state.contracts.length,
-      exportDocuments:state.exportDocuments.length,
-      documentRequirements:state.documentRequirements.length,
-      truckTrips:state.truckTrips.length,
-      inventoryLots:state.inventoryLots.length,
-      journalEntries:state.journalEntries.length,
-      paymentInstructions:state.paymentInstructions.length,
-      workflowDefinitions:state.workflowDefinitions.length,
-      reportSchedules:state.reportSchedules.length,
-      reportRuns:state.reportRuns.length,
-      regulatorySources:state.regulatorySources.length,
-    };
+    const keys=["projects","contractPrograms","contracts","exportDocuments","documentRequirements","truckTrips","inventoryLots","journalEntries","paymentInstructions","workflowDefinitions","reportSchedules","reportRuns","regulatorySources"];
+    const snapshot=()=>Object.fromEntries(keys.map(key=>[key,Array.isArray((getDemoState() as any)[key])?(getDemoState() as any)[key].length:0]));
+    const before=snapshot();
     const unsupported=[
       {path:"/api/v1/projects/DEMO-PROJECT-0001/roles",method:"POST",body:{roleCode:"finance"}},
       {path:"/api/v1/projects/DEMO-PROJECT-0001/members/invite",method:"POST",body:{email:"sim@example.invalid"}},
@@ -886,22 +873,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       expect(result.status,item.path).toBe(501);
       expect(result.body.code,item.path).toBe("DEMO_NOT_AVAILABLE");
     }
-    const after=getDemoState();
-    expect({
-      projects:after.projects.length,
-      contractPrograms:after.contractPrograms.length,
-      contracts:after.contracts.length,
-      exportDocuments:after.exportDocuments.length,
-      documentRequirements:after.documentRequirements.length,
-      truckTrips:after.truckTrips.length,
-      inventoryLots:after.inventoryLots.length,
-      journalEntries:after.journalEntries.length,
-      paymentInstructions:after.paymentInstructions.length,
-      workflowDefinitions:after.workflowDefinitions.length,
-      reportSchedules:after.reportSchedules.length,
-      reportRuns:after.reportRuns.length,
-      regulatorySources:after.regulatorySources.length,
-    }).toEqual(before);
+    expect(snapshot()).toEqual(before);
   });
 
 });

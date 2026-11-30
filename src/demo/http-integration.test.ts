@@ -703,8 +703,17 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(pm2Cycles.body.cyclePolicies).toEqual([pm2Cycle.body.cyclePolicy]);
 
     const adminForBuyer=await login("admin");
+    const duplicateBuyerCode=await request("/api/v1/buyers",auth(adminForBuyer,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Duplicate Demo Buyer",code:"DEMOBUY",countryCode:"ID"})}));
+    expect(duplicateBuyerCode.status).toBe(409);
+    expect(duplicateBuyerCode.body.code).toBe("DEMO_BUYER_CODE_CONFLICT");
+    const invalidBuyerCountry=await request("/api/v1/buyers",auth(adminForBuyer,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid Country Buyer",code:"SIM-BUYER-X",countryCode:"IDN"})}));
+    expect(invalidBuyerCountry.status).toBe(400);
+    expect(invalidBuyerCountry.body.code).toBe("DEMO_BUYER_INVALID");
     const newBuyer=await request("/api/v1/buyers",auth(adminForBuyer,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"PM2 Isolated Buyer",code:"SIM-BUYER-2",countryCode:"ID"})}));
     expect(newBuyer.status).toBe(201);
+    const forbiddenBuyerPatch=await request(`/api/v1/buyers/${newBuyer.body.buyer.id}`,auth(adminForBuyer,{method:"PATCH",body:JSON.stringify({buyerId:"DEMO-BUYER-0001",isActive:"yes"})}));
+    expect(forbiddenBuyerPatch.status).toBe(400);
+    expect(forbiddenBuyerPatch.body.code).toBe("DEMO_BUYER_PATCH_FIELDS_INVALID");
     const buyer2Project=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({name:"PM2 Buyer-2 Contract Project",targetQuantity:20,settlementUnit:"MT",buyerId:newBuyer.body.buyer.id,basisType:"buyer_agreement",basisReference:"SIM-BUYER2-AGREEMENT",idempotencyKey:"SIM-PM2-BUYER2-001"})}));
     expect(buyer2Project.status).toBe(201);
     const buyer2Contract=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:newBuyer.body.buyer.id,code:"SIM-CTR-B2",name:"PM2 Buyer 2 Contract",startDate:"2026-11-30"})}));

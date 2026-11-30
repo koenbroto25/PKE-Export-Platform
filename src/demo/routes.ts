@@ -26,8 +26,9 @@ function visibleDemoContracts(session:any, projectId?:string) {
   const visibleProjects=visibleDemoProjects(session).filter((p:any)=>!projectId||p.id===projectId);
   const allowedContractIds=new Set(visibleProjects.map((p:any)=>p.contract_id).filter(Boolean));
   const allowedBuyerIds=new Set(visibleProjects.map((p:any)=>p.buyer_id).filter(Boolean));
+  const allowedProjectIds=new Set(visibleProjects.map((p:any)=>p.id));
   return getDemoState().contracts.filter((contract:any)=>
-    allowedContractIds.has(contract.id)||allowedBuyerIds.has(contract.buyer_id)
+    allowedContractIds.has(contract.id)||allowedBuyerIds.has(contract.buyer_id)||allowedProjectIds.has(contract.project_id)
   );
 }
 

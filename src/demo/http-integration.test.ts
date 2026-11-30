@@ -408,6 +408,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await request("/api/v1/buyers",auth(buyer))).body.buyers.map((b:any)=>b.id)).toEqual(["DEMO-BUYER-0001"]);
     expect((await request("/api/v1/buyers/DEMO-BUYER-0001",auth(buyer))).status).toBe(200);
     expect((await request("/api/v1/buyers/DEMO-BUYER-9999",auth(buyer))).status).toBe(404);
+    const buyerContracts=await request("/api/v1/contracts",auth(buyer));
+    expect(buyerContracts.status).toBe(200);
+    expect(buyerContracts.body.contracts.map((x:any)=>x.id)).toEqual(["DEMO-CONTRACT-0001"]);
     const buyerProjectDetail=await request("/api/v1/projects/DEMO-PROJECT-0001/detail",auth(buyer));
     expect(buyerProjectDetail.status).toBe(200);
     expect(buyerProjectDetail.body.members).toEqual([]);

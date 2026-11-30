@@ -394,6 +394,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const buyer = await login("buyer");
     const buyerProjects = await request("/api/v1/projects", auth(buyer));
     expect(buyerProjects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect(buyerProjects.body.projects[0]).not.toHaveProperty("assigned_user_ids");
+    expect(buyerProjects.body.projects[0]).not.toHaveProperty("created_by_user_id");
     const buyerPortal = await request("/api/v1/buyer/shipments", auth(buyer));
     expect(buyerPortal.body.identityMapped).toBe(true);
     expect(buyerPortal.body.buyerId).toBe("DEMO-BUYER-0001");

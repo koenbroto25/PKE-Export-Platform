@@ -11046,3 +11046,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
   - Dependency Audit **#2042 — SUCCESS** (run `46434010160`): root/frontend production audits, dependency-tree audits and evidence upload green.
 - Latest audited behaviors: explicit Buyer/Supplier identity linkage; both external portals are entity-scoped; Supplier mapped positive access plus cross-Project denial; Buyer/Supplier-safe Project projections; PM generic Project creation no longer implicitly inherits Buyer Contract Program; Project PATCH allowlist prevents PM/Buyer/assignment/contract/status governance bypass; work-item event trace ordering is deterministic for equal timestamps.
 - No Neon write, Production mutation, merge or release. PR #20 remains open/unmerged. Vercel may automatically redeploy from GitHub commits as noted by the user; no manual Vercel deployment action was initiated.
+
+
+## Contract Program integrity audit continuation (2026-11-30)
+- Contract Program create now validates Buyer and Contract references against active synthetic records; Contract must belong to selected Buyer. Settlement units are constrained to supported Project units. Cadence/generation mode values receive bounded nonempty text validation.
+- Contract Program PATCH now uses an allowlist and rejects Buyer/Contract linkage changes and other unsupported fields. Name, quantity, unit, cadence, generation mode, description and active flag are validated before mutation.
+- Regression covers invalid Buyer, invalid unit, forbidden Buyer/Contract linkage patch, and a valid quantity/unit update.
+- Route commit: `e228b9fe51fe72c2f1627aa1b9aa22cf2a469208`; test commit: `df6f262d7e82c9149862d91e6e582b8299a504e2`. CI pending.

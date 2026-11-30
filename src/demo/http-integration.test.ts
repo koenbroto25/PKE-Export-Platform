@@ -192,9 +192,15 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const reactivated=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"active",reason:"Synthetic reactivation backtest"})}));
     expect(reactivated.status).toBe(200);
 
+    const missingTransferReason=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041"})}));
+    expect(missingTransferReason.status).toBe(400);
+    expect(missingTransferReason.body.code).toBe("DEMO_REASON_REQUIRED");
     const transfer=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",reason:"Synthetic PM handover"})}));
     expect(transfer.status).toBe(200);
     expect(transfer.body.project.pm_user_id).toBe("DEMO-USER-0041");
+    expect(transfer.body.transfer).toMatchObject({fromUserId:"DEMO-USER-0004",toUserId:"DEMO-USER-0041",reason:"Synthetic PM handover"});
+    const transferEvent=transfer.body.project && (await request("/api/v1/projects",auth(platform))).body.projects.length;
+    expect(transferEvent).toBe(3);
     expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(1);
     expect((await request(`/api/v1/projects/${createdProject.body.project.id}`,auth(pm))).status).toBe(404); // former PM loses access after handover
     expect((await request("/api/v1/pm/portfolio",auth(pm2))).body.projects).toHaveLength(2);

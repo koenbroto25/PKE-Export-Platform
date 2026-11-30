@@ -257,7 +257,7 @@ export function registerDemoApiRoutes(app: Express) {
       const contract=state.contracts.find((x:any)=>x.id===p.contract_id||x.id===program?.contract_id);
       return p.buyer_id===buyerId||program?.buyer_id===buyerId||contract?.buyer_id===buyerId;
     });
-    ok(res,{identityMapped:true,buyerId,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),demo:true});
+    ok(res,{identityMapped:true,buyerId,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit,exportCountryCode:p.export_country_code||null})),demo:true});
   });
   app.get("/api/v1/supplier/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;
@@ -267,7 +267,7 @@ export function registerDemoApiRoutes(app: Express) {
     // Supplier association is not modeled in the current synthetic dataset. Fail closed until
     // an explicit Project-Supplier link exists rather than leaking every assigned Project.
     const projects=supplierId?state.projects.filter((p:any)=>(Array.isArray(p.supplier_ids)&&p.supplier_ids.includes(supplierId))||(p.supplier_id===supplierId)): [];
-    ok(res,{identityMapped:!!supplierId,supplierId:supplierId||null,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit})),scope:supplierId?"mapped-supplier":"unmapped-supplier",demo:true});
+    ok(res,{identityMapped:!!supplierId,supplierId:supplierId||null,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit,exportCountryCode:p.export_country_code||null})),scope:supplierId?"mapped-supplier":"unmapped-supplier",demo:true});
   });
 
   app.get("/api/v1/me", (req: Request, res: Response) => {

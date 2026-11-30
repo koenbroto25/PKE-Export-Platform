@@ -11074,3 +11074,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
   - Dependency Audit **#2062 — SUCCESS** (`46434906546`): root/frontend production dependency audits, tree audits and evidence passed.
 - New integrity fixes covered: Contract Program Buyer/Contract validation and update allowlist; Cycle Policy positive quantity/text validation; Buyer master-data uniqueness/ISO country/allowlisted patch validation.
 - Exact code/test head is green. Master Plan doc-only checkpoint will trigger its own CI. No Neon Production writes, merge, release, or manual Vercel action.
+
+
+### Contract master-data validation and Project linkage
+- Contract create now requires a visible Project context, active Buyer, matching Project commercial Buyer (when defined), unique Contract code per Buyer, bounded code/name, valid start date, and valid end date not earlier than start.
+- New Contract records retain explicit `project_id`; scoped contract reads now include project-linked Contracts, in addition to existing Buyer/Contract linkage.
+- Regression covers Buyer mismatch, invalid dates, duplicate code, and valid Contract creation.
+- Commits: `accd9a80bde5b7fd822b3262b2238d48425f4352` (create validation), `158a9d820eb1509908220c3abe78b5863745b265` (read-scope linkage), `7baf15c57f1a6b1faad160f640fea0615bb5508e` (tests). CI pending.

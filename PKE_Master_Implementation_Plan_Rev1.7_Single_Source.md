@@ -11032,3 +11032,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests #3681 correctly identified two stale persona assumptions after the positive Supplier fixture was added: canonical persona visibility still expected Supplier to have no Project, and capability backtest still treated Supplier as unmapped.
 - Updated both tests to include the linked baseline Project and exercise its capability matrix; cross-Project denial is still explicitly covered against a PM-created Project in the external portal test.
 - CI #3681: 879/881 tests passed; 2 failures were fixture expectations only. Test correction: `78296c561d702dcc0fa8f10eca8a932b0c100121`. Exact-head CI pending.
+
+
+### CI-driven deterministic work-item event trace
+- Unit Tests #3685 found one timing-sensitive assertion: work-item events sorted only by timestamp could reorder two events sharing the same millisecond timestamp. The recorded transition sequence is logically submit → resolve → close, but equal timestamps caused the trace to display resolve before submit.
+- Added deterministic ID tie-breaker after timestamp ordering so same-timestamp events retain creation sequence.
+- CI #3685: 880/881 passed; the only failure was this event-order assertion. Fix commit: `920e92f968fdc2d1b123adec2e2e66fcc466ac30`. Exact-head CI pending.

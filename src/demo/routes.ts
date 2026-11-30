@@ -519,13 +519,14 @@ export function registerDemoApiRoutes(app: Express) {
 
   // Reports / dashboard
   app.get("/api/v1/reports/portfolio", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","report.view","reports.create"])) return; const projects=visibleDemoProjects((req as any).demo.session); ok(res,{activeProjects:projects.filter((p:any)=>p.status==="active").length, contractVolume:projects.reduce((a:number,p:any)=>a+Number(p.target_quantity||0),0), approvedBudget:null, shipmentCount:0, committedCost:null, actualCost:null, outstandingReceivables:null, criticalComplianceBlockers:null, dataFreshness:new Date().toISOString(), demo:true}); });
-  app.get("/api/v1/reports/project/:projectId", (req,res)=>{ if(!demoRequireProjectPermission(req,res,"project.view")||!demoRequireAnyPermission(req,res,["reports.view","report.view"])) return; const projectId=Array.isArray(req.params.projectId)?req.params.projectId[0]:req.params.projectId; const p=projectById(projectId); if(!p) return res.status(404).json({error:"Project not found",demo:true}); ok(res,{project:p, demo:true, activeProjects:1, contractVolume:Number(p.target_quantity||0), approvedBudget:null, shipmentCount:0, dataFreshness:new Date().toISOString()}); });
+  app.get("/api/v1/reports/project/:projectId", (req,res)=>{ if(!demoRequireProjectPermission(req,res,"project.view")||!demoRequireAnyPermission(req,res,["reports.view","report.view"])) return; const projectId=Array.isArray(req.params.projectId)?req.params.projectId[0]:req.params.projectId; const p=projectById(projectId); if(!p) return res.status(404).json({error:"Project not found",demo:true}); const user=(req as any).user;const reportProject=user?.role==="buyer"?demoBuyerProjectProjection(p):user?.role==="supplier"?demoSupplierProjectProjection(p):p;ok(res,{project:reportProject, demo:true, activeProjects:1, contractVolume:Number(p.target_quantity||0), approvedBudget:null, shipmentCount:0, dataFreshness:new Date().toISOString()}); });
   app.get("/api/v1/reports/templates", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","report.view"])) return; ok(res,{templates:[{id:"DEMO-TPL-001",name:"Demo Portfolio Summary",type:"portfolio"}], demo:true}); });
   app.get("/api/v1/reports/runs", (req,res)=>{
     if(!demoRequireAnyPermission(req,res,["reports.view","report.view"])) return;
     const user=(req as any).user;const allowed=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id));
     const runs=getDemoState().reportRuns.filter((r:any)=>r.project_id?allowed.has(r.project_id):(user?.isAdmin===true||r.created_by_user_id===user?.id));
-    ok(res,{runs,demo:true});
+    const external=user?.role==="buyer"||user?.role==="supplier";
+    ok(res,{runs:external?runs.map((r:any)=>({id:r.id,project_id:r.project_id,template:r.template,status:r.status,note:r.note,created_at:r.created_at})):runs,demo:true});
   });
   app.post("/api/v1/reports/generate", (req,res)=>{
     if(!demoRequireProjectPermission(req,res,"reports.generate")) return;

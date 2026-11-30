@@ -442,7 +442,18 @@ export function registerDemoApiRoutes(app: Express) {
     if(!project||!canDemoUserAccessProject((req as any).demo.session,project))return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
     const name=String(b.name||"").trim();const quantity=Number(b.targetQuantity);
     if(name.length<2||!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Name and positive target quantity required",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
-    const x={id:nextDemoId("PROGRAM"),project_id:project.id,name,buyer_id:b.buyerId||project.buyer_id||null,contract_id:b.contractId||project.contract_id||null,settlement_unit:b.settlementUnit||project.settlement_unit,target_quantity:quantity,cadence:b.cadence||"monthly",generation_mode:b.generationMode||"scheduled_draft",description:b.description||null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    const buyerId=String(b.buyerId||project.buyer_id||"").trim()||null;
+    const contractId=String(b.contractId||project.contract_id||"").trim()||null;
+    const buyer=buyerId?s.buyers.find((x:any)=>x.id===buyerId&&x.is_active!==false):null;
+    const contract=contractId?s.contracts.find((x:any)=>x.id===contractId&&x.is_active!==false):null;
+    if(buyerId&&!buyer)return res.status(404).json({error:"Active Buyer not found",code:"DEMO_BUYER_NOT_FOUND",demo:true});
+    if(contractId&&(!contract||contract.buyer_id!==buyerId))return res.status(404).json({error:"Active Contract not found for selected Buyer",code:"DEMO_CONTRACT_NOT_FOUND",demo:true});
+    const settlementUnit=String(b.settlementUnit||project.settlement_unit||"MT").toUpperCase();
+    if(!["MT","KG","TON","T"].includes(settlementUnit))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
+    const cadence=String(b.cadence||"monthly").trim();
+    const generationMode=String(b.generationMode||"scheduled_draft").trim();
+    if(cadence.length<2||cadence.length>40||generationMode.length<2||generationMode.length>40)return res.status(400).json({error:"Cadence and generation mode must be valid text values",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
+    const x={id:nextDemoId("PROGRAM"),project_id:project.id,name,buyer_id:buyerId,contract_id:contractId,settlement_unit:settlementUnit,target_quantity:quantity,cadence,generation_mode:generationMode,description:b.description||null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
     s.contractPrograms.unshift(x);touchDemoState();created(res,{contractProgram:x,demo:true});
   });
   app.patch("/api/v1/contract-programs/:id", (req,res) => {
@@ -451,13 +462,16 @@ export function registerDemoApiRoutes(app: Express) {
     if(!project||!canDemoUserAccessProject((req as any).demo.session,project))return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
     const x=visibleDemoContractPrograms((req as any).demo.session,projectId).find((i:any)=>i.id===req.params.id);
     if(!x)return res.status(404).json({error:"Contract program not found",demo:true});
-    if(b.name!==undefined)x.name=String(b.name).trim();
-    if(b.settlementUnit!==undefined)x.settlement_unit=b.settlementUnit;
+    const allowed=new Set(["projectId","project_id","name","settlementUnit","targetQuantity","cadence","generationMode","description","isActive"]);
+    const forbidden=Object.keys(b).filter((key)=>!allowed.has(key));
+    if(forbidden.length)return res.status(400).json({error:"Buyer/Contract linkage and Project ownership cannot be changed through Contract Program PATCH.",code:"DEMO_CONTRACT_PROGRAM_PATCH_FIELDS_INVALID",fields:forbidden,demo:true});
+    if(b.name!==undefined){const name=String(b.name).trim();if(name.length<2||name.length>200)return res.status(400).json({error:"Program name must be 2-200 characters",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.name=name;}
+    if(b.settlementUnit!==undefined){const unit=String(b.settlementUnit).toUpperCase();if(!["MT","KG","TON","T"].includes(unit))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.settlement_unit=unit;}
     if(b.targetQuantity!==undefined){const quantity=Number(b.targetQuantity);if(!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Target quantity must be positive",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.target_quantity=quantity;}
-    if(b.cadence!==undefined)x.cadence=b.cadence;
-    if(b.generationMode!==undefined)x.generation_mode=b.generationMode;
-    if(b.description!==undefined)x.description=b.description;
-    if(b.isActive!==undefined)x.is_active=!!b.isActive;
+    if(b.cadence!==undefined){const cadence=String(b.cadence).trim();if(cadence.length<2||cadence.length>40)return res.status(400).json({error:"Invalid cadence",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.cadence=cadence;}
+    if(b.generationMode!==undefined){const mode=String(b.generationMode).trim();if(mode.length<2||mode.length>40)return res.status(400).json({error:"Invalid generation mode",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.generation_mode=mode;}
+    if(b.description!==undefined)x.description=b.description===null?null:String(b.description);
+    if(b.isActive!==undefined){if(typeof b.isActive!=="boolean")return res.status(400).json({error:"isActive must be boolean",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.is_active=b.isActive;}
     x.updated_at=new Date().toISOString();touchDemoState();ok(res,{contractProgram:x,demo:true});
   });
   app.get("/api/v1/cycle-policies", (req,res) => {

@@ -10749,3 +10749,34 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Current application/test head: `5a47209e6389dca10aa7f874f31fcb8942de5270`. Latest plan checkpoint commit: `86441e6d5f61f99dc6df7d852126b9dccbe7454a`.
 - GitHub combined commit-status query returned **no status entries** for the code head or latest plan checkpoint; the workflow-run connector also returned no run. This is **NO EVIDENCE / NOT VERIFIED**, not PASS or FAIL. Push triggers are present for both Unit Tests and Dependency Audit on the working branch.
 - Therefore stop code expansion at this checkpoint until the exact-head CI evidence can be retrieved or tests can be run in a permitted environment. Fix any actual failures, then resume P36-B role-scope backtest.
+
+
+## P36-B — Canonical-role isolation backtest expansion + PM governance audit (2026-11-30)
+
+### Additional source changes
+1. Expanded the former 7-role capability check to iterate all Manual Trial personas (expected inventory ≥40), deriving expected outcomes from each persona's exposed permission set and checking Project list, permission projection, document view/create and Project configuration activation.
+   - Handles PM-secondary by creating an owned synthetic Project in the isolated test fixture.
+2. Added a Project-context isolation matrix across every persona for both query-bound KPI reads and body-bound notification mutation. Expected outcomes distinguish trainer admin, PM-secondary owner, platform admin (scope allowed but route permission denied), and unrelated personas (Project not found).
+3. Closed two remaining PM governance audit gaps:
+   - Global PM appointment create/reactivate now requires a reason (≥5 chars) and emits `pm_appointment_created` or `pm_appointment_reactivated` event with actor, PM user, status transition, reason and timestamp.
+   - Direct Project PM assignment now requires a reason and emits `project_pm_assigned` with Project, actor, previous/new PM, reason and timestamp.
+4. Regression assertions added for missing reason, successful reappointment, event evidence, missing direct assignment reason, and assignment event.
+
+### Exact commits
+- Role/context matrices: `439951df60cdb36df0af77ee3839ec5afba94e68`, `3f16bb2fc90f842a2b3ae6aba5ab3d54b403bfa8`, `d94837ea159de701649ef4e24e27e5680e116f75`.
+- PM appointment governance: `d829fa7984ebda93ffe9565c4a1e6a4ded4271c1`.
+- PM governance regression: `5b35a7e5f7a631b07bf32d4c2166ea2e848218c7`, `472252cef68a779df562bcf92aab16788b07c8df`.
+- Current source/test head: `472252cef68a779df562bcf92aab16788b07c8df`.
+
+### Validation boundary
+- Static source review confirms the new test cases and guards are present. **They have not been executed**; GitHub workflow/status retrieval currently returns no run/status evidence for the previous checkpoint.
+- The project-context matrix uses synthetic fixture data only and does not connect to Neon.
+- P36-B role capability and Project-isolation coverage is now **IMPLEMENTED IN TEST SOURCE / EXECUTION PENDING**.
+- PM appointment, reappointment, Project assignment, transfer and deactivation now all require an administrative reason where they change governance state; event audit is covered by tests for appointment-status, reappointment, assignment and transfer. Project-assignment deactivation already had its event assertion.
+- No Neon writes, Vercel action, PR merge, or release performed.
+
+### Next convergence actions
+1. Retrieve exact-head CI for `472252cef68a779df562bcf92aab16788b07c8df`; if absent, identify the trigger/connector limitation before assuming it ran.
+2. Run the expanded Manual Trial integration suite and all repo checks in a permitted runtime, or obtain GitHub Actions evidence. Correct any test fixture/status mismatch.
+3. Continue P36-B route-by-route authorization audit: global read filtering, object-assignment scope, permission aliases, external Buyer/Supplier/Provider views, unsupported mutation guards, and unknown-route default deny.
+4. Then proceed to the Training Center vertical slice using only the existing Master Plan; do not start a new document or feature phase.

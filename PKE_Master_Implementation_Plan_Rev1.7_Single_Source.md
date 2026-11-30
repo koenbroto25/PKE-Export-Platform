@@ -10780,3 +10780,27 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 2. Run the expanded Manual Trial integration suite and all repo checks in a permitted runtime, or obtain GitHub Actions evidence. Correct any test fixture/status mismatch.
 3. Continue P36-B route-by-route authorization audit: global read filtering, object-assignment scope, permission aliases, external Buyer/Supplier/Provider views, unsupported mutation guards, and unknown-route default deny.
 4. Then proceed to the Training Center vertical slice using only the existing Master Plan; do not start a new document or feature phase.
+
+
+## P36-B follow-on — commercial synthetic data isolation (2026-11-30)
+
+### Finding and corrective implementation
+- Static route audit found PM-authorized `contract-programs` and `cycle-policies` list/detail routes returned global synthetic records. Project context was checked on some writes but list reads did not filter to the caller's visible Projects. The program PATCH also used unrestricted `Object.assign`, allowing arbitrary field mutation.
+- Implemented Project-scoped visibility through a shared synthetic visibility filter using visible Project `contract_program_id` and program `project_id` associations.
+- Program list/detail now filter to visible Projects; optional `projectId` context is enforced by the shared Project boundary.
+- Program creation now requires an accessible Project context, validates name/positive target quantity, links Project/Buyer/Contract, and stores the Project association.
+- Program PATCH requires accessible Project context, verifies the program is linked to that Project, and uses an allowlist of mutable fields instead of mass assignment.
+- Cycle-policy list is filtered to visible program IDs; cycle-policy creation requires an accessible Project and a Contract Program visible within that Project.
+- Added synthetic regression coverage for PM1 vs PM2 visibility, cross-PM detail denial, and Project-bound cycle policy visibility.
+- Route commits: `a0b94bf9b8e65fe2a1d942c547040ea9f3fb1899`, syntax correction `fb66d76d264ebbbf591d9327a5ad39fa151d7606`.
+- Regression commit: `e6203bb8ce52769707c14bf88ec36abd40e817dc`.
+
+### Current checkpoint
+- Current source/test head: `e6203bb8ce52769707c14bf88ec36abd40e817dc`.
+- Role capability matrix covers the full persona inventory; Project query/body isolation matrix covers all persona choices; PM governance and commercial read/write isolation test source has been expanded.
+- Test execution and exact-head CI remain **PENDING / NOT VERIFIED**. No local repository runtime was available, and the GitHub workflow/status connector has not returned check evidence. Do not call this PASS until actual test execution is available.
+- No Neon, Vercel, PR merge or release action.
+
+### Remaining audit focus
+- Continue object-scope checks for contracts, buyers, supplier/shipment portals, document metadata and report runs. Distinguish global master data from Project-owned records and ensure project associations are enforced on detail/update paths.
+- Then complete the Training Center slice and full normal/exception export lifecycle backtest, using this Master Plan only.

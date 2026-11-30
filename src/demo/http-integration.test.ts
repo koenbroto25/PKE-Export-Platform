@@ -501,6 +501,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(immutableFields.status).toBe(400);
     expect(immutableFields.body.code).toBe("DEMO_PROJECT_PATCH_FIELDS_INVALID");
     expect(immutableFields.body.fields).toContain("pm_user_id");
+    const invalidUnit=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({settlementUnit:"shipment"})}));
+    expect(invalidUnit.status).toBe(400);
+    expect(invalidUnit.body.code).toBe("DEMO_PROJECT_PATCH_INVALID");
+    const normalizedUnit=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({settlementUnit:"ton"})}));
+    expect(normalizedUnit.status).toBe(200);
+    expect(normalizedUnit.body.project.settlement_unit).toBe("Ton");
     const safePatch=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({name:"SIM Integration Project Updated",targetQuantity:125,exportCountryCode:"ID"})}));
     expect(safePatch.status).toBe(200);
     expect(safePatch.body.project).toMatchObject({name:"SIM Integration Project Updated",target_quantity:125,export_country_code:"ID"});

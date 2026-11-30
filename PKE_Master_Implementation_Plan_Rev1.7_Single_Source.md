@@ -10985,3 +10985,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - External project-list endpoints (`buyer-projects`, `supplier-projects`) are entity-scoped; Buyer read of Buyer records is identity-limited. Regression tests cover Buyer isolation from a PM-created unrelated Project, Supplier empty/unmapped state, and Supplier direct Project access denial.
 - Commits: `c30f2972193eefb718ea4d294efd26f70d46e3c9` (portal routes), `8e9a6e73c9960f687b9e906b785eec456950a27` (Buyer persona identity), `ec49d300e82b632a1e77f2ed8f6acf720d46532b` (Supplier remains unmapped), `16c0ceeb09100551c0437a49fbe2fe3800eeee81` (auth identity context), `0f0c05e56759abc0d24a689909acfac2028fbaff` (project lists), `364cf589f9a38c81a47be9a911ab081f574e509d` (portal tests), `a5912280f14b516a48ae997aed3cb34dfc585c5c` (generic project visibility), `5b180a07f0a242e42e0174f893c72bec73851768` (Supplier cross-scope test).
 - Exact-head CI pending. This audit correction is synthetic Manual Trial only; no Neon Production data changes.
+
+
+### CI audit correction — synthetic generic Project must not inherit Buyer commercial linkage
+- CI Unit Tests #3637 exposed fixture assumptions that the generic Project endpoint auto-attached the first Contract Program. That behavior could incorrectly make a PM's generic/internal Project visible in a Buyer portal.
+- Removed the implicit default Contract Program from generic Project creation. A Program can only be attached if explicitly supplied and visible to the caller; invalid/unavailable Program IDs fail closed.
+- Adjusted persona scope tests to treat Supplier as unmapped (no generic Project access) and Buyer KPI permission denial as 403, while the direct Buyer cross-Project/resource isolation checks remain 404.
+- Corrected portal test expectations to require only the Buyer-linked Project and zero Supplier Projects until an explicit Supplier association exists.
+- CI #3637 initial result: 4 expectation failures in the external persona tests (877/881 tests passed); source fixes are in commits `4a3165cc100925237e61bf4316e04b3ccfea6a40`, `6c31774f4d77efbb7045113e902b42f59e4d2dcb`, and `8a6605fb797d4c6101df953dc17f9860ae99cdbf`. New exact-head CI pending.

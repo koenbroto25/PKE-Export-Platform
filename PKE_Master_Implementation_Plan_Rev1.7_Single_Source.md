@@ -11001,3 +11001,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Regression verifies ownership/linkage/assignment/status mutation rejection and a valid name/quantity/country update. Portfolio fixture quantity expectation updated accordingly.
 - Commits: `19e4b893d5d0a2f0d4e2c903ed2094f2edddc6bf` (route), `ab6634740fbd13be577c3db3ab56fe5b79ee952f` (test), `cba148382665980f1caf83c566dd96e46d81f8e6` (KPI fixture), `29317202b4d8f8e900c08fc09f6fe15298cc71f5` (external persona scope expectation).
 - CI run `#3645` had one remaining assertion mismatch after identity scope enforcement (Buyer cross-Project KPI correctly returned 404 rather than the expected 403); this expectation was corrected. Exact latest-head CI pending.
+
+
+### Buyer master-record identity enforcement
+- Buyer list/detail read endpoints previously hard-coded the synthetic Buyer ID for the Buyer persona. They now use the authenticated persona's explicit `buyerId` mapping, preserving entity-scoped behavior if additional Buyer personas are introduced.
+- Commit: `f5f89e9a9bc1d0df7dea769008f803c9b728cd8c`. CI pending.

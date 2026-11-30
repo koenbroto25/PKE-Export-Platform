@@ -46,6 +46,12 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain("canManageProjectRoles && !manualTrialRequested");
     expect(app).toContain("Neon Auth provisioning tidak tersedia dalam Manual Trial Mode.");
   });
+  it("routes Field Capture to an explicit simulation boundary instead of live device/storage flows",()=>{
+    const app=source("frontend/src/App.tsx");
+    expect(app).toContain("manualTrialRequested ? <ManualTrialUnavailablePage title=\"Field Capture\"");
+    expect(app).toContain("Manual Trial tidak mengakses kamera/GPS, Neon, object storage, provider eksternal");
+    expect(app).toContain("Acceptance boundary");
+  });
   it("maps every canonical role to a dashboard profile and validates role links",()=>{
     const catalogue=source("src/role-catalogue.ts");
     const dashboard=source("frontend/src/RoleDashboardPage.tsx");

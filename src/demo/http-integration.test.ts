@@ -716,8 +716,17 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(forbiddenBuyerPatch.body.code).toBe("DEMO_BUYER_PATCH_FIELDS_INVALID");
     const buyer2Project=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({name:"PM2 Buyer-2 Contract Project",targetQuantity:20,settlementUnit:"MT",buyerId:newBuyer.body.buyer.id,basisType:"buyer_agreement",basisReference:"SIM-BUYER2-AGREEMENT",idempotencyKey:"SIM-PM2-BUYER2-001"})}));
     expect(buyer2Project.status).toBe(201);
+    const wrongBuyerContract=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:"DEMO-BUYER-0001",code:"SIM-CTR-WRONG",name:"Wrong Buyer Contract",startDate:"2026-11-30"})}));
+    expect(wrongBuyerContract.status).toBe(409);
+    expect(wrongBuyerContract.body.code).toBe("DEMO_CONTRACT_BUYER_MISMATCH");
+    const invalidContractDate=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:newBuyer.body.buyer.id,code:"SIM-CTR-DATE",name:"Invalid Date Contract",startDate:"bad-date"})}));
+    expect(invalidContractDate.status).toBe(400);
+    expect(invalidContractDate.body.code).toBe("DEMO_CONTRACT_INVALID");
     const buyer2Contract=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:newBuyer.body.buyer.id,code:"SIM-CTR-B2",name:"PM2 Buyer 2 Contract",startDate:"2026-11-30"})}));
     expect(buyer2Contract.status).toBe(201);
+    const duplicateContract=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:newBuyer.body.buyer.id,code:"SIM-CTR-B2",name:"Duplicate Contract",startDate:"2026-11-30"})}));
+    expect(duplicateContract.status).toBe(409);
+    expect(duplicateContract.body.code).toBe("DEMO_CONTRACT_CODE_CONFLICT");
     const pm1Contracts=await request("/api/v1/contracts",auth(pm));
     expect(pm1Contracts.body.contracts.some((x:any)=>x.id===buyer2Contract.body.contract.id)).toBe(false);
     const pm1CrossContract=await request(`/api/v1/contracts/${buyer2Contract.body.contract.id}`,auth(pm));

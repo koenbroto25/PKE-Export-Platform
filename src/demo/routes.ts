@@ -116,6 +116,8 @@ export function registerDemoApiRoutes(app: Express) {
     const buyerId=String(body.buyerId||"");
     const basisReference=String(body.basisReference||"").trim();
     const buyer=s.buyers.find((b:any)=>b.id===buyerId&&b.is_active!==false);
+    const basisType=body.basisType||"buyer_agreement";
+    if(!["buyer_agreement","executed_contract"].includes(basisType)) return res.status(400).json({error:"Commercial basis type must be buyer_agreement or executed_contract",code:"DEMO_COMMERCIAL_BASIS_INVALID",demo:true});
     if(name.length<2||!Number.isFinite(quantity)||quantity<=0||!buyer||basisReference.length<2) return res.status(400).json({error:"Project requires a valid name, positive target quantity, active Buyer, and commercial basis reference",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
     const contractReference=String(body.contractReference||"").trim();
     let contract:any=null;

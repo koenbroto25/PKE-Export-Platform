@@ -11117,3 +11117,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
   - Unit Tests **#3745 — SUCCESS** (`46436602169`): all offline/security tests, P22 lifecycle, P23 UX, P19 assurance, migrations/release verifiers, Field Capture contracts, P24/P25/P27, backend/frontend typecheck/build and Docker production build passed.
   - Dependency Audit **#2098 — SUCCESS** (`46436602117`): root/frontend production audits, tree audits, evidence upload passed.
 - External portal scope now includes explicit Buyer and Supplier associations, scoped Project/Contract reads, minimized Project/report/document/requirement/notification projections, cross-Project denial, and positive/negative synthetic portal tests.
+
+
+### Buyer/Supplier portal UX and API shape convergence
+- Frontend Buyer Workspace previously treated Project summary records as shipment records and attempted an unavailable milestone endpoint. Rebuilt it to accurately display scoped Project summaries and explicitly state that shipment/milestone/contract/document grants are not yet enabled.
+- Supplier Workspace now loads the authenticated `/supplier/shipments` projection and displays only linked Project summaries instead of a static no-data page. Product, capacity, and allocation data remain clearly marked unavailable until modeled.
+- External summary endpoints now include safe export-country code, and regression verifies both Buyer and Supplier summaries.
+- Frontend commit `4e3f03024f2a6a3cb2fc88c4f8857bf60f6fd2c3`; API commit `dc8491a2a40986324b27ff2742a1f6ce3e4db60c`; test commit `56fb1d7d4be8c921cfb3a1b65c8522c436e6b6e0`. CI pending.

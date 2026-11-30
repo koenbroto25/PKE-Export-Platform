@@ -10945,3 +10945,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Added fail-closed validation for unknown commercial basis values. Only `buyer_agreement` and `executed_contract` are accepted; malformed values now return `400 DEMO_COMMERCIAL_BASIS_INVALID`.
 - Regression added for an invented basis type. Commit: `40a53521b3e132394da4e48b58403b0f0b45e7ee`; test commit: `1a3b5d0b644c08f9ab6ebbfc0c834b733f65a3b7`.
 - CI remains pending for the latest code/test head.
+
+
+### CI-driven normalization correction
+- Unit Tests run **#3609 FAILED** only on the new exact-replay assertion: optional `contractReference` was persisted as `null` but the replay comparison normalized omission to an empty string. This was a normalization mismatch, not a product workflow failure.
+- Corrected the comparison to normalize blank/omitted contract reference to `null`, matching the stored Project representation. Commit: `2b8ea54177a5fc6c054bbb4f037a93c9b5c68073`.
+- Rerun exact-head CI is pending. Prior failure: 96 test files passed; 880/881 tests passed; 1 assertion failed.

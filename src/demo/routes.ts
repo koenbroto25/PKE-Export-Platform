@@ -24,10 +24,18 @@ function visibleDemoContractPrograms(session:any, projectId?:string) {
 
 function visibleDemoContracts(session:any, projectId?:string) {
   const visibleProjects=visibleDemoProjects(session).filter((p:any)=>!projectId||p.id===projectId);
-  const allowedContractIds=new Set(visibleProjects.map((p:any)=>p.contract_id).filter(Boolean));
-  const allowedBuyerIds=new Set(visibleProjects.map((p:any)=>p.buyer_id).filter(Boolean));
+  const state=getDemoState();
+  const isSupplier=session?.role==="supplier";
+  const allowedContractIds=new Set(visibleProjects.flatMap((p:any)=>{
+    const program=state.contractPrograms.find((x:any)=>x.id===p.contract_program_id);
+    return [p.contract_id,isSupplier?null:program?.contract_id].filter(Boolean);
+  }));
+  const allowedBuyerIds=new Set(visibleProjects.flatMap((p:any)=>{
+    const program=state.contractPrograms.find((x:any)=>x.id===p.contract_program_id);
+    return isSupplier?[]:[p.buyer_id,program?.buyer_id].filter(Boolean);
+  }));
   const allowedProjectIds=new Set(visibleProjects.map((p:any)=>p.id));
-  return getDemoState().contracts.filter((contract:any)=>
+  return state.contracts.filter((contract:any)=>
     allowedContractIds.has(contract.id)||allowedBuyerIds.has(contract.buyer_id)||allowedProjectIds.has(contract.project_id)
   );
 }

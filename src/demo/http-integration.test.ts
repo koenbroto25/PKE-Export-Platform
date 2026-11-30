@@ -130,6 +130,20 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(created2.status).toBe(201);
     expect(created2.body.project.pm_user_id).toBe("DEMO-USER-0041");
     expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(1);
+
+    // Permission-only guards must also enforce Project scope when context is
+    // supplied via query/body, not just route params.
+    const ownProjectKpis = await request(`/api/v1/reports/kpis/operational?projectId=${encodeURIComponent(created2.body.project.id)}`, auth(pm2));
+    expect(ownProjectKpis.status).toBe(200);
+    const crossProjectKpis = await request("/api/v1/reports/kpis/operational?projectId=DEMO-PROJECT-0001", auth(pm2));
+    expect(crossProjectKpis.status).toBe(404);
+    expect(crossProjectKpis.body.code).toBe("DEMO_PROJECT_NOT_FOUND");
+    const crossProjectNotification = await request("/api/v1/notifications", auth(pm2, {
+      method: "POST",
+      body: JSON.stringify({ title: "Scope guard", projectId: "DEMO-PROJECT-0001" }),
+    }));
+    expect(crossProjectNotification.status).toBe(404);
+    expect(crossProjectNotification.body.code).toBe("DEMO_PROJECT_NOT_FOUND");
   });
 
   it("backtests PM appointment governance, commercial-basis Project creation, idempotency and handover", async () => {

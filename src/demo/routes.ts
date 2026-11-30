@@ -12,6 +12,11 @@ function notInDemo(res: Response, feature: string) {
 function projectById(id: string) {
   return getDemoState().projects.find((p: any) => p.id === id);
 }
+function normalizeDemoSettlementUnit(value:any):string|null {
+  const raw=String(value||"").trim().toLowerCase();
+  const units:Record<string,string>={mt:"MT",kg:"KG",ton:"Ton",t:"T",shipment:"Shipment",tranche:"Tranche"};
+  return units[raw]||null;
+}
 
 function visibleDemoContractPrograms(session:any, projectId?:string) {
   const visibleProjects=visibleDemoProjects(session).filter((p:any)=>!projectId||p.id===projectId);
@@ -143,17 +148,24 @@ export function registerDemoApiRoutes(app: Express) {
     const buyer=s.buyers.find((b:any)=>b.id===buyerId&&b.is_active!==false);
     const basisType=body.basisType||"buyer_agreement";
     if(!["buyer_agreement","executed_contract"].includes(basisType)) return res.status(400).json({error:"Commercial basis type must be buyer_agreement or executed_contract",code:"DEMO_COMMERCIAL_BASIS_INVALID",demo:true});
-    if(name.length<2||!Number.isFinite(quantity)||quantity<=0||!buyer||basisReference.length<2) return res.status(400).json({error:"Project requires a valid name, positive target quantity, active Buyer, and commercial basis reference",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
+    const settlementUnit=normalizeDemoSettlementUnit(body.settlementUnit||"MT");
+    const exportCountryCode=String(body.exportCountryCode||"").trim().toUpperCase()||null;
+    const basisDate=String(body.basisDate||"").trim()||null;
+    const evidenceUrl=String(body.evidenceUrl||"").trim()||null;
+    const description=String(body.description||"").trim()||null;
+    const commercialSummary=body.commercialTerms?.summary;
+    if(name.length<2||name.length>200||!Number.isFinite(quantity)||quantity<=0||!buyer||basisReference.length<2||basisReference.length>200||!settlementUnit||(exportCountryCode&&!/^[A-Z]{2}$/.test(exportCountryCode))||(basisDate&&!Number.isFinite(Date.parse(basisDate)))||(evidenceUrl&&(!/^https:\/\//i.test(evidenceUrl)||!/^https:\/\//i.test(evidenceUrl)))||(description&&description.length>2000)||(commercialSummary!==undefined&&(typeof commercialSummary!=="string"||commercialSummary.length>4000))) return res.status(400).json({error:"Project requires valid name, quantity, Buyer, commercial basis, settlement unit, country/date/evidence and terms",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
     const contractReference=String(body.contractReference||"").trim();
+    if(contractReference.length>60)return res.status(400).json({error:"Contract reference is too long",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
     let contract:any=null;
     if(body.basisType==="executed_contract"){
       if(contractReference.length<2) return res.status(400).json({error:"Executed contract reference is required",code:"DEMO_CONTRACT_REFERENCE_REQUIRED",demo:true});
       contract=s.contracts.find((x:any)=>x.buyer_id===buyerId&&x.code===contractReference&&x.is_active!==false)||null;
       if(!contract) return res.status(404).json({error:"No active executed contract matches the selected Buyer and reference. Create/verify the contract first; Manual Trial will not invent executed-contract records.",code:"DEMO_EXECUTED_CONTRACT_NOT_FOUND",demo:true});
     }
-    const program={id:nextDemoId("PROGRAM"),name:`${name} Contract Program`,buyer_id:buyerId,contract_id:contract?.id||null,settlement_unit:body.settlementUnit||"MT",target_quantity:quantity,cadence:"monthly",generation_mode:"scheduled_draft",description:body.commercialTerms?.summary||body.description||null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    const program={id:nextDemoId("PROGRAM"),name:`${name} Contract Program`,buyer_id:buyerId,contract_id:contract?.id||null,settlement_unit:settlementUnit,target_quantity:quantity,cadence:"monthly",generation_mode:"scheduled_draft",description:body.commercialTerms?.summary||body.description||null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
     s.contractPrograms.unshift(program);
-    const project={id:nextDemoId("PROJECT"),contract_program_id:program.id,buyer_id:buyerId,contract_id:contract?.id||null,name,description:body.description||null,status:"draft",settlement_unit:body.settlementUnit||"MT",target_quantity:quantity,export_country_code:String(body.exportCountryCode||"").toUpperCase()||null,is_active:true,pm_user_id:user.id,created_by_user_id:user.id,assigned_user_ids:[user.id],basis_type:body.basisType||"buyer_agreement",basis_reference:basisReference,basis_date:body.basisDate||null,contract_reference:contractReference||null,evidence_url:body.evidenceUrl||null,commercial_terms:body.commercialTerms||null,started_at:null,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
+    const project={id:nextDemoId("PROJECT"),contract_program_id:program.id,buyer_id:buyerId,contract_id:contract?.id||null,name,description,status:"draft",settlement_unit:settlementUnit,target_quantity:quantity,export_country_code:exportCountryCode,is_active:true,pm_user_id:user.id,created_by_user_id:user.id,assigned_user_ids:[user.id],basis_type:body.basisType||"buyer_agreement",basis_reference:basisReference,basis_date:basisDate,contract_reference:contractReference||null,evidence_url:evidenceUrl,commercial_terms:body.commercialTerms||null,started_at:null,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
     s.projects.unshift(project);s.projectCreationIdempotency[`${user.id}:${key}`]=project.id;touchDemoState();
     created(res,{project,contractProgram:program,demo:true});
   });

@@ -11104,3 +11104,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Buyer/Supplier document and requirement list responses now use allowlisted projections. External personas do not receive internal storage object keys/file references, uploader/reviewer IDs, requirement override reasons, or other internal requirement fields.
 - Regression creates synthetic metadata with deliberately populated internal storage and actor fields, then verifies Buyer-visible document fields omit them. No actual file storage is used.
 - Route commit `d04c3499c31ec8c80f8a8fefcb1294f5605c6c50`; test commit `96b5d129dcc697d21e7cb876f01c1aabc9e11544`. CI pending.
+
+
+### External notification identity minimization
+- Buyer/Supplier notification projection now omits creator/recipient internal IDs, read-by identity arrays, and internal raw identity fields while retaining notification content, project/work-item context, timestamp, read state, priority and category.
+- Regression creates a Project-targeted notification to the Buyer persona and verifies the external projection does not expose internal identity/read-tracking fields.
+- Route commit `2736cae9aae72cfbe6a17d8d6dff0ae09561ab98`; test commits `fb9f9405a1cb2304586ab8fa62c85c0ffbe7bcaf`, `ebcf36d451a61340eaa7dcd51cae8db2132e8d8a`. CI pending.

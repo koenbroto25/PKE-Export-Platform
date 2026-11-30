@@ -1,7 +1,7 @@
 import express from "express";
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
 import { registerDemoApiRoutes } from "./routes.ts";
-import { resetDemoState } from "./store.ts";
+import { getDemoState, resetDemoState } from "./store.ts";
 
 let server: any;
 let baseUrl = "";
@@ -199,8 +199,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(transfer.status).toBe(200);
     expect(transfer.body.project.pm_user_id).toBe("DEMO-USER-0041");
     expect(transfer.body.transfer).toMatchObject({fromUserId:"DEMO-USER-0004",toUserId:"DEMO-USER-0041",reason:"Synthetic PM handover"});
-    const transferEvent=transfer.body.project && (await request("/api/v1/projects",auth(platform))).body.projects.length;
-    expect(transferEvent).toBe(3);
+    const transferEvent=getDemoState().events.find((e:any)=>e.event_type==="project_pm_transferred"&&e.project_id===createdProject.body.project.id);
+    expect(transferEvent).toMatchObject({from_user_id:"DEMO-USER-0004",to_user_id:"DEMO-USER-0041",reason:"Synthetic PM handover",actor_user_id:"DEMO-USER-0002"});
     expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(1);
     expect((await request(`/api/v1/projects/${createdProject.body.project.id}`,auth(pm))).status).toBe(404); // former PM loses access after handover
     expect((await request("/api/v1/pm/portfolio",auth(pm2))).body.projects).toHaveLength(2);

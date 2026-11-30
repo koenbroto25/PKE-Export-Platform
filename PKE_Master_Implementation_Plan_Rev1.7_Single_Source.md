@@ -11222,3 +11222,12 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests **#3815 — SUCCESS** (`46540447206`): **97/97 test files, 884/884 tests passed**; backend build/typecheck, Docker, frontend typecheck/build and all P19/P22/P23/P24/P25/P27 and migration gates green.
 - Dependency Audit **#2168 — SUCCESS** (`46540447229`).
 - Verified: PM-secondary can complete PM role step through canonical alias; Training Center is accessible to Manual Trial project participants but run creation remains trainer/admin-only.
+
+
+## P36 Project PATCH validation — exact-head CI green (2026-12-01)
+
+- Code/test head `3a42d30ba0ef411c54240936776e69d15a4a58b7`.
+- Unit Tests **#3821 — SUCCESS** (`46540622021`): **97/97 test files, 884/884 tests passed**; full P22/P23/P19/P24/P25/P27 gates, migration checks, backend build/typecheck, Docker production build, frontend typecheck/build all green.
+- Dependency Audit **#2174 — SUCCESS** (`46540621995`).
+- Project PATCH now also rejects non-string and >2,000-character descriptions; invalid payloads are tested before mutation.
+- No Neon writes, Production changes, merge/release, or manual Vercel action.

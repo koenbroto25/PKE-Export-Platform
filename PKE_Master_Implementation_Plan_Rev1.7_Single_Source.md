@@ -11053,3 +11053,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Contract Program PATCH now uses an allowlist and rejects Buyer/Contract linkage changes and other unsupported fields. Name, quantity, unit, cadence, generation mode, description and active flag are validated before mutation.
 - Regression covers invalid Buyer, invalid unit, forbidden Buyer/Contract linkage patch, and a valid quantity/unit update.
 - Route commit: `e228b9fe51fe72c2f1627aa1b9aa22cf2a469208`; test commit: `df6f262d7e82c9149862d91e6e582b8299a504e2`. CI pending.
+
+
+### Cycle Policy payload validation
+- Cycle Policy creation now validates bounded cadence/generation-mode values and a positive finite target quantity before persistence; invalid payloads return `400 DEMO_CYCLE_POLICY_INVALID`.
+- Regression rejects zero target quantity and confirms a valid PM-scoped Cycle Policy still creates.
+- Route commit `88d643575411f9db900c67ae0622b25128168158`; test commit `96ed1d0a18e715d005cd21afc442e4249307f1a5`. CI pending.

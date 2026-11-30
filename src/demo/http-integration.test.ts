@@ -391,6 +391,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const pm = await login("pm");
     const second = await request("/api/v1/projects", auth(pm, { method: "POST", body: JSON.stringify({ name: "Internal PM Project", targetQuantity: 30, settlementUnit: "MT" }) }));
     expect(second.status).toBe(201);
+    const admin=await login("admin");
+    const syntheticDocument=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(admin,{method:"POST",body:JSON.stringify({projectRequirementId:"DEMO-REQ-0001",fileReference:"SIM-INTERNAL-FILE-REF",objectKey:"private/synthetic/internal-key",originalFilename:"buyer-visible-certificate.pdf",mimeType:"application/pdf",sha256Checksum:"synthetic-checksum",notes:"Synthetic metadata visible to external Buyer"})}));
+    expect(syntheticDocument.status).toBe(201);
     const buyer = await login("buyer");
     const buyerProjects = await request("/api/v1/projects", auth(buyer));
     expect(buyerProjects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
@@ -405,6 +408,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(buyerProjectList.body.identityMapped).toBe(true);
     expect(buyerProjectList.body.buyerProjects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
     expect(buyerProjectList.body.buyerProjects.map((p:any)=>p.id)).not.toContain(second.body.project.id);
+    const buyerDocumentList=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(buyer));
+    expect(buyerDocumentList.status).toBe(200);
+    expect(buyerDocumentList.body.documents[0]).toMatchObject({original_filename:"buyer-visible-certificate.pdf",status:"uploaded"});
+    for(const internalField of ["object_key","file_reference","uploaded_by","reviewed_by"])expect(buyerDocumentList.body.documents[0]).not.toHaveProperty(internalField);
+    const buyerRequirements=await request("/api/v1/projects/DEMO-PROJECT-0001/document-requirements",auth(buyer));
+    expect(buyerRequirements.body.documentRequirements[0]).not.toHaveProperty("override_reason");
     expect((await request("/api/v1/buyers",auth(buyer))).body.buyers.map((b:any)=>b.id)).toEqual(["DEMO-BUYER-0001"]);
     expect((await request("/api/v1/buyers/DEMO-BUYER-0001",auth(buyer))).status).toBe(200);
     expect((await request("/api/v1/buyers/DEMO-BUYER-9999",auth(buyer))).status).toBe(404);

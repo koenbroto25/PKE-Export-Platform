@@ -349,7 +349,8 @@ export function registerDemoApiRoutes(app: Express) {
     if(name!==undefined&&(name.length<2||name.length>200))return res.status(400).json({error:"Project name must be 2-200 characters",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
     if(quantity!==undefined&&(!Number.isFinite(Number(quantity))||Number(quantity)<=0))return res.status(400).json({error:"Target quantity must be positive",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
     const settlementUnit=body.settlementUnit??body.settlement_unit;
-    if(settlementUnit!==undefined&&!["MT","KG","TON","T"].includes(String(settlementUnit).toUpperCase()))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
+    const normalizedSettlementUnit=settlementUnit===undefined?undefined:normalizeDemoSettlementUnit(settlementUnit);
+    if(settlementUnit!==undefined&&(!normalizedSettlementUnit||!["MT","KG","Ton","T"].includes(normalizedSettlementUnit)))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
     const country=body.exportCountryCode??body.export_country_code;
     if(country!==undefined&&country!==null&&String(country).trim()&&!/^[A-Za-z]{2}$/.test(String(country).trim()))return res.status(400).json({error:"Export country code must be ISO alpha-2",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
     if(name!==undefined)p.name=name;

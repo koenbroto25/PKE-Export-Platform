@@ -561,7 +561,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       const token = await login(persona.personaKey);
       const projectRead = await request("/api/v1/projects", auth(token));
       expect(projectRead.status, persona.personaKey+" project list").toBe(200);
-      const projectId = "DEMO-PROJECT-0001";
+      let projectId = "DEMO-PROJECT-0001";
+      if (persona.personaKey === "pm_secondary") {
+        const ownProject = await request("/api/v1/projects", auth(token, { method: "POST", body: JSON.stringify({ name: "Persona Capability Project", targetQuantity: 25, settlementUnit: "MT" }) }));
+        expect(ownProject.status, persona.personaKey+" own Project creation").toBe(201);
+        projectId = ownProject.body.project.id;
+      }
       const permissionRead = await request(`/api/v1/projects/${projectId}/my-permissions`, auth(token));
       expect(permissionRead.status, persona.personaKey+" permission projection").toBe(200);
       const permissions: string[] = permissionRead.body.permissions || [];

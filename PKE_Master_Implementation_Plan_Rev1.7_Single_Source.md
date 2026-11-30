@@ -11203,3 +11203,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### Training Center role-alias frontend contract
 - Added source-contract regression ensuring the Training Center UI and API normalize `pm_secondary → pm` and `warehouse → warehouse_manager` consistently.
 - Contract test commit: `4daf8fa2fab40c52d3c7d00151b437c8618e81c8`; exact-head CI pending.
+
+
+### Training Center participant UI-access correction
+- Further frontend audit found Training Center navigation itself was limited to Simulation Trainer/Admin, which prevented role participants from using the step-completion UI even though the API allows project-scoped participants. This was a workflow UX mismatch.
+- Training Center page access now requires Manual Trial mode plus either trainer/admin authority, platform-admin view, or active Project membership. Run creation remains trainer-only in the page and API; step completion remains server role/precondition gated and Project-scoped.
+- Role-access matrix regression covers trainer, PM-secondary, Document Officer, non-trial and no-membership denial.
+- Code commit `a69d965008ceffd8614f2001b04fd5aecba26ac7`; test commit `bb8ce5415308266b8a937f38c4a2a33a48b40019`. Exact-head CI pending.

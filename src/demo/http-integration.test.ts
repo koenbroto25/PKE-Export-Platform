@@ -82,6 +82,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       expect(roleProjects.body.projects,role).toHaveLength(1);
       const projectCreate=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Role create gate "+role,targetQuantity:10,settlementUnit:"MT"})}));
       expect(projectCreate.status,role).toBe(role==="pm"?201:403);
+      if(role==="pm") expect(projectCreate.body.project).toMatchObject({status:"draft",commercial_basis_status:"pending"});
       if(role!=="pm") expect(projectCreate.body.code,role).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
       const resetAttempt=await request("/api/v1/demo/reset",auth(token,{method:"POST",body:"{}"}));
       expect(resetAttempt.status,role).toBe(403);

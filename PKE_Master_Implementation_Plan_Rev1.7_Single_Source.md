@@ -11325,3 +11325,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### CI-driven Project audit assertion correction
 - Unit Tests **#3887 FAILED** in the new Project-update audit assertion because the test expected `export_country_code` to be logged as changed even though the value was unchanged (`ID`). The implementation correctly emits only actual changed fields.
 - Regression now expects `name` and `target_quantity` and explicitly asserts unchanged country is omitted. Test commit `e01dae8c4bac4c4836afcd65a058e2e8cd57af68`. Rerun pending.
+
+
+### Project PATCH no-op audit noise correction
+- Configuration PATCH now returns `noChanges:true` when the requested values equal the current Project state and emits no audit event/update timestamp.
+- Regression repeats an identical PATCH and confirms the event count remains unchanged.
+- Route commit `9b528d4472545cd882a39fb1067f9660c91a6944`; test commit `fcfe9298269105becbbc90dc4c5054cb9b5ed1e6`. Exact-head CI pending.

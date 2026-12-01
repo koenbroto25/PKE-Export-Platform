@@ -1642,6 +1642,14 @@ function SupplierWorkspacePage({ projectId, onNotice }: { projectId: string; onN
 }
 
 function TransporterWorkspacePage({ projectId, onNotice }: { projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+  if (manualTrialRequested) return <>
+    <PageTitle eyebrow="TRANSPORTER PORTAL · SIMULATION BOUNDARY" title="Workspace Transporter" subtitle="Fitur trip dan checkpoint transporter belum tersedia pada Manual Trial." />
+    <Card><PanelHeading title="Belum tersedia dalam Manual Trial" description="Status ini bukan berarti tidak ada trip operasional." />
+      <div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Workflow transporter belum disimulasikan</div>
+        <div className="empty-desc">Manual Trial hanya menyediakan data in-memory untuk alur yang sudah diimplementasikan. Truck trip, penugasan transporter/driver, checkpoint GPS, dan evidence perjalanan memerlukan integrasi operasional yang belum tersedia di mode ini. Tidak ada data trip yang dibaca atau ditulis.</div>
+      </div>
+    </Card>
+  </>;
   return <>
     <PageTitle eyebrow="TRANSPORTER PORTAL" title="Workspace Transporter" subtitle="Lihat tugas angkutan, trip, checkpoint, dan status pengiriman." />
     <div className="metric-grid three"><Metric label="Trip ditugaskan" value="—" foot="Tidak ada data dummy" icon={Truck} tone="navy" /><Metric label="Checkpoint" value="—" foot="Menunggu data nyata" icon={MapPin} tone="blue" /><Metric label="Pengiriman" value="—" foot="Tidak ada dummy" icon={Ship} tone="green" /></div>

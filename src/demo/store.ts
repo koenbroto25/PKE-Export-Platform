@@ -81,6 +81,22 @@ function deterministicSeed(): StoredState {
     { id:"DEMO-WORK-0003", project_id:projects[0].id, work_item_type:"exception", title:"Confirm warehouse stock availability and hold status", description:"Stock availability is pending independent warehouse verification.", priority:"high", owner_role_code:"warehouse_manager", assignee_user_id:users.warehouse_manager.id, status:"blocked", block_reason:"Synthetic stock verification pending.", due_at:"2026-11-30T16:00:00.000Z", escalation_level:1, created_by:users.pm.id, created_at:seededAt, updated_at:seededAt, demo:true },
     { id:"DEMO-WORK-0004", project_id:projects[0].id, work_item_type:"follow_up", title:"Capture dispatch readiness evidence", description:"Record field evidence and sync status before the logistics hand-off.", priority:"normal", owner_role_code:"field_manager", assignee_user_id:users.field_manager.id, status:"in_progress", due_at:"2026-12-02T16:00:00.000Z", escalation_level:0, started_at:seededAt, created_by:users.pm.id, created_at:seededAt, updated_at:seededAt, demo:true },
   ];
+  const existingTrainingRoleCodes = new Set(workItems.map((item:any)=>item.owner_role_code));
+  const canonicalRoleTrainingTasks = CANONICAL_ROLE_TEMPLATES
+    .filter((template:any)=>template.scope==="project"&&!existingTrainingRoleCodes.has(template.code))
+    .map((template:any,index:number)=>{
+      const persona=users[template.code];
+      if(!persona)return null;
+      const taskId=100+index;
+      return {
+        id:`DEMO-WORK-${String(taskId).padStart(4,"0")}`,project_id:projects[0].id,work_item_type:"task",
+        title:`Training task — ${template.label}`,
+        description:`Synthetic role exercise: review the assigned Project task, acknowledge it, start work, and submit a short completion note. Restrictions: ${template.restrictions.join(" ")}`,
+        priority:"normal",owner_role_code:template.code,assignee_user_id:persona.id,status:"open",due_at:"2026-12-15T16:00:00.000Z",
+        escalation_level:0,created_by:users.pm.id,created_at:seededAt,updated_at:seededAt,demo:true,training_seed:true
+      };
+    }).filter(Boolean);
+  workItems.push(...canonicalRoleTrainingTasks);
   const workItemEvents:any[] = workItems.map((item:any,index:number)=>({id:`DEMO-WORK-EVENT-${String(index+1).padStart(4,"0")}`,work_item_id:item.id,project_id:item.project_id,event_type:"seeded",actor_user_id:item.created_by,reason:"Deterministic Manual Trial scenario seed",payload:{status:item.status,ownerRoleCode:item.owner_role_code},occurred_at:seededAt,demo:true}));
   const events = [{ id: "DEMO-EVENT-0001", event_type: "demo_seeded", description: "Demo state initialized", server_timestamp: seededAt }];
 

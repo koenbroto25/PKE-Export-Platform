@@ -11352,3 +11352,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - PATCH validates all fields into an update object before mutation (no partial writes if later validation fails), canonicalizes units, rejects non-text/oversized description, emits `contract_program_updated` with before/after/changed fields, and returns `noChanges` for exact no-op.
 - Regression covers creation audit, invalid mixed patch atomicity, valid patch audit, and no-op event suppression.
 - Route commit `437c1c05aee818dd7c9aecf7390b89f29d54f9fc`; test commit `654b3fb862076af34268d8c4b035c66dcfc9c53d`. Exact-head CI pending.
+
+
+### Buyer master-data audit hardening — exact-head CI green
+- Code/test head `faf05c33043ada038553b3269f3f06712a1f514d`.
+- Unit Tests **#3905 — SUCCESS** (`46543703196`): **97/97 files, 885/885 tests passed**; all migration, readiness, backend/Docker/frontend gates green.
+- Dependency Audit **#2258 — SUCCESS** (`46543703166`).
+- Buyer create/update audit events, strict input types, no-op suppression and regressions verified.

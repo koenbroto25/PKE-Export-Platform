@@ -551,7 +551,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(safePatch.body.project).toMatchObject({name:"SIM Integration Project Updated",target_quantity:125,export_country_code:"ID"});
     const projectUpdatedEvent=getDemoState().events.find((e:any)=>e.event_type==="project_updated"&&e.project_id===created.body.project.id);
     expect(projectUpdatedEvent).toMatchObject({actor_user_id:"DEMO-USER-0004"});
-    expect(projectUpdatedEvent.changed_fields).toEqual(expect.arrayContaining(["name","target_quantity","export_country_code"]));
+    expect(projectUpdatedEvent.changed_fields).toEqual(expect.arrayContaining(["name","target_quantity"]));
+    expect(projectUpdatedEvent.changed_fields).not.toContain("export_country_code"); // unchanged value is not logged as a change
     const activated = await request(`/api/v1/projects/${created.body.project.id}/activate`, auth(token, { method: "POST", body: "{}" }));
     expect(activated.status).toBe(200);
     expect(activated.body.project.status).toBe("active");

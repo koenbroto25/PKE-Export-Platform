@@ -370,12 +370,17 @@ export function registerDemoApiRoutes(app: Express) {
     if(settlementUnit!==undefined&&(!normalizedSettlementUnit||!["MT","KG","Ton","T"].includes(normalizedSettlementUnit)))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
     const country=body.exportCountryCode??body.export_country_code;
     if(country!==undefined&&country!==null&&String(country).trim()&&!/^[A-Za-z]{2}$/.test(String(country).trim()))return res.status(400).json({error:"Export country code must be ISO alpha-2",code:"DEMO_PROJECT_PATCH_INVALID",demo:true});
+    const before={name:p.name,description:p.description,target_quantity:p.target_quantity,settlement_unit:p.settlement_unit,export_country_code:p.export_country_code};
     if(name!==undefined)p.name=name;
     if(body.description!==undefined)p.description=body.description===null?null:String(body.description);
     if(quantity!==undefined)p.target_quantity=Number(quantity);
     if(settlementUnit!==undefined)p.settlement_unit=normalizedSettlementUnit;
     if(country!==undefined)p.export_country_code=String(country||"").toUpperCase()||null;
-    p.updated_at=new Date().toISOString();touchDemoState();
+    p.updated_at=new Date().toISOString();
+    const after={name:p.name,description:p.description,target_quantity:p.target_quantity,settlement_unit:p.settlement_unit,export_country_code:p.export_country_code};
+    const changedFields=Object.keys(after).filter((key:any)=>JSON.stringify((before as any)[key])!==JSON.stringify((after as any)[key]));
+    getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_updated",project_id:p.id,actor_user_id:(req as any).user?.id||null,changed_fields:changedFields,before,after,server_timestamp:p.updated_at,demo:true});
+    touchDemoState();
     ok(res, { project: p, demo: true });
   });
   app.post("/api/v1/projects/:id/archive", (req, res) => { if (!demoRequireProjectPermission(req, res, "project.configuration.manage")) return;

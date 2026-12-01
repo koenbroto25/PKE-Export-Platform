@@ -11605,6 +11605,7 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Authenticated `app_runtime_secure` role tests executed on the same existing UAT branch with transaction-local identity context. No fixture writes were retained; post-test query returned zero rows for all P42 test idempotency keys.
 - **PASS — checkpoint insert:** checker fixture user 5 with `verify_checkpoints` permission, matching authenticated `checker_id` and trip.
 - **PASS — receipt insert:** warehouse fixture user 6 with `warehouse.receipt.create` permission and matching actor identity.
+- **PASS — departure insert:** transporter fixture user 11 with `record_truck_trips` permission and matching actor identity.
 - **PASS — negative permission:** warehouse user attempting checkpoint event was denied by RLS.
 - **PASS — negative identity:** authorized checker attempting insert with a different checker_id was denied by trigger/RLS boundary.
 - **PASS — trip-reference integrity:** an authorized checker attempting to write against a nonexistent trip was rejected by the tracking-event guard before insert. This is a guard/integrity denial, not claimed as a cross-Project RLS scenario.

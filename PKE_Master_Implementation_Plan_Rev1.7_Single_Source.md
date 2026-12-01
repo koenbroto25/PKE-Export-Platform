@@ -11283,3 +11283,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests **#3853 — SUCCESS** (`46541643988`): **97/97 files, 885/885 tests passed**; all readiness, migration, backend/Docker/frontend gates green.
 - Dependency Audit **#2206 — SUCCESS** (`46541644095`).
 - The generic PM skeleton regression explicitly confirms `status=draft` and `commercial_basis_status=pending`; commercial PM creation remains the governed user-facing path.
+
+
+### PM commercial field type-safety extension
+- PM Project creation now requires actual text types for name, Buyer ID, basis reference, commercial basis type, export country, basis date, evidence URL, description and contract reference. Invalid JSON object/array coercions fail validation rather than being stringified.
+- Regression rejects object-valued name/reference/description and object-valued commercial basis type, verifying no Project/Contract Program side effects.
+- Route commit `538cafaa2bc8845b0686748463785a9baebdcd4d`; test commit `96a3c99b071dd09aaf22df362e12ef6dd3cc84d7`. Exact-head CI pending.

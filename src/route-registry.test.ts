@@ -144,7 +144,7 @@ describe("API route registry (regression)", () => {
 
   it("aligns tracking-event API permission mapping with prepared RLS policy and event types", () => {
     const routeStart=INDEX_SRC.indexOf('app.post("/api/v1/tracking-events"');
-    const routeEnd=INDEX_SRC.indexOf("\\napp.",routeStart);
+    const routeEnd=INDEX_SRC.indexOf("\napp.",routeStart);
     const route=INDEX_SRC.slice(routeStart,routeEnd);
     for(const eventType of ["departure","checkpoint","arrival","weighbridge","receipt","exception"])expect(route).toContain(eventType);
     expect(route).toContain('eventType === "receipt" ? "warehouse.receipt.create"');

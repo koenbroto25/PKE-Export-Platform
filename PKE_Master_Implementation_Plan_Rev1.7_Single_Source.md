@@ -11452,3 +11452,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Additional hardening: `PATCH /api/v1/truck-trips/:id` now includes the owning Project ID in the final UPDATE predicate after the permission check, avoiding an identifier-only mutation if scope changes between lookup and write. Source commit `803db271e53a2e8f18efd87b6a64032fb4501429`; regression commit `33c63bf6bf8e00065e991a232d8f98c2a5bd968b`. CI for the updated exact head is pending.
 
 - CI first exposed a faulty negative assertion in the new source-contract test (it treated the required scope-discovery SELECT as the forbidden final unscoped SELECT); the route implementation itself was not the failing assertion. Corrected the test to assert the exact Project-constrained final SELECT. Correction commit `d668c4f0e98fcb5cee735179d9c55096a649c91c`; rerun exact-head CI pending.
+
+
+### P36 security audit — Buyer detail Project-scope isolation
+- Second IDOR review found `GET /api/v1/buyers/:id` returned a global buyer record to any authenticated user by ID, despite the collection endpoint being Project-scoped for non-admins. It could bypass the `finance.view` permission and the buyer's Project association.
+- Updated detail route: non-admin callers must supply `projectId` and pass `finance.view`; the buyer must be linked through the Project's active Contract Program. Platform Admin may retain global master-data detail access. Inactive/unlinked Buyer returns 404 in Project scope.
+- Added source-contract regression. Route commit `81139c9c9aa6d033a016667526e0e1dc27ad4b4e`; test commit `c9a2a5f53add484f3d6c5189adfabe429fd062ef`. Exact-head CI pending.

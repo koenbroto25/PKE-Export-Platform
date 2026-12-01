@@ -46,6 +46,15 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain("canManageProjectRoles && !manualTrialRequested");
     expect(app).toContain("Neon Auth provisioning tidak tersedia dalam Manual Trial Mode.");
   });
+  it("shows an explicit unavailable boundary for the transporter portal in Manual Trial",()=>{
+    const app=source("frontend/src/App.tsx");
+    const component=app.slice(app.indexOf("function TransporterWorkspacePage("),app.indexOf("\nfunction WarehouseWorkspacePage("));
+    expect(component).toContain("if (manualTrialRequested) return");
+    expect(component).toContain("Workflow transporter belum disimulasikan");
+    expect(component).toContain("bukan berarti tidak ada trip operasional");
+    expect(component).not.toContain("Tidak ada tugas");
+    expect(component).not.toContain("Tidak ada checkpoint");
+  });
   it("routes Field Capture to an explicit simulation boundary instead of live device/storage flows",()=>{
     const app=source("frontend/src/App.tsx");
     expect(app).toContain("manualTrialRequested ? <ManualTrialUnavailablePage title=\"Field Capture\"");

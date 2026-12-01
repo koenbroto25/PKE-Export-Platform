@@ -1,0 +1,13 @@
+import fs from "node:fs";import path from "node:path";import crypto from "node:crypto";
+const root=process.cwd(),manifest=JSON.parse(fs.readFileSync(path.join(root,"migration_release_manifest_p36_tracking_event_permission_118.json"),"utf8")),m=manifest.migrations?.[0],file=path.join(root,"migrations",m?.filename||"");
+const fail=(x)=>{console.error("BLOCKED: "+x);process.exit(1)};
+if(manifest.production_application!=="not_authorized")fail("Production must remain unauthorized.");
+if(manifest.owner_approval?.status!=="not_requested")fail("No owner approval may be inferred.");
+if(manifest.uat_application?.status!=="not_applied")fail("Migration 118 must remain unapplied.");
+if(manifest.migrations?.length!==1||m?.migration_number!==118||m?.status!=="prepared"||m?.application_status!=="not_applied"||m?.source_sha_verified!==true)fail("Prepared release state invalid.");
+if(!fs.existsSync(file))fail("Migration SQL missing.");
+if(crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex")!==m.sha256)fail("Migration 118 SHA mismatch.");
+const sql=fs.readFileSync(file,"utf8");if((sql.match(/^BEGIN;$/gim)||[]).length!==1||(sql.match(/^COMMIT;$/gim)||[]).length!==1)fail("Transaction boundary missing.");
+if(/^\s*(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/im.test(sql))fail("Destructive DDL detected.");
+for(const expected of ["DROP POLICY IF EXISTS pke_tracking_events_insert","checker_id = public.pke_current_user_id()","WHEN 'checkpoint' THEN 'verify_checkpoints'","WHEN 'receipt' THEN 'warehouse.receipt.create'","ELSE 'record_truck_trips'"])if(!sql.includes(expected))fail("Permission/identity contract missing: "+expected);
+console.log("PASS: Migration 118 checksum and permission alignment verified; prepared only, Neon application not authorized.");

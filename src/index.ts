@@ -7178,8 +7178,8 @@ app.post("/api/v1/admin/projects/:projectId/pm-appointment", requireAuth, requir
         `UPDATE public.project_role_assignments
             SET is_active = false, revoked_at = now(), revoked_by = $2::uuid,
                 revoke_reason = $3::text, updated_at = now()
-          WHERE id = $1::uuid AND revoked_at IS NULL RETURNING *`,
-        [current.assignment_id, req.user?.id, reason],
+          WHERE id = $1::uuid AND project_id = $4::uuid AND revoked_at IS NULL RETURNING *`,
+        [current.assignment_id, req.user?.id, reason, projectId],
       );
       await req.db.query(
         `INSERT INTO public.audit_events

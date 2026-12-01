@@ -669,7 +669,8 @@ export function registerDemoApiRoutes(app: Express) {
       {id:"document-exception",label:"Record a document exception",roleCodes:["document_officer"],evidenceHint:"A document is rejected or marked needs-correction with a reason."},
       {id:"document-resubmitted",label:"Return corrected evidence to review",roleCodes:["document_officer"],evidenceHint:"A document has returned to in-review state."},
       {id:"document-final-review",label:"Record final independent review",roleCodes:["document_officer"],evidenceHint:"A document is approved after the correction loop."}
-    ]}
+    ]},
+    {id:"canonical-role-task-handoff",title:"Canonical role task inbox and hand-off",description:"All canonical Project roles practice the assigned task: acknowledge, start, submit, and PM review. Tasks and evidence are synthetic; unavailable domain workflows remain explicitly unavailable.",steps:CANONICAL_ROLE_TEMPLATES.filter((template:any)=>template.scope==="project").map((template:any)=>({id:`role-task-${template.code}`,label:`Progress assigned training task — ${template.label}`,roleCodes:[template.code],evidenceHint:"The role-specific seeded task is assigned and has been acknowledged, started, submitted, resolved, or closed."}))}
   ];
   const evaluateTrainingStep=(stepId:string,project:any)=>{
     const state=getDemoState();
@@ -680,6 +681,11 @@ export function registerDemoApiRoutes(app: Express) {
     if(stepId==="document-exception")return state.exportDocuments.some((x:any)=>x.project_id===project.id&&["rejected","needs_correction"].includes(x.status)&&!!String(x.notes||"").trim());
     if(stepId==="document-resubmitted")return state.exportDocuments.some((x:any)=>x.project_id===project.id&&x.status==="in_review");
     if(stepId==="document-final-review")return state.exportDocuments.some((x:any)=>x.project_id===project.id&&x.status==="approved");
+    if(stepId.startsWith("role-task-")){
+      const roleCode=stepId.slice("role-task-".length);
+      const roleUser=state.users[roleCode];
+      return !!roleUser&&state.workItems.some((x:any)=>x.project_id===project.id&&x.owner_role_code===roleCode&&x.assignee_user_id===roleUser.id&&["acknowledged","in_progress","submitted","resolved","closed"].includes(x.status));
+    }
     return false;
   };
   app.get("/api/v1/demo/training/scenarios",(req,res)=>ok(res,{scenarios:trainingScenarios.map((s:any)=>({...s,stepCount:s.steps.length})),demo:true,readOnly:true}));

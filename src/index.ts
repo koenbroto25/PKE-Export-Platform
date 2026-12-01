@@ -5174,11 +5174,21 @@ app.post("/api/v1/truck-trips", requireAuth, async (req: express.Request, res: e
 
 app.get("/api/v1/truck-trips/:id", requireAuth, async (req: express.Request, res: express.Response) => {
   try {
-    const { rows } = await req.db.query("SELECT * FROM truck_trips WHERE id = $1::uuid", [req.params.id]);
+    const { rows: scopeRows } = await req.db.query(
+      "SELECT project_id FROM truck_trips WHERE id = $1::uuid",
+      [req.params.id],
+    );
+    if (scopeRows.length === 0) return res.status(404).json({ error: "Truck trip not found" });
+    const projectId = scopeRows[0].project_id as string;
+    if (!(await requireProjectPermission(req, res, projectId, "logistics.view"))) return;
+    const { rows } = await req.db.query(
+      "SELECT * FROM truck_trips WHERE id = $1::uuid AND project_id = $2::uuid",
+      [req.params.id, projectId],
+    );
     if (rows.length === 0) return res.status(404).json({ error: "Truck trip not found" });
-    res.json({ truckTrip: rows[0] });
-  } catch (error) {
-    res.status(500).json({ error: "Failed to load truck trip" });
+    return res.json({ truckTrip: rows[0] });
+  } catch {
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 

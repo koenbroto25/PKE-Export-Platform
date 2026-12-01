@@ -775,7 +775,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     for(const role of ["buyer","supplier","funder"]){
       const persona=await login(role);
       const pass=await request(`/api/v1/demo/training/runs/${runId}/steps/portal-${role}-scope/complete`,auth(persona,{method:"POST",body:JSON.stringify({result:"pass",note:"Synthetic partner-scope verified"})}));
-      expect(pass.status).toBe(200);
+      expect(pass.status,role).toBe(200);
       expect(pass.body.stepResult.role_code).toBe(role);
       expect(getDemoState().workItems.some((x:any)=>x.owner_role_code===role&&x.assignee_user_id===getDemoState().users[role]?.id&&x.training_seed===true)).toBe(false);
     }

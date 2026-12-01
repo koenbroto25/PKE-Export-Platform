@@ -11306,3 +11306,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### Legacy Project skeleton audit event
 - Generic PM skeleton creation now emits `demo_project_skeleton_created` with Project, actor, target quantity, pending commercial-basis state and timestamp.
 - Regression asserts event presence for the canonical PM persona. Test commit `c0d7b0a0e1dd0aa8cdb22463163704fbb7ed5aca`; exact-head CI pending.
+
+
+### Legacy Project skeleton audit — exact-head CI green
+- Code/test head `c0d7b0a0e1dd0aa8cdb22463163704fbb7ed5aca`.
+- Unit Tests **#3877 — SUCCESS** (`46542497661`): **97/97 files, 885/885 tests passed**; full readiness/migration/backend/Docker/frontend gates green.
+- Dependency Audit **#2230 — SUCCESS** (`46542497659`).
+- Project skeleton audit-event assertion passed; no live external/browser acceptance inferred.

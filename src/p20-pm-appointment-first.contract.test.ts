@@ -73,6 +73,13 @@ describe("P20 appointment-first PM workflow contract",()=>{
     expect(ui).toContain("onSelectProject");
     expect(ui).toContain("Project berhasil dibuat dan otomatis masuk portfolio PM");
   });
+  it("scopes PM handover revocation update by Project and active state",()=>{
+    const routeStart=api.indexOf('app.post("/api/v1/admin/projects/:projectId/pm-appointment/:userId/deactivate"');
+    const routeEnd=api.indexOf("// Platform-scoped PM appointment-first workflow",routeStart);
+    const route=api.slice(routeStart,routeEnd);
+    expect(route).toContain("WHERE id = $1::uuid AND project_id = $4::uuid AND revoked_at IS NULL");
+    expect(route).toContain("[current.assignment_id, req.user?.id, reason, projectId]");
+  });
   it("pins Migration 113 to the UAT-applied, Production-unauthorized release package",()=>{
     const manifest=JSON.parse(read("migration_release_manifest_p20_pm_appointment_first_113.json"));
     expect(manifest.owner_approval.status).toBe("approved");

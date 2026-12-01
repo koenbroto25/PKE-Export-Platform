@@ -126,6 +126,22 @@ describe("API route registry (regression)", () => {
     expect(route).toContain("WHERE id = $1::uuid AND project_id = $7::uuid RETURNING *");
   });
 
+  it("constrains contract, cycle policy and contract-program updates by authorized Project", () => {
+    const contracts = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/contracts/:id"'), INDEX_SRC.indexOf('app.post("/api/v1/contracts"'));
+    const cycles = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/cycle-policies/:id"'), INDEX_SRC.indexOf('// Cash on Board: exactly one payment obligation'));
+    const programs = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/contract-programs/:id"'), INDEX_SRC.indexOf('// Project create (transaction'));
+    expect(contracts).toContain("WHERE id = $1::uuid AND project_id = $7::uuid RETURNING *");
+    expect(cycles).toContain("WHERE id = $1::uuid AND project_id = $6::uuid RETURNING *");
+    expect(programs).toContain("WHERE id = $1::uuid AND project_id = $11::uuid");
+  });
+
+  it("constrains reservation release and expiry mutations by authorized Project", () => {
+    const release = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/inventory-reservations/:id/release"'), INDEX_SRC.indexOf('app.patch("/api/v1/inventory-reservations/:id/expire"'));
+    const expire = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/inventory-reservations/:id/expire"'), INDEX_SRC.indexOf("// Inventory holds"));
+    expect(release).toContain("WHERE id = $1::uuid AND project_id = $4::uuid");
+    expect(expire).toContain("WHERE id = $1::uuid AND project_id = $4::uuid");
+  });
+
   it("registers P16 authenticated port and warehouse read surfaces with Project permission gates", () => {
     const set = new Set(registerRoutes(INDEX_SRC).map((r) => r.method + " " + r.path));
     for (const route of [

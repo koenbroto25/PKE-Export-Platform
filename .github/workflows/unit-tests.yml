@@ -64,6 +64,10 @@ jobs:
         run: npm run verify:pm116-release
       - name: Verify isolated UAT Migration 117 release package
         run: npm run verify:pm117-release
+      - name: Verify prepared P36 Migration 118 tracking-event permission package
+        run: npm run verify:p36:118
+      - name: Verify prepared P36 Migration 119 tracking-event type package
+        run: npm run verify:p36:119
       - name: Run Field Capture upload proxy contract
         run: npx vitest run src/field-capture-upload-proxy.contract.test.ts
       - name: Run Migration 116 review workflow contracts

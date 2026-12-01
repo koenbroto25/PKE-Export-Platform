@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "purpose": "p36_tracking_event_insert_rls_permission_alignment_prepared_only",
+  "purpose": "p36_tracking_event_insert_rls_permission_alignment_uat_applied",
   "release": "P36 tracking evidence authorization correction",
   "created_on": "2026-12-01",
   "source_branch": "p20/pm-appointment-first-20261126",

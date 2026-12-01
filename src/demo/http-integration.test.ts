@@ -643,7 +643,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const admin=await login("admin");
     const scenarios=await request("/api/v1/demo/training/scenarios",auth(admin));
     expect(scenarios.status).toBe(200);
-    expect(scenarios.body.scenarios.map((x:any)=>x.id)).toEqual(["export-readiness","document-exception-recovery","canonical-role-task-handoff"]);
+    expect(scenarios.body.scenarios.map((x:any)=>x.id)).toEqual(["export-readiness","document-exception-recovery","canonical-role-task-handoff","external-portal-scope"]);
     const runStart=await request("/api/v1/demo/training/runs",auth(admin,{method:"POST",body:JSON.stringify({scenarioId:"export-readiness",projectId:"DEMO-PROJECT-0001"})}));
     expect(runStart.status).toBe(201);
     const runId=runStart.body.run.id;
@@ -723,7 +723,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const trainer=await login("admin");
     const catalog=await request("/api/v1/demo/training/scenarios",auth(trainer));
     const scenario=catalog.body.scenarios.find((x:any)=>x.id==="canonical-role-task-handoff");
-    const projectRoles=CANONICAL_ROLE_TEMPLATES.filter((x:any)=>x.scope==="project");
+    const projectRoles=CANONICAL_ROLE_TEMPLATES.filter((x:any)=>x.scope==="project"&&x.classification==="internal");
     expect(scenario.steps).toHaveLength(projectRoles.length);
     expect(scenario.steps.map((x:any)=>x.roleCodes[0])).toEqual(projectRoles.map((x:any)=>x.code));
     for(const role of projectRoles){
@@ -764,6 +764,22 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(close.body.workItem.status).toBe("closed");
     expect(getDemoState().workItemEvents.some((x:any)=>x.work_item_id===task.id&&x.event_type==="submit")).toBe(true);
     expect(getDemoState().workItemEvents.some((x:any)=>x.work_item_id===task.id&&x.event_type==="resolve")).toBe(true);
+  });
+
+  it("backtests read-only external portal scope for Buyer, Supplier, and Funder without task assignments", async () => {
+    resetDemoState();
+    const trainer=await login("admin");
+    const start=await request("/api/v1/demo/training/runs",auth(trainer,{method:"POST",body:JSON.stringify({scenarioId:"external-portal-scope",projectId:"DEMO-PROJECT-0001"})}));
+    expect(start.status).toBe(201);
+    const runId=start.body.run.id;
+    for(const role of ["buyer","supplier","funder"]){
+      const persona=await login(role);
+      const pass=await request(`/api/v1/demo/training/runs/${runId}/steps/portal-${role}-scope/complete`,auth(persona,{method:"POST",body:JSON.stringify({result:"pass",note:"Synthetic partner-scope verified"})}));
+      expect(pass.status).toBe(200);
+      expect(pass.body.stepResult.role_code).toBe(role);
+      expect(getDemoState().workItems.some((x:any)=>x.owner_role_code===role&&x.assignee_user_id===getDemoState().users[role]?.id&&x.training_seed===true)).toBe(false);
+    }
+    expect(getDemoState().trainingRuns.find((x:any)=>x.id===runId).status).toBe("completed");
   });
 
   it("returns honest unavailable states for integrations rather than fake readiness", async () => {

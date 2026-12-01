@@ -11338,3 +11338,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests **#3897 — SUCCESS** (`46543293758`): **97/97 files, 885/885 tests passed**; P19/P22/P23/P24/P25/P27, migration checks, backend build/typecheck, Docker and frontend typecheck/build all green.
 - Dependency Audit **#2250 — SUCCESS** (`46543293733`).
 - Project update and activate/deactivate/archive audit events verified; identical PATCH returns `noChanges` and does not create audit noise.
+
+
+### Buyer master-data audit trail and strict type validation
+- Buyer create now emits `buyer_created` with actor and master-data fields; Buyer PATCH emits `buyer_updated` with changed fields and before/after values, and returns `noChanges` for identical values without audit noise.
+- Buyer create/PATCH reject non-string name/code/country rather than coercing arbitrary payloads; uniqueness and ISO country validation remain.
+- Regression covers create event, invalid object-valued name, update event and no-op replay.
+- Route commit `af8f3e2e40557fcac3ce4b5873c4018abb3c5885`; test commit `faf05c33043ada038553b3269f3f06712a1f514d`. Exact-head CI pending.

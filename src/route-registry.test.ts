@@ -142,6 +142,18 @@ describe("API route registry (regression)", () => {
     expect(expire).toContain("WHERE id = $1::uuid AND project_id = $4::uuid");
   });
 
+  it("aligns tracking-event API permission mapping with prepared RLS policy and event types", () => {
+    const routeStart=INDEX_SRC.indexOf('app.post("/api/v1/tracking-events"');
+    const routeEnd=INDEX_SRC.indexOf("\\napp.",routeStart);
+    const route=INDEX_SRC.slice(routeStart,routeEnd);
+    for(const eventType of ["departure","checkpoint","arrival","weighbridge","receipt","exception"])expect(route).toContain(eventType);
+    expect(route).toContain('eventType === "receipt" ? "warehouse.receipt.create"');
+    expect(route).toContain('eventType === "checkpoint" ? "verify_checkpoints"');
+    expect(route).toContain('"record_truck_trips"');
+    expect(route).toContain("requireProjectPermission(req, res, tripProjectId, requiredPermission)");
+    expect(route).toContain("checkerId");
+  });
+
   it("constrains shipment-allocation updates by the authorized Project", () => {
     const routeStart = INDEX_SRC.indexOf('app.patch("/api/v1/shipment-allocations/:id"');
     const routeEnd = INDEX_SRC.indexOf('// ============================================', routeStart);

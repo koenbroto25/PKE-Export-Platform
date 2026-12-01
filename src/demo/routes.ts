@@ -172,7 +172,9 @@ export function registerDemoApiRoutes(app: Express) {
     const program={id:nextDemoId("PROGRAM"),name:`${name} Contract Program`,buyer_id:buyerId,contract_id:contract?.id||null,settlement_unit:settlementUnit,target_quantity:quantity,cadence:"monthly",generation_mode:"scheduled_draft",description:body.commercialTerms?.summary||body.description||null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
     s.contractPrograms.unshift(program);
     const project={id:nextDemoId("PROJECT"),contract_program_id:program.id,buyer_id:buyerId,contract_id:contract?.id||null,name,description,status:"draft",settlement_unit:settlementUnit,target_quantity:quantity,export_country_code:exportCountryCode,is_active:true,pm_user_id:user.id,created_by_user_id:user.id,assigned_user_ids:[user.id],basis_type:body.basisType||"buyer_agreement",basis_reference:basisReference,basis_date:basisDate,contract_reference:contractReference||null,evidence_url:evidenceUrl,commercial_terms:body.commercialTerms||null,started_at:null,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
-    s.projects.unshift(project);s.projectCreationIdempotency[`${user.id}:${key}`]=project.id;touchDemoState();
+    s.projects.unshift(project);s.projectCreationIdempotency[`${user.id}:${key}`]=project.id;
+    s.events.unshift({id:nextDemoId("EVENT"),event_type:"pm_project_created",project_id:project.id,contract_program_id:program.id,buyer_id:buyerId,contract_id:contract?.id||null,basis_type:project.basis_type,basis_reference:project.basis_reference,actor_user_id:user.id,server_timestamp:project.created_at,demo:true});
+    touchDemoState();
     created(res,{project,contractProgram:program,demo:true});
   });
   app.get("/api/v1/admin/pm-appointments", (req: Request, res: Response) => {

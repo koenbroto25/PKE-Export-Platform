@@ -11331,3 +11331,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Configuration PATCH now returns `noChanges:true` when the requested values equal the current Project state and emits no audit event/update timestamp.
 - Regression repeats an identical PATCH and confirms the event count remains unchanged.
 - Route commit `9b528d4472545cd882a39fb1067f9660c91a6944`; test commit `fcfe9298269105becbbc90dc4c5054cb9b5ed1e6`. Exact-head CI pending.
+
+
+### Project configuration/lifecycle audit trail — exact-head CI green
+- Code/test head `fcfe9298269105becbbc90dc4c5054cb9b5ed1e6`.
+- Unit Tests **#3897 — SUCCESS** (`46543293758`): **97/97 files, 885/885 tests passed**; P19/P22/P23/P24/P25/P27, migration checks, backend build/typecheck, Docker and frontend typecheck/build all green.
+- Dependency Audit **#2250 — SUCCESS** (`46543293733`).
+- Project update and activate/deactivate/archive audit events verified; identical PATCH returns `noChanges` and does not create audit noise.

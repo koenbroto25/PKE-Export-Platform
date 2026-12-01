@@ -553,6 +553,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(projectUpdatedEvent).toMatchObject({actor_user_id:"DEMO-USER-0004"});
     expect(projectUpdatedEvent.changed_fields).toEqual(expect.arrayContaining(["name","target_quantity"]));
     expect(projectUpdatedEvent.changed_fields).not.toContain("export_country_code"); // unchanged value is not logged as a change
+    const eventCountBeforeNoop=getDemoState().events.filter((e:any)=>e.event_type==="project_updated"&&e.project_id===created.body.project.id).length;
+    const noopPatch=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({name:"SIM Integration Project Updated",targetQuantity:125,exportCountryCode:"ID"})}));
+    expect(noopPatch.status).toBe(200);
+    expect(noopPatch.body.noChanges).toBe(true);
+    expect(getDemoState().events.filter((e:any)=>e.event_type==="project_updated"&&e.project_id===created.body.project.id)).toHaveLength(eventCountBeforeNoop);
     const activated = await request(`/api/v1/projects/${created.body.project.id}/activate`, auth(token, { method: "POST", body: "{}" }));
     expect(activated.status).toBe(200);
     expect(activated.body.project.status).toBe("active");

@@ -11522,3 +11522,5 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Additional P37 audit: Platform Admin PM handover revocation now constrains its final role-assignment UPDATE by Project ID and active revocation state, matching the project-scoped lookup; regression contract added. This is an additional defense-in-depth fix.
 
 - P41 browser CI first attempt failed before test execution because the GitHub runner moved to Ubuntu 26.04, which Playwright 1.57 does not support. Pinning the CI runner to `ubuntu-24.04` (supported) is the corrective change; rerun is pending. This was an infrastructure compatibility failure, not an application/browser test failure.
+
+- P37 CI found a regression-test route selector pointed at the PM deactivation route instead of the appointment-first handover route where the current-assignment UPDATE lives. The test selector was corrected; implementation is unchanged and the scoped UPDATE is present. Exact-head rerun pending.

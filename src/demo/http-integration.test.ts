@@ -773,6 +773,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const invalidBuyerProgram=await request("/api/v1/contract-programs",auth(pm,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid buyer program",targetQuantity:10,buyerId:"DEMO-BUYER-9999"})}));
     expect(invalidBuyerProgram.status).toBe(404);
     expect(invalidBuyerProgram.body.code).toBe("DEMO_BUYER_NOT_FOUND");
+    const invalidContractProgram=await request("/api/v1/contract-programs",auth(pm,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid contract program",targetQuantity:10,buyerId:"DEMO-BUYER-0001",contractId:"DEMO-CONTRACT-9999"})}));
+    expect(invalidContractProgram.status).toBe(404);
+    expect(invalidContractProgram.body.code).toBe("DEMO_CONTRACT_NOT_FOUND_OR_MISMATCHED");
     const invalidUnitProgram=await request("/api/v1/contract-programs",auth(pm,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid unit program",targetQuantity:10,settlementUnit:"BAD"})}));
     expect(invalidUnitProgram.status).toBe(400);
     expect(invalidUnitProgram.body.code).toBe("DEMO_CONTRACT_PROGRAM_INVALID");

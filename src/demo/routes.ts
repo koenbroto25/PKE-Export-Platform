@@ -670,9 +670,14 @@ export function registerDemoApiRoutes(app: Express) {
       {id:"document-resubmitted",label:"Return corrected evidence to review",roleCodes:["document_officer"],evidenceHint:"A document has returned to in-review state."},
       {id:"document-final-review",label:"Record final independent review",roleCodes:["document_officer"],evidenceHint:"A document is approved after the correction loop."}
     ]},
-    {id:"canonical-role-task-handoff",title:"Canonical role task inbox and hand-off",description:"All canonical Project roles practice the assigned task: acknowledge, start, submit, and PM review. Tasks and evidence are synthetic; unavailable domain workflows remain explicitly unavailable.",steps:CANONICAL_ROLE_TEMPLATES.filter((template:any)=>template.scope==="project").map((template:any)=>({id:`role-task-${template.code}`,label:`Progress assigned training task — ${template.label}`,roleCodes:[template.code],evidenceHint:"The role-specific seeded task is assigned and has been acknowledged, started, submitted, resolved, or closed."}))}
+    {id:"canonical-role-task-handoff",title:"Canonical role task inbox and hand-off",description:"All canonical Project roles practice the assigned task: acknowledge, start, submit, and PM review. Tasks and evidence are synthetic; unavailable domain workflows remain explicitly unavailable.",steps:CANONICAL_ROLE_TEMPLATES.filter((template:any)=>template.scope==="project"&&template.classification==="internal").map((template:any)=>({id:`role-task-${template.code}`,label:`Progress assigned training task — ${template.label}`,roleCodes:[template.code],evidenceHint:"The role-specific seeded task is assigned and has been acknowledged, started, submitted, resolved, or closed."}))},
+    {id:"external-portal-scope",title:"External partner portal scope",description:"Buyer, Supplier, and Funder personas verify only their assigned Project/partner portal view; these read-only personas are not assigned operational task inboxes.",steps:[
+      {id:"portal-buyer-scope",label:"Verify Buyer portal is limited to its own contract/shipment",roleCodes:["buyer"],evidenceHint:"Buyer persona maps to the Project Buyer and can access its own partner view."},
+      {id:"portal-supplier-scope",label:"Verify Supplier portal is limited to its own participation",roleCodes:["supplier"],evidenceHint:"Supplier persona is assigned to this Project and can access its scoped portal."},
+      {id:"portal-funder-scope",label:"Verify Funder read-only Project report boundary",roleCodes:["funder"],evidenceHint:"Funder is assigned to the Project and has read-only portal scope; no task assignment or payment execution."}
+    ]}
   ];
-  const evaluateTrainingStep=(stepId:string,project:any)=>{
+  const evaluateTrainingStep=(stepId:string,project:any,user:any,session:any)=>{
     const state=getDemoState();
     if(stepId==="pm-appointment")return !!project.pm_user_id&&isDemoPmAppointed(project.pm_user_id);
     if(stepId==="work-item-assigned")return state.workItems.some((x:any)=>x.project_id===project.id&&!!x.assignee_user_id);
@@ -686,6 +691,9 @@ export function registerDemoApiRoutes(app: Express) {
       const roleUser=state.users[roleCode];
       return !!roleUser&&state.workItems.some((x:any)=>x.project_id===project.id&&x.owner_role_code===roleCode&&x.assignee_user_id===roleUser.id&&["acknowledged","in_progress","submitted","resolved","closed"].includes(x.status));
     }
+    if(stepId==="portal-buyer-scope")return user?.role==="buyer"&&canDemoUserAccessProject(session,project)&&project.buyer_id===state.users.buyer?.buyerId;
+    if(stepId==="portal-supplier-scope")return user?.role==="supplier"&&canDemoUserAccessProject(session,project)&&Array.isArray(project.supplier_ids)&&project.supplier_ids.includes(state.users.supplier?.supplierId);
+    if(stepId==="portal-funder-scope")return user?.role==="funder"&&canDemoUserAccessProject(session,project)&&Array.isArray(project.assigned_user_ids)&&project.assigned_user_ids.includes(user.id);
     return false;
   };
   app.get("/api/v1/demo/training/scenarios",(req,res)=>ok(res,{scenarios:trainingScenarios.map((s:any)=>({...s,stepCount:s.steps.length})),demo:true,readOnly:true}));
@@ -722,7 +730,7 @@ export function registerDemoApiRoutes(app: Express) {
     if(outcome==="fail"){
       if(note.length<5)return res.status(400).json({error:"Failure evidence note must be at least 5 characters",code:"DEMO_TRAINING_NOTE_REQUIRED",demo:true});
     }else if(outcome!=="pass")return res.status(400).json({error:"Invalid training result",code:"DEMO_TRAINING_RESULT_INVALID",demo:true});
-    const ready=evaluateTrainingStep(step.id,project);
+    const ready=evaluateTrainingStep(step.id,project,user,session);
     if(outcome==="pass"&&!ready)return res.status(409).json({error:"Training step precondition not satisfied",code:"DEMO_TRAINING_STEP_NOT_READY",stepId:step.id,evidenceHint:step.evidenceHint,demo:true});
     const stepResult={id:nextDemoId("TRAINING-RESULT"),step_id:step.id,step_label:step.label,role_code:trainingRoleCode||null,actor_user_id:user?.id||null,result:outcome,note:note||null,observed_ready:ready,completed_at:new Date().toISOString(),demo:true};
     results.push(stepResult);run.step_results=results;

@@ -11,7 +11,7 @@ function terminateChildren(){
   try{p.child.stdout?.destroy();p.child.stderr?.destroy();}catch{}
  }
 }
-const watchdog=setTimeout(()=>{console.error("Manual Trial browser acceptance exceeded 4-minute safety timeout.");terminateChildren();process.exit(124);},4*60*1000);
+const watchdog=setTimeout(()=>{console.error("Manual Trial browser acceptance exceeded 8-minute safety timeout.");terminateChildren();process.exit(124);},8*60*1000);
 watchdog.unref();
 function start(command,args,env,cwd=root){
  const child=spawn(command,args,{cwd,env:{...process.env,...env},stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32"});

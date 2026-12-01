@@ -11276,3 +11276,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Code/test head `f007549b0cc7faf6afdde0aa0054abb23b2ef15c`.
 - Unit Tests **#3849 — SUCCESS** (`46541545079`); Dependency Audit **#2202 — SUCCESS** (`46541545216`).
 - Full backend/frontend build/typecheck and readiness gates passed. The endpoint now has a strict create-field allowlist, valid name/quantity/unit/country/description checks, fixed draft lifecycle, and pending commercial-basis marker; non-string names rejected.
+
+
+### Generic Project skeleton draft-state acceptance — exact-head CI green
+- Code/test head `20ce4428d4c2ec94c7fae6976b2a461cbeb6c0cb`.
+- Unit Tests **#3853 — SUCCESS** (`46541643988`): **97/97 files, 885/885 tests passed**; all readiness, migration, backend/Docker/frontend gates green.
+- Dependency Audit **#2206 — SUCCESS** (`46541644095`).
+- The generic PM skeleton regression explicitly confirms `status=draft` and `commercial_basis_status=pending`; commercial PM creation remains the governed user-facing path.

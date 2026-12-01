@@ -11524,3 +11524,5 @@ These phases are closure work only; they do not authorize new feature expansion 
 - P41 browser CI first attempt failed before test execution because the GitHub runner moved to Ubuntu 26.04, which Playwright 1.57 does not support. Pinning the CI runner to `ubuntu-24.04` (supported) is the corrective change; rerun is pending. This was an infrastructure compatibility failure, not an application/browser test failure.
 
 - P37 CI found a regression-test route selector pointed at the PM deactivation route instead of the appointment-first handover route where the current-assignment UPDATE lives. The test selector was corrected; implementation is unchanged and the scoped UPDATE is present. Exact-head rerun pending.
+
+- P38 training scope refinement: synthetic task inbox is now assigned only to internal Project personas; Buyer, Supplier, and Funder are kept out of operational task assignments and receive a separate read-only partner-portal scope scenario with role-specific evidence. Added HTTP regression for the external-scope scenario and canonical internal-role task completeness. Exact-head CI pending.

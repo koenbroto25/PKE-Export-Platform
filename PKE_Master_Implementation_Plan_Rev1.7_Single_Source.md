@@ -11439,3 +11439,12 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 3. Periksa status UI untuk seluruh role yang memiliki API/route belum tersedia: setiap 501/503/403 harus menjadi unavailable/forbidden/error state yang jujur, bukan "tidak ada data".
 4. Tutup cross-role browser acceptance hanya dengan runtime yang diizinkan owner; jangan membuat branch Neon baru atau melakukan business writes pada Production. Catat blocker jika runtime tidak tersedia.
 5. Setelah itu lakukan final PR review/release gate berdasarkan exact-head CI, migration policy reconciliation, storage/provider evidence dan owner UAT. Jangan merge otomatis.
+
+
+## P36 security audit continuation — truck-trip detail Project isolation (2026-12-01)
+
+- Follow-up route-level audit identified a real IDOR risk in `GET /api/v1/truck-trips/:id`: the handler required authentication but queried by trip ID alone and did not verify the caller's `logistics.view` permission for the owning Project. This could expose a trip across Project boundaries to any authenticated principal who knew/obtained its identifier.
+- Fixed route to first resolve the owning Project, then require Project-scoped `logistics.view`, then perform the detail query constrained by both trip ID and Project ID. Missing trip remains 404; denied scope returns the permission middleware's denial; internal errors use the sanitized payload.
+- Added source-contract regression asserting the Project lookup, permission gate and Project-constrained final query; asserts the former unscoped query is absent.
+- Source commit: `823ae7f453fac10a8777e947e22a4729081701b2`; regression commit: `849fec4c9f66c83ca816dede42c14831ea851033`. Exact-head Unit Tests and Dependency Audit are running; do not mark PASS until completed.
+- This closes one identified API scope defect only; it does not establish transporter workflow, runtime UAT, or overall P36/P42 closure. Continue route/permission and cross-role audit.

@@ -11289,3 +11289,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - PM Project creation now requires actual text types for name, Buyer ID, basis reference, commercial basis type, export country, basis date, evidence URL, description and contract reference. Invalid JSON object/array coercions fail validation rather than being stringified.
 - Regression rejects object-valued name/reference/description and object-valued commercial basis type, verifying no Project/Contract Program side effects.
 - Route commit `538cafaa2bc8845b0686748463785a9baebdcd4d`; test commit `96a3c99b071dd09aaf22df362e12ef6dd3cc84d7`. Exact-head CI pending.
+
+
+### PM commercial Project creation audit event
+- PM Project creation now emits a synthetic audit event `pm_project_created` with Project, Contract Program, Buyer, Contract (when executed), commercial basis/reference, actor, and server timestamp.
+- Idempotent exact replay does not emit a duplicate event. Regression asserts one event and correct actor/commercial context.
+- Route commit `b0d5509d6caf02512b3e14fcc28e2f83b0afb8a4`; test commit `829b68dfd880e07ea8d935e3ffd04bd2d326aa14`. Exact-head CI pending.

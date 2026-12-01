@@ -506,6 +506,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const invalidSkeletonQuantity=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Invalid skeleton",targetQuantity:0,settlementUnit:"MT"})}));
     expect(invalidSkeletonQuantity.status).toBe(400);
     expect(invalidSkeletonQuantity.body.code).toBe("DEMO_PROJECT_CREATE_INVALID");
+    const invalidSkeletonName=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:{notText:true},targetQuantity:10,settlementUnit:"MT"})}));
+    expect(invalidSkeletonName.status).toBe(400);
+    expect(invalidSkeletonName.body.code).toBe("DEMO_PROJECT_CREATE_INVALID");
     const forbiddenSkeletonLifecycle=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Invalid lifecycle skeleton",targetQuantity:10,settlementUnit:"MT",status:"active"})}));
     expect(forbiddenSkeletonLifecycle.status).toBe(400);
     expect(forbiddenSkeletonLifecycle.body.code).toBe("DEMO_PROJECT_CREATE_FIELDS_INVALID");

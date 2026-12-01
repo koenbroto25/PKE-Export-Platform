@@ -95,7 +95,7 @@ function deterministicSeed(): StoredState {
         priority:"normal",owner_role_code:template.code,assignee_user_id:persona.id,status:"open",due_at:"2026-12-15T16:00:00.000Z",
         escalation_level:0,created_by:users.pm.id,created_at:seededAt,updated_at:seededAt,demo:true,training_seed:true
       };
-    }).filter(Boolean);
+    }).filter((task:any):task is any=>task!==null);
   workItems.push(...canonicalRoleTrainingTasks);
   const workItemEvents:any[] = workItems.map((item:any,index:number)=>({id:`DEMO-WORK-EVENT-${String(index+1).padStart(4,"0")}`,work_item_id:item.id,project_id:item.project_id,event_type:"seeded",actor_user_id:item.created_by,reason:"Deterministic Manual Trial scenario seed",payload:{status:item.status,ownerRoleCode:item.owner_role_code},occurred_at:seededAt,demo:true}));
   const events = [{ id: "DEMO-EVENT-0001", event_type: "demo_seeded", description: "Demo state initialized", server_timestamp: seededAt }];

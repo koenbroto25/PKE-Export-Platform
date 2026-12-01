@@ -5663,8 +5663,8 @@ app.patch("/api/v1/warehouse-receipts/:id", requireAuth, async (req: express.Req
               condition_status = COALESCE($5, condition_status),
               exception_reason = COALESCE($6, exception_reason),
               updated_at = now()
-        WHERE id = $1::uuid RETURNING *`,
-      [req.params.id, status ?? null, receivedQuantity === undefined ? null : Number(receivedQuantity), unit === undefined ? null : unit.trim(), conditionStatus ?? null, exceptionReason ?? null],
+        WHERE id = $1::uuid AND project_id = $7::uuid RETURNING *`,
+      [req.params.id, status ?? null, receivedQuantity === undefined ? null : Number(receivedQuantity), unit === undefined ? null : unit.trim(), conditionStatus ?? null, exceptionReason ?? null, scopeRows[0].project_id],
     );
     if (rows.length === 0) return res.status(404).json({ error: "Warehouse receipt not found" });
     res.json({ warehouseReceipt: rows[0] });

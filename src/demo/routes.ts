@@ -552,8 +552,39 @@ export function registerDemoApiRoutes(app: Express) {
     s.cyclePolicies.unshift(x);touchDemoState();created(res,{cyclePolicy:x,demo:true});
   });
   app.get("/api/v1/buyers", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["buyer.manage","buyer.requirement.view"])) return; const user=(req as any).user; const buyers=getDemoState().buyers.filter((b:any)=>user?.role!=="buyer"||b.id===user?.buyerId); ok(res,{buyers,demo:true}); });
-  app.post("/api/v1/buyers", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"buyer.manage")) return; const s=getDemoState(); const b=req.body||{};const name=String(b.name||"").trim();const code=String(b.code||"").trim()||null;const country=String(b.countryCode||"").trim().toUpperCase()||null;if(name.length<2||name.length>200||(code&&(code.length<2||code.length>40))||(country&&!/^[A-Z]{2}$/.test(country)))return res.status(400).json({error:"Buyer requires valid name, optional unique code and ISO alpha-2 country",code:"DEMO_BUYER_INVALID",demo:true});if(code&&s.buyers.some((x:any)=>String(x.code||"").toUpperCase()===code.toUpperCase()))return res.status(409).json({error:"Buyer code already exists",code:"DEMO_BUYER_CODE_CONFLICT",demo:true});const x={id:nextDemoId("BUYER"),name,code,country_code:country,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString()};s.buyers.unshift(x);touchDemoState();created(res,{buyer:x,demo:true}); });
-  app.patch("/api/v1/buyers/:id", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"buyer.manage")) return; const s=getDemoState(); const x=s.buyers.find((i:any)=>i.id===req.params.id); if(!x) return res.status(404).json({error:"Buyer not found", demo:true});const b=req.body||{};const allowed=new Set(["name","code","countryCode","isActive"]);const forbidden=Object.keys(b).filter((key)=>!allowed.has(key));if(forbidden.length)return res.status(400).json({error:"Unsupported Buyer fields",code:"DEMO_BUYER_PATCH_FIELDS_INVALID",fields:forbidden,demo:true});const name=b.name===undefined?x.name:String(b.name).trim();const code=b.code===undefined?x.code:String(b.code||"").trim()||null;const country=b.countryCode===undefined?x.country_code:String(b.countryCode||"").trim().toUpperCase()||null;if(name.length<2||name.length>200||(code&&(code.length<2||code.length>40))||(country&&!/^[A-Z]{2}$/.test(country)))return res.status(400).json({error:"Invalid Buyer fields",code:"DEMO_BUYER_INVALID",demo:true});if(code&&s.buyers.some((i:any)=>i.id!==x.id&&String(i.code||"").toUpperCase()===code.toUpperCase()))return res.status(409).json({error:"Buyer code already exists",code:"DEMO_BUYER_CODE_CONFLICT",demo:true});if(b.isActive!==undefined&&typeof b.isActive!=="boolean")return res.status(400).json({error:"isActive must be boolean",code:"DEMO_BUYER_INVALID",demo:true});x.name=name;x.code=code;x.country_code=country;if(b.isActive!==undefined)x.is_active=b.isActive;x.updated_at=new Date().toISOString();touchDemoState();ok(res,{buyer:x,demo:true}); });
+  app.post("/api/v1/buyers", (req,res)=>{
+    if(!demoRequireProjectPermission(req,res,"buyer.manage"))return;
+    const s=getDemoState();const b=req.body||{};
+    const name=typeof b.name==="string"?b.name.trim():"";
+    const code=b.code===undefined||b.code===null||b.code===""?null:typeof b.code==="string"?b.code.trim():"INVALID";
+    const country=b.countryCode===undefined||b.countryCode===null||b.countryCode===""?null:typeof b.countryCode==="string"?b.countryCode.trim().toUpperCase():"INVALID";
+    if(name.length<2||name.length>200||(code&&(code==="INVALID"||code.length<2||code.length>40))||(country&&country!=="INVALID"&&!/^[A-Z]{2}$/.test(country))||country==="INVALID")return res.status(400).json({error:"Buyer requires valid name, optional unique code and ISO alpha-2 country",code:"DEMO_BUYER_INVALID",demo:true});
+    if(code&&s.buyers.some((x:any)=>String(x.code||"").toUpperCase()===code.toUpperCase()))return res.status(409).json({error:"Buyer code already exists",code:"DEMO_BUYER_CODE_CONFLICT",demo:true});
+    const createdAt=new Date().toISOString();const x={id:nextDemoId("BUYER"),name,code,country_code:country,is_active:true,created_at:createdAt,updated_at:createdAt};
+    s.buyers.unshift(x);
+    s.events.unshift({id:nextDemoId("EVENT"),event_type:"buyer_created",buyer_id:x.id,actor_user_id:(req as any).user?.id||null,name:x.name,code:x.code,country_code:x.country_code,server_timestamp:createdAt,demo:true});
+    touchDemoState();created(res,{buyer:x,demo:true});
+  });
+  app.patch("/api/v1/buyers/:id", (req,res)=>{
+    if(!demoRequireProjectPermission(req,res,"buyer.manage"))return;
+    const s=getDemoState();const x=s.buyers.find((i:any)=>i.id===req.params.id);if(!x)return res.status(404).json({error:"Buyer not found",demo:true});
+    const b=req.body||{};const allowed=new Set(["name","code","countryCode","isActive"]);const forbidden=Object.keys(b).filter((key:any)=>!allowed.has(key));
+    if(forbidden.length)return res.status(400).json({error:"Unsupported Buyer fields",code:"DEMO_BUYER_PATCH_FIELDS_INVALID",fields:forbidden,demo:true});
+    const name=b.name===undefined?x.name:typeof b.name==="string"?b.name.trim():"INVALID";
+    const code=b.code===undefined?x.code:b.code===null||b.code===""?null:typeof b.code==="string"?b.code.trim():"INVALID";
+    const country=b.countryCode===undefined?x.country_code:b.countryCode===null||b.countryCode===""?null:typeof b.countryCode==="string"?b.countryCode.trim().toUpperCase():"INVALID";
+    if(name==="INVALID"||name.length<2||name.length>200||(code&&(code==="INVALID"||code.length<2||code.length>40))||(country&&(country==="INVALID"||!/^[A-Z]{2}$/.test(country))))return res.status(400).json({error:"Invalid Buyer fields",code:"DEMO_BUYER_INVALID",demo:true});
+    if(code&&s.buyers.some((i:any)=>i.id!==x.id&&String(i.code||"").toUpperCase()===code.toUpperCase()))return res.status(409).json({error:"Buyer code already exists",code:"DEMO_BUYER_CODE_CONFLICT",demo:true});
+    if(b.isActive!==undefined&&typeof b.isActive!=="boolean")return res.status(400).json({error:"isActive must be boolean",code:"DEMO_BUYER_INVALID",demo:true});
+    const before={name:x.name,code:x.code,country_code:x.country_code,is_active:x.is_active};
+    x.name=name;x.code=code;x.country_code=country;if(b.isActive!==undefined)x.is_active=b.isActive;
+    const after={name:x.name,code:x.code,country_code:x.country_code,is_active:x.is_active};
+    const changedFields=Object.keys(after).filter((key:any)=>JSON.stringify((before as any)[key])!==JSON.stringify((after as any)[key]));
+    if(!changedFields.length)return ok(res,{buyer:x,noChanges:true,demo:true});
+    x.updated_at=new Date().toISOString();
+    s.events.unshift({id:nextDemoId("EVENT"),event_type:"buyer_updated",buyer_id:x.id,actor_user_id:(req as any).user?.id||null,changed_fields:changedFields,before,after,server_timestamp:x.updated_at,demo:true});
+    touchDemoState();ok(res,{buyer:x,demo:true});
+  });
   app.get("/api/v1/buyers/:id", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["buyer.manage","buyer.requirement.view"])) return; const user=(req as any).user; if(user?.role==="buyer"&&req.params.id!==user?.buyerId) return res.status(404).json({error:"Buyer not found",demo:true}); const x=getDemoState().buyers.find((i:any)=>i.id===req.params.id); if(!x) return res.status(404).json({error:"Buyer not found", demo:true}); ok(res,{buyer:x,demo:true}); });
   app.get("/api/v1/contracts", (req,res)=>{
     if(!demoRequireAnyPermission(req,res,["contract.view","contract.manage","buyer.requirement.view"])) return;

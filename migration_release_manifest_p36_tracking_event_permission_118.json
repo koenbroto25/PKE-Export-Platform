@@ -4,28 +4,30 @@
   "release": "P36 tracking evidence authorization correction",
   "created_on": "2026-12-01",
   "source_branch": "p20/pm-appointment-first-20261126",
-  "target_environment": "prepared; UAT application not authorized",
+  "target_environment": "UAT branch",
   "production_application": "not_authorized",
   "uat_application": {
-    "status": "not_applied",
-    "branch_id": null,
-    "ledger_id": null,
-    "applied_at": null
+    "status": "applied",
+    "branch_id": "br-winter-butterfly-b3tnsao9",
+    "branch_name": "p18-validation-111-corrected-20261123",
+    "ledger_id": 118,
+    "applied_at": "2026-12-01T14:20:45.169Z",
+    "owner_approval": "user-confirmed-in-chat"
   },
   "owner_approval": {
-    "status": "not_requested",
-    "approved_by": null,
-    "approved_at": null,
-    "approval_reference": null
+    "status": "approved",
+    "approved_by": "repository owner via ChatGPT conversation",
+    "approved_at": "2026-12-01",
+    "approval_reference": "Explicit instruction: ya terapkan migrasi 118"
   },
   "migrations": [
     {
       "migration_number": 118,
       "filename": "118_tracking_event_insert_permission_alignment.sql",
       "sha256": "aa50d4474ee2a6793cae73099a245cd3e8796b9e188858f36d7eee440d9f1976",
-      "status": "prepared",
+      "status": "applied",
       "source_sha_verified": true,
-      "application_status": "not_applied"
+      "application_status": "applied_uat"
     }
   ],
   "acceptance_scenarios": [
@@ -36,5 +38,5 @@
     "cross-Project trip event insert denied",
     "platform admin remains governed by helper and actor identity"
   ],
-  "safety": "Prepared release only. No Neon application, no Production authorization, and no business data changes."
+  "safety": "Migration 118 applied only to existing UAT branch after explicit owner approval. Production unchanged."
 }

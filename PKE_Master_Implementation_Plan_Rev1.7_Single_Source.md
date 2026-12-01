@@ -11622,3 +11622,16 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Read-only storage inspection confirms the branch endpoint and private bucket configuration. A 60-second presigned GET was generated for a deliberately nonexistent test key; signing output contained the expected private bucket path and signature. This verifies signing configuration only, **not** object upload/download round-trip.
 - No test object was uploaded because this execution environment has no supported HTTP PUT client/action for the presigned URL. No credentials or presigned URL were exposed. API→Neon→private storage full round-trip remains a hard acceptance gap.
 - The P37–P42 status table above is reconciled to evidence now available: P37 partial live RLS evidence, P38/P41 synthetic acceptance PASS, P42 conditional.
+
+
+## P42 Migration 118 — Production application and authenticated runtime evidence — 2026-12-01
+
+- **Owner approval:** Explicit user instruction in this conversation authorizes Production application; no further approval requested.
+- **Production target:** Neon project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr` (Production).
+- Preflight PASS: no Migration 118 ledger entry existed; RLS enabled on `public.tracking_events`; secure role `app_runtime_secure` exists and does not bypass RLS; actor and trip-permission helpers exist; production trip/event data already exists and was preserved; six event types are accepted by the CHECK constraint.
+- Applied transactionally: replaced INSERT policy with authenticated checker identity + event-type permission mapping, then inserted migration ledger entry. **Ledger ID 72; status applied; timestamp 2026-12-01T14:42:37.124Z; SHA-256 aa50d4474ee2a6793cae73099a245cd3e8796b9e188858f36d7eee440d9f1976**.
+- Post-apply catalog verification PASS: policy target `app_runtime_secure`; `checker_id = pke_current_user_id()`; checkpoint→`verify_checkpoints`, receipt→`warehouse.receipt.create`, other events→`record_truck_trips`. Migration ledger exact SHA/status confirmed. Production event count unchanged by tests.
+- **Production authenticated transactional test PASS:** existing active trip and assigned fixture identities used; checkpoint, receipt, and departure inserts each passed as `app_runtime_secure` then deliberately rolled back; no test evidence rows retained. Checker identity spoof was denied. Warehouse user’s checkpoint permission helper returned false while receipt permission returned true. A separate direct negative INSERT test was blocked by tool safety; the permission-denial result is therefore reported from helper-level authorization evidence, not as an insert-denial test.
+- Production retained zero rows with P42 test idempotency prefixes. Existing production records were not modified. No production business data was seeded.
+- Manifest updated to UAT + Production applied state. Migration 118 is complete on both environments. Migration 119 remains unnecessary based on verified event-type constraints.
+- P42 still conditional only on non-migration gates: API→Neon→private storage upload/download round-trip, employee-led real-mode role trials/sign-offs, and external provider/finance execution dependencies. These do not block source/code work for P43–P48; continue those phases and classify only genuinely owner/external-dependent acceptance items.

@@ -1,0 +1,11 @@
+import fs from "node:fs";import path from "node:path";import crypto from "node:crypto";
+const root=process.cwd(),manifest=JSON.parse(fs.readFileSync(path.join(root,"migration_release_manifest_p36_tracking_event_types_119.json"),"utf8")),m=manifest.migrations?.[0],file=path.join(root,"migrations",m?.filename||"");
+const fail=(x)=>{console.error("BLOCKED: "+x);process.exit(1)};
+if(manifest.production_application!=="not_authorized"||manifest.owner_approval?.status!=="not_requested"||manifest.uat_application?.status!=="not_applied")fail("Database application is not authorized.");
+if(manifest.migrations?.length!==1||m?.migration_number!==119||m?.status!=="prepared"||m?.application_status!=="not_applied"||m?.source_sha_verified!==true)fail("Prepared release state invalid.");
+if(!fs.existsSync(file))fail("Migration SQL missing.");
+if(crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex")!==m.sha256)fail("Migration 119 SHA mismatch.");
+const sql=fs.readFileSync(file,"utf8");if((sql.match(/^BEGIN;$/gim)||[]).length!==1||(sql.match(/^COMMIT;$/gim)||[]).length!==1)fail("Transaction boundary missing.");
+if(/^\s*(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/im.test(sql))fail("Destructive DDL detected.");
+if(!sql.includes("tracking_events_event_type_check")||!sql.includes("'weighbridge'")||!sql.includes("'receipt'")||!sql.includes("'exception'")||!sql.includes("VALIDATE CONSTRAINT"))fail("Event-type alignment contract missing.");
+console.log("PASS: Migration 119 checksum and event-type alignment verified; prepared only, database application not authorized.");

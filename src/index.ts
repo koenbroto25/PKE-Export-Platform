@@ -6127,9 +6127,9 @@ app.patch("/api/v1/shipment-allocations/:id", requireAuth, async (req: express.R
               loaded_quantity = COALESCE($3::numeric, loaded_quantity),
               reversal_reason = CASE WHEN $2::text = 'reversed' THEN $4::text ELSE reversal_reason END,
               updated_at = now()
-        WHERE id = $1::uuid
+        WHERE id = $1::uuid AND project_id = $5::uuid
         RETURNING *`,
-      [req.params.id, status ?? null, loadedQuantity === undefined ? null : Number(loadedQuantity), reversalReason?.trim() || null],
+      [req.params.id, status ?? null, loadedQuantity === undefined ? null : Number(loadedQuantity), reversalReason?.trim() || null, allocation.project_id],
     );
     res.json({ shipmentAllocation: rows[0] });
   } catch (error: any) {
@@ -6304,9 +6304,9 @@ app.post("/api/v1/journal-entries/:id/post", requireAuth, async (req: express.Re
     const { rows } = await req.db.query(
       `UPDATE journal_entries
        SET status = 'posted', posted_at = now(), posted_by = COALESCE($2::uuid, posted_by), updated_at = now()
-       WHERE id = $1::uuid AND status = 'draft'
+       WHERE id = $1::uuid AND project_id = $3::uuid AND status = 'draft'
        RETURNING *`,
-      [journalEntryId, req.user?.id || null],
+      [journalEntryId, req.user?.id || null, entryRows[0].project_id],
     );
     if (rows.length === 0) {
       return res.status(409).json({ error: "Journal entry was modified by another operation" });

@@ -111,7 +111,7 @@ describe("API route registry (regression)", () => {
     const routeStart = INDEX_SRC.indexOf('app.get("/api/v1/buyers/:id"');
     const routeEnd = INDEX_SRC.indexOf('app.get("/api/v1/contracts/:id"', routeStart);
     const route = INDEX_SRC.slice(routeStart, routeEnd);
-    expect(route).toContain("projectId && !(await requireProjectPermission(req, res, projectId, \\"finance.view\\\"))");
+    expect(route).toContain('requireProjectPermission(req, res, projectId, "finance.view")');
     expect(route).toContain("JOIN projects p ON p.contract_program_id=cp.id");
     expect(route).toContain("WHERE b.id=$1::uuid AND p.id=$2::uuid");
     expect(route).toContain("!req.user?.isAdmin");

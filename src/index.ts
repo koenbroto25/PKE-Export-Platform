@@ -3488,9 +3488,9 @@ app.patch("/api/v1/documents/:id", requireAuth, async (req: express.Request, res
        SET status = $1, notes = COALESCE($2, notes), reviewed_by = $3::uuid,
            reviewed_at = CASE WHEN $1 IN ('approved', 'rejected') THEN now() ELSE reviewed_at END,
            updated_at = now()
-       WHERE id = $4::uuid
+       WHERE id = $4::uuid AND project_id = $5::uuid
        RETURNING *`,
-      [status, notes || null, reviewerId, req.params.id],
+      [status, notes || null, reviewerId, req.params.id, projectId],
     );
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ document: rows[0] });
@@ -6911,8 +6911,8 @@ app.patch("/api/v1/project-export-documents/:id", requireAuth, async (req: expre
        SET status = $1, notes = COALESCE($2, notes), reviewed_by = $3::uuid,
            reviewed_at = CASE WHEN $1 IN ('approved', 'rejected') THEN now() ELSE reviewed_at END,
            updated_at = now()
-       WHERE id = $4::uuid RETURNING *`,
-      [status, notes || null, reviewerId, req.params.id],
+       WHERE id = $4::uuid AND project_id = $5::uuid RETURNING *`,
+      [status, notes || null, reviewerId, req.params.id, existingRows[0].project_id],
     );
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ document: rows[0] });

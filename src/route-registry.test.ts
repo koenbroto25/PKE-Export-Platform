@@ -118,6 +118,16 @@ describe("API route registry (regression)", () => {
     expect(route).toContain("SELECT * FROM buyers WHERE id = $1::uuid AND is_active=true");
   });
 
+  it("scopes tracking-event trip reads to the Project used for permission authorization", () => {
+    const routeStart = INDEX_SRC.indexOf('app.get("/api/v1/tracking-events/trip/:tripId"');
+    const routeEnd = INDEX_SRC.indexOf("app.get(\"/api/v1/buyers", routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, trips[0].project_id, "logistics.view")');
+    expect(route).toContain("JOIN truck_trips tt ON tt.id=te.truck_trip_id");
+    expect(route).toContain("AND tt.project_id = $2::uuid");
+    expect(route).toContain("[req.params.tripId, trips[0].project_id]");
+  });
+
   it("constrains both legacy and canonical document status updates by authorized Project", () => {
     const legacyStart = INDEX_SRC.indexOf('app.patch("/api/v1/documents/:id"');
     const legacyEnd = INDEX_SRC.indexOf("// ============================================", legacyStart);

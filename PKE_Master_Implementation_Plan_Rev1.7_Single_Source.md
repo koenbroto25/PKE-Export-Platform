@@ -11528,3 +11528,5 @@ These phases are closure work only; they do not authorize new feature expansion 
 - P38 training scope refinement: synthetic task inbox is now assigned only to internal Project personas; Buyer, Supplier, and Funder are kept out of operational task assignments and receive a separate read-only partner-portal scope scenario with role-specific evidence. Added HTTP regression for the external-scope scenario and canonical internal-role task completeness. Exact-head CI pending.
 
 - P41 browser harness extended to Buyer/Supplier/Funder: starts the separate read-only portal-scope scenario and verifies each persona can open its partner portal and record only its own synthetic scope evidence. Browser run is still awaiting exact-head CI.
+
+- External portal scope test first caught a synthetic Buyer identity association mismatch: the Project's Buyer is linked through Contract Program, not a direct `project.buyer_id` field. The training evidence check now resolves the Contract Program Buyer (same relationship used by project-access logic); this correction is test-driven and exact-head CI pending.

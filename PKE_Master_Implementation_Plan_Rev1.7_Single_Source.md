@@ -11526,3 +11526,5 @@ These phases are closure work only; they do not authorize new feature expansion 
 - P37 CI found a regression-test route selector pointed at the PM deactivation route instead of the appointment-first handover route where the current-assignment UPDATE lives. The test selector was corrected; implementation is unchanged and the scoped UPDATE is present. Exact-head rerun pending.
 
 - P38 training scope refinement: synthetic task inbox is now assigned only to internal Project personas; Buyer, Supplier, and Funder are kept out of operational task assignments and receive a separate read-only partner-portal scope scenario with role-specific evidence. Added HTTP regression for the external-scope scenario and canonical internal-role task completeness. Exact-head CI pending.
+
+- P41 browser harness extended to Buyer/Supplier/Funder: starts the separate read-only portal-scope scenario and verifies each persona can open its partner portal and record only its own synthetic scope evidence. Browser run is still awaiting exact-head CI.

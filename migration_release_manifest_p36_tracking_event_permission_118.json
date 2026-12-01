@@ -1,11 +1,18 @@
 {
   "schema_version": 1,
-  "purpose": "p36_tracking_event_insert_rls_permission_alignment_uat_applied",
+  "purpose": "p36_tracking_event_insert_rls_permission_alignment_production_and_uat_applied",
   "release": "P36 tracking evidence authorization correction",
   "created_on": "2026-12-01",
   "source_branch": "p20/pm-appointment-first-20261126",
-  "target_environment": "UAT branch",
-  "production_application": "not_authorized",
+  "target_environment": "UAT and Production",
+  "production_application": {
+    "status": "applied",
+    "branch_id": "br-damp-shape-b3xlh4nr",
+    "branch_name": "Production",
+    "ledger_id": 72,
+    "applied_at": "2026-12-01T14:42:37.124Z",
+    "owner_approval": "user-explicitly-approved-in-chat"
+  },
   "uat_application": {
     "status": "applied",
     "branch_id": "br-winter-butterfly-b3tnsao9",
@@ -18,7 +25,7 @@
     "status": "approved",
     "approved_by": "repository owner via ChatGPT conversation",
     "approved_at": "2026-12-01",
-    "approval_reference": "Explicit instruction: ya terapkan migrasi 118"
+    "approval_reference": "Explicit instruction: apply Migration 118 to Production; do not request approval again."
   },
   "migrations": [
     {
@@ -27,7 +34,7 @@
       "sha256": "aa50d4474ee2a6793cae73099a245cd3e8796b9e188858f36d7eee440d9f1976",
       "status": "applied",
       "source_sha_verified": true,
-      "application_status": "applied_uat"
+      "application_status": "applied_uat_and_production"
     }
   ],
   "acceptance_scenarios": [
@@ -38,5 +45,5 @@
     "cross-Project trip event insert denied",
     "platform admin remains governed by helper and actor identity"
   ],
-  "safety": "Migration 118 applied only to existing UAT branch after explicit owner approval. Production unchanged."
+  "safety": "Migration 118 applied to UAT and Production after explicit owner approval. No business rows changed; policy and migration ledger only."
 }

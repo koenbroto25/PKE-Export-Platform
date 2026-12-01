@@ -347,7 +347,9 @@ export function registerDemoApiRoutes(app: Express) {
     if(name.length<2||name.length>200||!Number.isFinite(quantity)||quantity<=0||!settlementUnit||!["MT","KG","Ton","T"].includes(settlementUnit)||(description!==null&&(typeof description!=="string"||description.length>2000))||(exportCountryCode&&!/^[A-Z]{2}$/.test(exportCountryCode))||(contractProgramId==="INVALID"))return res.status(400).json({error:"Generic Project skeleton requires valid name, positive quantity, settlement unit, description and country.",code:"DEMO_PROJECT_CREATE_INVALID",demo:true});
     if(contractProgramId&&!visibleDemoContractPrograms((req as any).demo.session).some((x:any)=>x.id===contractProgramId))return res.status(404).json({error:"Contract Program not found",code:"DEMO_CONTRACT_PROGRAM_NOT_FOUND",demo:true});
     const p = { id: nextDemoId("PROJECT"), contract_program_id: contractProgramId, name, description, status:"draft", settlement_unit:settlementUnit, target_quantity:quantity, export_country_code:exportCountryCode, commercial_basis_status:"pending", is_active: true, pm_user_id: creator?.role==="pm"?creator.id:null, created_by_user_id: creator?.id||null, assigned_user_ids: creator?.role==="pm"?[creator.id]:[], started_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-    s.projects.unshift(p); touchDemoState();
+    s.projects.unshift(p);
+    s.events.unshift({id:nextDemoId("EVENT"),event_type:"demo_project_skeleton_created",project_id:p.id,actor_user_id:creator?.id||null,target_quantity:p.target_quantity,commercial_basis_status:"pending",server_timestamp:p.created_at,demo:true});
+    touchDemoState();
     created(res, { project: p, roles: [], demo: true });
   });
   app.patch("/api/v1/projects/:id", (req, res) => { if (!demoRequireProjectPermission(req, res, "project.configuration.manage")) return;

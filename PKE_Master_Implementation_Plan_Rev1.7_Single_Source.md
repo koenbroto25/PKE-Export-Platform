@@ -11535,3 +11535,5 @@ These phases are closure work only; they do not authorize new feature expansion 
 
 
 - Additional P37 scope audit identified two document status PATCH endpoints where authorization resolved the owning Project but final UPDATE matched only document ID: legacy `/api/v1/documents/:id` and canonical `/api/v1/project-export-documents/:id`. Both now include `AND project_id` in the final mutation and pass the verified Project ID as a parameter. Regression contracts assert permission check, final predicate, and parameter alignment. Source commit `d493e8e32409c972c02372fba53f96c5a811cd81`; test commit `b8b8a64869aa9fa62354942af25b2df70ba6c1c3`. Exact-head CI pending.
+
+- Follow-up P37 read-scope audit hardened `GET /api/v1/tracking-events/trip/:tripId`: final event query now joins the trip and predicates on the Project ID that passed `logistics.view`. Added route contract asserting permission/project parameter parity. Source `fc5cc63293df127a32b0eb5807bb28f7c5b7f3e2`; test `c662dba4100dac9e1a3fe7e4b0b6ea19f6b1c72d`. Exact-head CI pending.

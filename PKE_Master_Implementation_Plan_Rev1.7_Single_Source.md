@@ -11530,3 +11530,5 @@ These phases are closure work only; they do not authorize new feature expansion 
 - P41 browser harness extended to Buyer/Supplier/Funder: starts the separate read-only portal-scope scenario and verifies each persona can open its partner portal and record only its own synthetic scope evidence. Browser run is still awaiting exact-head CI.
 
 - External portal scope test first caught a synthetic Buyer identity association mismatch: the Project's Buyer is linked through Contract Program, not a direct `project.buyer_id` field. The training evidence check now resolves the Contract Program Buyer (same relationship used by project-access logic); this correction is test-driven and exact-head CI pending.
+
+- P37 regression coverage added for tracking-event API permission mapping (checkpoint/receipt/other), accepted event types, and trip-derived Project permission; Migration 118 RLS mapping is now cross-checked against the route contract. CI pending.

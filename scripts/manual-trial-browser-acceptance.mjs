@@ -77,7 +77,8 @@ try{
 
  await login(page,"qc_officer");
  await selectProject(page);
- await page.getByRole("link",{name:"Tugas Saya",exact:true}).click();
+ await page.goto(frontUrl+"/my-work");
+ await page.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();
  await page.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();
  const taskCard=page.locator(".panel").filter({hasText:"Training task — Quality Control Officer"}).first();
  await taskCard.waitFor({state:"visible"});

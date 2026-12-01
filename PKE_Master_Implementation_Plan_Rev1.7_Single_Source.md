@@ -11460,3 +11460,5 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Added source-contract regression. Route commit `81139c9c9aa6d033a016667526e0e1dc27ad4b4e`; test commit `c9a2a5f53add484f3d6c5189adfabe429fd062ef`. Exact-head CI pending.
 
 - The first Buyer-scope contract assertion was over-escaped in the test source; corrected it to assert the literal permission call. Test-only commit `58598436db60d92ab6b743bc02f7feb39614f889`. Earlier exact-head `6f9aec3fe658aaaa43eb8168f7e714b0fcd472b9` (truck-trip scope changes only) passed Unit Tests and Dependency Audit; Buyer detail correction requires fresh exact-head CI.
+
+- CI caught a test expectation mistake (the Admin fallback intentionally contains an active-only buyer lookup, so the assertion incorrectly rejected a legitimate branch). Corrected the regression to assert the Admin query is active-only. Test commit `19c479dcc0ad7f05681d2e50a642da43ccf49e3b`. Exact-head CI pending; previous Unit Test failures were test assertions, not backend build failures. 

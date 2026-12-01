@@ -64,7 +64,7 @@ jobs:
         run: npm run verify:pm116-release
       - name: Verify isolated UAT Migration 117 release package
         run: npm run verify:pm117-release
-      - name: Verify P36 Migration 118 applied-UAT tracking-event permission package
+      - name: Verify P36 Migration 118 applied-UAT+Production tracking-event permission package
         run: npm run verify:p36:118
       - name: Verify prepared P36 Migration 119 tracking-event type package
         run: npm run verify:p36:119

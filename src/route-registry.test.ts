@@ -118,6 +118,14 @@ describe("API route registry (regression)", () => {
     expect(route).toContain("SELECT * FROM buyers WHERE id = $1::uuid AND is_active=true");
   });
 
+  it("constrains warehouse receipt updates by the authorized Project", () => {
+    const routeStart = INDEX_SRC.indexOf('app.patch("/api/v1/warehouse-receipts/:id"');
+    const routeEnd = INDEX_SRC.indexOf('app.get("/api/v1/inventory-lots"', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, scopeRows[0].project_id, "warehouse.update")');
+    expect(route).toContain("WHERE id = $1::uuid AND project_id = $7::uuid RETURNING *");
+  });
+
   it("registers P16 authenticated port and warehouse read surfaces with Project permission gates", () => {
     const set = new Set(registerRoutes(INDEX_SRC).map((r) => r.method + " " + r.path));
     for (const route of [

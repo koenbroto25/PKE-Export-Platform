@@ -5,8 +5,16 @@ const root=process.cwd(), apiPort=Number(process.env.PKE_E2E_API_PORT||3000), fr
 const apiUrl=`http://127.0.0.1:${apiPort}`,frontUrl=`http://127.0.0.1:${frontPort}`;
 const children=[];
 const fail=(message)=>{throw new Error("Manual Trial browser acceptance failed: "+message)};
+function terminateChildren(){
+ for(const p of children){
+  try{if(p.child.pid&&process.platform!=="win32")process.kill(-p.child.pid,"SIGTERM");else p.child.kill("SIGTERM");}catch{}
+  try{p.child.stdout?.destroy();p.child.stderr?.destroy();}catch{}
+ }
+}
+const watchdog=setTimeout(()=>{console.error("Manual Trial browser acceptance exceeded 4-minute safety timeout.");terminateChildren();process.exit(124);},4*60*1000);
+watchdog.unref();
 function start(command,args,env,cwd=root){
- const child=spawn(command,args,{cwd,env:{...process.env,...env},stdio:["ignore","pipe","pipe"]});
+ const child=spawn(command,args,{cwd,env:{...process.env,...env},stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32"});
  let output="";child.stdout.on("data",d=>output+=d.toString());child.stderr.on("data",d=>output+=d.toString());
  children.push({child,getOutput:()=>output});child.on("error",e=>fail(`process launch: ${e.message}`));return child;
 }
@@ -93,11 +101,11 @@ try{
  if(errors.length)fail("browser runtime errors: "+errors.join("; "));
  console.log("PASS: loopback Manual Trial browser acceptance — Admin starts role training; QC acknowledges/starts/submits and records training evidence; PM resolves/closes the task; all sessions use synthetic in-memory data.");
 }catch(error){
- for(const p of children){try{p.child.kill("SIGTERM");}catch{}}
  console.error(error);
  for(const p of children)console.error(p.getOutput());
  process.exitCode=1;
 }finally{
+ clearTimeout(watchdog);
  if(browser)await browser.close();
- for(const p of children){try{p.child.kill("SIGTERM");}catch{}}
+ terminateChildren();
 }

@@ -513,6 +513,16 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(logout.status).toBe(200);
     const revoked = await request("/api/v1/projects", auth(buyer));
     expect(revoked.status).toBe(401);
+
+    // The PM session is still active, so the shared simulation is preserved.
+    expect(getDemoState().projects).toHaveLength(1);
+    getDemoState().events.push({ id: "TEST-LOGOUT-RESET", event_type: "test_activity" });
+    const finalLogout = await request("/api/v1/demo/logout", auth(pm, { method: "POST", body: "{}" }));
+    expect(finalLogout.status).toBe(200);
+    expect(finalLogout.body).toMatchObject({ loggedOut: true, reset: true });
+    expect(getDemoState().events.some((event:any) => event.id === "TEST-LOGOUT-RESET")).toBe(false);
+    const pmRevoked = await request("/api/v1/projects", auth(pm));
+    expect(pmRevoked.status).toBe(401);
   });
 
   it("completes an authenticated project creation and activation workflow", async () => {

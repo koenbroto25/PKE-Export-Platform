@@ -11345,3 +11345,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Buyer create/PATCH reject non-string name/code/country rather than coercing arbitrary payloads; uniqueness and ISO country validation remain.
 - Regression covers create event, invalid object-valued name, update event and no-op replay.
 - Route commit `af8f3e2e40557fcac3ce4b5873c4018abb3c5885`; test commit `faf05c33043ada038553b3269f3f06712a1f514d`. Exact-head CI pending.
+
+
+### Contract Program atomic validation and audit hardening
+- Contract Program create now uses field allowlist, strict text types, normalized settlement units, validated Buyer/Contract linkage and bounded description; emits `contract_program_created`.
+- PATCH validates all fields into an update object before mutation (no partial writes if later validation fails), canonicalizes units, rejects non-text/oversized description, emits `contract_program_updated` with before/after/changed fields, and returns `noChanges` for exact no-op.
+- Regression covers creation audit, invalid mixed patch atomicity, valid patch audit, and no-op event suppression.
+- Route commit `437c1c05aee818dd7c9aecf7390b89f29d54f9fc`; test commit `654b3fb862076af34268d8c4b035c66dcfc9c53d`. Exact-head CI pending.

@@ -11270,3 +11270,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### Generic Project skeleton state assertion
 - Regression confirms the legacy generic PM skeleton endpoint cannot bypass lifecycle readiness: created Project is always `draft` and `commercial_basis_status=pending`, requiring the separate Buyer agreement/executed-contract commercial flow.
 - Test commit `20ce4428d4c2ec94c7fae6976b2a461cbeb6c0cb`. Exact-head CI pending.
+
+
+### Legacy generic Project skeleton validation — exact-head CI green
+- Code/test head `f007549b0cc7faf6afdde0aa0054abb23b2ef15c`.
+- Unit Tests **#3849 — SUCCESS** (`46541545079`); Dependency Audit **#2202 — SUCCESS** (`46541545216`).
+- Full backend/frontend build/typecheck and readiness gates passed. The endpoint now has a strict create-field allowlist, valid name/quantity/unit/country/description checks, fixed draft lifecycle, and pending commercial-basis marker; non-string names rejected.

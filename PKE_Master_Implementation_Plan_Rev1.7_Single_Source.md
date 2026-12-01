@@ -11598,3 +11598,16 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Post-apply catalog verification PASS: INSERT policy applies only to `app_runtime_secure`; CHECK requires `checker_id = pke_current_user_id()` and permission is event-type mapped (checkpoint→`verify_checkpoints`, receipt→`warehouse.receipt.create`, all other event types→`record_truck_trips`). RLS enabled on table. SHA and ledger match exactly.
 - Release manifest updated to reflect approved UAT application. **Production remains unchanged.**
 - Remaining acceptance work: run authenticated RLS negative/positive scenarios and API→Neon→private storage UAT on this UAT branch, then continue P42 closure; this migration application alone does not establish Final Acceptance.
+
+
+## P42 Migration 118 authenticated UAT RLS scenarios + CI correction — 2026-12-01
+
+- Authenticated `app_runtime_secure` role tests executed on the same existing UAT branch with transaction-local identity context. No fixture writes were retained; post-test query returned zero rows for all P42 test idempotency keys.
+- **PASS — checkpoint insert:** checker fixture user 5 with `verify_checkpoints` permission, matching authenticated `checker_id` and trip.
+- **PASS — receipt insert:** warehouse fixture user 6 with `warehouse.receipt.create` permission and matching actor identity.
+- **PASS — negative permission:** warehouse user attempting checkpoint event was denied by RLS.
+- **PASS — negative identity:** authorized checker attempting insert with a different checker_id was denied by trigger/RLS boundary.
+- The SQL tool's pooled sessions do not retain session context between separate calls; scenario tests therefore set identity within a single database-side DO block and deliberately raise a rollback marker after successful inserts. This preserves test isolation and accurately exercises the authenticated role/policy/trigger. An arrival-type positive scenario could not be completed due to tool safety rejection and is not claimed.
+- CI surfaced stale prepared-state assertions after the owner-approved UAT application. Updated Migration 118 contract test and release verifier to assert the actual state: approved UAT application/ledger 118, Production remains unauthorized. Release manifest purpose corrected to `...uat_applied`.
+- Exact-head CI on commit `9998c3a4391180ee30e16dc1cac40e49bb265bb0`: Unit Tests **PASS** and Dependency Audit **PASS**. Migration 118 release verifier **PASS**. Unit suite: **908/908 tests, 99 files**.
+- P42 remains conditional: end-to-end API→Neon→private storage round-trip and multi-role/employee trial sign-offs are still not evidenced. Production migration remains unapplied; no Vercel manual deploy or Production mutation occurred.

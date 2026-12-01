@@ -11388,3 +11388,13 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Added integration assertions for both collection and detail read boundaries; existing unsupported-mutation state-integrity test continues to cover write rejection and unchanged seeded state.
 - Route commit: `0928a4fc888756e387c99126563553bb0c53c04f`; regression commit: `59bd9fcea7c2b34e6213b665160153e81a19fce1`.
 - This is deliberate honest-boundary hardening, not implementation of the transporter feature. Production capability and end-to-end transporter UX remain acceptance gaps until implemented and tested across roles.
+
+
+### Exact-head CI closure — transporter boundary and contract-program validation
+
+- Code/test head `59bd9fcea7c2b34e6213b665160153e81a19fce1` passed:
+  - Unit Tests **#3929 — SUCCESS** (run `46545212058`).
+  - Dependency Audit Evidence **#2282 — SUCCESS** (run `46545211998`).
+- All required job steps completed successfully: offline security/unit suite, P22 lifecycle backtest, P23 UX matrix, P19 assurance, migration/release gates 052/054/055/113–117, Field Capture proxy/review/sync contracts, P24 AI benchmark, P25 security matrix, P27 vertical-slice matrix, backend build/typecheck, Docker production image build, frontend typecheck/build.
+- The CI-driven fixes included deterministic work-item event ordering, distinct Buyer-vs-Contract validation errors, and explicit unavailable responses for unsupported Manual Trial truck-trip reads/writes. The unsupported transporter feature is now clearly classified as a gap rather than an empty/working portal.
+- Dependency audit is green. This is source/CI acceptance, not browser/mobile, real storage, or live provider acceptance.

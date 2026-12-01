@@ -743,10 +743,10 @@ export function registerDemoApiRoutes(app: Express) {
 
   // Generic demo-safe fallbacks for common lists used by UI
   const emptyList = (key: string, permissions: string[] = []) => (req: Request, res: Response) => { if(permissions.length&&!demoRequireAnyPermission(req,res,permissions)) return; ok(res, { [key]: [], demo: true, note: "No synthetic records seeded for this feature." }); };
-  app.get("/api/v1/truck-trips", emptyList("truckTrips",["logistics.view","record_truck_trips"]));
-  app.post("/api/v1/truck-trips", (_req,res)=>notInDemo(res,"truck trips"));
-  app.get("/api/v1/truck-trips/:id", (_req,res)=>res.status(404).json({error:"Not found",demo:true}));
-  app.patch("/api/v1/truck-trips/:id", (_req,res)=>notInDemo(res,"truck trips"));
+  app.get("/api/v1/truck-trips", (_req,res)=>notInDemo(res,"truck trip and transporter operations"));
+  app.post("/api/v1/truck-trips", (_req,res)=>notInDemo(res,"truck trip and transporter operations"));
+  app.get("/api/v1/truck-trips/:id", (_req,res)=>notInDemo(res,"truck trip and transporter operations"));
+  app.patch("/api/v1/truck-trips/:id", (_req,res)=>notInDemo(res,"truck trip and transporter operations"));
   app.get("/api/v1/transport-legs", emptyList("transportLegs",["logistics.view"]));
   app.get("/api/v1/tracking-events", emptyList("trackingEvents",["logistics.view","shipment.event.create"]));
   app.post("/api/v1/tracking-events", (_req,res)=>notInDemo(res,"tracking events"));

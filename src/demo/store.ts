@@ -170,6 +170,10 @@ export function visibleDemoProjects(user: DemoSession): any[] {
 
 
 
+export function activeDemoSessionCount(): number {
+  return activeDemoSessions.size;
+}
+
 export function resetDemoState(): StoredState {
   stateHolder[DEMO_STORAGE_KEY] = deterministicSeed();
   activeDemoSessions.clear();

@@ -414,7 +414,7 @@ export function registerDemoApiRoutes(app: Express) {
     const user=(req as any).user;const roleCode=user?.role==="warehouse"?"warehouse_manager":user?.role==="pm_secondary"?"pm":user?.role;const perms=(req as any).demo.permissions||[];
     const canViewAll=user?.isAdmin===true||user?.role==="pm"||perms.includes("project.tasks.view")||perms.includes("project.tasks.resolve")||perms.includes("project.tasks.assign");
     if(!canViewAll&&(item.owner_role_code!==roleCode||(item.assignee_user_id&&item.assignee_user_id!==user.id)))return res.status(404).json({error:"Work item not found",demo:true});
-    ok(res,{events:getDemoState().workItemEvents.filter((e:any)=>e.work_item_id===workItemId&&e.project_id===projectId).sort((a:any,b:any)=>a.occurred_at.localeCompare(b.occurred_at)||String(a.id).localeCompare(String(b.id))),demo:true});
+    ok(res,{events:getDemoState().workItemEvents.filter((e:any)=>e.work_item_id===workItemId&&e.project_id===projectId).sort((a:any,b:any)=>Number(String(a.id).split("-").pop())-Number(String(b.id).split("-").pop())),demo:true});
   });
   app.post("/api/v1/projects/:projectId/work-items", (req, res) => {
     const projectId=String(req.params.projectId||"");const user=(req as any).user;const body=req.body||{};

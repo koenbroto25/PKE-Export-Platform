@@ -11379,3 +11379,12 @@ The following is a consolidated status summary. Detailed acceptance rules remain
   - malformed general Contract Program fields retain `DEMO_CONTRACT_PROGRAM_INVALID`.
 - Added regression for missing Contract ID as a distinct failure path.
 - Route commit: `7abac612c5cba728665ea677ca3339511a16ce86`; test commit: `d2c572a89055feaad1d501d7db764993686dd4e7`. Exact-head CI pending.
+
+
+## P36 transporter/truck-trip Manual Trial boundary (2026-12-01)
+
+- Route inventory confirmed there is no dedicated transporter/driver portal or implemented truck-trip workflow in Manual Trial. The prior truck-trip GET returned an empty list, which could be mistaken for a real empty operational dataset.
+- Changed truck-trip collection/detail GET, create POST and update PATCH to return the explicit `DEMO_NOT_AVAILABLE` boundary for transporter/truck-trip operations. This avoids implying that the transporter workflow is implemented or that no trips exist.
+- Added integration assertions for both collection and detail read boundaries; existing unsupported-mutation state-integrity test continues to cover write rejection and unchanged seeded state.
+- Route commit: `0928a4fc888756e387c99126563553bb0c53c04f`; regression commit: `59bd9fcea7c2b34e6213b665160153e81a19fce1`.
+- This is deliberate honest-boundary hardening, not implementation of the transporter feature. Production capability and end-to-end transporter UX remain acceptance gaps until implemented and tested across roles.

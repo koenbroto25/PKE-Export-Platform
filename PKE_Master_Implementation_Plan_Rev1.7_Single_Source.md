@@ -11359,3 +11359,12 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests **#3905 — SUCCESS** (`46543703196`): **97/97 files, 885/885 tests passed**; all migration, readiness, backend/Docker/frontend gates green.
 - Dependency Audit **#2258 — SUCCESS** (`46543703166`).
 - Buyer create/update audit events, strict input types, no-op suppression and regressions verified.
+
+
+## P36 audit continuation — deterministic event ordering correction (2026-12-01)
+
+- CI on documentation checkpoint `d830a24b7175a4789b3a1b88213a4c852e64d184` exposed one existing Manual Trial work-item event-trace assertion failure: 880/881 tests passed. Event ordering used wall-clock timestamps as primary sort; rapid sequential actions can share or vary timestamp precision and make the audit trace nondeterministic.
+- Changed the work-item event read projection to sort by the monotonic numeric sequence embedded in each generated event ID. This preserves actual event creation order independently of wall-clock timestamp precision.
+- Fix commit: `9feb46065e55acddebdf1aef74a72496247197b9`. Exact-head CI pending.
+- User clarified that GitHub commits automatically trigger connected Vercel deployments; this is acknowledged. We will not attempt manual Vercel deploys or change Vercel configuration as part of this audit unless specifically needed. GitHub commits may still trigger the existing integration automatically.
+- No Neon write, PR merge, or release.

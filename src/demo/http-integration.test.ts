@@ -956,6 +956,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const keys=["projects","contractPrograms","contracts","exportDocuments","documentRequirements","truckTrips","inventoryLots","journalEntries","paymentInstructions","workflowDefinitions","reportSchedules","reportRuns","regulatorySources"];
     const snapshot=()=>Object.fromEntries(keys.map(key=>[key,Array.isArray((getDemoState() as any)[key])?(getDemoState() as any)[key].length:0]));
     const before=snapshot();
+    for(const path of ["/api/v1/truck-trips","/api/v1/truck-trips/DEMO-TRIP-0001"]){
+      const unavailable=await request(path,auth(admin));
+      expect(unavailable.status).toBe(501);
+      expect(unavailable.body.code).toBe("DEMO_NOT_AVAILABLE");
+    }
     const unsupported=[
       {path:"/api/v1/projects/DEMO-PROJECT-0001/roles",method:"POST",body:{roleCode:"finance"}},
       {path:"/api/v1/projects/DEMO-PROJECT-0001/members/invite",method:"POST",body:{email:"sim@example.invalid"}},

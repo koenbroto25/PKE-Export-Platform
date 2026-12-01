@@ -118,6 +118,23 @@ describe("API route registry (regression)", () => {
     expect(route).toContain("SELECT * FROM buyers WHERE id = $1::uuid AND is_active=true");
   });
 
+  it("constrains both legacy and canonical document status updates by authorized Project", () => {
+    const legacyStart = INDEX_SRC.indexOf('app.patch("/api/v1/documents/:id"');
+    const legacyEnd = INDEX_SRC.indexOf("// ============================================", legacyStart);
+    const legacy = INDEX_SRC.slice(legacyStart, legacyEnd);
+    expect(legacy).toContain("pke_project_document_project_id");
+    expect(legacy).toContain('requireProjectDocumentPermission(req, res, projectId, "documents.update")');
+    expect(legacy).toContain("WHERE id = $4::uuid AND project_id = $5::uuid");
+    expect(legacy).toContain("[status, notes || null, reviewerId, req.params.id, projectId]");
+
+    const canonicalStart = INDEX_SRC.indexOf('app.patch("/api/v1/project-export-documents/:id"');
+    const canonicalEnd = INDEX_SRC.indexOf("// ============================================", canonicalStart);
+    const canonical = INDEX_SRC.slice(canonicalStart, canonicalEnd);
+    expect(canonical).toContain('requireProjectDocumentPermission(req, res, existingRows[0].project_id, "documents.update")');
+    expect(canonical).toContain("WHERE id = $4::uuid AND project_id = $5::uuid RETURNING *");
+    expect(canonical).toContain("[status, notes || null, reviewerId, req.params.id, existingRows[0].project_id]");
+  });
+
   it("constrains warehouse receipt updates by the authorized Project", () => {
     const routeStart = INDEX_SRC.indexOf('app.patch("/api/v1/warehouse-receipts/:id"');
     const routeEnd = INDEX_SRC.indexOf('app.get("/api/v1/inventory-lots"', routeStart);

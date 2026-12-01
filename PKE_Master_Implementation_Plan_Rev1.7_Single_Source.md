@@ -11368,3 +11368,14 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Fix commit: `9feb46065e55acddebdf1aef74a72496247197b9`. Exact-head CI pending.
 - User clarified that GitHub commits automatically trigger connected Vercel deployments; this is acknowledged. We will not attempt manual Vercel deploys or change Vercel configuration as part of this audit unless specifically needed. GitHub commits may still trigger the existing integration automatically.
 - No Neon write, PR merge, or release.
+
+
+## P36 contract-program validation refinement (2026-12-01)
+
+- Exact-head CI after event-order correction uncovered one additional API contract mismatch: invalid Buyer reference returned generic `DEMO_CONTRACT_PROGRAM_INVALID` while the integration contract expects a specific Buyer-not-found result.
+- Improved fail-closed validation semantics:
+  - invalid/inactive Buyer → `404 DEMO_BUYER_NOT_FOUND`
+  - invalid/missing/mismatched Contract → `404 DEMO_CONTRACT_NOT_FOUND_OR_MISMATCHED`
+  - malformed general Contract Program fields retain `DEMO_CONTRACT_PROGRAM_INVALID`.
+- Added regression for missing Contract ID as a distinct failure path.
+- Route commit: `7abac612c5cba728665ea677ca3339511a16ce86`; test commit: `d2c572a89055feaad1d501d7db764993686dd4e7`. Exact-head CI pending.

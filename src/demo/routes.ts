@@ -507,7 +507,8 @@ export function registerDemoApiRoutes(app: Express) {
     const contractId=b.contractId===undefined||b.contractId===null||b.contractId===""?String(project.contract_id||"").trim()||null:typeof b.contractId==="string"?b.contractId.trim():"INVALID";
     const buyer=buyerId&&buyerId!=="INVALID"?s.buyers.find((x:any)=>x.id===buyerId&&x.is_active!==false):null;
     const contract=contractId&&contractId!=="INVALID"?s.contracts.find((x:any)=>x.id===contractId&&x.is_active!==false):null;
-    if(buyerId==="INVALID"||contractId==="INVALID"||(buyerId&&!buyer)||(contractId&&(!contract||contract.buyer_id!==buyerId)))return res.status(404).json({error:"Active Buyer/Contract not found or mismatched",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
+    if(buyerId==="INVALID"||(buyerId&&!buyer))return res.status(404).json({error:"Active Buyer not found",code:"DEMO_BUYER_NOT_FOUND",demo:true});
+    if(contractId==="INVALID"||(contractId&&(!contract||contract.buyer_id!==buyerId)))return res.status(404).json({error:"Active Contract not found or does not belong to the selected Buyer",code:"DEMO_CONTRACT_NOT_FOUND_OR_MISMATCHED",demo:true});
     const settlementUnit=normalizeDemoSettlementUnit(b.settlementUnit||project.settlement_unit||"MT");
     if(!settlementUnit||!["MT","KG","Ton","T"].includes(settlementUnit))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
     const cadence=b.cadence===undefined?"monthly":typeof b.cadence==="string"?b.cadence.trim():"INVALID";

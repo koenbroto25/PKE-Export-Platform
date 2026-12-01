@@ -11491,3 +11491,5 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Exact-head CI for this continuation is pending. Migration 118 remains NOT APPLIED; UAT/Production verification is blocked pending explicit approval and allowed runtime. This is not a P42 final acceptance.
 
 - Further schema cross-audit found Migration 004's original tracking_events event_type CHECK permits only `departure`, `checkpoint`, `arrival`, while the API also accepts `weighbridge`, `receipt`, `exception`. Prepared Migration 119 to align the check with the six API values, validate the constraint, and include a read-only preflight/rollback. Migration 119 SHA-256: `f297e0950bd64bdd5672dea928e8a4a906492aa4a7afd08cc88b8f15ebd1b37a`. Manifest/verifier/contract test are prepared. Neither 118 nor 119 is applied; database acceptance is still blocked by approval/runtime.
+
+- CI wiring finalized: package `npm test` now includes Migration 118/119 contract tests, and Unit Tests workflow runs both prepared-package verifiers. This prevents prepared migration evidence from being merely unreferenced files. Exact-head CI is pending.

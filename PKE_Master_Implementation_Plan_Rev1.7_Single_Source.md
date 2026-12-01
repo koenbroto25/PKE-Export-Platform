@@ -11265,3 +11265,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Generic skeleton creation now rejects non-string name, description, country code and Contract Program ID instead of coercing arbitrary JSON objects to strings. Validated fields remain allowlisted and status fixed to draft.
 - Regression rejects an object-valued Project name.
 - Route commit `44aac07ffa6c514c7f621992fea7caf32a942dff`; test commit `f007549b0cc7faf6afdde0aa0054abb23b2ef15c`. Exact-head CI pending.
+
+
+### Generic Project skeleton state assertion
+- Regression confirms the legacy generic PM skeleton endpoint cannot bypass lifecycle readiness: created Project is always `draft` and `commercial_basis_status=pending`, requiring the separate Buyer agreement/executed-contract commercial flow.
+- Test commit `20ce4428d4c2ec94c7fae6976b2a461cbeb6c0cb`. Exact-head CI pending.

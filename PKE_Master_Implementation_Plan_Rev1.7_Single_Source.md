@@ -11399,3 +11399,43 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - All required job steps completed successfully: offline security/unit suite, P22 lifecycle backtest, P23 UX matrix, P19 assurance, migration/release gates 052/054/055/113–117, Field Capture proxy/review/sync contracts, P24 AI benchmark, P25 security matrix, P27 vertical-slice matrix, backend build/typecheck, Docker production image build, frontend typecheck/build.
 - The CI-driven fixes included deterministic work-item event ordering, distinct Buyer-vs-Contract validation errors, and explicit unavailable responses for unsupported Manual Trial truck-trip reads/writes. The unsupported transporter feature is now clearly classified as a gap rather than an empty/working portal.
 - Dependency audit is green. This is source/CI acceptance, not browser/mobile, real storage, or live provider acceptance.
+
+
+## P36 exact-head reconciliation and transporter UI boundary — 1 December 2026
+
+### Crosscheck sumber dan status CI
+- Pemeriksaan dilakukan langsung pada repository branch `p20/pm-appointment-first-20261126`, PR #20, dokumen utama Rev2.96 dan source/test yang terkait. Nama file historis masih `PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md`; isi aktual menyatakan Rev2.96 (30 November 2026). Dokumen ini tetap satu-satunya living plan.
+- PR #20: OPEN, UNMERGED, GitHub reports mergeable. PR mencakup 75 file; tidak ada review submission, inline review thread, atau komentar PR pada pemeriksaan ini.
+- Source/test head yang dicatat dalam exact-head checkpoint terakhir adalah `59bd9fcea7c2b34e6213b665160153e81a19fce1`. Unit Tests #3929 / run `46545212058` dan Dependency Audit #2282 / run `46545211998` keduanya SUCCESS. Run tersebut melaporkan **97 test files / 885 tests** pada Unit Tests. Angka 97/885 adalah hasil checkpoint tersebut, bukan klaim untuk commit yang lebih baru.
+- Pemeriksaan workflow PR head saat ini `f69e5b749cdaac008936848aae4fead03c2a6abd` menemukan run Unit Tests #3935 / `46545483435` dan Dependency Audit #2288 / `46545483437`, keduanya COMPLETED/SUCCESS. Job utama masing-masing berkesimpulan success. Ringkasan test-count rinci untuk #3935 tidak diambil dari job log dalam checkpoint ini; jangan menyamakan otomatis dengan 97/885.
+- Body PR masih menyimpan baseline P30 3159 tests / audit 1512 dari November. Itu adalah catatan historis PR dan tidak menggantikan exact-head P36 CI terbaru. Dokumen utama ini menjadi rujukan status yang lebih mutakhir.
+- Perubahan terbaru di source mengonfirmasi sequence event work item dibaca berdasarkan nomor sequence monotonik dari ID event, bukan timestamp; validasi Contract Program membedakan Buyer tidak ditemukan dan Contract tidak ditemukan/tidak cocok; Manual Trial truck-trip GET collection/detail serta POST/PATCH mengembalikan 501 `DEMO_NOT_AVAILABLE` (bukan empty success).
+- Unit-test workflow menjalankan offline security/unit suite, P22 lifecycle backtest, P23 UX matrix, P19 assurance, migration/release gates, Field Capture proxy/review/sync contracts, P24/P25/P27 readiness, backend build/API typecheck/Docker build, frontend typecheck/build. Keberhasilan ini adalah source/CI evidence, bukan live browser, provider, storage atau production acceptance.
+
+### Crosscheck dokumen dan kebijakan
+- `PKE_P03_PLAN.md` dan `docs/CHANGELOG_EXECUTION.md` tidak ditemukan pada branch target ini (404). Master Plan Rev2.96 sendiri secara eksplisit melarang dokumen status paralel. Tidak dibuat dokumen baru dan file pendamping tidak direkonstruksi.
+- Dokumen utama historis memiliki bagian ledger ganda/nomor section lama dari iterasi terdahulu. Update ini ditambahkan sebagai entry kronologis di akhir, tanpa merombak nomor section atau menghapus jejak historis.
+- Kebijakan Neon Rev4 dalam Master Plan melarang branch tambahan dan mengharuskan satu branch Production; sedangkan catatan P20–P35 di PR mengklaim penggunaan UAT/recovery branch. Konflik kebijakan/evidence ini tetap harus diselesaikan sebagai keputusan owner dan tidak diubah sepihak di entry ini. Tidak ada Neon write atau perubahan migration pada pekerjaan ini.
+- Vercel: tidak ada deploy, retry, promote, rollback, atau perubahan konfigurasi manual. Commit GitHub tetap dapat memicu integrasi otomatis yang telah terhubung.
+
+### Temuan lintas-role / UX yang diperbaiki
+- Audit source menunjukkan API Manual Trial memang fail-closed untuk truck-trip, tetapi komponen `TransporterWorkspacePage` masih menampilkan empty state "Tidak ada tugas / Tidak ada checkpoint". Itu dapat memberi kesan fitur tersedia tetapi belum ada record, bertentangan dengan respons API `501 DEMO_NOT_AVAILABLE`.
+- Komponen Transporter sekarang menampilkan batas yang eksplisit pada Manual Trial: workflow transporter tidak disimulasikan, tidak ada data trip yang dibaca/ditulis, dan keadaan tersebut bukan klaim bahwa tidak ada trip operasional. Tampilan non-Manual-Trial tidak diubah.
+- Regression source-contract ditambahkan untuk memastikan komponen Manual Trial menampilkan unavailable state dan tidak kembali menampilkan empty-state trip/checkpoint.
+- Perubahan UI/test pada entry ini adalah source edit melalui GitHub dan tetap memerlukan CI exact-head. Jangan menyebutnya lulus sebelum run baru sukses.
+
+### Status penerimaan yang tetap terbuka
+- **Transporter / Driver / Truck Trip:** GAP untuk Manual Trial dan acceptance UX end-to-end. Endpoint production ada di source backend, tetapi keberadaan route saja belum membuktikan assignment transporter/driver, entity scoping, checkpoint/evidence, warehouse hand-off dan browser acceptance bekerja konsisten lintas-role. Lanjutkan audit route+permission+frontend tanpa mengubah status ke PASS berdasarkan keberadaan endpoint.
+- **Field Capture / storage:** PARTIAL. Server-side upload proxy, SHA verification/cleanup code dan UAT contract tests tersedia. Live HTTP PUT/HEAD/GET round-trip, checksum end-to-end, orphan cleanup, browser offline retry/conflict sync, role browser acceptance tetap belum dibuktikan.
+- **Multi-role browser/mobile E2E dan live API→Neon→frontend:** GAP/PARTIAL. Unit/contract tests bukan bukti browser E2E.
+- **AIS/provider rights dan live data:** BLOCKED_EXTERNAL sampai provider, lisensi, kredensial, coverage/freshness serta hak redistribusi diverifikasi.
+- **Bank execution:** BLOCKED_EXTERNAL; Finance tetap planning/reporting dan tidak melakukan transfer bank.
+- **AI:** offline fixtures/evaluation contract bukan bukti live scoring/calibration/adjudication; AI tetap advisory dan tidak boleh approve transaction.
+- **PR/release:** PR #20 tetap OPEN/UNMERGED. Tidak ada merge/release approval atau Production migration. Release tetap CONDITIONAL/NOT APPROVED sampai acceptance gaps ditutup dan owner memutuskan.
+ 
+### Next execution order (P36 continuation; no feature expansion)
+1. Jalankan CI exact-head untuk UI/test regression di atas; tinjau job logs jika test count atau hasil tidak jelas.
+2. Audit seluruh route transporter/truck-trip production dan permission middleware dari read/write → transport-leg assignment → driver/transporter scoping → checkpoint/event evidence → warehouse receipt. Buat regression untuk setiap bypass, empty-state yang menyesatkan dan IDOR; jangan buat synthetic API success.
+3. Periksa status UI untuk seluruh role yang memiliki API/route belum tersedia: setiap 501/503/403 harus menjadi unavailable/forbidden/error state yang jujur, bukan "tidak ada data".
+4. Tutup cross-role browser acceptance hanya dengan runtime yang diizinkan owner; jangan membuat branch Neon baru atau melakukan business writes pada Production. Catat blocker jika runtime tidak tersedia.
+5. Setelah itu lakukan final PR review/release gate berdasarkan exact-head CI, migration policy reconciliation, storage/provider evidence dan owner UAT. Jangan merge otomatis.

@@ -6926,12 +6926,22 @@ app.patch("/api/v1/project-export-documents/:id", requireAuth, async (req: expre
 // ============================================
 
 app.get("/api/v1/buyers/:id", requireAuth, async (req: express.Request, res: express.Response) => {
+  const projectId = typeof req.query.projectId === "string" ? req.query.projectId : "";
+  if (!projectId && !req.user?.isAdmin) return res.status(400).json({ error: "projectId is required." });
+  if (projectId && !(await requireProjectPermission(req, res, projectId, "finance.view"))) return;
   try {
-    const { rows } = await req.db.query("SELECT * FROM buyers WHERE id = $1::uuid", [req.params.id]);
-    if (rows.length === 0) return res.status(404).json({ error: "Buyer not found" });
-    res.json({ buyer: rows[0] });
-  } catch (error) {
-    res.status(500).json({ error: "Failed to load buyer" });
+    const query = projectId
+      ? `SELECT DISTINCT b.* FROM buyers b
+         JOIN contract_programs cp ON cp.buyer_id=b.id
+         JOIN projects p ON p.contract_program_id=cp.id
+         WHERE b.id=$1::uuid AND p.id=$2::uuid AND b.is_active=true`
+      : "SELECT * FROM buyers WHERE id = $1::uuid AND is_active=true";
+    const params = projectId ? [req.params.id, projectId] : [req.params.id];
+    const { rows } = await req.db.query(query, params);
+    if (rows.length === 0) return res.status(404).json({ error: "Buyer not found in accessible scope." });
+    return res.json({ buyer: rows[0] });
+  } catch {
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 

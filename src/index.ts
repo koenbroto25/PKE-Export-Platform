@@ -5205,6 +5205,7 @@ app.patch("/api/v1/truck-trips/:id", requireAuth, async (req: express.Request, r
     );
     if (scopeRows.length === 0) return res.status(404).json({ error: "Truck trip not found." });
     if (!(await requireProjectPermission(req, res, scopeRows[0].project_id, "record_truck_trips"))) return;
+    const projectId = scopeRows[0].project_id as string;
     const { rows } = await req.db.query(
       `UPDATE truck_trips
           SET status = COALESCE($2, status),
@@ -5214,8 +5215,8 @@ app.patch("/api/v1/truck-trips/:id", requireAuth, async (req: express.Request, r
               pks_site_id = COALESCE($6::uuid, pks_site_id),
               vehicle_id = COALESCE($7::uuid, vehicle_id),
               updated_at = now()
-        WHERE id = $1::uuid RETURNING *`,
-      [req.params.id, status ?? null, driverName ?? null, departureTime ?? null, arrivalTime ?? null, pksSiteId ?? null, vehicleId ?? null],
+        WHERE id = $1::uuid AND project_id = $8::uuid RETURNING *`,
+      [req.params.id, status ?? null, driverName ?? null, departureTime ?? null, arrivalTime ?? null, pksSiteId ?? null, vehicleId ?? null, projectId],
     );
     if (rows.length === 0) return res.status(404).json({ error: "Truck trip not found" });
     res.json({ truckTrip: rows[0] });

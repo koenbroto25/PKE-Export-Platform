@@ -142,6 +142,24 @@ describe("API route registry (regression)", () => {
     expect(expire).toContain("WHERE id = $1::uuid AND project_id = $4::uuid");
   });
 
+  it("constrains shipment-allocation updates by the authorized Project", () => {
+    const routeStart = INDEX_SRC.indexOf('app.patch("/api/v1/shipment-allocations/:id"');
+    const routeEnd = INDEX_SRC.indexOf('// ============================================', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, allocation.project_id, "shipping.update")');
+    expect(route).toContain("WHERE id = $1::uuid AND project_id = $5::uuid");
+    expect(route).toContain("allocation.project_id");
+  });
+
+  it("constrains journal posting by Project and draft state after authorization", () => {
+    const routeStart = INDEX_SRC.indexOf('app.post("/api/v1/journal-entries/:id/post"');
+    const routeEnd = INDEX_SRC.indexOf('app.patch("/api/v1/shipment-allocations/:id"', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, entryRows[0].project_id, "accounting.update")');
+    expect(route).toContain("WHERE id = $1::uuid AND project_id = $3::uuid AND status = 'draft'");
+    expect(route).toContain("entryRows[0].project_id");
+  });
+
   it("registers P16 authenticated port and warehouse read surfaces with Project permission gates", () => {
     const set = new Set(registerRoutes(INDEX_SRC).map((r) => r.method + " " + r.path));
     for (const route of [

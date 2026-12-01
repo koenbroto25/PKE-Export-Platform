@@ -98,6 +98,15 @@ describe("API route registry (regression)", () => {
     expect(detailRoute).not.toContain('SELECT * FROM truck_trips WHERE id = $1::uuid');
   });
 
+  it("constrains truck-trip updates by both identifier and the authorized Project", () => {
+    const routeStart = INDEX_SRC.indexOf('app.patch("/api/v1/truck-trips/:id"');
+    const routeEnd = INDEX_SRC.indexOf('// ============================================', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, scopeRows[0].project_id, "record_truck_trips")');
+    expect(route).toContain("WHERE id = $1::uuid AND project_id = $8::uuid RETURNING *");
+    expect(route).toContain("projectId");
+  });
+
   it("registers P16 authenticated port and warehouse read surfaces with Project permission gates", () => {
     const set = new Set(registerRoutes(INDEX_SRC).map((r) => r.method + " " + r.path));
     for (const route of [

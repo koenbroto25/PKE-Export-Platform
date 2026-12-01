@@ -222,10 +222,14 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const createdProject=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify(createBody)}));
     expect(createdProject.status).toBe(201);
     expect(createdProject.body.project).toMatchObject({pm_user_id:"DEMO-USER-0004",buyer_id:"DEMO-BUYER-0001",basis_reference:"SIM-AGREEMENT-75",status:"draft"});
+    const creationEvents=getDemoState().events.filter((e:any)=>e.event_type==="pm_project_created"&&e.project_id===createdProject.body.project.id);
+    expect(creationEvents).toHaveLength(1);
+    expect(creationEvents[0]).toMatchObject({buyer_id:"DEMO-BUYER-0001",basis_type:"buyer_agreement",basis_reference:"SIM-AGREEMENT-75",actor_user_id:"DEMO-USER-0004"});
     const replay=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify(createBody)}));
     expect(replay.status).toBe(200);
     expect(replay.body.idempotentReplay).toBe(true);
     expect(replay.body.project.id).toBe(createdProject.body.project.id);
+    expect(getDemoState().events.filter((e:any)=>e.event_type==="pm_project_created"&&e.project_id===createdProject.body.project.id)).toHaveLength(1);
     const conflictingReplay=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,targetQuantity:76})}));
     expect(conflictingReplay.status).toBe(409);
     expect(conflictingReplay.body.code).toBe("DEMO_IDEMPOTENCY_CONFLICT");

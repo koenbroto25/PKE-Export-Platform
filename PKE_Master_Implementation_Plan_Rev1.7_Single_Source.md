@@ -11532,3 +11532,6 @@ These phases are closure work only; they do not authorize new feature expansion 
 - External portal scope test first caught a synthetic Buyer identity association mismatch: the Project's Buyer is linked through Contract Program, not a direct `project.buyer_id` field. The training evidence check now resolves the Contract Program Buyer (same relationship used by project-access logic); this correction is test-driven and exact-head CI pending.
 
 - P37 regression coverage added for tracking-event API permission mapping (checkpoint/receipt/other), accepted event types, and trip-derived Project permission; Migration 118 RLS mapping is now cross-checked against the route contract. CI pending.
+
+
+- Additional P37 scope audit identified two document status PATCH endpoints where authorization resolved the owning Project but final UPDATE matched only document ID: legacy `/api/v1/documents/:id` and canonical `/api/v1/project-export-documents/:id`. Both now include `AND project_id` in the final mutation and pass the verified Project ID as a parameter. Regression contracts assert permission check, final predicate, and parameter alignment. Source commit `d493e8e32409c972c02372fba53f96c5a811cd81`; test commit `b8b8a64869aa9fa62354942af25b2df70ba6c1c3`. Exact-head CI pending.

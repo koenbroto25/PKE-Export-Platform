@@ -11313,3 +11313,10 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Unit Tests **#3877 — SUCCESS** (`46542497661`): **97/97 files, 885/885 tests passed**; full readiness/migration/backend/Docker/frontend gates green.
 - Dependency Audit **#2230 — SUCCESS** (`46542497659`).
 - Project skeleton audit-event assertion passed; no live external/browser acceptance inferred.
+
+
+### Project configuration and lifecycle audit trail
+- Project PATCH now emits `project_updated` with actor, changed-field allowlist, before/after values and timestamp.
+- Activate, deactivate and archive routes now emit `project_status_changed` events with from/to status, action, actor and server timestamp.
+- Regression verifies update event field set and lifecycle transition audit sequence.
+- Route commits `58b6539d4162455463f5a5fc15df07003d424201` (configuration), `d6fa4df39c80ddee396b073fb1e442f8fcbc8ba3` (lifecycle); test commit `7e091977e69fadcd4295e0de33fc9d6db4c84464`. Exact-head CI pending.

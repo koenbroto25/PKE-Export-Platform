@@ -11472,3 +11472,11 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### P36 security audit — additional Project-scoped mutation predicates
 - Hardened final UPDATE predicates for `contracts`, `cycle_policies`, `contract_programs`, and inventory reservation release/expiry. Each mutation now includes the Project ID resolved and permission-checked earlier in the same request transaction.
 - Added regression contracts for all five routes. Implementation commit `76677148f8685ed5d1c63534fd6e426dc4421b9f`; test commit `672f9ebbb8d00685dd2aaa7fae8a8c0fc5037d38`. Exact-head CI pending.
+
+
+### P36 exact-head CI validation — PASS (2026-12-01)
+- Verified commit: `0ece75a4a9d2a7b719e4a00aceb9705b3530fbc1`.
+- GitHub Actions **Unit Tests** run `46635006150`: completed **success**. All steps passed, including offline security/unit suite, P22 export lifecycle backtest, P23 operational UX gap matrix, P19 assurance contracts, Production migration ledger/release gates, migration 052/054/055/113/114/115/116/117 evidence checks, Field Capture proxy/sync/review contracts, P24 AI readiness, P25 security readiness, P27 vertical-slice matrix, backend build/typecheck, Docker image build, frontend typecheck/build.
+- **Dependency Audit Evidence** run `46635006165`: completed **success**. Root and frontend production audits and dependency-tree audits passed; evidence uploaded.
+- Exact-head commit checks are all successful. Previous pending status is resolved; these tests validate CI contracts/builds, not live browser/API→Neon runtime acceptance.
+- PR #20 remains OPEN and UNMERGED; mergeable=true at last metadata check. No Production migration, Neon branch, or manual Vercel deploy was performed.

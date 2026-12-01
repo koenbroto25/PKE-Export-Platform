@@ -211,6 +211,14 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(invalidTermsField.status).toBe(400);
     expect(getDemoState().projects).toHaveLength(projectCountBeforeTerms);
     expect(getDemoState().contractPrograms).toHaveLength(programCountBeforeTerms);
+    const invalidCommercialText=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,name:{notText:true},basisReference:{notText:true},description:{notText:true},idempotencyKey:"SIM-INVALID-COMMERCIAL-TEXT"})}));
+    expect(invalidCommercialText.status).toBe(400);
+    expect(invalidCommercialText.body.code).toBe("DEMO_PM_PROJECT_VALIDATION_FAILED");
+    const invalidBasisType=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisType:{notText:true},idempotencyKey:"SIM-INVALID-BASIS-TYPE-OBJECT"})}));
+    expect(invalidBasisType.status).toBe(400);
+    expect(invalidBasisType.body.code).toBe("DEMO_COMMERCIAL_BASIS_INVALID");
+    expect(getDemoState().projects).toHaveLength(projectCountBeforeTerms);
+    expect(getDemoState().contractPrograms).toHaveLength(programCountBeforeTerms);
     const createdProject=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify(createBody)}));
     expect(createdProject.status).toBe(201);
     expect(createdProject.body.project).toMatchObject({pm_user_id:"DEMO-USER-0004",buyer_id:"DEMO-BUYER-0001",basis_reference:"SIM-AGREEMENT-75",status:"draft"});

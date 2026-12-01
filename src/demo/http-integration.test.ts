@@ -1,7 +1,8 @@
 import express from "express";
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
 import { registerDemoApiRoutes } from "./routes.ts";
-import { resetDemoState } from "./store.ts";
+import { getDemoState, resetDemoState } from "./store.ts";
+import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
 
 let server: any;
 let baseUrl = "";
@@ -40,6 +41,20 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
   beforeEach(() => resetDemoState());
 
+  it("rejects forged role tokens and invalidates issued sessions after reset", async () => {
+    const forgedAdmin = await request("/api/v1/projects", auth("demo.admin.not-a-issued-token"));
+    expect(forgedAdmin.status).toBe(401);
+    expect(forgedAdmin.body.code).toBe("DEMO_AUTH_REQUIRED");
+
+    const issuedAdmin = await login("admin");
+    expect((await request("/api/v1/projects", auth(issuedAdmin))).status).toBe(200);
+    const reset = await request("/api/v1/demo/reset", auth(issuedAdmin, { method: "POST", body: "{}" }));
+    expect(reset.status).toBe(200);
+    const revoked = await request("/api/v1/projects", auth(issuedAdmin));
+    expect(revoked.status).toBe(401);
+    expect(revoked.body.code).toBe("DEMO_AUTH_REQUIRED");
+  });
+
   it("exposes demo status and requires bearer authentication for protected routes", async () => {
     const status = await request("/api/v1/demo/status");
     expect(status.status).toBe(200);
@@ -49,24 +64,524 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(unauth.body.code).toBe("DEMO_AUTH_REQUIRED");
   });
 
+  it("offers all canonical role personas and keeps Platform Admin distinct from simulation trainer", async () => {
+    const users = await request("/api/v1/demo/users");
+    const canonicalCodes = ["platform_admin","project_admin","pm","internal_auditor","procurement","pks_site_manager","supplier","buyer","contract_manager","production_manager","packing_supervisor","qc_officer","qa_manager","laboratory_officer","hse_officer","warehouse_manager","warehouse_officer","inventory_controller","transport_manager","dispatcher","transporter","checker","driver","master_of_loading","loading_supervisor","loading_operator","terminal_representative","shipping_agent","marine_surveyor","ship_master","finance","accounting","cashier","funder","document_officer","external_provider","field_manager","regulatory_compliance_officer","viewer"];
+    const personaKeys=users.body.users.map((u:any)=>u.personaKey);
+    expect(users.body.users).toHaveLength(42);
+    expect(new Set(personaKeys).size).toBe(42);
+    expect(personaKeys).toContain("pm_secondary");
+    for (const role of canonicalCodes) {
+      const loginResult = await request("/api/v1/demo/login", { method: "POST", body: JSON.stringify({ role }) });
+      expect(loginResult.status, role).toBe(200);
+      expect(loginResult.body.user.role, role).toBe(role);
+      const token=loginResult.body.token as string;
+      const roleIdentity=await request("/api/v1/me",auth(token));
+      expect(roleIdentity.body.user.role,role).toBe(role);
+      expect(roleIdentity.body.user.permissions,role).toContain("project.view");
+      const roleProjects=await request("/api/v1/projects",auth(token));
+      expect(roleProjects.body.projects,role).toHaveLength(1);
+      const projectCreate=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Role create gate "+role,targetQuantity:10,settlementUnit:"MT"})}));
+      expect(projectCreate.status,role).toBe(role==="pm"?201:403);
+      if(role==="pm") {
+        expect(projectCreate.body.project).toMatchObject({status:"draft",commercial_basis_status:"pending"});
+        expect(getDemoState().events.some((e:any)=>e.event_type==="demo_project_skeleton_created"&&e.project_id===projectCreate.body.project.id&&e.actor_user_id===roleIdentity.body.user.id)).toBe(true);
+      }
+      if(role!=="pm") expect(projectCreate.body.code,role).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
+      const resetAttempt=await request("/api/v1/demo/reset",auth(token,{method:"POST",body:"{}"}));
+      expect(resetAttempt.status,role).toBe(403);
+      expect(resetAttempt.body.code,role).toBe("DEMO_ADMIN_REQUIRED");
+    }
+    const secondaryPm = await login("pm_secondary");
+    const secondaryIdentity = await request("/api/v1/me", auth(secondaryPm));
+    expect(secondaryIdentity.body.user.personaKey).toBe("pm_secondary");
+    expect(secondaryIdentity.body.user.role).toBe("pm");
+    const platformAdmin = await login("platform_admin");
+    const platformProjects = await request("/api/v1/projects", auth(platformAdmin));
+    expect(platformProjects.body.projects).toHaveLength(2); // baseline plus the canonical PM persona's created Project
+    expect((await request("/api/v1/projects/DEMO-PROJECT-0001",auth(platformAdmin))).status).toBe(200);
+    const platformIdentity=await request("/api/v1/me",auth(platformAdmin));
+    expect(platformIdentity.body.user.platformAdmin).toBe(true);
+    expect(platformIdentity.body.user.projectMemberships).toHaveLength(0);
+    const platformReset = await request("/api/v1/demo/reset", auth(platformAdmin, { method: "POST", body: "{}" }));
+    expect(platformReset.status).toBe(403);
+    const projectAdmin = await login("project_admin");
+    const projectReset = await request("/api/v1/demo/reset", auth(projectAdmin, { method: "POST", body: "{}" }));
+    expect(projectReset.status).toBe(403);
+    const projectAdminCreate = await request("/api/v1/projects",auth(projectAdmin,{method:"POST",body:JSON.stringify({name:"Project Admin must not create"})}));
+    expect(projectAdminCreate.status).toBe(403);
+    expect(projectAdminCreate.body.code).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
+    const platformCreate = await request("/api/v1/projects",auth(platformAdmin,{method:"POST",body:JSON.stringify({name:"Platform role must not create"})}));
+    expect(platformCreate.status).toBe(403);
+    expect(platformCreate.body.code).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
+  });
+
+  it("scopes PM personas to assigned Projects and proves one PM can manage multiple Projects", async () => {
+    const pm1 = await login("pm");
+    const pm1Projects = await request("/api/v1/projects", auth(pm1));
+    expect(pm1Projects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    const created1 = await request("/api/v1/projects", auth(pm1, { method: "POST", body: JSON.stringify({ name: "PM1 Second Project", targetQuantity: 40, settlementUnit: "MT" }) }));
+    expect(created1.status).toBe(201);
+    const pm1Identity = await request("/api/v1/me", auth(pm1));
+    expect(created1.body.project.pm_user_id).toBe(pm1Identity.body.user.id);
+    const pm1After = await request("/api/v1/projects", auth(pm1));
+    expect(pm1After.body.projects).toHaveLength(2);
+
+    const pm2 = await login("pm_secondary");
+    expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(0);
+    const crossProject = await request("/api/v1/projects/DEMO-PROJECT-0001", auth(pm2));
+    expect(crossProject.status).toBe(404);
+    const created2 = await request("/api/v1/projects", auth(pm2, { method: "POST", body: JSON.stringify({ name: "PM2 Assigned Project", targetQuantity: 60, settlementUnit: "MT" }) }));
+    expect(created2.status).toBe(201);
+    expect(created2.body.project.pm_user_id).toBe("DEMO-USER-0041");
+    expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(1);
+
+    // Permission-only guards must also enforce Project scope when context is
+    // supplied via query/body, not just route params.
+    const ownProjectKpis = await request(`/api/v1/reports/kpis/operational?projectId=${encodeURIComponent(created2.body.project.id)}`, auth(pm2));
+    expect(ownProjectKpis.status).toBe(200);
+    const crossProjectKpis = await request("/api/v1/reports/kpis/operational?projectId=DEMO-PROJECT-0001", auth(pm2));
+    expect(crossProjectKpis.status).toBe(404);
+    expect(crossProjectKpis.body.code).toBe("DEMO_PROJECT_NOT_FOUND");
+    const crossProjectNotification = await request("/api/v1/notifications", auth(pm2, {
+      method: "POST",
+      body: JSON.stringify({ title: "Scope guard", projectId: "DEMO-PROJECT-0001" }),
+    }));
+    expect(crossProjectNotification.status).toBe(404);
+    expect(crossProjectNotification.body.code).toBe("DEMO_PROJECT_NOT_FOUND");
+  });
+
+  it("backtests project-context isolation across all canonical personas for query and mutation body", async () => {
+    resetDemoState();
+    const pm2 = await login("pm_secondary");
+    const created2 = await request("/api/v1/projects", auth(pm2, {
+      method: "POST",
+      body: JSON.stringify({ name: "Isolation Matrix Project", targetQuantity: 60, settlementUnit: "MT" }),
+    }));
+    expect(created2.status).toBe(201);
+    const targetProjectId = created2.body.project.id;
+
+    const personas = (await request("/api/v1/demo/users")).body.users;
+    expect(personas.length).toBeGreaterThanOrEqual(40);
+    for (const persona of personas) {
+      const token = await login(persona.personaKey);
+      const kpi = await request(`/api/v1/reports/kpis/operational?projectId=${encodeURIComponent(targetProjectId)}`, auth(token));
+      const expectedKpiStatus = persona.personaKey === "admin" ? 200 : persona.personaKey === "pm_secondary" ? 200 : persona.personaKey === "platform_admin" ? 403 : 404;
+      expect(kpi.status, persona.personaKey + " query Project isolation").toBe(expectedKpiStatus);
+      if (kpi.status === 404) expect(kpi.body.code, persona.personaKey + " scope code").toBe("DEMO_PROJECT_NOT_FOUND");
+
+      const notification = await request("/api/v1/notifications", auth(token, {
+        method: "POST",
+        body: JSON.stringify({ title: "Persona scope matrix", projectId: targetProjectId }),
+      }));
+      const expectedNotificationStatus = persona.personaKey === "admin" ? 201 : persona.personaKey === "platform_admin" || persona.personaKey === "pm_secondary" ? 403 : 404;
+      expect(notification.status, persona.personaKey + " mutation-body Project isolation").toBe(expectedNotificationStatus);
+      if (notification.status === 404) expect(notification.body.code, persona.personaKey + " mutation scope code").toBe("DEMO_PROJECT_NOT_FOUND");
+    }
+  });
+
+  it("backtests PM appointment governance, commercial-basis Project creation, idempotency and handover", async () => {
+    const platform=await login("platform_admin");
+    const appointments=await request("/api/v1/admin/pm-appointments",auth(platform));
+    expect(appointments.status).toBe(200);
+    expect(appointments.body.appointments.filter((a:any)=>a.status==="active")).toHaveLength(2);
+    const users=await request("/api/v1/users",auth(platform));
+    expect(users.body.users.filter((u:any)=>u.role==="pm")).toHaveLength(2);
+    const nonPmAppointment=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0003",reason:"Not a PM"})}));
+    expect(nonPmAppointment.status).toBe(400);
+    expect(nonPmAppointment.body.code).toBe("DEMO_PM_USER_REQUIRED");
+
+    const pm=await login("pm");
+    const portfolioBefore=await request("/api/v1/pm/portfolio",auth(pm));
+    expect(portfolioBefore.body.projects).toHaveLength(1);
+    const buyers=await request("/api/v1/pm/buyers",auth(pm));
+    expect(buyers.body.buyers).toHaveLength(1);
+    const createBody={name:"Manual Trial Buyer Agreement Cycle",targetQuantity:75,settlementUnit:"MT",buyerId:"DEMO-BUYER-0001",basisType:"buyer_agreement",basisReference:"SIM-AGREEMENT-75",basisDate:"2026-11-30",exportCountryCode:"CN",commercialTerms:{summary:"Synthetic agreement"},idempotencyKey:"SIM-PM-CREATE-KEY-0001"};
+    const invalidSettlement=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,settlementUnit:"Unknown",idempotencyKey:"SIM-INVALID-UNIT"})}));
+    expect(invalidSettlement.status).toBe(400);
+    expect(invalidSettlement.body.code).toBe("DEMO_PM_PROJECT_VALIDATION_FAILED");
+    const invalidCountry=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,exportCountryCode:"CHN",idempotencyKey:"SIM-INVALID-COUNTRY"})}));
+    expect(invalidCountry.status).toBe(400);
+    const invalidEvidence=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,evidenceUrl:"http://example.com/evidence",idempotencyKey:"SIM-INVALID-EVIDENCE"})}));
+    expect(invalidEvidence.status).toBe(400);
+    const invalidBasisDate=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisDate:"not-a-date",idempotencyKey:"SIM-INVALID-DATE"})}));
+    expect(invalidBasisDate.status).toBe(400);
+    const projectCountBeforeTerms=getDemoState().projects.length;
+    const programCountBeforeTerms=getDemoState().contractPrograms.length;
+    const invalidTermsArray=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,commercialTerms:["unexpected"],idempotencyKey:"SIM-INVALID-TERMS-ARRAY"})}));
+    expect(invalidTermsArray.status).toBe(400);
+    expect(invalidTermsArray.body.code).toBe("DEMO_PM_PROJECT_VALIDATION_FAILED");
+    const invalidTermsField=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,commercialTerms:{summary:"Valid summary",unauthorizedField:"unexpected"},idempotencyKey:"SIM-INVALID-TERMS-FIELD"})}));
+    expect(invalidTermsField.status).toBe(400);
+    expect(getDemoState().projects).toHaveLength(projectCountBeforeTerms);
+    expect(getDemoState().contractPrograms).toHaveLength(programCountBeforeTerms);
+    const invalidCommercialText=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,name:{notText:true},basisReference:{notText:true},description:{notText:true},idempotencyKey:"SIM-INVALID-COMMERCIAL-TEXT"})}));
+    expect(invalidCommercialText.status).toBe(400);
+    expect(invalidCommercialText.body.code).toBe("DEMO_PM_PROJECT_VALIDATION_FAILED");
+    const invalidBasisType=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisType:{notText:true},idempotencyKey:"SIM-INVALID-BASIS-TYPE-OBJECT"})}));
+    expect(invalidBasisType.status).toBe(400);
+    expect(invalidBasisType.body.code).toBe("DEMO_COMMERCIAL_BASIS_INVALID");
+    expect(getDemoState().projects).toHaveLength(projectCountBeforeTerms);
+    expect(getDemoState().contractPrograms).toHaveLength(programCountBeforeTerms);
+    const createdProject=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify(createBody)}));
+    expect(createdProject.status).toBe(201);
+    expect(createdProject.body.project).toMatchObject({pm_user_id:"DEMO-USER-0004",buyer_id:"DEMO-BUYER-0001",basis_reference:"SIM-AGREEMENT-75",status:"draft"});
+    const creationEvents=getDemoState().events.filter((e:any)=>e.event_type==="pm_project_created"&&e.project_id===createdProject.body.project.id);
+    expect(creationEvents).toHaveLength(1);
+    expect(creationEvents[0]).toMatchObject({buyer_id:"DEMO-BUYER-0001",basis_type:"buyer_agreement",basis_reference:"SIM-AGREEMENT-75",actor_user_id:"DEMO-USER-0004"});
+    const replay=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify(createBody)}));
+    expect(replay.status).toBe(200);
+    expect(replay.body.idempotentReplay).toBe(true);
+    expect(replay.body.project.id).toBe(createdProject.body.project.id);
+    expect(getDemoState().events.filter((e:any)=>e.event_type==="pm_project_created"&&e.project_id===createdProject.body.project.id)).toHaveLength(1);
+    const conflictingReplay=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,targetQuantity:76})}));
+    expect(conflictingReplay.status).toBe(409);
+    expect(conflictingReplay.body.code).toBe("DEMO_IDEMPOTENCY_CONFLICT");
+    expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(2);
+
+    const contractsBefore=getDemoState().contracts.length;
+    const missingExecutedContract=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisType:"executed_contract",basisReference:"SIM-NOT-EXECUTED",contractReference:"SIM-NOT-EXECUTED",idempotencyKey:"SIM-EXECUTED-CONTRACT-MISSING"})}));
+    expect(missingExecutedContract.status).toBe(404);
+    expect(missingExecutedContract.body.code).toBe("DEMO_EXECUTED_CONTRACT_NOT_FOUND");
+    expect(getDemoState().contracts).toHaveLength(contractsBefore); // no placeholder contract is silently invented
+    const invalidBasis=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisType:"invented_basis",idempotencyKey:"SIM-INVALID-BASIS-TYPE"})}));
+    expect(invalidBasis.status).toBe(400);
+    expect(invalidBasis.body.code).toBe("DEMO_COMMERCIAL_BASIS_INVALID");
+
+    const validExecutedContract=await request("/api/v1/pm/projects",auth(pm,{method:"POST",body:JSON.stringify({...createBody,basisType:"executed_contract",basisReference:"DEMO-CTR-001",contractReference:"DEMO-CTR-001",idempotencyKey:"SIM-EXECUTED-CONTRACT-VALID"})}));
+    expect(validExecutedContract.status).toBe(201);
+    expect(validExecutedContract.body.project.contract_id).toBe("DEMO-CONTRACT-0001");
+
+    const pm2=await login("pm_secondary");
+    const pm2Portfolio=await request("/api/v1/pm/portfolio",auth(pm2));
+    expect(pm2Portfolio.body.projects).toHaveLength(0);
+    const secondBody={...createBody,name:"PM Persona 2 Cycle",targetQuantity:25,idempotencyKey:"SIM-PM2-CREATE-KEY-0001"};
+    const pm2Created=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify(secondBody)}));
+    expect(pm2Created.status).toBe(201);
+    expect(pm2Created.body.project.pm_user_id).toBe("DEMO-USER-0041");
+
+    const appointment=appointments.body.appointments.find((a:any)=>a.user_id==="DEMO-USER-0041");
+    expect(appointment.id).toMatch(/^DEMO-PM-APPOINTMENT-/);
+    expect(appointment.id).not.toBe(appointment.user_id);
+    const noStatusReason=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"suspended",reason:"no"})}));
+    expect(noStatusReason.status).toBe(400);
+    expect(noStatusReason.body.code).toBe("DEMO_REASON_REQUIRED");
+    const suspended=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"suspended",reason:"Synthetic suspension backtest"})}));
+    expect(suspended.status, JSON.stringify({appointmentId:appointment.id,body:suspended.body})).toBe(200);
+    const appointmentEvent=getDemoState().events.find((e:any)=>e.event_type==="pm_appointment_status_changed"&&e.pm_appointment_id===appointment.id);
+    expect(appointmentEvent).toMatchObject({from_status:"active",to_status:"suspended",reason:"Synthetic suspension backtest",actor_user_id:"DEMO-USER-0002"});
+    expect((await request("/api/v1/pm/appointment/me",auth(pm2))).body.canCreateProject).toBe(false);
+    expect((await request("/api/v1/pm/portfolio",auth(pm2))).status).toBe(403);
+    const blockedCreate=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({...secondBody,idempotencyKey:"SIM-PM2-BLOCKED-KEY"})}));
+    expect(blockedCreate.status).toBe(403);
+    const reactivated=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"active",reason:"Synthetic reactivation backtest"})}));
+    expect(reactivated.status).toBe(200);
+    const revokedForReappointment=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"revoked",reason:"Synthetic reappointment test"})}));
+    expect(revokedForReappointment.status).toBe(200);
+    const missingAppointmentReason=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041"})}));
+    expect(missingAppointmentReason.status).toBe(400);
+    expect(missingAppointmentReason.body.code).toBe("DEMO_REASON_REQUIRED");
+    const reappointment=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",reason:"Synthetic reappointment approval"})}));
+    expect(reappointment.status).toBe(200);
+    expect(reappointment.body).toMatchObject({previousStatus:"revoked",status:"active",reason:"Synthetic reappointment approval"});
+    const reappointmentEvent=getDemoState().events.find((e:any)=>e.event_type==="pm_appointment_reactivated"&&e.pm_appointment_id===appointment.id);
+    expect(reappointmentEvent).toMatchObject({from_status:"revoked",to_status:"active",reason:"Synthetic reappointment approval",actor_user_id:"DEMO-USER-0002"});
+
+    const missingTransferReason=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041"})}));
+    expect(missingTransferReason.status).toBe(400);
+    expect(missingTransferReason.body.code).toBe("DEMO_REASON_REQUIRED");
+    const transfer=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",reason:"Synthetic PM handover"})}));
+    expect(transfer.status).toBe(200);
+    expect(transfer.body.project.pm_user_id).toBe("DEMO-USER-0041");
+    expect(transfer.body.transfer).toMatchObject({fromUserId:"DEMO-USER-0004",toUserId:"DEMO-USER-0041",reason:"Synthetic PM handover"});
+    const transferEvent=getDemoState().events.find((e:any)=>e.event_type==="project_pm_transferred"&&e.project_id===createdProject.body.project.id);
+    expect(transferEvent).toMatchObject({from_user_id:"DEMO-USER-0004",to_user_id:"DEMO-USER-0041",reason:"Synthetic PM handover",actor_user_id:"DEMO-USER-0002"});
+    expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(2); // initial Project plus executed-contract Project remain with PM
+    expect((await request(`/api/v1/projects/${createdProject.body.project.id}`,auth(pm))).status).toBe(404); // former PM loses access after handover
+    expect((await request("/api/v1/pm/portfolio",auth(pm2))).body.projects).toHaveLength(2);
+
+    const missingDirectAssignmentReason=await request(`/api/v1/admin/projects/${pm2Created.body.project.id}/pm-appointment`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0004"})}));
+    expect(missingDirectAssignmentReason.status).toBe(400);
+    expect(missingDirectAssignmentReason.body.code).toBe("DEMO_REASON_REQUIRED");
+    const directAssignment=await request(`/api/v1/admin/projects/${pm2Created.body.project.id}/pm-appointment`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0004",reason:"Synthetic PM assignment correction"})}));
+    expect(directAssignment.status).toBe(200);
+    expect(directAssignment.body.assignment).toMatchObject({fromUserId:"DEMO-USER-0041",toUserId:"DEMO-USER-0004",reason:"Synthetic PM assignment correction"});
+    const assignmentEvent=getDemoState().events.find((e:any)=>e.event_type==="project_pm_assigned"&&e.project_id===pm2Created.body.project.id);
+    expect(assignmentEvent).toMatchObject({from_user_id:"DEMO-USER-0041",to_user_id:"DEMO-USER-0004",reason:"Synthetic PM assignment correction",actor_user_id:"DEMO-USER-0002"});
+  });
+
+  it("deactivates Project PM assignment without revoking global PM appointment or membership", async () => {
+    const platform=await login("platform_admin");
+    const pm=await login("pm");
+    const created=await request("/api/v1/projects",auth(pm,{method:"POST",body:JSON.stringify({name:"PM Assignment Deactivation Test",targetQuantity:20,settlementUnit:"MT"})}));
+    expect(created.status).toBe(201);
+    const projectId=created.body.project.id;
+    const pmUserId=created.body.project.pm_user_id;
+    const governanceBefore=await request(`/api/v1/admin/projects/${projectId}/pm-governance`,auth(platform));
+    expect(governanceBefore.status).toBe(200);
+    expect(governanceBefore.body.project.pm_user_id).toBe(pmUserId);
+    expect(governanceBefore.body.members.some((m:any)=>m.user_id===pmUserId&&m.role_assignments.some((r:any)=>r.roleCode==="pm"&&r.isActive))).toBe(true);
+    const deactivated=await request(`/api/v1/admin/projects/${projectId}/pm-appointment/${pmUserId}/deactivate`,auth(platform,{method:"POST",body:JSON.stringify({reason:"Synthetic Project assignment deactivation"})}));
+    expect(deactivated.status).toBe(200);
+    expect(deactivated.body).toMatchObject({ok:true,deactivatedAssignments:1,membershipPreserved:true});
+    expect(deactivated.body.project.pm_user_id).toBe(null);
+    const governanceAfter=await request(`/api/v1/admin/projects/${projectId}/pm-governance`,auth(platform));
+    expect(governanceAfter.body.project.pm_user_id).toBe(null);
+    expect(governanceAfter.body.roles).toHaveLength(0);
+    expect(governanceAfter.body.members.some((m:any)=>m.user_id===pmUserId)).toBe(true); // membership preserved
+    expect((await request("/api/v1/pm/appointment/me",auth(pm))).body.canCreateProject).toBe(true);
+    expect((await request(`/api/v1/projects/${projectId}`,auth(pm))).status).toBe(404);
+    const noReason=await request(`/api/v1/admin/projects/${projectId}/pm-appointment/${pmUserId}/deactivate`,auth(platform,{method:"POST",body:JSON.stringify({reason:"no"})}));
+    expect(noReason.status).toBe(400);
+  });
+
+  it("matches frontend read-only role template and permission catalogue contracts", async () => {
+    const platform=await login("platform_admin");
+    const templates=await request("/api/v1/role-templates",auth(platform));
+    expect(templates.status).toBe(200);
+    expect(templates.body.readOnly).toBe(true);
+    expect(templates.body.templates.length).toBeGreaterThan(0);
+    expect(templates.body.templates.some((r:any)=>r.code==="pm")).toBe(true);
+    const permissions=await request("/api/v1/permissions",auth(platform));
+    expect(permissions.status).toBe(200);
+    expect(permissions.body.permissions.some((p:any)=>p.code==="project.view"&&p.is_active===true)).toBe(true);
+    const roles=await request("/api/v1/roles",auth(platform));
+    expect(roles.body.roles.some((r:any)=>r.code==="pm"&&r.name==="Project Manager"&&r.is_active===true)).toBe(true);
+  });
+
+  it("backtests role-scoped work-item inbox, lifecycle, review, and event trace", async () => {
+    const pm=await login("pm");
+    const pmInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm));
+    expect(pmInbox.status).toBe(200);
+    expect(pmInbox.body.scope).toBe("project");
+    expect(pmInbox.body.workItems.length).toBeGreaterThanOrEqual(4);
+    const create=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm,{method:"POST",body:JSON.stringify({title:"Synthetic document verification task",description:"Validate checklist metadata.",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0036",priority:"high",dueAt:"2026-12-01T16:00:00.000Z"})}));
+    expect(create.status,JSON.stringify(create.body)).toBe(201);
+    const task=create.body.workItem;
+    expect(task).toMatchObject({status:"open",owner_role_code:"document_officer",assignee_user_id:"DEMO-USER-0036"});
+    const documentOfficer=await login("document_officer");
+    const assignedInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(documentOfficer));
+    expect(assignedInbox.body.scope).toBe("assigned");
+    expect(assignedInbox.body.workItems.some((w:any)=>w.id===task.id)).toBe(true);
+    const docNotifications=await request("/api/v1/notifications",auth(documentOfficer));
+    const assignmentNotification=docNotifications.body.notifications.find((n:any)=>n.workItemId===task.id);
+    expect(assignmentNotification).toBeTruthy();
+    expect(assignmentNotification.readAt).toBe(null);
+    expect(docNotifications.body.unreadCount).toBeGreaterThan(0);
+    const markNotificationRead=await request(`/api/v1/notifications/${assignmentNotification.id}/read`,auth(documentOfficer,{method:"PATCH",body:"{}"}));
+    expect(markNotificationRead.body.notification.readAt).toBeTruthy();
+    expect((await request("/api/v1/notifications",auth(documentOfficer))).body.notifications.find((n:any)=>n.workItemId===task.id).readAt).toBeTruthy();
+    for(const action of ["acknowledge","start","submit"]){
+      const result=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({action})}));
+      expect(result.status,action).toBe(200);
+    }
+    const submitted=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"resolve"})}));
+    expect(submitted.body.workItem.status).toBe("resolved");
+    const pmNotifications=await request("/api/v1/notifications",auth(pm));
+    expect(pmNotifications.body.notifications.some((n:any)=>n.work_item_id===task.id&&n.title.includes("review PM"))).toBe(true);
+    const closed=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"close"})}));
+    expect(closed.body.workItem.status).toBe("closed");
+    const trace=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}/events`,auth(pm));
+    expect(trace.body.events.map((e:any)=>e.event_type)).toEqual(["seeded","created","acknowledge","start","submit","resolve","close"]);
+    const assignmentTask=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm,{method:"POST",body:JSON.stringify({title:"Synthetic reassignment contract",ownerRoleCode:"pm",assigneeUserId:"DEMO-USER-0004"})}));
+    expect(assignmentTask.status).toBe(201);
+    const assigned=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${assignmentTask.body.workItem.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"assign",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0036",reason:"Reassign to document owner"})}));
+    expect(assigned.status).toBe(200);
+    expect(assigned.body.workItem).toMatchObject({owner_role_code:"document_officer",assignee_user_id:"DEMO-USER-0036",status:"open"});
+    const invalidAssign=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${assignmentTask.body.workItem.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"assign",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0009",reason:"Wrong role"})}));
+    expect(invalidAssign.status).toBe(422);
+
+    const buyer=await login("buyer");
+    const buyerInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(buyer));
+    expect(buyerInbox.body.workItems.some((w:any)=>w.id===task.id)).toBe(false);
+    const buyerTrace=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}/events`,auth(buyer));
+    expect(buyerTrace.status).toBe(404);
+  });
+
+  it("returns canonical roles but fails closed on unsupported role/member administration", async () => {
+    const pm=await login("pm");
+    const roles=await request("/api/v1/roles",auth(pm));
+    expect(roles.status).toBe(200);
+    expect(roles.body.roles).toHaveLength(39);
+    expect(roles.body.readOnly).toBe(true);
+    const projectRoleRead=await request("/api/v1/projects/DEMO-PROJECT-0001/roles",auth(pm));
+    expect(projectRoleRead.status).toBe(501);
+    expect(projectRoleRead.body.code).toBe("DEMO_NOT_AVAILABLE");
+    const projectMembers=await request("/api/v1/projects/DEMO-PROJECT-0001/members",auth(pm));
+    expect(projectMembers.status).toBe(501);
+    const rolePermRead=await request("/api/v1/projects/DEMO-PROJECT-0001/roles/DEMO-ROLE/permissions",auth(pm));
+    expect(rolePermRead.status).toBe(501);
+    const adminUsers=await request("/api/v1/users",auth(pm));
+    expect(adminUsers.status).toBe(403);
+    const trainer=await login("admin");
+    const trainerIdentity=await request("/api/v1/me",auth(trainer));
+    expect(trainerIdentity.body.user.platformAdmin).toBe(false);
+    expect(trainerIdentity.body.user.simulationTrainer).toBe(true);
+    expect(trainerIdentity.body.user.projectMemberships[0].roleAssignments[0].roleCode).toBe("project_admin");
+    const trainerUsers=await request("/api/v1/users",auth(trainer));
+    expect(trainerUsers.status).toBe(403); // Simulation Trainer is not Platform Admin and cannot enumerate users
+  });
+
+  it("prevents external Buyer/Supplier portals from exposing unassigned Projects", async () => {
+    const pm = await login("pm");
+    const second = await request("/api/v1/projects", auth(pm, { method: "POST", body: JSON.stringify({ name: "Internal PM Project", targetQuantity: 30, settlementUnit: "MT" }) }));
+    expect(second.status).toBe(201);
+    const admin=await login("admin");
+    const syntheticDocument=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(admin,{method:"POST",body:JSON.stringify({projectRequirementId:"DEMO-REQ-0001",fileReference:"SIM-INTERNAL-FILE-REF",objectKey:"private/synthetic/internal-key",originalFilename:"buyer-visible-certificate.pdf",mimeType:"application/pdf",sha256Checksum:"synthetic-checksum",notes:"Synthetic metadata visible to external Buyer"})}));
+    expect(syntheticDocument.status).toBe(201);
+    const buyer = await login("buyer");
+    const buyerIdentity=await request("/api/v1/me",auth(buyer));
+    const targetedBuyerNotification=await request("/api/v1/notifications",auth(admin,{method:"POST",body:JSON.stringify({title:"Synthetic Buyer update",message:"Buyer-visible project notice",targetUserId:buyerIdentity.body.user.id,projectId:"DEMO-PROJECT-0001"})}));
+    expect(targetedBuyerNotification.status).toBe(201);
+    const buyerNotifications=await request("/api/v1/notifications",auth(buyer));
+    const externalNotification=buyerNotifications.body.notifications.find((n:any)=>n.id===targetedBuyerNotification.body.notification.id);
+    expect(externalNotification).toMatchObject({title:"Synthetic Buyer update",projectId:"DEMO-PROJECT-0001"});
+    for(const internalField of ["created_by","createdBy","target_user_id","recipient","read_by","read_at_by"])expect(externalNotification).not.toHaveProperty(internalField);
+    const buyerProjects = await request("/api/v1/projects", auth(buyer));
+    expect(buyerProjects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect(buyerProjects.body.projects[0]).not.toHaveProperty("assigned_user_ids");
+    expect(buyerProjects.body.projects[0]).not.toHaveProperty("created_by_user_id");
+    const buyerPortal = await request("/api/v1/buyer/shipments", auth(buyer));
+    expect(buyerPortal.body.identityMapped).toBe(true);
+    expect(buyerPortal.body.buyerId).toBe("DEMO-BUYER-0001");
+    expect(buyerPortal.body.shipments.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect(buyerPortal.body.shipments[0]).toMatchObject({exportCountryCode:"CN",settlementUnit:"MT"});
+    expect(buyerPortal.body.shipments.map((p:any)=>p.id)).not.toContain(second.body.project.id);
+    const buyerProjectList=await request("/api/v1/buyer-projects",auth(buyer));
+    expect(buyerProjectList.body.identityMapped).toBe(true);
+    expect(buyerProjectList.body.buyerProjects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect(buyerProjectList.body.buyerProjects.map((p:any)=>p.id)).not.toContain(second.body.project.id);
+    const buyerDocumentList=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(buyer));
+    expect(buyerDocumentList.status).toBe(200);
+    expect(buyerDocumentList.body.documents[0]).toMatchObject({original_filename:"buyer-visible-certificate.pdf",status:"uploaded"});
+    for(const internalField of ["object_key","file_reference","uploaded_by","reviewed_by"])expect(buyerDocumentList.body.documents[0]).not.toHaveProperty(internalField);
+    const buyerRequirements=await request("/api/v1/projects/DEMO-PROJECT-0001/document-requirements",auth(buyer));
+    expect(buyerRequirements.body.documentRequirements[0]).not.toHaveProperty("override_reason");
+    expect((await request("/api/v1/buyers",auth(buyer))).body.buyers.map((b:any)=>b.id)).toEqual(["DEMO-BUYER-0001"]);
+    expect((await request("/api/v1/buyers/DEMO-BUYER-0001",auth(buyer))).status).toBe(200);
+    expect((await request("/api/v1/buyers/DEMO-BUYER-9999",auth(buyer))).status).toBe(404);
+    const buyerContracts=await request("/api/v1/contracts",auth(buyer));
+    expect(buyerContracts.status).toBe(200);
+    expect(buyerContracts.body.contracts.map((x:any)=>x.id)).toEqual(["DEMO-CONTRACT-0001"]);
+    const buyerProjectDetail=await request("/api/v1/projects/DEMO-PROJECT-0001/detail",auth(buyer));
+    expect(buyerProjectDetail.status).toBe(200);
+    expect(buyerProjectDetail.body.members).toEqual([]);
+    expect(buyerProjectDetail.body.roles).toEqual([]);
+    expect(buyerProjectDetail.body.project).not.toHaveProperty("assigned_user_ids");
+    expect(buyerProjectDetail.body.project).not.toHaveProperty("created_by_user_id");
+    expect((await request(`/api/v1/projects/${second.body.project.id}`, auth(buyer))).status).toBe(404);
+    expect((await request(`/api/v1/project-export-document-requirements?projectId=${second.body.project.id}`,auth(buyer))).status).toBe(404);
+    expect((await request(`/api/v1/project-export-documents?projectId=${second.body.project.id}`,auth(buyer))).status).toBe(404);
+    expect((await request("/api/v1/supplier/shipments",auth(buyer))).status).toBe(403);
+    const supplier = await login("supplier");
+    expect((await request("/api/v1/projects",auth(supplier))).body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    const supplierProjectDetail=await request(`/api/v1/projects/DEMO-PROJECT-0001/detail`,auth(supplier));
+    expect(supplierProjectDetail.status).toBe(200);
+    expect(supplierProjectDetail.body.members).toEqual([]);
+    expect(supplierProjectDetail.body.roles).toEqual([]);
+    expect(supplierProjectDetail.body.project).not.toHaveProperty("assigned_user_ids");
+    expect(supplierProjectDetail.body.project).not.toHaveProperty("buyer_name");
+    expect((await request(`/api/v1/projects/${second.body.project.id}`,auth(supplier))).status).toBe(404);
+    const supplierPortal = await request("/api/v1/supplier/shipments", auth(supplier));
+    expect(supplierPortal.body.identityMapped).toBe(true);
+    expect(supplierPortal.body.supplierId).toBe("DEMO-SUPPLIER-0001");
+    expect(supplierPortal.body.shipments.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect(supplierPortal.body.shipments[0]).toMatchObject({exportCountryCode:"CN",settlementUnit:"MT"});
+    expect(supplierPortal.body.shipments.map((p:any)=>p.id)).not.toContain(second.body.project.id);
+    const supplierProjects=await request("/api/v1/supplier-projects",auth(supplier));
+    expect(supplierProjects.body.identityMapped).toBe(true);
+    expect(supplierProjects.body.supplierProjects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
+    expect((await request("/api/v1/buyer/shipments",auth(supplier))).status).toBe(403);
+  });
+
+  it("provides frontend identity adapters and logout revocation", async () => {
+    const pm = await login("pm");
+    const appointment = await request("/api/v1/pm/appointment/me", auth(pm));
+    expect(appointment.body).toMatchObject({ canCreateProject: true, appointment: { status: "active" } });
+    const projectPermissions = await request("/api/v1/projects/DEMO-PROJECT-0001/my-permissions", auth(pm));
+    expect(projectPermissions.status).toBe(200);
+    expect(projectPermissions.body.permissions).toContain("project.configuration.manage");
+
+    const buyer = await login("buyer");
+    const buyerPortal = await request("/api/v1/buyer/shipments", auth(buyer));
+    expect(buyerPortal.body.identityMapped).toBe(true);
+    const buyerPermissions = await request("/api/v1/projects/DEMO-PROJECT-0001/my-permissions", auth(buyer));
+    expect(buyerPermissions.body.permissions).toContain("project.view");
+    expect(buyerPermissions.body.permissions).not.toContain("project.configuration.manage");
+
+    const logout = await request("/api/v1/demo/logout", auth(buyer, { method: "POST", body: "{}" }));
+    expect(logout.status).toBe(200);
+    const revoked = await request("/api/v1/projects", auth(buyer));
+    expect(revoked.status).toBe(401);
+  });
+
   it("completes an authenticated project creation and activation workflow", async () => {
-    const token = await login("admin");
+    const token = await login("pm");
     const me = await request("/api/v1/me", auth(token));
     expect(me.status).toBe(200);
-    expect(me.body.user).toMatchObject({ role: "admin", demo: true, accountStatus: "active" });
+    expect(me.body.user).toMatchObject({ role: "pm", demo: true, accountStatus: "active" });
+    const invalidSkeletonQuantity=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Invalid skeleton",targetQuantity:0,settlementUnit:"MT"})}));
+    expect(invalidSkeletonQuantity.status).toBe(400);
+    expect(invalidSkeletonQuantity.body.code).toBe("DEMO_PROJECT_CREATE_INVALID");
+    const invalidSkeletonName=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:{notText:true},targetQuantity:10,settlementUnit:"MT"})}));
+    expect(invalidSkeletonName.status).toBe(400);
+    expect(invalidSkeletonName.body.code).toBe("DEMO_PROJECT_CREATE_INVALID");
+    const forbiddenSkeletonLifecycle=await request("/api/v1/projects",auth(token,{method:"POST",body:JSON.stringify({name:"Invalid lifecycle skeleton",targetQuantity:10,settlementUnit:"MT",status:"active"})}));
+    expect(forbiddenSkeletonLifecycle.status).toBe(400);
+    expect(forbiddenSkeletonLifecycle.body.code).toBe("DEMO_PROJECT_CREATE_FIELDS_INVALID");
     const created = await request("/api/v1/projects", auth(token, { method: "POST", body: JSON.stringify({ name: "SIM Integration Project", targetQuantity: 120, settlementUnit: "MT", exportCountryCode: "ID" }) }));
     expect(created.status).toBe(201);
     expect(created.body.project).toMatchObject({ name: "SIM Integration Project", target_quantity: 120, status: "draft" });
+    const immutableFields=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({buyer_id:"DEMO-BUYER-0001",pm_user_id:"DEMO-USER-0041",assigned_user_ids:["DEMO-USER-0041"],contract_program_id:"DEMO-PROGRAM-0001",status:"archived"})}));
+    expect(immutableFields.status).toBe(400);
+    expect(immutableFields.body.code).toBe("DEMO_PROJECT_PATCH_FIELDS_INVALID");
+    expect(immutableFields.body.fields).toContain("pm_user_id");
+    const invalidUnit=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({settlementUnit:"shipment"})}));
+    expect(invalidUnit.status).toBe(400);
+    expect(invalidUnit.body.code).toBe("DEMO_PROJECT_PATCH_INVALID");
+    const invalidDescription=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({description:{unexpected:"object"}})}));
+    expect(invalidDescription.status).toBe(400);
+    expect(invalidDescription.body.code).toBe("DEMO_PROJECT_PATCH_INVALID");
+    const oversizedDescription=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({description:"x".repeat(2001)})}));
+    expect(oversizedDescription.status).toBe(400);
+    const normalizedUnit=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({settlementUnit:"ton"})}));
+    expect(normalizedUnit.status).toBe(200);
+    expect(normalizedUnit.body.project.settlement_unit).toBe("Ton");
+    const safePatch=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({name:"SIM Integration Project Updated",targetQuantity:125,exportCountryCode:"ID"})}));
+    expect(safePatch.status).toBe(200);
+    expect(safePatch.body.project).toMatchObject({name:"SIM Integration Project Updated",target_quantity:125,export_country_code:"ID"});
+    const projectUpdatedEvent=getDemoState().events.find((e:any)=>e.event_type==="project_updated"&&e.project_id===created.body.project.id);
+    expect(projectUpdatedEvent).toMatchObject({actor_user_id:"DEMO-USER-0004"});
+    expect(projectUpdatedEvent.changed_fields).toEqual(expect.arrayContaining(["name","target_quantity"]));
+    expect(projectUpdatedEvent.changed_fields).not.toContain("export_country_code"); // unchanged value is not logged as a change
+    const eventCountBeforeNoop=getDemoState().events.filter((e:any)=>e.event_type==="project_updated"&&e.project_id===created.body.project.id).length;
+    const noopPatch=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({name:"SIM Integration Project Updated",targetQuantity:125,exportCountryCode:"ID"})}));
+    expect(noopPatch.status).toBe(200);
+    expect(noopPatch.body.noChanges).toBe(true);
+    expect(getDemoState().events.filter((e:any)=>e.event_type==="project_updated"&&e.project_id===created.body.project.id)).toHaveLength(eventCountBeforeNoop);
     const activated = await request(`/api/v1/projects/${created.body.project.id}/activate`, auth(token, { method: "POST", body: "{}" }));
     expect(activated.status).toBe(200);
     expect(activated.body.project.status).toBe("active");
+    const activationEvent=getDemoState().events.find((e:any)=>e.event_type==="project_status_changed"&&e.project_id===created.body.project.id&&e.action==="activate");
+    expect(activationEvent).toMatchObject({from_status:"draft",to_status:"active",actor_user_id:"DEMO-USER-0004"});
     const portfolio = await request("/api/v1/reports/portfolio", auth(token));
     expect(portfolio.status).toBe(200);
-    expect(portfolio.body).toMatchObject({ activeProjects: 2, contractVolume: 370, demo: true });
+    expect(portfolio.body).toMatchObject({ activeProjects: 2, contractVolume: 375, demo: true });
+    const deactivated=await request(`/api/v1/projects/${created.body.project.id}/deactivate`,auth(token,{method:"POST",body:"{}"}));
+    expect(deactivated.status).toBe(200);
+    const deactivationEvent=getDemoState().events.find((e:any)=>e.event_type==="project_status_changed"&&e.project_id===created.body.project.id&&e.action==="deactivate");
+    expect(deactivationEvent).toMatchObject({from_status:"active",to_status:"inactive",actor_user_id:"DEMO-USER-0004"});
+    const reactivated=await request(`/api/v1/projects/${created.body.project.id}/activate`,auth(token,{method:"POST",body:"{}"}));
+    expect(reactivated.status).toBe(200);
+    const archive=await request(`/api/v1/projects/${created.body.project.id}/archive`,auth(token,{method:"POST",body:"{}"}));
+    expect(archive.status).toBe(200);
+    const archiveEvent=getDemoState().events.find((e:any)=>e.event_type==="project_status_changed"&&e.project_id===created.body.project.id&&e.action==="archive");
+    expect(archiveEvent).toMatchObject({from_status:"active",to_status:"archived",actor_user_id:"DEMO-USER-0004"});
   });
 
   it("links document metadata to a project requirement and keeps file storage disabled", async () => {
-    const token = await login("admin");
+    const token = await login("document_officer");
+    const identity = await request("/api/v1/me", auth(token));
     const projects = await request("/api/v1/projects", auth(token));
     const project = projects.body.projects[0];
     const reqs = await request(`/api/v1/projects/${project.id}/document-requirements`, auth(token));
@@ -90,7 +605,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(rejectedNoNote.body.code).toBe("DEMO_REJECTION_NOTE_REQUIRED");
     const rejected = await request(`/api/v1/documents/${uploaded.body.document.id}`, auth(token, { method: "PATCH", body: JSON.stringify({ status: "rejected", notes: "Synthetic rejection reason" }) }));
     expect(rejected.status).toBe(200);
-    expect(rejected.body.document).toMatchObject({ status: "rejected", reviewed_by: "DEMO-USER-0001", notes: "Synthetic rejection reason" });
+    expect(rejected.body.document).toMatchObject({ status: "rejected", reviewed_by: identity.body.user.id, notes: "Synthetic rejection reason" });
     expect(rejected.body.document.reviewed_at).toBeTruthy();
     const storage = await request("/api/v1/storage/status", auth(token));
     expect(storage.body.available).toBe(false);
@@ -103,13 +618,13 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const viewer = await login("viewer");
     const created = await request("/api/v1/projects", auth(viewer, { method: "POST", body: JSON.stringify({ name: "Viewer forbidden project" }) }));
     expect(created.status).toBe(403);
-    expect(created.body.code).toBe("DEMO_PERMISSION_REQUIRED");
+    expect(created.body.code).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
     const reset = await request("/api/v1/demo/reset", auth(viewer, { method: "POST", body: "{}" }));
     expect(reset.status).toBe(403);
     expect(reset.body.code).toBe("DEMO_ADMIN_REQUIRED");
     const documentRead = await request("/api/v1/projects/DEMO-PROJECT-0001/documents", auth(viewer));
-    expect(documentRead.status).toBe(403);
-    expect(documentRead.body.code).toBe("DEMO_PERMISSION_REQUIRED");
+    expect(documentRead.status).toBe(200);
+    expect(documentRead.body.documents).toEqual([]);
     const documentReview = await request("/api/v1/documents/DEMO-DOC-0001", auth(viewer, { method: "PATCH", body: JSON.stringify({ status: "approved" }) }));
     expect(documentReview.status).toBe(403);
     expect(documentReview.body.code).toBe("DEMO_PERMISSION_REQUIRED");
@@ -117,9 +632,154 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const resetOk = await request("/api/v1/demo/reset", auth(admin, { method: "POST", body: "{}" }));
     expect(resetOk.status).toBe(200);
     expect(resetOk.body.reset).toBe(true);
-    const projects = await request("/api/v1/projects", auth(admin));
+    const postResetAdmin = await login("admin");
+    const projects = await request("/api/v1/projects", auth(postResetAdmin));
     expect(projects.body.projects).toHaveLength(1);
     expect(projects.body.projects[0].id).toBe("DEMO-PROJECT-0001");
+  });
+
+  it("backtests trainer-started training progress with role-specific evidence preconditions", async () => {
+    resetDemoState();
+    const admin=await login("admin");
+    const scenarios=await request("/api/v1/demo/training/scenarios",auth(admin));
+    expect(scenarios.status).toBe(200);
+    expect(scenarios.body.scenarios.map((x:any)=>x.id)).toEqual(["export-readiness","document-exception-recovery","canonical-role-task-handoff","external-portal-scope"]);
+    const runStart=await request("/api/v1/demo/training/runs",auth(admin,{method:"POST",body:JSON.stringify({scenarioId:"export-readiness",projectId:"DEMO-PROJECT-0001"})}));
+    expect(runStart.status).toBe(201);
+    const runId=runStart.body.run.id;
+
+    const pm=await login("pm");
+    const nonTrainerStart=await request("/api/v1/demo/training/runs",auth(pm,{method:"POST",body:JSON.stringify({scenarioId:"export-readiness",projectId:"DEMO-PROJECT-0001"})}));
+    expect(nonTrainerStart.status).toBe(403);
+    expect(nonTrainerStart.body.code).toBe("DEMO_TRAINER_REQUIRED");
+    const pm2=await login("pm_secondary");
+    const pm2TrainingRuns=await request("/api/v1/demo/training/runs",auth(pm2));
+    expect(pm2TrainingRuns.body.runs).toHaveLength(0);
+    const pm2Project=await request("/api/v1/projects",auth(pm2,{method:"POST",body:JSON.stringify({name:"PM Secondary Training Project",targetQuantity:15,settlementUnit:"MT"})}));
+    expect(pm2Project.status).toBe(201);
+    const pm2Run=await request("/api/v1/demo/training/runs",auth(admin,{method:"POST",body:JSON.stringify({scenarioId:"export-readiness",projectId:pm2Project.body.project.id})}));
+    expect(pm2Run.status).toBe(201);
+    const pm2Step=await request(`/api/v1/demo/training/runs/${pm2Run.body.run.id}/steps/pm-appointment/complete`,auth(pm2,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(pm2Step.status).toBe(200);
+    expect(pm2Step.body.stepResult.role_code).toBe("pm");
+    const pmStep=await request(`/api/v1/demo/training/runs/${runId}/steps/pm-appointment/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(pmStep.status).toBe(200);
+    const taskStep=await request(`/api/v1/demo/training/runs/${runId}/steps/work-item-assigned/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(taskStep.status).toBe(200);
+
+    const documentOfficer=await login("document_officer");
+    const earlyMetadata=await request(`/api/v1/demo/training/runs/${runId}/steps/document-metadata/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(earlyMetadata.status).toBe(409);
+    expect(earlyMetadata.body.code).toBe("DEMO_TRAINING_STEP_NOT_READY");
+    const upload=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(documentOfficer,{method:"POST",body:JSON.stringify({projectRequirementId:"DEMO-REQ-0001",fileReference:"SIM-TRAINING-001",originalFilename:"training-document.pdf"})}));
+    expect(upload.status).toBe(201);
+    const metadataStep=await request(`/api/v1/demo/training/runs/${runId}/steps/document-metadata/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass",note:"Synthetic metadata captured"})}));
+    expect(metadataStep.status).toBe(200);
+    const inReview=await request(`/api/v1/documents/${upload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"in_review"})}));
+    expect(inReview.status).toBe(200);
+    const approved=await request(`/api/v1/documents/${upload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"approved",notes:"Synthetic review accepted"})}));
+    expect(approved.status).toBe(200);
+    const reviewStep=await request(`/api/v1/demo/training/runs/${runId}/steps/document-reviewed/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass",note:"Synthetic independent review completed"})}));
+    expect(reviewStep.status).toBe(200);
+    expect(reviewStep.body.run.status).toBe("completed");
+    const pmRuns=await request("/api/v1/demo/training/runs",auth(pm));
+    expect(pmRuns.body.runs.some((x:any)=>x.id===runId&&x.status==="completed")).toBe(true);
+    const wrongRole=await request(`/api/v1/demo/training/runs/${runId}/steps/document-reviewed/complete`,auth(pm,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(wrongRole.status).toBe(403);
+    expect(wrongRole.body.code).toBe("DEMO_TRAINING_ROLE_REQUIRED");
+
+    const exceptionRunStart=await request("/api/v1/demo/training/runs",auth(admin,{method:"POST",body:JSON.stringify({scenarioId:"document-exception-recovery",projectId:"DEMO-PROJECT-0001"})}));
+    expect(exceptionRunStart.status).toBe(201);
+    const exceptionRunId=exceptionRunStart.body.run.id;
+    const exceptionUpload=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(documentOfficer,{method:"POST",body:JSON.stringify({projectRequirementId:"DEMO-REQ-0001",fileReference:"SIM-TRAINING-EXCEPTION-001",originalFilename:"exception-document.pdf"})}));
+    expect(exceptionUpload.status).toBe(201);
+    const missingFailureNote=await request(`/api/v1/demo/training/runs/${exceptionRunId}/steps/document-exception/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"fail"})}));
+    expect(missingFailureNote.status).toBe(400);
+    expect(missingFailureNote.body.code).toBe("DEMO_TRAINING_NOTE_REQUIRED");
+    const exceptionInReview=await request(`/api/v1/documents/${exceptionUpload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"in_review"})}));
+    expect(exceptionInReview.status).toBe(200);
+    const needsCorrection=await request(`/api/v1/documents/${exceptionUpload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"needs_correction",notes:"Synthetic exception requires correction"})}));
+    expect(needsCorrection.status).toBe(200);
+    const exceptionStep=await request(`/api/v1/demo/training/runs/${exceptionRunId}/steps/document-exception/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass",note:"Exception evidence recorded"})}));
+    expect(exceptionStep.status).toBe(200);
+    const resubmitted=await request(`/api/v1/documents/${exceptionUpload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"in_review",notes:"Synthetic corrected evidence resubmitted"})}));
+    expect(resubmitted.status).toBe(200);
+    const resubmittedStep=await request(`/api/v1/demo/training/runs/${exceptionRunId}/steps/document-resubmitted/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(resubmittedStep.status).toBe(200);
+    const exceptionApproved=await request(`/api/v1/documents/${exceptionUpload.body.document.id}`,auth(documentOfficer,{method:"PATCH",body:JSON.stringify({status:"approved",notes:"Synthetic corrected evidence approved"})}));
+    expect(exceptionApproved.status).toBe(200);
+    const finalStep=await request(`/api/v1/demo/training/runs/${exceptionRunId}/steps/document-final-review/complete`,auth(documentOfficer,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(finalStep.status).toBe(200);
+    expect(finalStep.body.run.status).toBe("completed");
+    const resetTraining=await request("/api/v1/demo/reset",auth(admin,{method:"POST",body:"{}"}));
+    expect(resetTraining.status).toBe(200);
+    const freshAdmin=await login("admin");
+    const trainingAfterReset=await request("/api/v1/demo/training/runs",auth(freshAdmin));
+    expect(trainingAfterReset.body.runs).toHaveLength(0);
+  });
+
+  it("backtests canonical-role task training with assigned-user enforcement and PM handoff", async () => {
+    resetDemoState();
+    const trainer=await login("admin");
+    const catalog=await request("/api/v1/demo/training/scenarios",auth(trainer));
+    const scenario=catalog.body.scenarios.find((x:any)=>x.id==="canonical-role-task-handoff");
+    const projectRoles=CANONICAL_ROLE_TEMPLATES.filter((x:any)=>x.scope==="project"&&x.classification==="internal");
+    expect(scenario.steps).toHaveLength(projectRoles.length);
+    expect(scenario.steps.map((x:any)=>x.roleCodes[0])).toEqual(projectRoles.map((x:any)=>x.code));
+    for(const role of projectRoles){
+      const persona=getDemoState().users[role.code];
+      expect(persona,role.code).toBeTruthy();
+      expect(getDemoState().workItems.some((x:any)=>x.project_id==="DEMO-PROJECT-0001"&&x.owner_role_code===role.code&&x.assignee_user_id===persona.id),role.code).toBe(true);
+    }
+    const start=await request("/api/v1/demo/training/runs",auth(trainer,{method:"POST",body:JSON.stringify({scenarioId:scenario.id,projectId:"DEMO-PROJECT-0001"})}));
+    expect(start.status).toBe(201);
+    const runId=start.body.run.id;
+    const qc=await login("qc_officer");
+    const inbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(qc));
+    expect(inbox.status).toBe(200);
+    const qcPersona=getDemoState().users.qc_officer;
+    const task=inbox.body.workItems.find((x:any)=>x.owner_role_code==="qc_officer"&&x.assignee_user_id===qcPersona.id);
+    expect(task).toBeTruthy();
+    expect(task.status).toBe("open");
+    const early=await request(`/api/v1/demo/training/runs/${runId}/steps/role-task-qc_officer/complete`,auth(qc,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(early.status).toBe(409);
+    expect(early.body.code).toBe("DEMO_TRAINING_STEP_NOT_READY");
+    const wrongActor=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(trainer,{method:"PATCH",body:JSON.stringify({action:"acknowledge"})}));
+    expect(wrongActor.status).toBe(403);
+    const acknowledge=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(qc,{method:"PATCH",body:JSON.stringify({action:"acknowledge"})}));
+    expect(acknowledge.status).toBe(200);
+    const startTask=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(qc,{method:"PATCH",body:JSON.stringify({action:"start"})}));
+    expect(startTask.status).toBe(200);
+    const submit=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(qc,{method:"PATCH",body:JSON.stringify({action:"submit"})}));
+    expect(submit.status).toBe(200);
+    const trainingPass=await request(`/api/v1/demo/training/runs/${runId}/steps/role-task-qc_officer/complete`,auth(qc,{method:"POST",body:JSON.stringify({result:"pass",note:"Assigned synthetic QC task submitted"})}));
+    expect(trainingPass.status).toBe(200);
+    expect(trainingPass.body.stepResult.role_code).toBe("qc_officer");
+    const pm=await login("pm");
+    const resolve=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"resolve"})}));
+    expect(resolve.status).toBe(200);
+    expect(resolve.body.workItem.status).toBe("resolved");
+    const close=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"close"})}));
+    expect(close.status).toBe(200);
+    expect(close.body.workItem.status).toBe("closed");
+    expect(getDemoState().workItemEvents.some((x:any)=>x.work_item_id===task.id&&x.event_type==="submit")).toBe(true);
+    expect(getDemoState().workItemEvents.some((x:any)=>x.work_item_id===task.id&&x.event_type==="resolve")).toBe(true);
+  });
+
+  it("backtests read-only external portal scope for Buyer, Supplier, and Funder without task assignments", async () => {
+    resetDemoState();
+    const trainer=await login("admin");
+    const start=await request("/api/v1/demo/training/runs",auth(trainer,{method:"POST",body:JSON.stringify({scenarioId:"external-portal-scope",projectId:"DEMO-PROJECT-0001"})}));
+    expect(start.status).toBe(201);
+    const runId=start.body.run.id;
+    for(const role of ["buyer","supplier","funder"]){
+      const persona=await login(role);
+      const pass=await request(`/api/v1/demo/training/runs/${runId}/steps/portal-${role}-scope/complete`,auth(persona,{method:"POST",body:JSON.stringify({result:"pass",note:"Synthetic partner-scope verified"})}));
+      expect(pass.status,role).toBe(200);
+      expect(pass.body.stepResult.role_code).toBe(role);
+      expect(getDemoState().workItems.some((x:any)=>x.owner_role_code===role&&x.assignee_user_id===getDemoState().users[role]?.id&&x.training_seed===true)).toBe(false);
+    }
+    expect(getDemoState().trainingRuns.find((x:any)=>x.id===runId).status).toBe("completed");
   });
 
   it("returns honest unavailable states for integrations rather than fake readiness", async () => {
@@ -128,31 +788,298 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(compliance.status).toBe(200);
     expect(compliance.body.complianceResult).toMatchObject({ compliant: null, status: "requires_human_review" });
     const regulatory = await request("/api/v1/regulatory-knowledge", auth(token));
-    expect(regulatory.body).toMatchObject({ regulatoryKnowledge: [], demo: true });
-    const finance = await request("/api/v1/payment-instructions", auth(token));
+    expect(regulatory.status).toBe(403);
+    expect(regulatory.body.code).toBe("DEMO_PERMISSION_REQUIRED");
+    const cashier = await login("cashier");
+    const finance = await request("/api/v1/payment-instructions", auth(cashier));
     expect(finance.body.paymentInstructions).toEqual([]);
-    const payment = await request("/api/v1/payment-instructions", auth(token, { method: "POST", body: JSON.stringify({ amount: 1 }) }));
+    const payment = await request("/api/v1/payment-instructions", auth(cashier, { method: "POST", body: JSON.stringify({ amount: 1 }) }));
     expect(payment.status).toBe(503);
     expect(payment.body.code).toBe("PAYMENT_UNAVAILABLE");
   });
 
-  it("backtests the seven demo roles against project and document capabilities", async () => {
-    const roles = ["admin","pm","finance","buyer","supplier","warehouse","viewer"];
-    for (const role of roles) {
-      resetDemoState();
-      const token = await login(role);
-      const projectRead = await request("/api/v1/projects", auth(token));
-      expect(projectRead.status, role+" project list").toBe(200);
-      const projectId = "DEMO-PROJECT-0001";
-      const documentRead = await request(`/api/v1/projects/${projectId}/documents`, auth(token));
-      const shouldViewDocs = role !== "viewer";
-      expect(documentRead.status, role+" document view").toBe(shouldViewDocs ? 200 : 403);
-      const documentCreate = await request(`/api/v1/projects/${projectId}/documents`, auth(token, { method: "POST", body: JSON.stringify({ projectRequirementId: "DEMO-REQ-0001", fileReference: "SIM-ROLE-"+role, originalFilename: role+".pdf" }) }));
-      const shouldCreateDocs = role === "admin" || role === "pm";
-      expect(documentCreate.status, role+" document create").toBe(shouldCreateDocs ? 201 : 403);
-      const projectActivate = await request(`/api/v1/projects/${projectId}/activate`, auth(token, { method: "POST", body: "{}" }));
-      expect(projectActivate.status, role+" project configuration").toBe(role === "admin" ? 200 : 403);
+  it("enforces default-deny commercial/reporting writes and export-document reads", async () => {
+    resetDemoState();
+    const buyer = await login("buyer");
+    const buyerCreate = await request("/api/v1/buyers", auth(buyer, { method: "POST", body: JSON.stringify({ name: "Unauthorized Buyer" }) }));
+    expect(buyerCreate.status).toBe(403);
+    const buyerContract = await request("/api/v1/contracts", auth(buyer, { method: "POST", body: JSON.stringify({ name: "Unauthorized Contract" }) }));
+    expect(buyerContract.status).toBe(403);
+    const buyerReport = await request("/api/v1/reports/generate", auth(buyer, { method: "POST", body: JSON.stringify({}) }));
+    expect(buyerReport.status).toBe(403);
+
+    const viewer = await login("viewer");
+    const requirements = await request("/api/v1/project-export-document-requirements", auth(viewer));
+    expect(requirements.status).toBe(200);
+    const documents = await request("/api/v1/project-export-documents", auth(viewer));
+    expect(documents.status).toBe(200);
+    const compliance = await request("/api/v1/compliance-check", auth(viewer, { method: "POST", body: "{}" }));
+    expect(compliance.status).toBe(200);
+    expect(compliance.body.complianceResult.status).toBe("requires_human_review");
+    const viewerNotifications = await request("/api/v1/notifications", auth(viewer));
+    const seededNotification = viewerNotifications.body.notifications[0];
+    const markViewerRead = await request(`/api/v1/notifications/${seededNotification.id}/read`, auth(viewer, { method: "PATCH", body: "{}" }));
+    expect(markViewerRead.status).toBe(200);
+    const adminBeforeRead = await login("admin");
+    const adminNotifications = await request("/api/v1/notifications", auth(adminBeforeRead));
+    expect(adminNotifications.body.notifications[0].is_read).toBe(false);
+    const fakeRevoke = await request("/api/v1/auth/revoke-session", auth(adminBeforeRead, { method: "POST", body: "{}" }));
+    expect(fakeRevoke.status).toBe(501);
+    expect(fakeRevoke.body.code).toBe("DEMO_NOT_AVAILABLE");
+
+    const pm = await login("pm");
+    const pmProjects=(await request("/api/v1/projects",auth(pm))).body.projects;
+    const pmProjectId=pmProjects[0].id;
+    const program = await request("/api/v1/contract-programs", auth(pm, { method: "POST", body: JSON.stringify({ projectId:pmProjectId,name: "PM-owned simulated program", settlementUnit: "MT", targetQuantity: 50, cadence: "monthly" }) }));
+    expect(program.status).toBe(201);
+    expect(program.body.contractProgram.project_id).toBe(pmProjectId);
+    const programCreatedEvent=getDemoState().events.find((e:any)=>e.event_type==="contract_program_created"&&e.contract_program_id===program.body.contractProgram.id);
+    expect(programCreatedEvent).toMatchObject({project_id:pmProjectId,actor_user_id:"DEMO-USER-0004"});
+    const invalidBuyerProgram=await request("/api/v1/contract-programs",auth(pm,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid buyer program",targetQuantity:10,buyerId:"DEMO-BUYER-9999"})}));
+    expect(invalidBuyerProgram.status).toBe(404);
+    expect(invalidBuyerProgram.body.code).toBe("DEMO_BUYER_NOT_FOUND");
+    const invalidContractProgram=await request("/api/v1/contract-programs",auth(pm,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid contract program",targetQuantity:10,buyerId:"DEMO-BUYER-0001",contractId:"DEMO-CONTRACT-9999"})}));
+    expect(invalidContractProgram.status).toBe(404);
+    expect(invalidContractProgram.body.code).toBe("DEMO_CONTRACT_NOT_FOUND_OR_MISMATCHED");
+    const invalidUnitProgram=await request("/api/v1/contract-programs",auth(pm,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid unit program",targetQuantity:10,settlementUnit:"BAD"})}));
+    expect(invalidUnitProgram.status).toBe(400);
+    expect(invalidUnitProgram.body.code).toBe("DEMO_CONTRACT_PROGRAM_INVALID");
+    const forbiddenProgramPatch=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({projectId:pmProjectId,buyerId:"DEMO-BUYER-9999",contractId:"DEMO-CONTRACT-9999"})}));
+    expect(forbiddenProgramPatch.status).toBe(400);
+    expect(forbiddenProgramPatch.body.code).toBe("DEMO_CONTRACT_PROGRAM_PATCH_FIELDS_INVALID");
+    const beforeInvalidProgramPatch={name:program.body.contractProgram.name,target_quantity:program.body.contractProgram.target_quantity};
+    const invalidProgramPatch=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({projectId:pmProjectId,name:"Must not partially mutate",targetQuantity:0})}));
+    expect(invalidProgramPatch.status).toBe(400);
+    expect(invalidProgramPatch.body.code).toBe("DEMO_CONTRACT_PROGRAM_INVALID");
+    expect(getDemoState().contractPrograms.find((x:any)=>x.id===program.body.contractProgram.id)).toMatchObject(beforeInvalidProgramPatch);
+    const validProgramPatch=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({projectId:pmProjectId,targetQuantity:55,settlementUnit:"MT"})}));
+    expect(validProgramPatch.status).toBe(200);
+    expect(validProgramPatch.body.contractProgram).toMatchObject({target_quantity:55,settlement_unit:"MT"});
+    const programUpdatedEvent=getDemoState().events.find((e:any)=>e.event_type==="contract_program_updated"&&e.contract_program_id===program.body.contractProgram.id);
+    expect(programUpdatedEvent.changed_fields).toContain("target_quantity");
+    const programEventCount=getDemoState().events.filter((e:any)=>e.event_type==="contract_program_updated"&&e.contract_program_id===program.body.contractProgram.id).length;
+    const noOpProgramPatch=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({projectId:pmProjectId,targetQuantity:55,settlementUnit:"MT"})}));
+    expect(noOpProgramPatch.body.noChanges).toBe(true);
+    expect(getDemoState().events.filter((e:any)=>e.event_type==="contract_program_updated"&&e.contract_program_id===program.body.contractProgram.id)).toHaveLength(programEventCount);
+    const pmPrograms=await request("/api/v1/contract-programs",auth(pm));
+    expect(pmPrograms.body.contractPrograms.every((x:any)=>x.project_id===pmProjectId||x.id===getDemoState().projects.find((p:any)=>p.id===pmProjectId)?.contract_program_id)).toBe(true);
+    const pm2=await login("pm_secondary");
+    const pm2Project=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({name:"PM2 Contract Scope",targetQuantity:30,settlementUnit:"MT",buyerId:"DEMO-BUYER-0001",basisType:"buyer_agreement",basisReference:"SIM-PM2-SCOPE",idempotencyKey:"SIM-PM2-SCOPE-001"})}));
+    expect(pm2Project.status).toBe(201);
+    const pm2Program=await request("/api/v1/contract-programs",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,name:"PM2 isolated program",targetQuantity:30,settlementUnit:"MT",cadence:"monthly"})}));
+    expect(pm2Program.status).toBe(201);
+    const pm2Programs=await request("/api/v1/contract-programs",auth(pm2));
+    expect(pm2Programs.body.contractPrograms).toHaveLength(2);
+    expect(pm2Programs.body.contractPrograms.every((x:any)=>x.project_id===pm2Project.body.project.id||x.id===pm2Project.body.project.contract_program_id)).toBe(true);
+    expect(pm2Programs.body.contractPrograms.some((x:any)=>x.id===pm2Program.body.contractProgram.id)).toBe(true);
+    const crossProgram=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));
+    expect(crossProgram.status).toBe(404);
+    const crossProgramPatch=await request(`/api/v1/contract-programs/${program.body.contractProgram.id}`,auth(pm2,{method:"PATCH",body:JSON.stringify({projectId:pm2Project.body.project.id,name:"Attempt cross-PM mutation",buyerId:"DEMO-BUYER-9999"})}));
+    expect(crossProgramPatch.status).toBe(404);
+    const pm2CycleWrongProgram=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:program.body.contractProgram.id,cadence:"monthly",targetQuantity:15,generationMode:"scheduled_draft"})}));
+    expect(pm2CycleWrongProgram.status).toBe(404);
+    const invalidCycle=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:pm2Program.body.contractProgram.id,cadence:"monthly",targetQuantity:0,generationMode:"scheduled_draft"})}));
+    expect(invalidCycle.status).toBe(400);
+    expect(invalidCycle.body.code).toBe("DEMO_CYCLE_POLICY_INVALID");
+    const pm2Cycle=await request("/api/v1/cycle-policies",auth(pm2,{method:"POST",body:JSON.stringify({projectId:pm2Project.body.project.id,contractProgramId:pm2Program.body.contractProgram.id,cadence:"monthly",targetQuantity:15,generationMode:"scheduled_draft"})}));
+    expect(pm2Cycle.status).toBe(201);
+    const pm2Cycles=await request(`/api/v1/cycle-policies?projectId=${encodeURIComponent(pm2Project.body.project.id)}`,auth(pm2));
+    expect(pm2Cycles.body.cyclePolicies).toEqual([pm2Cycle.body.cyclePolicy]);
+
+    const adminForBuyer=await login("admin");
+    const duplicateBuyerCode=await request("/api/v1/buyers",auth(adminForBuyer,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Duplicate Demo Buyer",code:"DEMOBUY",countryCode:"ID"})}));
+    expect(duplicateBuyerCode.status).toBe(409);
+    expect(duplicateBuyerCode.body.code).toBe("DEMO_BUYER_CODE_CONFLICT");
+    const invalidBuyerCountry=await request("/api/v1/buyers",auth(adminForBuyer,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"Invalid Country Buyer",code:"SIM-BUYER-X",countryCode:"IDN"})}));
+    expect(invalidBuyerCountry.status).toBe(400);
+    expect(invalidBuyerCountry.body.code).toBe("DEMO_BUYER_INVALID");
+    const newBuyer=await request("/api/v1/buyers",auth(adminForBuyer,{method:"POST",body:JSON.stringify({projectId:pmProjectId,name:"PM2 Isolated Buyer",code:"SIM-BUYER-2",countryCode:"ID"})}));
+    expect(newBuyer.status).toBe(201);
+    const buyerCreatedEvent=getDemoState().events.find((e:any)=>e.event_type==="buyer_created"&&e.buyer_id===newBuyer.body.buyer.id);
+    expect(buyerCreatedEvent).toMatchObject({actor_user_id:"DEMO-USER-0001",name:"PM2 Isolated Buyer",code:"SIM-BUYER-2",country_code:"ID"});
+    const invalidBuyerText=await request("/api/v1/buyers",auth(adminForBuyer,{method:"POST",body:JSON.stringify({name:{notText:true},code:"SIM-BUYER-INVALID"})}));
+    expect(invalidBuyerText.status).toBe(400);
+    expect(invalidBuyerText.body.code).toBe("DEMO_BUYER_INVALID");
+    const validBuyerPatch=await request(`/api/v1/buyers/${newBuyer.body.buyer.id}`,auth(adminForBuyer,{method:"PATCH",body:JSON.stringify({name:"PM2 Isolated Buyer Updated",countryCode:"CN"})}));
+    expect(validBuyerPatch.status).toBe(200);
+    const buyerUpdatedEvent=getDemoState().events.find((e:any)=>e.event_type==="buyer_updated"&&e.buyer_id===newBuyer.body.buyer.id);
+    expect(buyerUpdatedEvent.changed_fields).toEqual(expect.arrayContaining(["name","country_code"]));
+    const buyerEventCount=getDemoState().events.filter((e:any)=>e.event_type==="buyer_updated"&&e.buyer_id===newBuyer.body.buyer.id).length;
+    const buyerNoopPatch=await request(`/api/v1/buyers/${newBuyer.body.buyer.id}`,auth(adminForBuyer,{method:"PATCH",body:JSON.stringify({name:"PM2 Isolated Buyer Updated",countryCode:"CN"})}));
+    expect(buyerNoopPatch.body.noChanges).toBe(true);
+    expect(getDemoState().events.filter((e:any)=>e.event_type==="buyer_updated"&&e.buyer_id===newBuyer.body.buyer.id)).toHaveLength(buyerEventCount);
+    const forbiddenBuyerPatch=await request(`/api/v1/buyers/${newBuyer.body.buyer.id}`,auth(adminForBuyer,{method:"PATCH",body:JSON.stringify({buyerId:"DEMO-BUYER-0001",isActive:"yes"})}));
+    expect(forbiddenBuyerPatch.status).toBe(400);
+    expect(forbiddenBuyerPatch.body.code).toBe("DEMO_BUYER_PATCH_FIELDS_INVALID");
+    const buyer2Project=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify({name:"PM2 Buyer-2 Contract Project",targetQuantity:20,settlementUnit:"MT",buyerId:newBuyer.body.buyer.id,basisType:"buyer_agreement",basisReference:"SIM-BUYER2-AGREEMENT",idempotencyKey:"SIM-PM2-BUYER2-001"})}));
+    expect(buyer2Project.status).toBe(201);
+    const wrongBuyerContract=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:"DEMO-BUYER-0001",code:"SIM-CTR-WRONG",name:"Wrong Buyer Contract",startDate:"2026-11-30"})}));
+    expect(wrongBuyerContract.status).toBe(409);
+    expect(wrongBuyerContract.body.code).toBe("DEMO_CONTRACT_BUYER_MISMATCH");
+    const invalidContractDate=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:newBuyer.body.buyer.id,code:"SIM-CTR-DATE",name:"Invalid Date Contract",startDate:"bad-date"})}));
+    expect(invalidContractDate.status).toBe(400);
+    expect(invalidContractDate.body.code).toBe("DEMO_CONTRACT_INVALID");
+    const buyer2Contract=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:newBuyer.body.buyer.id,code:"SIM-CTR-B2",name:"PM2 Buyer 2 Contract",startDate:"2026-11-30"})}));
+    expect(buyer2Contract.status).toBe(201);
+    const duplicateContract=await request("/api/v1/contracts",auth(pm2,{method:"POST",body:JSON.stringify({projectId:buyer2Project.body.project.id,buyerId:newBuyer.body.buyer.id,code:"SIM-CTR-B2",name:"Duplicate Contract",startDate:"2026-11-30"})}));
+    expect(duplicateContract.status).toBe(409);
+    expect(duplicateContract.body.code).toBe("DEMO_CONTRACT_CODE_CONFLICT");
+    const pm1Contracts=await request("/api/v1/contracts",auth(pm));
+    expect(pm1Contracts.body.contracts.some((x:any)=>x.id===buyer2Contract.body.contract.id)).toBe(false);
+    const pm1CrossContract=await request(`/api/v1/contracts/${buyer2Contract.body.contract.id}`,auth(pm));
+    expect(pm1CrossContract.status).toBe(404);
+    const pm2Contracts=await request("/api/v1/contracts",auth(pm2));
+    expect(pm2Contracts.body.contracts.some((x:any)=>x.id===buyer2Contract.body.contract.id)).toBe(true);
+    const pm2ContractDetail=await request(`/api/v1/contracts/${buyer2Contract.body.contract.id}?projectId=${encodeURIComponent(buyer2Project.body.project.id)}`,auth(pm2));
+    expect(pm2ContractDetail.status).toBe(200);
+    const finance = await login("finance");
+    const generated = await request("/api/v1/reports/generate", auth(finance, { method: "POST", body: JSON.stringify({ template: "finance-demo", projectId:"DEMO-PROJECT-0001" }) }));
+    expect(generated.status).toBe(201);
+    expect(generated.body.run).toMatchObject({project_id:"DEMO-PROJECT-0001",created_by_user_id:"DEMO-USER-0032",status:"unavailable_in_demo"});
+    const financeRuns=await request("/api/v1/reports/runs",auth(finance));
+    expect(financeRuns.body.runs.some((x:any)=>x.id===generated.body.run.id)).toBe(true);
+    const missingProjectReport=await request("/api/v1/reports/generate",auth(finance,{method:"POST",body:JSON.stringify({template:"finance-global"})}));
+    expect(missingProjectReport.status).toBe(400);
+    expect(missingProjectReport.body.code).toBe("DEMO_REPORT_PROJECT_REQUIRED");
+    const adminForGlobalReport=await login("admin");
+    const globalReport=await request("/api/v1/reports/generate",auth(adminForGlobalReport,{method:"POST",body:JSON.stringify({template:"trainer-global"})}));
+    expect(globalReport.status).toBe(201);
+    const adminReportRuns=await request("/api/v1/reports/runs",auth(adminForGlobalReport));
+    expect(adminReportRuns.body.runs.some((x:any)=>x.id===globalReport.body.run.id)).toBe(true);
+    const pm2ForReports=await login("pm_secondary");
+    const pm2ReportRuns=await request("/api/v1/reports/runs",auth(pm2ForReports));
+    expect(pm2ReportRuns.body.runs.some((x:any)=>x.id===generated.body.run.id)).toBe(false);
+    expect(pm2ReportRuns.body.runs.some((x:any)=>x.id===globalReport.body.run.id)).toBe(false);
+    const admin = await login("admin");
+    const buyerIdentity = await request("/api/v1/me", auth(buyer));
+    const notification = await request("/api/v1/notifications", auth(admin, { method: "POST", body: JSON.stringify({ title: "Admin test", targetUserId: buyerIdentity.body.user.id }) }));
+    expect(notification.status).toBe(201);
+    const buyerNotifications = await request("/api/v1/notifications", auth(buyer));
+    expect(buyerNotifications.body.notifications.some((n:any)=>n.id===notification.body.notification.id)).toBe(true);
+    const viewerNotificationsAfter = await request("/api/v1/notifications", auth(viewer));
+    expect(viewerNotificationsAfter.body.notifications.some((n:any)=>n.id===notification.body.notification.id)).toBe(false);
+    const viewerReadTarget = await request(`/api/v1/notifications/${notification.body.notification.id}/read`,auth(viewer,{method:"PATCH",body:"{}"}));
+    expect(viewerReadTarget.status).toBe(404);
+  });
+
+  it("authenticates every canonical simulation persona and denies reset outside the trainer persona", async () => {
+    resetDemoState();
+    const directory = await request("/api/v1/demo/users");
+    expect(directory.status).toBe(200);
+    const personas = directory.body.users;
+    expect(personas.length).toBeGreaterThanOrEqual(40);
+    const personaKeys = new Set(personas.map((p:any)=>p.personaKey));
+    expect(personaKeys.has("pm")).toBe(true);
+    expect(personaKeys.has("pm_secondary")).toBe(true);
+    for (const persona of personas) {
+      const token = await login(persona.personaKey);
+      const identity = await request("/api/v1/me", auth(token));
+      expect(identity.status, persona.personaKey+" identity").toBe(200);
+      expect(identity.body.user.id, persona.personaKey+" user id").toBe(persona.id);
+      expect(identity.body.user.role, persona.personaKey+" canonical role").toBe(persona.role);
+      const projects = await request("/api/v1/projects", auth(token));
+      expect(projects.status, persona.personaKey+" project list").toBe(200);
+      if (persona.personaKey !== "admin") {
+        const reset = await request("/api/v1/demo/reset", auth(token,{method:"POST",body:"{}"}));
+        expect(reset.status, persona.personaKey+" reset denial").toBe(403);
+      }
     }
+  });
+
+  it("backtests project/document/configuration capabilities across all simulation personas", async () => {
+    const personas = (await request("/api/v1/demo/users")).body.users;
+    expect(personas.length).toBeGreaterThanOrEqual(40);
+    for (const persona of personas) {
+      resetDemoState();
+      const token = await login(persona.personaKey);
+      const projectRead = await request("/api/v1/projects", auth(token));
+      expect(projectRead.status, persona.personaKey+" project list").toBe(200);
+      let projectId = "DEMO-PROJECT-0001";
+      if (persona.personaKey === "pm_secondary") {
+        const ownProject = await request("/api/v1/projects", auth(token, { method: "POST", body: JSON.stringify({ name: "Persona Capability Project", targetQuantity: 25, settlementUnit: "MT" }) }));
+        expect(ownProject.status, persona.personaKey+" own Project creation").toBe(201);
+        projectId = ownProject.body.project.id;
+      }
+      const permissionRead = await request(`/api/v1/projects/${projectId}/my-permissions`, auth(token));
+      expect(permissionRead.status, persona.personaKey+" permission projection").toBe(200);
+      const permissions: string[] = permissionRead.body.permissions || [];
+      const isAdmin = persona.personaKey === "admin";
+      const documentRead = await request(`/api/v1/projects/${projectId}/documents`, auth(token));
+      const shouldViewDocs = isAdmin || permissions.includes("documents.view");
+      expect(documentRead.status, persona.personaKey+" document view").toBe(shouldViewDocs ? 200 : 403);
+      const documentCreate = await request(`/api/v1/projects/${projectId}/documents`, auth(token, { method: "POST", body: JSON.stringify({ projectRequirementId: "DEMO-REQ-0001", fileReference: "SIM-ROLE-"+persona.personaKey, originalFilename: persona.personaKey+".pdf" }) }));
+      const shouldCreateDocs = isAdmin || permissions.includes("documents.create");
+      expect(documentCreate.status, persona.personaKey+" document create").toBe(shouldCreateDocs ? 201 : 403);
+      const projectActivate = await request(`/api/v1/projects/${projectId}/activate`, auth(token, { method: "POST", body: "{}" }));
+      const shouldManageProject = isAdmin || permissions.includes("project.configuration.manage");
+      expect(projectActivate.status, persona.personaKey+" project configuration").toBe(shouldManageProject ? 200 : 403);
+    }
+  });
+
+  it("fails closed for unsupported Manual Trial persistence mutations without changing seeded state", async () => {
+    const admin=await login("admin");
+    const keys=["projects","contractPrograms","contracts","exportDocuments","documentRequirements","truckTrips","inventoryLots","journalEntries","paymentInstructions","workflowDefinitions","reportSchedules","reportRuns","regulatorySources"];
+    const snapshot=()=>Object.fromEntries(keys.map(key=>[key,Array.isArray((getDemoState() as any)[key])?(getDemoState() as any)[key].length:0]));
+    const before=snapshot();
+    for(const path of ["/api/v1/truck-trips","/api/v1/truck-trips/DEMO-TRIP-0001"]){
+      const unavailable=await request(path,auth(admin));
+      expect(unavailable.status).toBe(501);
+      expect(unavailable.body.code).toBe("DEMO_NOT_AVAILABLE");
+    }
+    const unsupported=[
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/roles",method:"POST",body:{roleCode:"finance"}},
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/members/invite",method:"POST",body:{email:"sim@example.invalid"}},
+      {path:"/api/v1/contracts/DEMO-CONTRACT-0001",method:"PATCH",body:{name:"Changed contract"}},
+      {path:"/api/v1/reports/schedules",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/workflows",method:"POST",body:{projectId:"DEMO-PROJECT-0001",name:"Simulated workflow"}},
+      {path:"/api/v1/storage/presigned-upload",method:"POST",body:{projectId:"DEMO-PROJECT-0001",filename:"sim.pdf"}},
+      {path:"/api/v1/truck-trips",method:"POST",body:{projectId:"DEMO-PROJECT-0001",tripCode:"SIM-TRIP"}},
+      {path:"/api/v1/inventory-lots",method:"POST",body:{projectId:"DEMO-PROJECT-0001",lotCode:"SIM-LOT"}},
+      {path:"/api/v1/journal-entries",method:"POST",body:{projectId:"DEMO-PROJECT-0001",entryDate:"2026-11-30"}},
+      {path:"/api/v1/payment-instructions",method:"POST",body:{projectId:"DEMO-PROJECT-0001",amount:100}},
+      {path:"/api/v1/project-export-documents",method:"POST",body:{projectId:"DEMO-PROJECT-0001",documentType:"SIM"}},
+      {path:"/api/v1/regulatory-sources",method:"POST",body:{sourceName:"SIM"}},
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/operating-profile",method:"PUT",body:{profile:{}}},
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/operating-profile",method:"PATCH",body:{profile:{}}},
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/roles/DEMO-ROLE-PM",method:"PATCH",body:{name:"Changed role"}},
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/roles/DEMO-ROLE-PM",method:"DELETE",body:{}},
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/roles/DEMO-ROLE-PM/permissions",method:"PUT",body:{permissions:[]}},
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/members/DEMO-MEMBER-0001",method:"PATCH",body:{isActive:false}},
+      {path:"/api/v1/projects/DEMO-PROJECT-0001/members/DEMO-MEMBER-0001/revoke",method:"POST",body:{reason:"Synthetic"}},
+      {path:"/api/v1/reports/scheduler/run-due",method:"POST",body:{}},
+      {path:"/api/v1/reports/export/audit",method:"POST",body:{}},
+      {path:"/api/v1/truck-trips/DEMO-TRIP-0001",method:"PATCH",body:{status:"completed"}},
+      {path:"/api/v1/tracking-events",method:"POST",body:{tripId:"DEMO-TRIP-0001"}},
+      {path:"/api/v1/warehouse-receipts",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/warehouse-receipts/DEMO-RECEIPT-0001",method:"PATCH",body:{status:"received"}},
+      {path:"/api/v1/inventory-movements",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/inventory-reservations",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/inventory-holds",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/shipment-allocations",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/shipment-allocations/DEMO-ALLOCATION-0001",method:"PATCH",body:{quantity:5}},
+      {path:"/api/v1/fx-rates",method:"POST",body:{currency:"USD"}},
+      {path:"/api/v1/fx-exposure",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/journal-entries/DEMO-JOURNAL-0001/post",method:"POST",body:{}},
+      {path:"/api/v1/journal-lines",method:"POST",body:{journalEntryId:"DEMO-JOURNAL-0001"}},
+      {path:"/api/v1/rab",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/chart-of-accounts",method:"POST",body:{code:"SIM"}},
+      {path:"/api/v1/payment-instructions/DEMO-PAYMENT-0001",method:"PATCH",body:{status:"approved"}},
+      {path:"/api/v1/export-document-types",method:"POST",body:{code:"SIM"}},
+      {path:"/api/v1/country-export-document-requirements",method:"POST",body:{countryCode:"CN"}},
+      {path:"/api/v1/project-export-document-requirements",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
+      {path:"/api/v1/project-export-documents/DEMO-DOC-0001",method:"PATCH",body:{status:"approved"}},
+      {path:"/api/v1/admin/users/DEMO-USER-0001/password-reset",method:"POST",body:{}},
+      {path:"/api/v1/auth/revoke-session",method:"POST",body:{}},
+      {path:"/api/v1/audit/privileged-actions",method:"POST",body:{}},
+    ];
+    for(const item of unsupported){
+      const result=await request(item.path,auth(admin,{method:item.method,body:JSON.stringify(item.body)}));
+      const isPaymentInstruction=item.path.startsWith("/api/v1/payment-instructions");
+      const expectedStatus=isPaymentInstruction?503:501;
+      expect(result.status,item.path).toBe(expectedStatus);
+      expect(result.body.code,item.path).toBe(isPaymentInstruction?"PAYMENT_UNAVAILABLE":"DEMO_NOT_AVAILABLE");
+    }
+    expect(snapshot()).toEqual(before);
   });
 
 });

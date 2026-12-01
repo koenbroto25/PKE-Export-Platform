@@ -7,10 +7,11 @@ import {
   LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Ship, Truck,
   Users, Wallet, X, Building2, MapPin, PackageCheck, TrendingUp, Workflow,
 } from 'lucide-react';
-import { authClient, getBearerToken } from './auth-client';
+import { authClient, getBearerToken, manualTrialRequested, manualTrialBlocked } from './auth-client';
 import { api, get, patch, post } from './api';
 import AdminControlCenter from './AdminControlCenter';
 import PMProject360 from './PMProject360';
+import { UXEmpty, UXMetric } from './UXFoundation';
 import { hasAnyProjectPermission, hasPageAccess, hasProjectPermission, visiblePageKeys } from './role-permissions';
 const RoleDashboardPage = lazy(() => import('./RoleDashboardPage'));
 const P1WorkflowWorkbench = lazy(() => import('./P1WorkflowWorkbench'));
@@ -21,7 +22,7 @@ const RegulatoryCoreWorkspace = lazy(() => import('./RegulatoryCoreWorkspace'));
 const FieldCapturePage = lazy(() => import('./FieldCapturePage'));
 
 type AnyRecord = Record<string, any>;
-type PageKey = 'dashboard' | 'field' | 'projects' | 'contracts' | 'operations' | 'finance' | 'compliance' | 'reports' | 'notifications' | 'access' | 'journal-entries' | 'shipment-allocations' | 'cash-advances' | 'payment-instructions' | 'my-work' | 'buyer' | 'supplier' | 'transporter' | 'warehouse' | 'funder' | 'p1-workflows' | 'pks-sites' | 'port-network' | 'maritime-operations';
+type PageKey = 'dashboard' | 'field' | 'projects' | 'contracts' | 'operations' | 'finance' | 'compliance' | 'reports' | 'notifications' | 'access' | 'journal-entries' | 'shipment-allocations' | 'cash-advances' | 'payment-instructions' | 'my-work' | 'buyer' | 'supplier' | 'transporter' | 'warehouse' | 'funder' | 'p1-workflows' | 'pks-sites' | 'port-network' | 'maritime-operations' | 'training';
 
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
@@ -46,6 +47,7 @@ const navItems: { to: string; key: PageKey; label: string; icon: typeof LayoutDa
   { to: '/reports', key: 'reports', label: 'Laporan', icon: TrendingUp, group: 'CONTROL & INTELLIGENCE' },
   { to: '/notifications', key: 'notifications', label: 'Notifikasi', icon: Bell, group: 'ADMINISTRATION' },
   { to: '/access', key: 'access', label: 'Role & Permission', icon: Users, group: 'ADMINISTRATION' },
+  { to: '/training', key: 'training', label: 'Simulation & Training Center', icon: ClipboardCheck, group: 'ADMINISTRATION' },
   { to: '/buyer', key: 'buyer', label: 'Buyer Portal', icon: Building2, group: 'PARTNER PORTALS' },
   { to: '/supplier', key: 'supplier', label: 'Supplier / PKS', icon: PackageCheck, group: 'PARTNER PORTALS' },
   { to: '/transporter', key: 'transporter', label: 'Transporter', icon: Truck, group: 'PARTNER PORTALS' },
@@ -84,12 +86,14 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
   const [notice, setNotice] = useState<{ kind: 'success' | 'error' | 'info'; text: string } | null>(null);
-  const [projectId, setProjectId] = useState(() => sessionStorage.getItem('pke.projectId') || '');
+  const projectStorageKey = manualTrialRequested ? 'pke.manual-trial.projectId' : 'pke.projectId';
+  const [projectId, setProjectId] = useState(() => sessionStorage.getItem(projectStorageKey) || '');
   const location = useLocation();
   const navigate = useNavigate();
   const user = session.data?.user as AnyRecord | undefined;
   const pkeIdentity = useLoad<{ user?: AnyRecord } | null>(() => user ? get('/me') : Promise.resolve(null), [user?.id]);
   const activeUser = pkeIdentity.data?.user || user;
+  const globalPmAppointment = useLoad<{appointment?:AnyRecord|null;canCreateProject?:boolean} | null>(() => activeUser && !pkeIdentity.loading ? get('/pm/appointment/me') : Promise.resolve(null), [activeUser?.id,pkeIdentity.loading]);
   const projectAccess = useLoad<{ projectId?: string; permissions?: string[] }>(
     () => activeUser && !pkeIdentity.loading && projectId
       ? get(`/projects/${encodeURIComponent(projectId)}/my-permissions`)
@@ -107,6 +111,8 @@ function App() {
     projectPermissionsLoading: Boolean(projectId && (projectAccess.loading || projectAccess.data?.projectId !== projectId)),
     projectPermissionsError: projectAccess.error,
     buyerPortalEnabled: buyerAccess.data?.identityMapped === true,
+    globalPmAppointed: globalPmAppointment.data?.canCreateProject === true,
+    manualTrialMode: manualTrialRequested,
   } : activeUser;
   const selectedMembership = workspaceUser?.projectMemberships?.find((membership: AnyRecord) => membership.projectId === projectId && membership.isActive === true);
   const selectedProjectRoles = (selectedMembership?.roleAssignments || [])
@@ -124,7 +130,7 @@ function App() {
   }, []);
 
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
-  useEffect(() => { if (projectId) sessionStorage.setItem('pke.projectId', projectId); else sessionStorage.removeItem('pke.projectId'); }, [projectId]);
+  useEffect(() => { if (projectId) sessionStorage.setItem(projectStorageKey, projectId); else sessionStorage.removeItem(projectStorageKey); }, [projectStorageKey, projectId]);
   useEffect(() => { const active = document.querySelector('.nav-active'); if (active && typeof (active as any).scrollIntoView === 'function') (active as any).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [location.pathname]);
 
   const handleProjectContextChange = (nextProjectId: string) => {
@@ -138,6 +144,24 @@ function App() {
   const signOut = async () => {
     await authClient.signOut();
     navigate('/login');
+  };
+
+  const resetManualTrial = async () => {
+    if (!manualTrialRequested || activeUser?.isAdmin !== true) return;
+    if (!window.confirm('Reset seluruh data sintetis Manual Trial? Semua sesi persona aktif akan dicabut dan Anda harus login kembali.')) return;
+    try {
+      await post('/demo/reset', {});
+      await authClient.signOut();
+      notify('success', 'Data simulasi di-reset. Semua sesi dicabut; silakan login kembali.');
+      navigate('/login');
+    } catch (error:any) {
+      notify('error', error?.message || 'Reset simulasi gagal.');
+    }
+  };
+
+  const switchManualTrialPersona = async () => {
+    if (!manualTrialRequested) return;
+    await signOut();
   };
 
   if (session.isPending) return <div className="screen-center"><div className="loader" /><span>Memuat sesi PKE…</span></div>;
@@ -184,7 +208,7 @@ function App() {
         })}
         </div>
         <div className="sidebar-bottom">
-          <div className="environment"><span className="status-dot" /> Authenticated session active</div>
+          <div className="environment"><span className="status-dot" /> {manualTrialRequested ? 'SIMULATION · In-memory synthetic data' : 'Authenticated session active'}</div>
           <div className="profile-row">
             <div className="avatar">{String(activeUser?.name || activeUser?.email || 'P').slice(0, 1).toUpperCase()}</div>
             <div className="profile-meta"><strong>{activeUser?.name || 'Pengguna PKE'}</strong><small>{activeUser?.email}</small><br /><small style={{ opacity: 0.7 }}>{roleSummary}</small></div>
@@ -205,14 +229,21 @@ function App() {
             <div className="top-user"><div className="avatar avatar-small">{String(activeUser?.name || activeUser?.email || 'P').slice(0, 1).toUpperCase()}</div><span>{activeUser?.name || activeUser?.email}</span><ChevronDown size={15} /></div>
           </div>
         </header>
+        {manualTrialRequested && <div className="manual-trial-banner" role="status">
+          <div><strong>SIMULATION ONLY</strong><span>Synthetic in-memory data · No Neon/Production, storage, payments or external providers</span></div>
+          <div className="manual-trial-actions">
+            <button type="button" className="secondary-button" onClick={switchManualTrialPersona}>Ganti Persona</button>
+            {activeUser?.isAdmin === true && <button type="button" className="secondary-button trial-reset-button" onClick={resetManualTrial}><RefreshCw size={14}/> Reset Simulasi</button>}
+          </div>
+        </div>}
         <div className="page-content">
           <Suspense fallback={<div className="screen-center"><div className="loader" /><span>Memuat halaman workspace…</span></div>}><Routes>
             <Route path="/" element={<RoleGuard allowedKeys={['dashboard']} activeUser={workspaceUser}><RoleDashboardPage projectId={projectId} activeUser={workspaceUser} /></RoleGuard>} />
-            <Route path="/projects" element={<RoleGuard allowedKeys={['projects']} activeUser={workspaceUser}><ProjectsPage activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
+            <Route path="/projects" element={<RoleGuard allowedKeys={['projects']} activeUser={workspaceUser}><ProjectsPage activeUser={workspaceUser} onNotice={notify} onSelectProject={handleProjectContextChange} /></RoleGuard>} />
             <Route path="/pks-sites" element={<RoleGuard allowedKeys={['pks-sites']} activeUser={workspaceUser}><PksSitesPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/port-network" element={<RoleGuard allowedKeys={['port-network']} activeUser={workspaceUser}><PortNetworkPage projectId={projectId} activeUser={workspaceUser} /></RoleGuard>} />
             <Route path="/maritime-operations" element={<RoleGuard allowedKeys={['maritime-operations']} activeUser={workspaceUser}><MaritimeOperationsWorkspace projectId={projectId} activeUser={workspaceUser} /></RoleGuard>} />
-            <Route path="/projects/create" element={<RoleGuard allowedKeys={['projects']} activeUser={workspaceUser}><ProjectWizardPage onNotice={notify} /></RoleGuard>} />
+            <Route path="/projects/create" element={<Navigate to="/projects" replace />} />
             <Route path="/projects/:id" element={<RoleGuard allowedKeys={['project-detail']} activeUser={workspaceUser}><ProjectDetailPage activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/projects/:id/edit" element={<RoleGuard allowedKeys={['project-edit']} activeUser={workspaceUser}><ProjectEditPage onNotice={notify} /></RoleGuard>} />
             <Route path="/projects/:id/configuration" element={<RoleGuard allowedKeys={['project-configuration']} activeUser={workspaceUser}><ProjectConfigurationPage onNotice={notify} /></RoleGuard>} />
@@ -222,7 +253,8 @@ function App() {
             <Route path="/operations" element={<RoleGuard allowedKeys={['operations']} activeUser={workspaceUser}><OperationsPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/p1-workflows" element={<RoleGuard allowedKeys={['p1-workflows']} activeUser={workspaceUser}><P1WorkflowWorkbench projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/my-work" element={<RoleGuard allowedKeys={['my-work']} activeUser={workspaceUser}><MyWorkPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
-            <Route path="/field" element={<RoleGuard allowedKeys={['field']} activeUser={workspaceUser}><FieldCapturePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
+            <Route path="/training" element={<RoleGuard allowedKeys={['training']} activeUser={workspaceUser}>{manualTrialRequested ? <TrainingCenterPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /> : <ManualTrialUnavailablePage title="Simulation & Training Center" description="Training runs are isolated synthetic Manual Trial features." />}</RoleGuard>} />
+            <Route path="/field" element={<RoleGuard allowedKeys={['field']} activeUser={workspaceUser}>{manualTrialRequested ? <ManualTrialUnavailablePage title="Field Capture" description="Offline capture, geotag/photo evidence, and server sync are not part of this in-memory simulation." /> : <FieldCapturePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} />}</RoleGuard>} />
             <Route path="/finance" element={<RoleGuard allowedKeys={['finance']} activeUser={workspaceUser}><FinancePage projectId={projectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/compliance" element={<RoleGuard allowedKeys={['compliance']} activeUser={workspaceUser}><CompliancePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/journal-entries" element={<RoleGuard allowedKeys={['journal-entries']} activeUser={workspaceUser}><JournalEntriesPage projectId={projectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
@@ -269,20 +301,25 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [demoRole, setDemoRole] = useState('admin');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !password) {
-      onNotice('error', 'Email dan password wajib diisi.');
-      return;
+    if (!manualTrialRequested) {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail || !password) {
+        onNotice('error', 'Email dan password wajib diisi.');
+        return;
+      }
     }
     setBusy(true);
     try {
-      const result = await authClient.signIn.email({ email: normalizedEmail, password });
+      const result = manualTrialRequested
+        ? await authClient.signIn.manualTrial(demoRole)
+        : await authClient.signIn.email({ email: email.trim().toLowerCase(), password });
       const errMsg = (result as any)?.error?.message || (result as any)?.error;
       if (errMsg) throw new Error(typeof errMsg === 'string' ? errMsg : 'Email atau password tidak sesuai, atau akun belum dapat digunakan.');
       await getBearerToken();
@@ -301,13 +338,22 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
       <div className="login-visual-foot"><span>01 / CONTROL</span><span>02 / EXECUTION</span><span>03 / VISIBILITY</span></div>
     </div>
     <div className="login-form-side"><form className="login-card" onSubmit={submit}>
-      <div className="login-kicker">WELCOME BACK</div><h2>Masuk ke workspace</h2><p className="muted">Gunakan akun PKE yang telah diaktifkan oleh Platform Admin.</p>
-      <label className="field"><span>Email kerja</span><input autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@perusahaan.com" required maxLength={254} /></label>
-      <label className="field"><span>Password</span><div className="password-wrap"><input autoComplete="current-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" required minLength={1} /><button type="button" className="text-button" onClick={() => setShowPassword(v => !v)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div></label>
-      <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
-      <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button></div>
-      <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
-      <div className="login-bottom">Akses hanya melalui undangan Admin · Self-registration dinonaktifkan</div>
+      <div className="login-kicker">{manualTrialRequested ? 'LOCAL SIMULATION' : 'WELCOME BACK'}</div><h2>{manualTrialRequested ? 'Masuk ke akun simulasi' : 'Masuk ke workspace'}</h2><p className="muted">{manualTrialRequested ? 'Manual Trial Mode: data sintetis, sesi lokal, dan tidak menggunakan Neon Auth.' : 'Gunakan akun PKE yang telah diaktifkan oleh Platform Admin.'}</p>
+      {manualTrialRequested ? <>
+        <div className="identity-error" style={{ marginBottom: 12, borderColor: '#d7a64b' }}>{manualTrialBlocked ? 'Mode simulasi diblokir. Jalankan frontend hanya pada localhost/127.0.0.1.' : 'SIMULATION ONLY · Tidak ada data Production/UAT yang diakses.'}</div>
+        <label className="field"><span>Persona simulasi</span><select value={demoRole} onChange={e => setDemoRole(e.target.value)} disabled={manualTrialBlocked}>
+<option value="admin">Simulation Trainer / Admin</option><option value="platform_admin">Platform Administrator (simulated)</option><option value="project_admin">Project Administrator</option><option value="pm">Project Manager</option><option value="pm_secondary">Project Manager — Persona 2</option><option value="internal_auditor">Internal Auditor</option><option value="procurement">Procurement Officer</option><option value="pks_site_manager">PKS Site Manager</option><option value="supplier">Supplier</option><option value="buyer">Buyer</option><option value="contract_manager">Contract Manager</option><option value="production_manager">Production Manager</option><option value="packing_supervisor">Packing Supervisor</option><option value="qc_officer">Quality Control Officer</option><option value="qa_manager">Quality Assurance Manager</option><option value="laboratory_officer">Laboratory Officer</option><option value="hse_officer">HSE Officer</option><option value="warehouse_manager">Warehouse Manager</option><option value="warehouse_officer">Warehouse Officer</option><option value="inventory_controller">Inventory Controller</option><option value="transport_manager">Transport Manager</option><option value="dispatcher">Dispatcher</option><option value="transporter">Transporter</option><option value="checker">Checker</option><option value="driver">Driver</option><option value="master_of_loading">Master of Loading</option><option value="loading_supervisor">Loading Supervisor</option><option value="loading_operator">Loading Operator</option><option value="terminal_representative">Terminal Representative</option><option value="shipping_agent">Shipping Agent</option><option value="marine_surveyor">Marine Surveyor</option><option value="ship_master">Ship Master</option><option value="finance">Finance Officer</option><option value="accounting">Accountant</option><option value="cashier">Cashier</option><option value="funder">Project Funder</option><option value="document_officer">Document Officer</option><option value="external_provider">External Provider</option><option value="field_manager">Field Manager</option><option value="regulatory_compliance_officer">Regulatory & Compliance Officer</option><option value="viewer">Viewer</option><option value="warehouse">Warehouse (legacy alias)</option>
+        </select></label>
+        <button type="submit" className="primary-button login-submit" disabled={busy || manualTrialBlocked}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk Simulasi <ArrowRight size={17} /></>}</button>
+        <div className="login-security"><ShieldCheck size={16} /><span>Token simulasi terpisah, sesi lokal, dan tidak dapat dipakai untuk autentikasi Neon.</span></div>
+      </> : <>
+        <label className="field"><span>Email kerja</span><input autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@perusahaan.com" required maxLength={254} /></label>
+        <label className="field"><span>Password</span><div className="password-wrap"><input autoComplete="current-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" required minLength={1} /><button type="button" className="text-button" onClick={() => setShowPassword(v => !v)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div></label>
+        <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
+        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button></div>
+        <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
+        <div className="login-bottom">Akses hanya melalui undangan Admin · Self-registration dinonaktifkan</div>
+      </>}
     </form></div>
   </div>;
 }
@@ -439,38 +485,100 @@ function DashboardPage({ projectId, activeUser, onNotice }: { projectId: string;
   </>;
 }
 
-function ProjectsPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
-  const canCreateProject = activeUser?.platformAdmin === true;
-  const projects = useLoad<{ projects?: AnyRecord[] }>(() => get('/projects'), []);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: '', description: '', settlementUnit: 'MT', targetQuantity: '', status: 'draft' });
-  const [busy, setBusy] = useState(false);
-  const save = async (e: FormEvent) => {
-    e.preventDefault(); if (!canCreateProject) return; setBusy(true);
-    try { await post('/projects', { ...form, targetQuantity: Number(form.targetQuantity) }); onNotice('success', 'Proyek berhasil dibuat.'); setShowForm(false); setForm((v: any) => ({ ...v, name: '', description: '', targetQuantity: '' })); projects.refresh(); }
-    catch (e) { onNotice('error', e instanceof Error ? e.message : 'Proyek tidak dapat dibuat.'); }
-    finally { setBusy(false); }
+function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void; onSelectProject: (projectId: string) => void }) {
+  const isAdmin = activeUser?.platformAdmin === true;
+  const appointment = useLoad<{appointment?:AnyRecord|null;canCreateProject?:boolean}>(() => isAdmin ? Promise.resolve({}) : get('/pm/appointment/me'), [isAdmin,activeUser?.id]);
+  const pmPortfolio = useLoad<{projects?:AnyRecord[];portfolioCount?:number}>(() => isAdmin ? Promise.resolve({projects:[]}) : get('/pm/portfolio'), [isAdmin,activeUser?.id]);
+  const buyers = useLoad<{buyers?:AnyRecord[]}>(() => isAdmin || appointment.data?.canCreateProject ? get('/pm/buyers') : Promise.resolve({buyers:[]}), [isAdmin,appointment.data?.canCreateProject]);
+  const users = useLoad<{users?:AnyRecord[]}>(() => isAdmin ? get('/users') : Promise.resolve({users:[]}), [isAdmin]);
+  const adminAppointments = useLoad<{appointments?:AnyRecord[]}>(() => isAdmin ? get('/admin/pm-appointments') : Promise.resolve({appointments:[]}), [isAdmin]);
+  const projects = useLoad<{projects?:AnyRecord[]}>(() => get('/projects'), [activeUser?.id,isAdmin]);
+  const canCreateProject = appointment.data?.canCreateProject === true;
+  const [showForm,setShowForm]=useState(false);
+  const [form,setForm]=useState({name:'',description:'',buyerId:'',basisType:'buyer_agreement',basisReference:'',basisDate:'',contractReference:'',evidenceUrl:'',commercialTerms:'',settlementUnit:'MT',targetQuantity:'',exportCountryCode:''});
+  const [creationKey,setCreationKey]=useState(()=>crypto.randomUUID());
+  const [busy,setBusy]=useState(false);
+  const [appointUserId,setAppointUserId]=useState('');
+  const [appointReason,setAppointReason]=useState('');
+  const [appointmentBusy,setAppointmentBusy]=useState(false);
+  const [transferPmId,setTransferPmId]=useState<Record<string,string>>({});
+  const save=async(e:FormEvent)=>{
+    e.preventDefault();if(!canCreateProject)return;setBusy(true);
+    try{
+      await post('/pm/projects',{...form,targetQuantity:Number(form.targetQuantity),idempotencyKey:creationKey,commercialTerms:form.commercialTerms?{summary:form.commercialTerms}:{}});
+      onNotice('success','Project berhasil dibuat dan otomatis masuk portfolio PM.');
+      setShowForm(false);setCreationKey(crypto.randomUUID());setForm(v=>({...v,name:'',description:'',basisReference:'',contractReference:'',evidenceUrl:'',commercialTerms:'',targetQuantity:''}));
+      projects.refresh();pmPortfolio.refresh();
+    }catch(e){onNotice('error',e instanceof Error?e.message:'Project tidak dapat dibuat.');}
+    finally{setBusy(false);}
   };
+  const appoint=async()=>{
+    if(!appointUserId||appointReason.trim().length<5)return;setAppointmentBusy(true);
+    try{await post('/admin/pm-appointments',{userId:appointUserId,reason:appointReason});onNotice('success','PM berhasil ditunjuk secara global. PM sekarang dapat membuat Project.');setAppointUserId('');setAppointReason('');adminAppointments.refresh();}
+    catch(e){onNotice('error',e instanceof Error?e.message:'Appointment gagal.');}
+    finally{setAppointmentBusy(false);}
+  };
+  const setAppointmentStatus=async(row:AnyRecord,status:string)=>{
+    const reason=window.prompt('Alasan '+status+' appointment PM (minimal 5 karakter):');
+    if(!reason||reason.trim().length<5)return;
+    try{await patch('/admin/pm-appointments/'+row.id,{status,reason});onNotice('success','Appointment PM '+status+'.');adminAppointments.refresh();}
+    catch(e){onNotice('error',e instanceof Error?e.message:'Status appointment tidak dapat diubah.');}
+  };
+  const availableUsers=(users.data?.users||[]).filter((u:AnyRecord)=>u.is_active===true&&u.neon_auth_user_id&&u.role==='pm'&&!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
+  const activeAppointedPms=(adminAppointments.data?.appointments||[]).filter((a:AnyRecord)=>a.status==='active'&&a.is_active!==false);
+  const transferPm=async(project:AnyRecord)=>{const target=transferPmId[project.id];if(!target)return;const reason=window.prompt((project.pm_user_id?'Alasan handover PM Project ':'Alasan appointment PM Project ')+project.name+' (minimal 5 karakter):');if(!reason||reason.trim().length<5)return;try{if(project.pm_user_id)await post('/admin/projects/'+project.id+'/pm-transfer',{userId:target,reason});else await post('/admin/projects/'+project.id+'/pm-appointment',{userId:target,reason});onNotice('success',project.pm_user_id?'PM Project berhasil ditransfer; history appointment dipertahankan.':'PM berhasil ditunjuk untuk Project legacy.');projects.refresh();adminAppointments.refresh();}catch(e){onNotice('error',e instanceof Error?e.message:'PM assignment gagal.');}};
+  const portfolioRows=isAdmin?projects.data?.projects||[]:pmPortfolio.data?.projects||[];
   return <>
-    <PageTitle eyebrow="PROJECT PORTFOLIO" title="Proyek ekspor" subtitle="Setiap project instance mewakili satu unit pemenuhan atau settlement buyer." actions={canCreateProject ? <ActionButton onClick={() => setShowForm(v => !v)}><Plus size={16} /> Proyek baru</ActionButton> : undefined} />
-    {showForm && canCreateProject && <Card className="form-panel"><PanelHeading title="Buat project instance" description="Admin membuat shell Project terlebih dahulu. PM menambahkan Contract Program setelah Project tersedia." action={<button className="icon-button" onClick={() => setShowForm(false)}><X size={18} /></button>} />
+    <PageTitle eyebrow="PROJECT PORTFOLIO" title={isAdmin?"PM Governance & Project Portfolio":"Portfolio Project PM"} subtitle={isAdmin?"Platform Admin menunjuk PM terlebih dahulu. Project dibuat oleh PM dari kesepakatan Buyer atau kontrak.":"Semua Project yang menjadi tanggung jawab Anda; buat Project langsung dari basis komersial Buyer."} actions={canCreateProject?<ActionButton onClick={()=>setShowForm(v=>!v)}><Plus size={16}/> Buat Project</ActionButton>:undefined}/>
+    {!isAdmin&&appointment.loading&&<Card><Loading/></Card>}
+    {!isAdmin&&!appointment.loading&&!canCreateProject&&<Card><UXEmpty title="Appointment PM belum aktif" description="Project creation hanya tersedia setelah Platform Admin menunjuk Anda sebagai PM aktif. Hubungi Admin untuk appointment global."/></Card>}
+    {showForm&&canCreateProject&&<Card className="form-panel"><PanelHeading title="Project baru dari Buyer agreement/contract" description="Project akan dibuat bersama Contract Program, PM ownership, role assignment, dan commercial-basis record dalam satu transaksi." action={<button className="icon-button" onClick={()=>setShowForm(false)}><X size={18}/></button>}/>
       <form className="form-grid" onSubmit={save}>
-        <FormField label="Nama proyek"><input value={form.name} onChange={e => setForm((v: any) => ({ ...v, name: e.target.value }))} required placeholder="Contoh: PKE China Cycle 01" /></FormField>
-        <FormField label="Target kuantitas"><input type="number" min="0.01" step="0.01" value={form.targetQuantity} onChange={e => setForm((v: any) => ({ ...v, targetQuantity: e.target.value }))} required /></FormField>
-        <FormField label="Satuan settlement"><select value={form.settlementUnit} onChange={e => setForm((v: any) => ({ ...v, settlementUnit: e.target.value }))}><option>MT</option><option>Ton</option><option>Shipment</option><option>Tranche</option></select></FormField>
-        <FormField label="Status"><select value={form.status} onChange={e => setForm((v: any) => ({ ...v, status: e.target.value }))}><option value="draft">Draft</option><option value="active">Active</option></select></FormField>
-        <FormField label="Deskripsi" wide><textarea rows={2} value={form.description} onChange={e => setForm((v: any) => ({ ...v, description: e.target.value }))} /></FormField>
-        <div className="form-actions"><ActionButton variant="secondary" onClick={() => setShowForm(false)}>Batal</ActionButton><button className="primary-button" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan proyek'}</button></div>
+        <FormField label="Nama Project"><input value={form.name} onChange={e=>setForm(v=>({...v,name:e.target.value}))} required minLength={2} placeholder="PKE Buyer / Shipment cycle"/></FormField>
+        <FormField label="Target quantity"><input type="number" min="0.01" step="0.01" value={form.targetQuantity} onChange={e=>setForm(v=>({...v,targetQuantity:e.target.value}))} required/></FormField>
+        <FormField label="Settlement unit"><select value={form.settlementUnit} onChange={e=>setForm(v=>({...v,settlementUnit:e.target.value}))}><option>MT</option><option>Ton</option><option>Shipment</option><option>Tranche</option></select></FormField>
+        {<FormField label="Buyer"><select value={form.buyerId} onChange={e=>setForm(v=>({...v,buyerId:e.target.value}))} required><option value="">Pilih Buyer…</option>{(buyers.data?.buyers||[]).map((b:AnyRecord)=><option key={b.id} value={b.id}>{b.name}{b.code?' · '+b.code:''}</option>)}</select></FormField>}
+        {<FormField label="Basis komersial"><select value={form.basisType} onChange={e=>setForm(v=>({...v,basisType:e.target.value,contractReference:''}))}><option value="buyer_agreement">Kesepakatan Buyer</option><option value="executed_contract">Kontrak telah ditandatangani</option></select></FormField>}
+        {<FormField label="Referensi kesepakatan / kontrak"><input value={form.basisReference} onChange={e=>setForm(v=>({...v,basisReference:e.target.value}))} required placeholder="Nomor, nama, atau referensi kesepakatan"/></FormField>}
+        {form.basisType==='executed_contract'&&<FormField label="Nomor kontrak"><input value={form.contractReference} onChange={e=>setForm(v=>({...v,contractReference:e.target.value}))} required/></FormField>}
+        {<FormField label="Tanggal basis komersial"><input type="date" value={form.basisDate} onChange={e=>setForm(v=>({...v,basisDate:e.target.value}))}/></FormField>}
+        {<FormField label="Evidence URL (HTTPS)"><input type="url" value={form.evidenceUrl} onChange={e=>setForm(v=>({...v,evidenceUrl:e.target.value}))} placeholder="Link dokumen kontrak / kesepakatan"/></FormField>}
+        <FormField label="Export country (ISO code)"><input maxLength={2} value={form.exportCountryCode} onChange={e=>setForm(v=>({...v,exportCountryCode:e.target.value.toUpperCase()}))} placeholder="CN"/></FormField>
+        <FormField label="Deskripsi / commercial terms" wide><textarea rows={3} value={form.commercialTerms} onChange={e=>setForm(v=>({...v,commercialTerms:e.target.value}))} placeholder="Spesifikasi, harga/terms, tujuan, jadwal, catatan negosiasi…"/></FormField>
+        <div className="form-actions"><ActionButton variant="secondary" onClick={()=>setShowForm(false)}>Batal</ActionButton><button className="primary-button" disabled={busy||(!isAdmin&&(!form.buyerId||!form.basisReference.trim()))}>{busy?'Menyimpan…':'Simpan Project'}</button></div>
       </form>
     </Card>}
-    <Card><PanelHeading title="Daftar proyek" description="Status, target volume, dan waktu pembuatan." action={<button className="icon-button" onClick={() => projects.refresh()} title="Refresh"><RefreshCw size={16} /></button>} />
-      {projects.loading ? <Loading /> : projects.error ? <ErrorState message={projects.error} retry={projects.refresh} /> : <DataTable rows={projects.data?.projects || []} columns={[
-        { key: 'name', label: 'Proyek', render: r => <div className="primary-cell"><strong>{r.name}</strong><small>{shortId(r.id)}</small></div> },
-        { key: 'status', label: 'Status', render: r => <StatusPill value={r.status} /> },
-        { key: 'target_quantity', label: 'Target', render: r => `${number(r.target_quantity)} ${r.settlement_unit || 'MT'}` },
-        { key: 'started_at', label: 'Mulai', render: r => dateTime(r.started_at) },
-        { key: 'created_at', label: 'Dibuat', render: r => dateTime(r.created_at) },
-      ]} />}
+    {isAdmin&&<Card><PanelHeading title="Global PM Appointment" description="Appoint PM before any Project exists. Appointment is user-level, independent of Project membership."/>
+      {adminAppointments.loading||users.loading?<Loading/>:adminAppointments.error||users.error?<ErrorState message={adminAppointments.error||users.error} retry={()=>{adminAppointments.refresh();users.refresh();}}/>:<>
+        <div className="form-grid">
+          <FormField label="User aktif & Neon Auth linked"><select value={appointUserId} onChange={e=>setAppointUserId(e.target.value)}><option value="">Pilih calon PM…</option>{availableUsers.map((u:AnyRecord)=><option key={u.id} value={u.id}>{u.name||u.email} · {u.email}</option>)}</select></FormField>
+          <FormField label="Reason"><input value={appointReason} onChange={e=>setAppointReason(e.target.value)} placeholder="Dasar penunjukan PM"/></FormField>
+          <div className="form-actions"><button className="primary-button" disabled={appointmentBusy||!appointUserId||appointReason.trim().length<5} onClick={appoint}>{appointmentBusy?'Menyimpan…':'Appoint PM'}</button></div>
+        </div>
+        <DataTable rows={adminAppointments.data?.appointments||[]} columns={[
+          {key:'name',label:'PM',render:r=><div className="primary-cell"><strong>{r.name||r.email}</strong><small>{r.email}</small></div>},
+          {key:'status',label:'Appointment',render:r=><StatusPill value={r.status}/>},
+          {key:'owned_project_count',label:'Project owned',render:r=>number(r.owned_project_count,0)},
+          {key:'appointed_at',label:'Appointed',render:r=>dateTime(r.appointed_at)},
+          {key:'actions',label:'Governance',render:r=>r.status==='active'?<div className="inline-actions"><button className="secondary-button" onClick={()=>setAppointmentStatus(r,'suspended')}>Suspend</button><button className="secondary-button" onClick={()=>setAppointmentStatus(r,'revoked')}>Revoke</button></div>:<button className="secondary-button" onClick={()=>setAppointmentStatus(r,'active')}>Reactivate</button>}
+        ]}/>
+      </>}
+    </Card>}
+    {!isAdmin&&<Card><PanelHeading title="Portfolio overview" description="Project portfolio is sourced from PM ownership records, not inferred from membership." action={<button className="icon-button" onClick={()=>pmPortfolio.refresh()}><RefreshCw size={16}/></button>}/>
+      {pmPortfolio.loading?<Loading/>:pmPortfolio.error?<ErrorState message={pmPortfolio.error} retry={pmPortfolio.refresh}/>:<div className="ux-metric-grid"><UXMetric label="Project portfolio" value={pmPortfolio.data?.portfolioCount??0} detail="Owned projects" state="available"/><UXMetric label="Active Projects" value={(portfolioRows||[]).filter((p:AnyRecord)=>p.project_status==='active'||p.status==='active').length} detail="Status active" state="available"/><UXMetric label="Total target" value={(portfolioRows||[]).reduce((sum:number,p:AnyRecord)=>sum+Number(p.target_quantity||0),0).toLocaleString('id-ID')} detail="Quantity target" state="available"/></div>}
+    </Card>}
+    <Card><PanelHeading title={isAdmin?"Daftar Project":"Project workspace"} description={isAdmin?"Project list untuk governance. PM ownership ditampilkan bila tersedia.":"Project Anda; pilih Project untuk masuk workspace operasional."} action={<button className="icon-button" onClick={()=>projects.refresh()} title="Refresh"><RefreshCw size={16}/></button>}/>
+      {projects.loading?<Loading/>:projects.error?<ErrorState message={projects.error} retry={projects.refresh}/>:<DataTable rows={portfolioRows} columns={[
+        {key:'name',label:'Project',render:r=><div className="primary-cell"><strong>{r.project_name||r.name}</strong><small>{shortId(r.project_id||r.id)}</small></div>},
+        {key:'buyer_name',label:'Buyer',render:r=>r.buyer_name||'—'},
+        {key:'pm_name',label:'Responsible PM',render:r=>r.pm_name||r.pm_email||'Belum ditetapkan'},
+        {key:'status',label:'Status',render:r=><StatusPill value={r.project_status||r.status}/>},
+        {key:'target_quantity',label:'Target',render:r=>number(r.target_quantity)+' '+(r.settlement_unit||'MT')},
+        {key:'basis_reference',label:'Basis',render:r=>r.basis_reference||'—'},
+        {key:'created_at',label:'Dibuat',render:r=>dateTime(r.created_at)},
+        {key:'workspace',label:'Workspace',render:r=><button className="secondary-button" onClick={()=>onSelectProject(r.project_id||r.id)}>Buka Project</button>},
+        ...(isAdmin?[{key:'pm-transfer',label:'Handover PM',render:(r:AnyRecord)=><div className="inline-actions"><select value={transferPmId[r.id]||''} onChange={e=>setTransferPmId(v=>({...v,[r.id]:e.target.value}))}><option value="">PM baru…</option>{activeAppointedPms.filter((a:AnyRecord)=>a.user_id!==r.pm_user_id).map((a:AnyRecord)=><option key={a.user_id} value={a.user_id}>{a.name||a.email}</option>)}</select><button className="secondary-button" disabled={!transferPmId[r.id]} onClick={()=>transferPm(r)}>{r.pm_user_id?'Transfer':'Appoint'}</button></div>}]:[])
+      ]}/>}
     </Card>
   </>;
 }
@@ -1492,45 +1600,56 @@ function PaymentInstructionsPage({ onNotice }: { onNotice: (kind: 'success' | 'e
 }
 
 function BuyerWorkspacePage({ projectId, onNotice }: { projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
-  const [shipments,setShipments]=useState<AnyRecord[]>([]);
+  const [projects,setProjects]=useState<AnyRecord[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
-  const [selectedShipment,setSelectedShipment]=useState<string|null>(null);
-  const [milestones,setMilestones]=useState<AnyRecord[]>([]);
-  const [milestoneLoading,setMilestoneLoading]=useState(false);
-  const [milestoneError,setMilestoneError]=useState('');
-  async function viewMilestones(id:string){setSelectedShipment(id);setMilestones([]);setMilestoneError('');setMilestoneLoading(true);try{const r=await get<{milestones?:AnyRecord[]}>('/buyer/shipments/'+encodeURIComponent(id)+'/milestones');setMilestones(Array.isArray(r.milestones)?r.milestones:[]);}catch(e){setMilestoneError(e instanceof Error?e.message:'Milestone belum tersedia untuk grant ini.');}finally{setMilestoneLoading(false);}}
-  useEffect(()=>{let active=true;setLoading(true);setError('');setSelectedShipment(null);setMilestones([]);
-    get<{shipments?:AnyRecord[]}>('/buyer/shipments').then(result=>{if(active)setShipments(Array.isArray(result.shipments)?result.shipments:[]);})
+  useEffect(()=>{let active=true;setLoading(true);setError('');
+    get<{shipments?:AnyRecord[];identityMapped?:boolean}>('/buyer/shipments').then(result=>{if(active){setProjects(Array.isArray(result.shipments)?result.shipments:[]);if(result.identityMapped===false)setError('Identitas Buyer belum dipetakan ke entitas Buyer.');}})
       .catch(e=>{if(active)setError(e instanceof Error?e.message:'Buyer access belum tersedia.');})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
   },[projectId]);
   return <>
-    <PageTitle eyebrow="BUYER PORTAL" title="Workspace Buyer" subtitle="Hanya shipment yang dibagikan melalui identity mapping dan visibility grant aktif." />
+    <PageTitle eyebrow="BUYER PORTAL" title="Workspace Buyer" subtitle="Ringkasan Project yang terkait dengan identitas Buyer terverifikasi. Data shipment/milestone belum tersedia di Manual Trial." />
     {error&&<div className="inline-warning"><CircleAlert size={17} /> Akses Buyer belum tersedia: {error}. Identitas tidak pernah ditentukan dari email, URL, atau BuyerId yang dikirim client.</div>}
-    <div className="metric-grid three"><Metric label="Pengiriman dibagikan" value={loading?'…':String(shipments.length)} foot="Dari grant aktif server-side" icon={Truck} tone="blue" /><Metric label="Kontrak" value="—" foot="Belum termasuk proyeksi kontrak" icon={BriefcaseBusiness} tone="navy" /><Metric label="Dokumen" value="—" foot="Dokumen tetap ditahan sampai scope dokumen tersedia" icon={FileCheck2} tone="green" /></div>
-    <Card><PanelHeading title="Pengiriman Saya" description="Ringkasan shipment yang secara eksplisit dibagikan untuk Buyer." />
-      {loading?<div className="empty-state">Memuat shipment…</div>:error?<div className="empty-state">Data tidak ditampilkan karena otorisasi belum tersedia.</div>:shipments.length?<div className="stack-list">{shipments.map(s=><div className="list-row" key={s.id}><strong>{s.shipment_code||shortId(s.id)}</strong><p>{s.status} · {number(s.quantity)} {s.unit_code||''}</p><small>Port tujuan: {s.destination_port||'Belum ditentukan'} · ETA {dateTime(s.planned_arrival_at)}</small><button type="button" className="secondary" onClick={()=>void viewMilestones(s.id)}>Lihat milestone</button></div>)}</div>:<div className="empty-state"><CircleAlert size={24}/><div className="empty-title">Belum ada shipment yang dibagikan</div><div className="empty-desc">Tidak ada grant aktif untuk identitas Buyer yang terverifikasi.</div></div>}
+    <div className="metric-grid three"><Metric label="Project terhubung" value={loading?'…':String(projects.length)} foot="Entity mapping server-side" icon={BriefcaseBusiness} tone="blue" /><Metric label="Shipment" value="—" foot="Belum ada shipment sintetis" icon={Truck} tone="navy" /><Metric label="Dokumen" value="—" foot="Grant dokumen eksternal belum tersedia" icon={FileCheck2} tone="green" /></div>
+    <Card><PanelHeading title="Project Buyer" description="Hanya Project yang terkait dengan Buyer entity ini." />
+      {loading?<div className="empty-state">Memuat Project…</div>:error?<div className="empty-state">Data tidak ditampilkan karena otorisasi belum tersedia.</div>:projects.length?<div className="stack-list">{projects.map(p=><div className="list-row" key={p.id}><strong>{p.projectName||p.name||shortId(p.id)}</strong><p>{p.status} · Target {number(p.targetQuantity)} {p.settlementUnit||''}</p><small>Negara ekspor: {p.exportCountryCode||'Belum ditentukan'} · Project ID {shortId(p.id)}</small></div>)}</div>:<div className="empty-state"><CircleAlert size={24}/><div className="empty-title">Belum ada Project yang dibagikan</div><div className="empty-desc">Tidak ada Project dengan Buyer linkage aktif untuk identitas ini.</div></div>}
     </Card>
-    {selectedShipment&&<Card><PanelHeading title="Shipment milestones" description={shipments.find(s=>s.id===selectedShipment)?.shipment_code||shortId(selectedShipment)} />
-      {milestoneLoading?<div className="empty-state">Memuat milestone…</div>:milestoneError?<div className="inline-warning">{milestoneError}</div>:milestones.length?<div className="stack-list">{milestones.map(m=><div className="list-row" key={m.id}><strong>{m.event_type} · {m.status}</strong><p>{dateTime(m.event_timestamp)}</p>{m.quantity_delta!=null&&<small>Quantity change: {number(m.quantity_delta)} {m.unit_code||""}</small>}</div>)}</div>:<div className="empty-state">Belum ada milestone yang dibagikan untuk shipment ini.</div>}
-    </Card>}
-    <Card><PanelHeading title="Kontrak & Dokumen" description="Ditampilkan hanya setelah endpoint dan grant khusus dokumen diterapkan." /><div className="empty-state">Belum ada proyeksi kontrak atau dokumen yang diizinkan untuk ditampilkan.</div></Card>
+    <Card><PanelHeading title="Shipment, Milestone, Kontrak & Dokumen" description="Tidak menampilkan data yang belum memiliki model/grant khusus." /><div className="empty-state">Shipment, milestone, proyeksi kontrak, dan dokumen eksternal belum diaktifkan pada Manual Trial.</div></Card>
   </>;
 }
 
 function SupplierWorkspacePage({ projectId, onNotice }: { projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+  const [projects,setProjects]=useState<AnyRecord[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState('');
+  useEffect(()=>{let active=true;setLoading(true);setError('');
+    get<{shipments?:AnyRecord[];identityMapped?:boolean}>('/supplier/shipments').then(result=>{if(active){setProjects(Array.isArray(result.shipments)?result.shipments:[]);if(result.identityMapped===false)setError('Identitas Supplier belum dipetakan ke entitas Supplier.');}})
+      .catch(e=>{if(active)setError(e instanceof Error?e.message:'Supplier access belum tersedia.');})
+      .finally(()=>{if(active)setLoading(false);});
+    return()=>{active=false;};
+  },[projectId]);
   return <>
-    <PageTitle eyebrow="SUPPLIER PORTAL" title="Workspace Supplier / PKS" subtitle="Lihat fasilitas, produk, kapasitas, dan alokasi pengiriman untuk supplier." />
-    <div className="metric-grid three"><Metric label="Fasilitas" value="—" foot="Tidak ada data dummy" icon={Building2} tone="navy" /><Metric label="Produk" value="—" foot="Menunggu data nyata" icon={Boxes} tone="blue" /><Metric label="Alokasi" value="—" foot="Tidak ada dummy" icon={PackageCheck} tone="green" /></div>
-    <Card><PanelHeading title="Profil Supplier" description="Informasi profil dan fasilitas supplier." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada data supplier</div><div className="empty-desc">Data supplier hanya ditampilkan setelah profile ditetapkan pada project.</div></div></Card>
-    <Card><PanelHeading title="Kapasitas & Produk" description="Kapasitas produksi dan produk yang tersedia." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada data produk</div><div className="empty-desc">Produk dan kapasitas hanya ditampilkan setelah ditetapkan pada project supplier.</div></div></Card>
-    <Card><PanelHeading title="Alokasi Pengiriman" description="Alokasi stok yang terkait pada supplier ini." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada alokasi</div><div className="empty-desc">Alokasi hanya ditampilkan setelah dibuat dengan supplier scope yang sah.</div></div></Card>
+    <PageTitle eyebrow="SUPPLIER PORTAL" title="Workspace Supplier / PKS" subtitle="Ringkasan Project yang secara eksplisit terkait dengan Supplier entity terverifikasi." />
+    {error&&<div className="inline-warning"><CircleAlert size={17}/> Akses Supplier belum tersedia: {error}</div>}
+    <div className="metric-grid three"><Metric label="Project terhubung" value={loading?'…':String(projects.length)} foot="Supplier linkage server-side" icon={Building2} tone="navy" /><Metric label="Produk & Kapasitas" value="—" foot="Belum ada data supplier product" icon={Boxes} tone="blue" /><Metric label="Alokasi" value="—" foot="Belum ada data alokasi sintetis" icon={PackageCheck} tone="green" /></div>
+    <Card><PanelHeading title="Project Supplier" description="Project yang memiliki Supplier linkage eksplisit." />
+      {loading?<div className="empty-state">Memuat Project…</div>:error?<div className="empty-state">Data tidak ditampilkan karena otorisasi belum tersedia.</div>:projects.length?<div className="stack-list">{projects.map(p=><div className="list-row" key={p.id}><strong>{p.projectName||p.name||shortId(p.id)}</strong><p>{p.status} · Target {number(p.targetQuantity)} {p.settlementUnit||''}</p><small>Negara ekspor: {p.exportCountryCode||'Belum ditentukan'} · Project ID {shortId(p.id)}</small></div>)}</div>:<div className="empty-state"><CircleAlert size={24}/><div className="empty-title">Belum ada Project terhubung</div><div className="empty-desc">Project hanya ditampilkan setelah Supplier linkage ditetapkan.</div></div>}
+    </Card>
+    <Card><PanelHeading title="Profil Supplier, Produk, Kapasitas & Alokasi" description="Data ini belum tersedia dalam synthetic dataset." /><div className="empty-state">Profil fasilitas, produk, kapasitas, dan alokasi stok belum diaktifkan pada Manual Trial.</div></Card>
   </>;
 }
 
 function TransporterWorkspacePage({ projectId, onNotice }: { projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+  if (manualTrialRequested) return <>
+    <PageTitle eyebrow="TRANSPORTER PORTAL · SIMULATION BOUNDARY" title="Workspace Transporter" subtitle="Fitur trip dan checkpoint transporter belum tersedia pada Manual Trial." />
+    <Card><PanelHeading title="Belum tersedia dalam Manual Trial" description="Status ini bukan berarti tidak ada trip operasional." />
+      <div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Workflow transporter belum disimulasikan</div>
+        <div className="empty-desc">Manual Trial hanya menyediakan data in-memory untuk alur yang sudah diimplementasikan. Truck trip, penugasan transporter/driver, checkpoint GPS, dan evidence perjalanan memerlukan integrasi operasional yang belum tersedia di mode ini. Tidak ada data trip yang dibaca atau ditulis.</div>
+      </div>
+    </Card>
+  </>;
   return <>
     <PageTitle eyebrow="TRANSPORTER PORTAL" title="Workspace Transporter" subtitle="Lihat tugas angkutan, trip, checkpoint, dan status pengiriman." />
     <div className="metric-grid three"><Metric label="Trip ditugaskan" value="—" foot="Tidak ada data dummy" icon={Truck} tone="navy" /><Metric label="Checkpoint" value="—" foot="Menunggu data nyata" icon={MapPin} tone="blue" /><Metric label="Pengiriman" value="—" foot="Tidak ada dummy" icon={Ship} tone="green" /></div>
@@ -1988,7 +2107,7 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
   const permissionCatalogue = useLoad<{ permissions?: AnyRecord[] }>(() => canPlatformAdmin ? get('/permissions') : Promise.resolve({ permissions: [] }), [canPlatformAdmin]);
   const users = useLoad<{ users?: AnyRecord[] }>(() => canPlatformAdmin ? get('/users') : Promise.resolve({ users: [] }), [canPlatformAdmin]);
   const projects = useLoad<{ projects?: AnyRecord[] }>(() => get('/projects'), []);
-  const provisioning = useLoad<{ ready?: boolean; reason?: string | null }>(() => canPlatformAdmin ? get('/admin/provisioning/status') : Promise.resolve({ ready: false }), [canPlatformAdmin]);
+  const provisioning = useLoad<{ ready?: boolean; reason?: string | null }>(() => canPlatformAdmin && !manualTrialRequested ? get('/admin/provisioning/status') : Promise.resolve({ ready: false, reason: manualTrialRequested ? 'Neon Auth provisioning tidak tersedia dalam Manual Trial Mode.' : null }), [canPlatformAdmin, manualTrialRequested]);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const projectDetail = useLoad<{ members?: AnyRecord[]; roles?: AnyRecord[]; project?: AnyRecord }>(
     () => selectedProjectId
@@ -2266,8 +2385,8 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
       { key: 'role', label: 'Role global', render: r => <StatusPill value={r.role || 'viewer'} /> },
       { key: 'is_active', label: 'Akun', render: r => <StatusPill value={r.is_active ? 'active' : 'inactive'} /> },
       { key: 'neon_auth_user_id', label: 'Neon Auth', render: r => <span className="mono">{shortId(r.neon_auth_user_id)}</span> },
-      { key: 'global_action', label: 'Akun global', render: r => <ActionButton variant="secondary" disabled={!!globalBusyId || !r.neon_auth_user_id} onClick={() => updateGlobalStatus(r)}>{globalBusyId === String(r.id) ? 'Memproses…' : r.is_active ? 'Nonaktifkan global' : 'Aktifkan global'}</ActionButton> },
-      { key: 'action', label: 'Pemulihan', render: r => <ActionButton variant="secondary" disabled={!!resettingId || !r.neon_auth_user_id} onClick={() => requestReset(r)}>{resettingId === String(r.id) ? 'Memproses…' : 'Kirim reset password'}</ActionButton> }
+      { key: 'global_action', label: 'Akun global', render: r => manualTrialRequested ? <span className="muted">Unavailable in simulation</span> : <ActionButton variant="secondary" disabled={!!globalBusyId || !r.neon_auth_user_id} onClick={() => updateGlobalStatus(r)}>{globalBusyId === String(r.id) ? 'Memproses…' : r.is_active ? 'Nonaktifkan global' : 'Aktifkan global'}</ActionButton> },
+      { key: 'action', label: 'Pemulihan', render: r => manualTrialRequested ? <span className="muted">Unavailable in simulation</span> : <ActionButton variant="secondary" disabled={!!resettingId || !r.neon_auth_user_id} onClick={() => requestReset(r)}>{resettingId === String(r.id) ? 'Memproses…' : 'Kirim reset password'}</ActionButton> }
     ]} />}</Card>
     </>}
     <Card>
@@ -2302,15 +2421,15 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
           { key: 'role_assignments', label: 'Role assignments', render: r => <div className="stacked-cell">{(r.role_assignments || []).length ? (r.role_assignments || []).map((a: AnyRecord) => {
             const expired = !!a.expiresAt && new Date(a.expiresAt).getTime() <= Date.now();
             const active = a.isActive === true && !a.revokedAt && !expired && r.is_active === true && !r.deactivated_at;
-            return <div key={a.id} className="inline-actions"><span>{a.roleName || a.roleCode} <StatusPill value={active ? 'active' : a.revokedAt ? 'revoked' : expired ? 'expired' : 'inactive'} /></span>{active && (a.roleCode === "pm" ? canPlatformAdmin : canManageProjectRoles) && <ActionButton variant="secondary" disabled={membershipBusyId === String(r.id)} onClick={() => revokeRoleAssignment(r, a)}>Nonaktifkan role</ActionButton>}</div>;
+            return <div key={a.id} className="inline-actions"><span>{a.roleName || a.roleCode} <StatusPill value={active ? 'active' : a.revokedAt ? 'revoked' : expired ? 'expired' : 'inactive'} /></span>{active && (a.roleCode === "pm" ? canPlatformAdmin : canManageProjectRoles && !manualTrialRequested) && <ActionButton variant="secondary" disabled={membershipBusyId === String(r.id)} onClick={() => revokeRoleAssignment(r, a)}>Nonaktifkan role</ActionButton>}</div>;
           }) : <span className="muted">Belum ada role</span>}</div> },
           { key: 'is_active', label: 'Status membership', render: r => <StatusPill value={r.is_active && !r.deactivated_at && (!r.expires_at || new Date(r.expires_at).getTime() > Date.now()) ? 'active' : 'inactive'} /> },
-          { key: 'action', label: 'Membership', render: r => canManageMemberships ? <ActionButton variant="secondary" disabled={membershipBusyId === String(r.id)} onClick={() => {
+          { key: 'action', label: 'Membership', render: r => canManageMemberships && !manualTrialRequested ? <ActionButton variant="secondary" disabled={membershipBusyId === String(r.id)} onClick={() => {
             const currentlyActive = r.is_active && !r.deactivated_at && (!r.expires_at || new Date(r.expires_at).getTime() > Date.now());
             updateMembership(r, currentlyActive
               ? { isActive: false }
               : { isActive: true, ...(r.expires_at && new Date(r.expires_at).getTime() <= Date.now() ? { expiresAt: null } : {}) });
-          }}>{membershipBusyId === String(r.id) ? 'Memproses…' : r.is_active && !r.deactivated_at && (!r.expires_at || new Date(r.expires_at).getTime() > Date.now()) ? 'Nonaktifkan membership' : 'Aktifkan membership'}</ActionButton> : <span className="muted">—</span> }
+          }}>{membershipBusyId === String(r.id) ? 'Memproses…' : r.is_active && !r.deactivated_at && (!r.expires_at || new Date(r.expires_at).getTime() > Date.now()) ? 'Nonaktifkan membership' : 'Aktifkan membership'}</ActionButton> : <span className="muted">{manualTrialRequested && canManageMemberships ? 'Unavailable in simulation' : '—'}</span> }
         ]} emptyTitle="Belum ada anggota" emptyText="Belum ada keanggotaan untuk proyek ini." />}
       </>}
     </Card>
@@ -2329,6 +2448,65 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
     </>}
   </>;
 }
+function TrainingCenterPage({projectId,activeUser,onNotice}:{projectId:string;activeUser?:AnyRecord;onNotice:(kind:'success'|'error'|'info',text:string)=>void}) {
+  const scenarios=useLoad<{scenarios?:AnyRecord[]}>(()=>get('/demo/training/scenarios'),[]);
+  const runs=useLoad<{runs?:AnyRecord[]}>(()=>get('/demo/training/runs'),[activeUser?.id]);
+  const projects=useLoad<{projects?:AnyRecord[]}>(()=>get('/projects'),[]);
+  const [scenarioId,setScenarioId]=useState('export-readiness');
+  const [selectedProjectId,setSelectedProjectId]=useState(projectId||'');
+  const [busy,setBusy]=useState('');
+  const scenarioRows=scenarios.data?.scenarios||[];
+  const projectRows=projects.data?.projects||[];
+  useEffect(()=>{if(!selectedProjectId&&projectRows.length)setSelectedProjectId(projectRows[0].id);},[selectedProjectId,projectRows]);
+  const startRun=async()=>{
+    if(!selectedProjectId||!scenarioId)return;
+    setBusy('start');
+    try{await post('/demo/training/runs',{scenarioId,projectId:selectedProjectId});runs.refresh();onNotice('success','Training run dimulai dengan data sintetis.');}
+    catch(e:any){onNotice('error',e?.message||'Training run tidak dapat dimulai.');}
+    finally{setBusy('');}
+  };
+  const completeStep=async(runId:string,stepId:string)=>{
+    const key=runId+':'+stepId;setBusy(key);
+    try{await post(`/demo/training/runs/${encodeURIComponent(runId)}/steps/${encodeURIComponent(stepId)}/complete`,{result:'pass'});runs.refresh();onNotice('success','Bukti langkah training tercatat.');}
+    catch(e:any){onNotice('error',e?.message||'Langkah belum memenuhi prasyarat.');}
+    finally{setBusy('');}
+  };
+  return <div className="role-dashboard">
+    <PageTitle eyebrow="MANUAL TRIAL · SYNTHETIC ONLY" title="Simulation & Training Center" subtitle="Scenario training terisolasi. Progress hanya dicatat di memori; tidak menyentuh Neon, storage, atau proses produksi." />
+    <Card><PanelHeading title="Mulai skenario" description="Trainer/Admin memulai run untuk Project sintetis. Setiap langkah hanya dapat lulus jika prasyarat data aktual dalam simulasi terpenuhi." />
+      <div className="form-grid">
+        <FormField label="Project simulasi"><select value={selectedProjectId} onChange={e=>setSelectedProjectId(e.target.value)}><option value="">Pilih Project</option>{projectRows.map(p=><option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}</select></FormField>
+        <FormField label="Scenario"><select value={scenarioId} onChange={e=>setScenarioId(e.target.value)}>{scenarioRows.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></FormField>
+      </div>
+      {scenarioRows.find(s=>s.id===scenarioId)?.description&&<p className="muted">{scenarioRows.find(s=>s.id===scenarioId)?.description}</p>}
+      <div className="form-actions"><ActionButton onClick={startRun} disabled={!selectedProjectId||!scenarioId||busy==='start'||activeUser?.isAdmin!==true}>{busy==='start'?'Memulai…':'Mulai Training Run'}</ActionButton></div>
+    </Card>
+    <Card><PanelHeading title="Scenario catalog" description="Step, role peserta, dan bukti yang akan dievaluasi server." />
+      <DataTable columns={[{key:'title',label:'Scenario'},{key:'description',label:'Deskripsi'},{key:'stepCount',label:'Langkah'},{key:'steps',label:'Role',render:s=><span>{Array.from(new Set((s.steps||[]).flatMap((x:any)=>x.roleCodes))).join(', ')}</span>}]} rows={scenarioRows} emptyTitle="Scenario belum tersedia" emptyText="API training belum memuat catalog." />
+    </Card>
+    <Card><PanelHeading title="Training progress" description="Peserta menyelesaikan langkah dengan role yang sesuai. Tombol completion menjalankan evaluasi prasyarat di API." action={<ActionButton variant="secondary" onClick={()=>runs.refresh()}>Refresh</ActionButton>} />
+      {(runs.data?.runs||[]).map((run:any)=>{
+        const scenario=scenarioRows.find(s=>s.id===run.scenario_id);
+        const results=run.step_results||[];
+        return <div key={run.id} className="training-run-card">
+          <div className="training-run-header"><div><strong>{run.scenario_title}</strong><p className="muted">{run.id} · {run.project_id}</p></div><StatusPill value={run.status}/></div>
+          <div className="training-step-list">{(scenario?.steps||[]).map((step:any)=>{
+            const prior=results.find((x:any)=>x.step_id===step.id&&x.result==='pass');
+            const trainingRoleCode=activeUser?.role==='pm_secondary'?'pm':activeUser?.role==='warehouse'?'warehouse_manager':activeUser?.role;
+            const allowed=activeUser?.isAdmin===true||step.roleCodes.includes(trainingRoleCode);
+            return <div className="training-step-row" key={step.id}><div className="training-step-copy"><strong>{step.label}</strong><small>Role: {step.roleCodes.join(' / ')} · {step.evidenceHint}</small>{prior&&<small className="training-step-evidence">Lulus oleh {prior.actor_user_id} · {prior.completed_at}</small>}</div><div className="training-step-action">{prior?<StatusPill value="completed"/>:<ActionButton variant="secondary" disabled={!allowed||busy===run.id+':'+step.id||run.status==='completed'} onClick={()=>completeStep(run.id,step.id)}>{busy===run.id+':'+step.id?'Memproses…':'Catat lulus'}</ActionButton>}</div></div>;
+          })}</div>
+        </div>;
+      })}
+      {!runs.loading&&!runs.data?.runs?.length&&<EmptyState title="Belum ada training run" desc="Trainer/Admin dapat memulai skenario di atas."/>}
+    </Card>
+  </div>;
+}
+
+function ManualTrialUnavailablePage({title,description}:{title:string;description:string}) {
+  return <div className="role-dashboard"><PageTitle eyebrow="MANUAL TRIAL · SYNTHETIC ONLY" title={title} subtitle={description}/><Card><PanelHeading title="Tidak disimulasikan pada Manual Trial" description="Halaman ini memerlukan perangkat lapangan, layanan eksternal, atau koneksi storage/live API yang sengaja tidak diaktifkan pada mode lokal."/><div className="identity-error"><strong>Acceptance boundary</strong><p>Manual Trial tidak mengakses kamera/GPS, Neon, object storage, provider eksternal, atau mengirim data real. Jangan menafsirkan halaman ini sebagai bukti field-capture atau sync berhasil.</p></div><div className="form-actions"><Link className="secondary-button" to="/my-work">Kembali ke Task Inbox</Link><Link className="secondary-button" to="/">Dashboard Simulasi</Link></div></Card></div>;
+}
+
 function ForgotPasswordPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');

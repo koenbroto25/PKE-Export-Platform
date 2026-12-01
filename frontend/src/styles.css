@@ -169,3 +169,26 @@
 
 /* UX-01: searchable, permission-filtered workspace navigation */
 .sidebar-menu-search{display:flex;align-items:center;gap:8px;margin:0 2px 12px;padding:8px 10px;border:1px solid rgba(213,230,240,.18);border-radius:9px;color:#8fa8ba;background:rgba(255,255,255,.045)}.sidebar-menu-search input{min-width:0;width:100%;border:0;outline:0;background:transparent;color:#eef6fa;font-size:12px}.sidebar-menu-search input::placeholder{color:#8fa8ba}.sidebar-menu-search:focus-within{border-color:#70c5bc;box-shadow:0 0 0 2px rgba(112,197,188,.15)}.sidebar-menu-search button{display:grid;place-items:center;padding:0;border:0;background:transparent;color:#b7c9d5}
+
+/* Manual Trial environment visibility and training controls */
+.manual-trial-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 22px;background:#fff8e7;border-bottom:1px solid #f0d69a;color:#76551c;min-width:0}
+.manual-trial-banner>div:first-child{display:flex;align-items:center;gap:10px;min-width:0}
+.manual-trial-banner strong{font-size:9px;letter-spacing:.12em;background:#f2c96d;color:#674719;border-radius:5px;padding:5px 7px;white-space:nowrap}
+.manual-trial-banner span{font-size:10px;line-height:1.4}
+.manual-trial-actions{display:flex;align-items:center;gap:7px;flex:none}
+.manual-trial-actions .secondary-button{min-height:30px;padding:0 9px;font-size:9px}
+.trial-reset-button{border-color:#e5c67d!important;color:#76551c!important;background:#fffdf7!important}
+@media(max-width:900px){.manual-trial-banner{padding:9px 14px;flex-wrap:wrap}.manual-trial-actions{margin-left:auto}}
+@media(max-width:560px){.manual-trial-banner>div:first-child{align-items:flex-start;flex-direction:column;gap:5px}.manual-trial-banner span{font-size:9px}.manual-trial-actions{width:100%;justify-content:flex-end}.manual-trial-actions .secondary-button{flex:1}}
+
+/* Simulation & Training Center */
+.training-run-card{border:1px solid var(--border,#dce5eb);border-radius:12px;padding:14px;margin:12px 0;background:var(--panel,#fff)}
+.training-run-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.training-run-header p{margin:4px 0 0;font-size:11px}
+.training-step-list{display:grid;gap:8px}
+.training-step-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--border,#e3eaf0);border-radius:9px;background:var(--surface,#f9fbfc)}
+.training-step-copy{display:grid;gap:4px;min-width:0}
+.training-step-copy small{font-size:11px;color:var(--muted,#657b89);line-height:1.45}
+.training-step-evidence{color:#16785f!important}
+.training-step-action{flex:none}
+@media(max-width:640px){.training-step-row{align-items:flex-start;flex-direction:column}.training-step-action{width:100%}.training-step-action button{width:100%}.training-run-header{flex-direction:column}}

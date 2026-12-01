@@ -3,11 +3,20 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const apiTarget = env.PKE_API_ORIGIN || 'http://127.0.0.1:3000';
+  const manualTrial = env.VITE_PKE_MANUAL_TRIAL_MODE === 'true';
+  // Fail closed: Manual Trial only accepts an explicitly supplied loopback HTTP API origin.
+  let manualTrialTarget = 'http://127.0.0.1:3000';
+  if (manualTrial && env.PKE_MANUAL_TRIAL_API_ORIGIN) {
+    try {
+      const parsed = new URL(env.PKE_MANUAL_TRIAL_API_ORIGIN);
+      if (parsed.protocol === 'http:' && parsed.hostname === '127.0.0.1' && parsed.port && parsed.pathname === '/' && !parsed.search && !parsed.hash) manualTrialTarget = parsed.origin;
+    } catch { /* fail closed to the default loopback API */ }
+  }
+  const apiTarget = manualTrial ? manualTrialTarget : (env.PKE_API_ORIGIN || 'http://127.0.0.1:3000');
   return {
     plugins: [react()],
     server: {
-      host: '0.0.0.0',
+      host: '127.0.0.1',
       port: 3001,
       strictPort: true,
       proxy: {

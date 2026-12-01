@@ -9,6 +9,22 @@ const make=(role:string,permissions:string[],overrides:Partial<WorkspaceAccessUs
  ...overrides,
 });
 describe("Phase K role dashboard and workspace access matrix",()=>{
+ it("exposes Training Center to Manual Trial project participants but limits run creation to trainers",()=>{
+  const trainer:WorkspaceAccessUser={manualTrialMode:true,isAdmin:true,projectMemberships:[]};
+  expect(hasPageAccess("training",trainer)).toBe(true);
+  const pmParticipant=make("pm_secondary",[],{manualTrialMode:true});
+  expect(hasPageAccess("training",pmParticipant)).toBe(true);
+  const documentOfficer=make("document_officer",[],{manualTrialMode:true});
+  expect(hasPageAccess("training",documentOfficer)).toBe(true);
+  expect(hasPageAccess("training",make("pm_secondary",[],{manualTrialMode:false}))).toBe(false);
+  expect(hasPageAccess("training",make("pm_secondary",[],{manualTrialMode:true,projectMemberships:[]}))).toBe(false);
+ });
+ it("allows a globally appointed PM to reach Project portfolio before any Project membership exists",()=>{
+  const appointed:WorkspaceAccessUser={selectedProjectId:"",projectPermissions:[],projectMemberships:[],globalPmAppointed:true};
+  expect(hasPageAccess("projects",appointed)).toBe(true);
+  expect(visiblePageKeys(appointed)).toContain("projects");
+  expect(hasPageAccess("projects",{...appointed,globalPmAppointed:false})).toBe(false);
+ });
  it("shows project dashboard only to an active selected-project member",()=>{
   expect(hasPageAccess("dashboard",make("viewer",[]))).toBe(true);
   expect(hasPageAccess("dashboard",make("viewer",[],{selectedProjectId:"SIM-PROJECT-002"}))).toBe(false);

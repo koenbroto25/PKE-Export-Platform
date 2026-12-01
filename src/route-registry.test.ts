@@ -87,6 +87,118 @@ describe("API route registry (regression)", () => {
     expect(INDEX_SRC).toContain("Tested samples require an approved lab report and laboratory.");
   });
 
+  it("requires Project-scoped logistics.view on truck-trip detail and constrains the final read by Project", () => {
+    const routeStart = INDEX_SRC.indexOf('app.get("/api/v1/truck-trips/:id"');
+    const routeEnd = INDEX_SRC.indexOf('app.patch("/api/v1/truck-trips/:id"', routeStart);
+    const detailRoute = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(routeStart).toBeGreaterThanOrEqual(0);
+    expect(detailRoute).toContain("SELECT project_id FROM truck_trips WHERE id = $1::uuid");
+    expect(detailRoute).toContain('requireProjectPermission(req, res, projectId, "logistics.view")');
+    expect(detailRoute).toContain("WHERE id = $1::uuid AND project_id = $2::uuid");
+    expect(detailRoute).toContain("SELECT * FROM truck_trips WHERE id = $1::uuid AND project_id = $2::uuid");
+  });
+
+  it("constrains truck-trip updates by both identifier and the authorized Project", () => {
+    const routeStart = INDEX_SRC.indexOf('app.patch("/api/v1/truck-trips/:id"');
+    const routeEnd = INDEX_SRC.indexOf('// ============================================', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, scopeRows[0].project_id, "record_truck_trips")');
+    expect(route).toContain("WHERE id = $1::uuid AND project_id = $8::uuid RETURNING *");
+    expect(route).toContain("projectId");
+  });
+
+  it("scopes buyer detail to an authorized Project, except Admin global master access", () => {
+    const routeStart = INDEX_SRC.indexOf('app.get("/api/v1/buyers/:id"');
+    const routeEnd = INDEX_SRC.indexOf('app.get("/api/v1/contracts/:id"', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, projectId, "finance.view")');
+    expect(route).toContain("JOIN projects p ON p.contract_program_id=cp.id");
+    expect(route).toContain("WHERE b.id=$1::uuid AND p.id=$2::uuid");
+    expect(route).toContain("!req.user?.isAdmin");
+    expect(route).toContain("SELECT * FROM buyers WHERE id = $1::uuid AND is_active=true");
+  });
+
+  it("scopes tracking-event trip reads to the Project used for permission authorization", () => {
+    const routeStart = INDEX_SRC.indexOf('app.get("/api/v1/tracking-events/trip/:tripId"');
+    const routeEnd = INDEX_SRC.indexOf("app.get(\"/api/v1/buyers", routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, trips[0].project_id, "logistics.view")');
+    expect(route).toContain("JOIN truck_trips tt ON tt.id=te.truck_trip_id");
+    expect(route).toContain("AND tt.project_id = $2::uuid");
+    expect(route).toContain("[req.params.tripId, trips[0].project_id]");
+  });
+
+  it("constrains both legacy and canonical document status updates by authorized Project", () => {
+    const legacyStart = INDEX_SRC.indexOf('app.patch("/api/v1/documents/:id"');
+    const legacyEnd = INDEX_SRC.indexOf("// ============================================", legacyStart);
+    const legacy = INDEX_SRC.slice(legacyStart, legacyEnd);
+    expect(legacy).toContain("pke_project_document_project_id");
+    expect(legacy).toContain('requireProjectDocumentPermission(req, res, projectId, "documents.update")');
+    expect(legacy).toContain("WHERE id = $4::uuid AND project_id = $5::uuid");
+    expect(legacy).toContain("[status, notes || null, reviewerId, req.params.id, projectId]");
+
+    const canonicalStart = INDEX_SRC.indexOf('app.patch("/api/v1/project-export-documents/:id"');
+    const canonicalEnd = INDEX_SRC.indexOf("// ============================================", canonicalStart);
+    const canonical = INDEX_SRC.slice(canonicalStart, canonicalEnd);
+    expect(canonical).toContain('requireProjectDocumentPermission(req, res, existingRows[0].project_id, "documents.update")');
+    expect(canonical).toContain("WHERE id = $4::uuid AND project_id = $5::uuid RETURNING *");
+    expect(canonical).toContain("[status, notes || null, reviewerId, req.params.id, existingRows[0].project_id]");
+  });
+
+  it("constrains warehouse receipt updates by the authorized Project", () => {
+    const routeStart = INDEX_SRC.indexOf('app.patch("/api/v1/warehouse-receipts/:id"');
+    const routeEnd = INDEX_SRC.indexOf('app.get("/api/v1/inventory-lots"', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, scopeRows[0].project_id, "warehouse.update")');
+    expect(route).toContain("WHERE id = $1::uuid AND project_id = $7::uuid RETURNING *");
+  });
+
+  it("constrains contract, cycle policy and contract-program updates by authorized Project", () => {
+    const contracts = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/contracts/:id"'), INDEX_SRC.indexOf('app.post("/api/v1/contracts"'));
+    const cycles = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/cycle-policies/:id"'), INDEX_SRC.indexOf('// Cash on Board: exactly one payment obligation'));
+    const programs = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/contract-programs/:id"'), INDEX_SRC.indexOf('// Project create (transaction'));
+    expect(contracts).toContain("WHERE id = $1::uuid AND project_id = $7::uuid RETURNING *");
+    expect(cycles).toContain("WHERE id = $1::uuid AND project_id = $6::uuid RETURNING *");
+    expect(programs).toContain("WHERE id = $1::uuid AND project_id = $11::uuid");
+  });
+
+  it("constrains reservation release and expiry mutations by authorized Project", () => {
+    const release = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/inventory-reservations/:id/release"'), INDEX_SRC.indexOf('app.patch("/api/v1/inventory-reservations/:id/expire"'));
+    const expire = INDEX_SRC.slice(INDEX_SRC.indexOf('app.patch("/api/v1/inventory-reservations/:id/expire"'), INDEX_SRC.indexOf("// Inventory holds"));
+    expect(release).toContain("WHERE id = $1::uuid AND project_id = $4::uuid");
+    expect(expire).toContain("WHERE id = $1::uuid AND project_id = $4::uuid");
+  });
+
+  it("aligns tracking-event API permission mapping with prepared RLS policy and event types", () => {
+    const routeStart=INDEX_SRC.indexOf('app.post("/api/v1/tracking-events"');
+    const routeEnd=INDEX_SRC.indexOf("\napp.",routeStart);
+    const route=INDEX_SRC.slice(routeStart,routeEnd);
+    for(const eventType of ["departure","checkpoint","arrival","weighbridge","receipt","exception"])expect(route).toContain(eventType);
+    expect(route).toContain('eventType === "receipt" ? "warehouse.receipt.create"');
+    expect(route).toContain('eventType === "checkpoint" ? "verify_checkpoints"');
+    expect(route).toContain('"record_truck_trips"');
+    expect(route).toContain("requireProjectPermission(req, res, tripProjectId, requiredPermission)");
+    expect(route).toContain("checkerId");
+  });
+
+  it("constrains shipment-allocation updates by the authorized Project", () => {
+    const routeStart = INDEX_SRC.indexOf('app.patch("/api/v1/shipment-allocations/:id"');
+    const routeEnd = INDEX_SRC.indexOf('// ============================================', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, allocation.project_id, "shipping.update")');
+    expect(route).toContain("WHERE id = $1::uuid AND project_id = $5::uuid");
+    expect(route).toContain("allocation.project_id");
+  });
+
+  it("constrains journal posting by Project and draft state after authorization", () => {
+    const routeStart = INDEX_SRC.indexOf('app.post("/api/v1/journal-entries/:id/post"');
+    const routeEnd = INDEX_SRC.indexOf('app.patch("/api/v1/shipment-allocations/:id"', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain('requireProjectPermission(req, res, entryRows[0].project_id, "accounting.update")');
+    expect(route).toContain("WHERE id = $1::uuid AND project_id = $3::uuid AND status = 'draft'");
+    expect(route).toContain("entryRows[0].project_id");
+  });
+
   it("registers P16 authenticated port and warehouse read surfaces with Project permission gates", () => {
     const set = new Set(registerRoutes(INDEX_SRC).map((r) => r.method + " " + r.path));
     for (const route of [

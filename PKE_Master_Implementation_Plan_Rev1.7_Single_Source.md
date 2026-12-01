@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.70 — 595-test synthetic backtest pass
+# Master Implementation Plan Rev2.96 — Field Capture simulation boundary
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.70 (25 November 2026 — 595-test synthetic backtest pass)  
+**Revision:** 2.96 (30 November 2026 — Field Capture simulation boundary)  
 
-**Tanggal dokumen:** 25 November 2026  
+**Tanggal dokumen:** 30 November 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -6709,6 +6709,34 @@ Validasi di atas dieksekusi dalam sesi ini dengan command, timestamp dan exit co
 Cline appends one concise dated entry per session to the table below. Keep newest entry first. Update or supersede facts when new evidence is obtained; do not delete historical entries.
 
 | Date | Work package | Changes performed | Verification/evidence | Production mutation | Status / blockers | Next action |
+| 2026-12-01 | P36 final audit — event trace, commercial validation, transporter boundary | Corrected work-item event ordering to use monotonic sequence IDs; separated missing Buyer and missing/mismatched Contract errors in Contract Program creation; changed unsupported Manual Trial truck-trip/transporter collection/detail reads and writes to explicit unavailable responses; added regression coverage. Recorded GitHub-triggered Vercel auto-deploy behavior and avoided manual Vercel/config changes. | Code/test head `59bd9fcea7c2b34e6213b665160153e81a19fce1`: Unit Tests #3929 PASS (run `46545212058`), Dependency Audit #2282 PASS (run `46545211998`); 97 test files / 885 tests, plus P22/P23/P19/P24/P25/P27, migration/release verifiers, backend/frontend typecheck/build and Docker all PASS. | NONE — no Neon SQL/data write, no PR merge, no manual Vercel deployment. GitHub commit may trigger the existing Vercel integration automatically. | Source/CI acceptance PASS. Browser/mobile role acceptance, real storage round-trip, live provider/AIS, bank execution and full transporter workflow remain open external/product gaps. PR #20 remains open/unmerged. | Continue exact-source audit of all role/project-scoped API surfaces, then browser/manual-trial acceptance where runtime access exists. Keep release conditional until external gates and owner review pass. |
+| 2026-11-30 | P36 finalization — full canonical persona authentication backtest | Added an HTTP integration backtest that enumerates the complete synthetic persona directory, logs in as every persona (including both PM personas and Platform Admin), verifies the returned identity and canonical role, checks project-list access, and confirms that every persona except the dedicated Simulation Trainer/Admin is denied destructive demo reset. This extends beyond the previous seven-role subset. | Code commit `edc956157539e0c60bc6fae6d50c1e8bbb52f483`. Dependency Audit Evidence run #1832 PASS. Unit Tests run #3479 PASS: **97 test files / 878 tests**; offline security/unit tests, connected P22 lifecycle backtest, P23 UX gap matrix, P19 assurance, Production migration ledger/release gates, Migration 052/054/055/113–117 verifiers, migration runner dry-run, Field Capture upload/review/sync contracts, P24 AI benchmark, P25 security matrix, P27 vertical-slice matrix, backend build/API typecheck, production Docker build, frontend typecheck and frontend build all PASS. Dependency Audit Evidence run #1832 PASS. | NONE. | Full persona matrix is CI-verified on code SHA `edc956157539e0c60bc6fae6d50c1e8bbb52f483` (run #3479). Latest master-only documentation commit `92b64ac7520706aae1a2667f5b4a95df0ea3c57b` is running exact-head CI separately. Manual browser acceptance and live UAT integration remain unverified. | Complete exact-head CI; if green, record final evidence and proceed to real UI/UAT acceptance gap closure without Production writes. |
+| 2026-11-30 | P36-A field-device boundary hardening | Manual Trial `/field` now routes to an explicit unavailable/acceptance-boundary page instead of initializing live field capture. It states camera/GPS, Neon, object storage, external provider and server sync are not simulated. Real mode still renders FieldCapturePage. Added frontend contract. | Commits `ae93cc4`, `c189029`; exact-head CI pending. | NONE. | Prevents demo from falsely implying live device/storage/sync acceptance; actual Field Capture browser/device acceptance remains P31/P32 gap. | Verify CI and continue finalization. |
+| 2026-11-30 | P36-A task workbench — exact-head CI PASS | Completed deterministic task seed, role/member detail projection, role-scoped inbox, create/assign, state transitions, event history, notifications and per-user notification read timestamps. Negative wrong-role assignment rejection is included. Fixed production resolved→closed transition and demo reassignment scope. | Exact code SHA `3dca46ef75d456c4e4b5d4209e4d703b766d3584` Unit Tests #3467 **PASS** (all 30 workflow steps; offline unit/integration, P22/P23/P19/P24/P25/P27, migration/release verifiers, Field Capture contracts, backend build/typecheck, Docker, frontend typecheck/build). Dependency Audit #1820 **PASS**. | NONE. | CI/source acceptance PASS. Live browser, real Neon/storage, notification provider and user acceptance remain unverified. | Continue remaining role task workflows and integration gaps; keep Simulation/Real isolated. |
+| 2026-11-30 | P36-A task assignment security backtest | Added regression for PM reassignment to an active role/user and rejection when assignee does not hold the selected role. Reassignment must reopen task, update role/assignee, and record event. | Commit `3dca46e`; exact-head CI pending. | NONE. | Assignment scope negative test added; CI pending. | Verify CI and continue lifecycle/role isolation. |
+| 2026-11-30 | P36-A notification UI contract parity | Manual Trial notification read API now returns production/frontend camelCase fields (`workItemId`, `projectId`, `createdAt`, `readAt`, `recipient`, `eventId`) and `unreadCount`, while retaining legacy snake_case/is_read fields for compatibility. Per-user `read_at_by` timestamps are tracked separately; PATCH read is user-scoped. Added regression for notification assignment, unread/read timestamp and count. | Commits `f189a2f`, `21f3e552`; exact-head CI pending. | NONE. | Corrects prior mismatch where frontend used `readAt` but demo exposed only `is_read`; synthetic notifications now match UI contract. | Verify CI and continue notification/role isolation checks. |
+| 2026-11-30 | P36-A task notification/handoff finalization | Manual Trial task create/assign now emits user-scoped notification; submit/block/escalate notify current PM; resolve/close notify assignee. Added regression for assignee and PM notifications. Task notifications use the existing per-user read isolation. | Commits `fa3ba20`, `6638c21`, `b0f8fd2`; exact-head CI pending. | NONE. | Synthetic notification integration added; real delivery provider remains disabled in Manual Trial. | Verify CI; continue task permission/transition negative tests. |
+| 2026-11-30 | P36-A work-item reassignment scope compile fix | The previous correction resolved Project context in the create route but not in PATCH reassignment. Added local Project lookup/404 to the PATCH handler before assignment validation. | CI #3445 exposed `src/demo/routes.ts:279` still referencing undefined `p`; corrected in `a4d2e32`. Exact-head CI pending. | NONE. | Compile correction complete; test/build pending. | Verify latest exact-head CI; continue work-item adversarial cases. |
+| 2026-11-30 | P36-A work-item simulation build correction | Corrected TypeScript compile blocker in work-item reassignment route: Project context was referenced without local resolution. Route now resolves and validates Project before task lookup/assignment. | Build failure on SHA `c8ba368` at `src/demo/routes.ts:278` exposed undefined `p`; corrected in `d5f4802`. Exact-head CI pending. | NONE. | Work-item simulation build correction applied; tests/build pending. | Verify exact-head CI, then extend negative transition and assignment scope tests. |
+| 2026-11-30 | P36-A task workflow finalization — real lifecycle blocker | Fixed a production task-state guard that rejected `close` for `resolved` tasks, making the existing `resolve → close` transition impossible. Guard now permits `close` only from resolved and `reopen` from terminal; all other terminal actions remain blocked. Manual Trial mirrors the same rule. | Failed CI on `eaa07a1` exposed demo `resolve → close` failure. Code commits `53f0c1c`, `c8ba368`; exact-head CI pending. Regression lifecycle test already covers `submit → resolve → close` and event trace. | NONE. | Actual production code blocker fixed; CI and broader lifecycle regression pending. | Verify exact-head CI; add negative transition cases and task role isolation. |
+| 2026-11-30 | P36-A Manual Trial task-workbench finalization | Seeded deterministic role-scoped work items (PM commercial basis, document checklist, warehouse stock hold, field dispatch readiness). Added synthetic Project detail role/member read model and in-memory work-item inbox, events, creation, assignment, acknowledge/start/block/submit/review/resolve/close/reopen/escalate/comment/cancel transitions with permission and owner checks. Added role-scoped lifecycle backtest. | Commits `69550f8`, `a33ebbe`, `d4e03c7`, `d5bcc4e`, `eaa07a1`, `c4aebf7`; exact-head CI pending. | NONE. | Demo task simulation now supports core role inbox/handoff lifecycle; task data is synthetic and not connected to live API, DB, storage or real notifications. | Verify CI; run regression/adversarial cases and role isolation. |
+| 2026-11-30 | P36-A Manual Trial finalization — exact-head CI PASS & role UX gap mapping | Role/permission catalog API parity, PM governance adapters, unsupported mutation controls, canonical dashboard profile/link coverage contract are included. Direct source audit mapped actual role-specific dashboard output gaps; profiles/navigation coverage is not counted as workflow acceptance. | Exact SHA `c8a395c59a7288008116d6af0660e23006fe7ae2` Unit Tests #3418 **PASS** and Dependency Audit #1772 **PASS**. The latest passing run includes the corrected role-dashboard contract and frontend build/typecheck. Earlier syntax failure on `88fb0c1` was corrected and later SHA passed. | NONE. | Source/CI acceptance PASS; role task screens/data integration, synthetic multi-project scenarios, browser E2E and live API/Neon/storage remain open. | Continue role-dashboard task acceptance and cross-module workflow finalization. |
+| 2026-11-30 | P36-A UX completeness — canonical role dashboard mapping | Source audit verified 39/39 canonical role codes have explicit `ROLE_META` dashboard profiles. Added CI contract requiring exact role-profile coverage and validating every profile link against the supported frontend route list. | Direct comparison: canonical role catalogue 39 codes; dashboard metadata 39; missing=0; extra=0. Commit `44acd6f`; exact-head CI pending. | NONE. | Role profile/link completeness source contract added; content-level and browser navigation acceptance still open. | Verify CI; continue screen/API mapping and task-flow acceptance. |
+| 2026-11-30 | P36-A Manual Trial UX hardening — disable unsupported mutation controls | Access UI now explicitly suppresses account-global status changes, password reset, membership mutations and non-PM role revocation while in Manual Trial. PM appointment/deactivation remain available because their demo API adapters exist. Neon Auth provisioning is not requested in trial and is labeled unavailable. Added source-contract regression. | Commits `31fddd6`, `cbab441`; exact-head CI pending. | NONE. | Avoids false-success/failed-action confusion in simulation; real identity lifecycle remains separate and unverified here. | Verify CI; continue endpoint-to-screen audit. |
+| 2026-11-30 | P36-A Access UI API contract parity — role/permission catalogue | Corrected Manual Trial `/roles` shape to include legacy fields consumed by UI, added read-only `/role-templates` adapter, and changed `/permissions` to match production catalog objects rather than returning current user's permission strings. Current-user permissions remain on `/me`. Regression covers canonical PM template, permission code, and legacy role projections. | Commits `04a55ab`, `3182ef2`; exact-head CI pending. | NONE. | Catalog read views now match frontend contract; account provisioning, role assignment, custom role changes and other unsupported mutations remain explicit unavailable states. | Verify CI; continue UI/API route parity. |
+| 2026-11-30 | P36-A frontend/backend parity — Admin PM governance detail adapter | Added Manual Trial `GET /admin/projects/:projectId/pm-governance` adapter used by Role & Permission UI. Platform Admin-only; returns synthetic Project, members, PM role assignment and role catalog. It keeps PM assignment record separate from membership and exposes current owner; after deactivation, membership remains while PM assignment disappears. Regression covers before/after state. | Commits `e5eb56e`, `748da65`; exact-head CI pending. | NONE. | Source adapter implemented; CI pending. | Verify CI; continue route-to-UI mismatch audit. |
+| 2026-11-30 | P36-A governance API parity — exact-head CI PASS | Completed Project PM assignment deactivation API adapter and acceptance coverage, while preserving global PM appointment and Project membership. Earlier fixes include PM record ID projection, PM role permission, current-owner access after transfer, and manual trial login persona catalog. | Code/master SHA `8bcaffc0da92e4e2a0b94f9831c39dc958a9a2f1` Unit Tests #3391 and #3390 **PASS**; Dependency Audit #1744/#1743 **PASS**. All CI steps complete (tests, P22/P23/P19/P24/P25/P27, release verifiers, capture contracts, backend build/typecheck, Docker, frontend typecheck/build). Code included at least through `97e5fe3`; no runtime/live browser acceptance. | NONE. | CI/source acceptance PASS; manual browser + live Neon/storage still unverified. | Continue API-to-UI parity audit and finalization blockers. |
+| 2026-11-30 | P36-A UI/API parity — Project PM assignment deactivation | Implemented the Manual Trial adapter for the production UI endpoint `/admin/projects/:projectId/pm-appointment/:userId/deactivate`. Platform Admin only; validates Project/current PM/reason; removes PM ownership but preserves project membership and global PM appointment; emits synthetic audit event. Regression checks success, no-reason rejection, global appointment remains active, and former PM loses Project access. | Commits `ffaf5f3`, `c6d1ad4`, `97e5fe3`; exact-head CI pending. | NONE. | Manual Trial now supports UI project-PM deactivation endpoint; no real DB audit/role assignment behavior implied. | Verify CI; map remaining frontend calls to demo routes and distinguish supported/unavailable. |
+| 2026-11-30 | P36-A role/governance convergence — exact-head CI PASS | Completed the role identity/permission corrections, PM appointment record ID projection, appointed-PM project lifecycle test, PM handover access revocation, and expanded Manual Trial login to canonical role options. | Exact code/master SHA `a5bfb2955f8083ba1b16f66417c3265d0160179b` Unit Tests #3380 **PASS**: all 30 CI steps completed, including 871 unit/integration tests (run step success), P22 connected synthetic lifecycle, P23 UX gap matrix, P19 assurance, migration release verifiers, field-capture contracts, P24 AI benchmark, P25 security matrix, P27 vertical slice, backend build/typecheck, Docker build, frontend typecheck/build. Dependency Audit #1734 **PASS**. | NONE. | Source/contract and build acceptance PASS. Live browser, real API/Neon/storage, and field acceptance remain unverified. | Continue role/task UI source audit and finalization gates; do not treat simulation as live acceptance. |
+| 2026-11-30 | P36-A project handover access isolation | Fixed PM project visibility after handover: access had remained granted to the historical creator even after PM transfer, because visibility used `pm_user_id OR created_by_user_id`. PM access is now based on active appointment and current `pm_user_id`; historical creator is audit metadata only. Added regression asserting former PM gets 404 for the transferred Project and new PM retains access. | CI #3370 on SHA `36589d0`: 870/871 passed; sole remaining failure exposed former-PM access after transfer. Corrected in `460ee55` and `b130e41`; exact-head CI pending. | NONE. | Cross-Project/handover authorization defect fixed in code; pending CI. | Verify latest CI, continue project-scoped authorization audit. |
+| 2026-11-30 | P36-A governance data correctness — PM appointment identity projection | Fixed Admin PM appointment listing projection: it previously spread PM user data after appointment data, overwriting the appointment record `id` with the PM user `id`. The response now preserves appointment ID and provides explicit PM user identity fields (`pm_user_id`, `pm_name`, `pm_email`). Regression asserts appointment ID prefix and difference from user ID. | Root cause confirmed from direct source: projection collision caused PATCH suspension route to receive PM user ID and return 404. Code commits `ef67e7b`, `36589d0`; exact-head CI pending. | NONE. | Data contract bug fixed; pending CI. | Verify CI and continue governance/role matrix. |
+| 2026-11-30 | P36-A corrective pass — role/governance regression findings | Corrected Manual Trial PM permission set to include scoped Project configuration management; normalized PM appointment URL ID; revised regression assertions to reflect Platform Admin's global read visibility and Simulation Trainer's non-Platform-Admin user-list denial; changed authenticated Project creation/activation backtest to use an appointed PM, not Simulation Trainer. | Failed exact CI on SHA `c79d14e`: 867/871 tests passed, 4 failures in `src/demo/http-integration.test.ts` were stale/misaligned assertions (global project count after PM persona creates a Project, PM appointment ID lookup, trainer user-list denial, and Project creation attempted by Admin instead of appointed PM). Corrections committed `5a8fcd7`, `12e64d1`, `36e533b`, `0bf9c8a`; latest exact-head CI pending. | NONE. | Root cause is partly test drift from governance semantics, plus a missing PM configuration permission and route-ID normalization. Do not mark pass until CI exact-head. | Verify latest CI, continue route mutation/permission matrix audit. |
+| 2026-11-30 | Manual Trial frontend integration — CI PASS and build correction | Corrected demo project permission route Express parameter type; corrected persona picker JSX. Frontend Manual Trial login and adapters are now build-validated. | Exact code SHA `2036f8783e6f6180e6d15c8ccd7e33a169211257`: Unit Tests run #3235 PASS, Dependency Audit #1588 PASS. Unit job completed every step: offline tests, connected P22 backtest, P23 UX matrix, P19 assurance, release verifier checks, migration dry-run, Field Capture tests, P24 AI, P25 security, P27 vertical slice, backend build/API typecheck, Docker image build, frontend typecheck and frontend build. Run: `46282792372`. | NONE. | Code/build CI PASS. Live browser/role task acceptance not yet proven; simulation remains seven personas and partial endpoint coverage. | Continue route/task/UX coverage audit, reconcile canonical role catalog and add test coverage for unavailable operations. |
+| 2026-11-30 | P36 finalization — local Manual Trial frontend login integration | Added explicit opt-in frontend Manual Trial auth adapter: loopback-only, dedicated sessionStorage token, demo login/logout, no Neon Auth calls in trial mode, blocked on non-loopback. Added login persona picker (current 7 demo personas), local Project-context storage isolation, demo identity/PM appointment/project-permission/buyer portal API adapters, logout revocation. Vite development server binds loopback. Added frontend isolation contract test and included it in root CI. | Commits `06a427a`, `2358864`, `f8edcc6`, `f9c93ff`, `be7bcec`, `3cb6a81`, `e4e1aa0`, `6cb30fc`, `1f2aa0b`, `2d7ed7f`, `f9e744b`, `e09c782`, `131b204`. CI for exact head pending. This is source/contract implementation only; browser acceptance not yet performed. | NONE. | Local manual trial can now be reached through guarded frontend auth flow once launcher runs; current seven roles only and dashboard endpoint coverage is partial. Canonical role catalog (39 codes), full task curricula and browser E2E remain open. | Verify CI/build; add accurate API coverage and canonical role-account matrix; only proceed with persona/dashboard integration after tests confirm the current adapter. |
+| 2026-11-30 | Demo auth/permission correction — CI PASS | Completed the corrections and regression coverage for token forgery, reset revocation, commercial/reporting authorization, compliance/document reads, notification isolation and unavailable auth-revocation semantics. | GitHub Actions Unit Tests run **3199** for exact code commit `70420b363d69d0336a9ea41276b82f95a3e8af4d` PASS: **96 test files / 860 tests**, including connected P22 lifecycle backtest, P23 UX gap matrix, P19 assurance, migration release verifiers, backend build/API typecheck, Docker build, frontend typecheck/build. Dependency Audit #1552 PASS for same SHA. Run IDs: `46282002813`, `46282002870`. Latest master-only commit `dfba886` is awaiting duplicate exact-head CI; code unchanged from tested SHA. | NONE. | Demo auth/permission fixes are CI-verified on code SHA; current plan SHA CI pending. This does not prove live browser or Neon integration. | Continue finalization source audit and role/account simulation scope; only claim PASS for the evidence level tested. |
+| 2026-11-30 | CI regression correction — PM appointment-first demo capability | The first CI run exposed an outdated test expectation that only Admin could activate/configure a demo Project; the approved appointment-first model grants PM this scoped capability. Updated the seven-role backtest assertion to expect PM/Admin success and other roles denial. | Failure on commit `2171098`: 95/96 files passed, 859/860 tests passed; sole failure was the obsolete PM expectation at `src/demo/http-integration.test.ts`. Corrected in `70420b3`; exact-head CI pending. | NONE. | Regression isolated to test expectation, not runtime behavior. Revalidation pending. | Check fresh exact-head CI; continue finalization audit. |
+| 2026-11-30 | Finalization Gate 1 — manual-trial default-deny permissions and truthful unavailable states | Added explicit permission checks for demo contract-program/cycle-policy, buyer, contract, report-generation, notification-create and export-document read routes; PM/Admin commercial permissions and Finance report-generation permission are explicit. Notification read state is now per-user rather than globally shared. Compliance check requires document-view permission. Demo session-revocation endpoint no longer returns fake `revoked=true`; it explicitly reports unavailable. Added integration regression tests for unauthorized buyer/viewer actions, PM commercial write, Finance report generation, Admin notification creation, notification read isolation and fake revoke denial. | Code commits `2ac0f33`, `85f59e5`, `ad951ce`, `7e2f41e`, `2171098`; exact-head CI for latest commit pending. Static route scan: all mutation routes are either permission-guarded or explicitly unavailable except route inventory items separately flagged for continued review; project creation has existing permission check. | NONE. | Code changes implemented; CI pending. The demo API is still not a canonical full-role simulator; 7 personas and partial route coverage remain. | Validate exact-head CI; continue source-level route/action audit and expand synthetic role/task acceptance only after safe scope/permission design. |
+| 2026-11-30 | Finalization Gate 1 / P36-A source audit — manual-trial authentication hardening | Direct source audit found `parseDemoToken()` accepted any bearer string shaped `demo.<role>.<anything>`, allowing forged Admin/role tokens. Added server-memory allowlist of issued sessions, 8-hour expiry, 48-byte random token entropy, and session invalidation on demo reset. Added HTTP integration regression tests for forged-token denial and reset revocation; updated reset test to re-login after reset. Confirmed single-source governance and deleted parallel docs absent from PR branch tree. | Source edits committed on PR #20: `f6b8e3b` (session registry/expiry/reset revocation), `8fb3fcf` (regression tests), `8b38f08` (reset-test semantics). Exact-head CI not yet returned at ledger update. PR remains OPEN/UNMERGED; no merge/release. | NONE — Production Neon read-only; UAT untouched; Vercel skipped. | P0 code fix implemented; CI pending. Demo remains limited: 7 personas only, in-memory demo state, not connected to full frontend training center, many endpoints explicitly 501, and no full canonical-role matrix/manual browser acceptance. | Await exact-head CI; continue audit/fix of role-permission gaps and finalization gates, then add Simulation/Training only as a finalization acceptance surface within existing scope. |
 |---|---|---|---|---|---|---|
 | 2026-11-18 | F0 continuation — canonical ledger commit verified | Confirmed CI and Preview completion for the latest canonical-plan commit e6675514bd14166a368f9f97332154cbf691fc6b. | GitHub Actions run 44304605969 SUCCESS. Vercel Preview deployment dpl_53bdk3taSpwNGZzfVy56PcC9CuZe READY; build completed in 48 seconds, 82 tests passed, backend TypeScript and frontend Vite build passed. Preview root and health checks already passed on the preceding app-code commit e9013fd. | NONE — no Production change. | F0 remains OPEN. All automation/code checks in this continuation are green, but external/owner gates remain: Admin Auth lifecycle session tests, second Neon Auth Admin identity reconciliation, cross-project RLS with real project rows, protected API app-layer smoke, automatic backup schedule, Vercel secret visibility, Production redeploy approval, and temporary validation branch cleanup at expiry. | Owner review of second Auth Admin; authenticated Admin session; Neon backup feature enablement; Vercel visibility control; explicit Production redeploy authorization. |
 | 2026-11-18 | F0 continuation — RLS partial behavior, Admin lifecycle CI, Preview recovery, Auth role drift | Corrected lifecycle contract tests to avoid .vercelignore-excluded migration SQL; CI and Preview now pass. Read-only Production Auth role counts and read-only validation RLS context checks completed. | CI run 44304069020 for commit e9013fd32376d84e8998f9623ba3b458ab04134c SUCCESS: 82 tests, Production migration ledger verifier, migration dry-run, backend typecheck. Preview dpl_3fXy3wqPyRRzod4QbnYJbvhAzjyo READY; root HTTP 200 and /api/v1/health HTTP 200, DB connected, environment=production. Protected routes still blocked before app by Deployment Protection share-link auth. Production read-only counts: 2 non-banned Neon Auth Admin users, only 1 linked to a PKE Admin record. RLS test on validation branch: actual Admin sees 1 user, synthetic non-admin sees 0, missing context sees 0; projects/project_members empty. | NONE — no Production SQL/data/Auth/config/deployment changes; no secret values read. | F0.05 PARTIAL PASS only; real two-project isolation not proven. Admin Auth orphan/drift needs owner review; no account modified. Automatic backup schedule provider-disabled. Vercel env edit cannot set visibility=secret because action schema omits visibility. Validation branch contains a temporary role membership grant whose grantor is provider-owned cloud_admin; revoke attempted but connector cannot revoke that grantor's privilege. Branch expires 2026-11-19T06:35Z; no Production effect. Picomatch GHSA remains unpatched and disputed; no forced downgrade. | Keep validation branch isolated until expiry or obtain approval to delete it; reconcile the second Auth Admin with PKE ownership; obtain authorized Admin session for lifecycle tests; ask Neon/Vercel support for backup/secret-visibility controls; obtain explicit Production redeploy approval. |
@@ -10377,3 +10405,1163 @@ The synthetic transaction test now asserts exactly 36 fixtures and explicitly ve
 ### 42.39 Final checkpoint for current backtest slice — 25 November 2026
 
 Branch head `989f002826d0ec582d9cd72735b6ea021f3c147c` CI run `45637092523` completed successfully: **58 test files / 595 tests PASS**. Scenario catalog outcome distribution (51 scenarios): 1 READY (baseline only), 24 BLOCKED, 26 REVIEW. This is intentionally fail-safe: realistic exceptions are not forced to READY. Transaction-level fixture count is 36; dashboard link regression and persona coverage pass. No Vercel deployment or Production DB changes were made.
+
+
+
+# 57. P36 — Simulation & Training Center and roadmap reconciliation (29 November 2026)
+
+> **Dokumen tunggal:** seluruh status, keputusan, mapping pekerjaan, acceptance evidence, gap, dan instruksi eksekusi tetap berada di Master Implementation Plan ini. Tidak ada dokumen plan/status/mapping/changelog paralel yang perlu dipelihara.
+
+## 57.1 Owner decision and objective
+
+Owner confirmed that a complete simulation environment is required for (a) manual feature/dashboard/permission testing and repeatable backtesting, and (b) employee onboarding and role-based training. The current platform is sufficiently complex that training must use realistic, repeatable, isolated workflows.
+
+Two separate experiences are required:
+- **Manual Test Mode:** authorized users explore the application in a controlled synthetic environment, test normal and exception flows, permissions, rejections, recovery and reset.
+- **Training Mode:** task-based role curricula, learning objectives, progressive hints, verified task outcomes, progress and trainer controls. Training progress is for learning support, not employee performance scoring.
+
+## 57.2 Existing foundation — preliminary source facts
+
+The existing Manual Trial Mode source located in the P20 working branch includes:
+- `src/demo/mode.ts`: env flag `PKE_MANUAL_TRIAL_MODE`; disabled unless explicitly enabled; blocks `NODE_ENV=production`; requires development/test and loopback host.
+- `src/demo/server.ts`: isolated express demo app; log statement confirms Neon/PostgreSQL/Auth/storage/external providers are not initialized.
+- `src/demo/auth.ts`, `src/demo/routes.ts`, `src/demo/store.ts`: demo token/session, role permission projection, API routes, in-memory state and reset.
+- `src/demo/store.ts`: currently seven DemoRole personas: admin, pm, finance, buyer, supplier, warehouse, viewer; deterministic in-memory seed.
+- `src/demo/routes.ts`: explicit `501 DEMO_NOT_AVAILABLE` responses for unsupported features; reset endpoint is demo-authenticated and demo-admin-gated.
+- Existing tests include `src/demo/release-mode.guard.test.ts`; further test inventory required.
+- Synthetic process simulations already exist under `src/simulation/`, with E1 fixture factory, lifecycle engine, role backtests, chaos/recovery, offline AI evaluation, traceability and full-process tests. These are offline simulation modules, not proof that complete authenticated app dashboards/APIs run end-to-end against a persistent isolated simulation store.
+
+**Disposition:** current Manual Trial Mode is a safety-conscious partial foundation only. It is not the requested all-role Simulation & Training Center. The seven-persona list is not the active application role catalog.
+
+## 57.3 Role catalog reconciliation — mandatory before account generation
+
+The role coverage target must begin with the role/dashboard contract already defined in Section 56.7 of this Master document. That catalog includes, at minimum:
+Admin; PM; Field Manager; Procurement; Checker/QA; Warehouse Manager; Packing Supervisor; Master of Loading; Loading Operator; Document Officer; Finance; Cashier; Accounting; Buyer; Supplier/PKS; Transporter; Warehouse Portal; Terminal Representative; Shipping Agent; Ship Master; Funder; Viewer.
+
+These are business personas/portal profiles, not necessarily a one-to-one list of canonical RBAC role codes. Before creating simulation accounts:
+1. Read the actual runtime role catalog and permission definitions from source/schema.
+2. Reconcile Section 56.7 role names with canonical role IDs/codes, dashboard routes, menus and permissions.
+3. Identify role variants and Project-scoped membership requirements.
+4. Add synthetic personas only for verified active role/portal combinations; record unsupported or unimplemented roles explicitly.
+5. Include at least two PM personas to prove one PM may manage multiple independently assigned Projects.
+6. Do not assume a dashboard is implemented merely because its role appears in the design matrix.
+
+## 57.4 Scenario and linked synthetic data
+
+Simulation data must be relational and preserve real business invariants. Required baseline scenarios:
+1. `SIM-01` normal contract-to-settlement lifecycle.
+2. `SIM-02` readiness blocked by missing prerequisite.
+3. `SIM-03` QC hold/reject and downstream stock/allocation block.
+4. `SIM-04` quantity reconciliation discrepancy across source documents/tally/survey.
+5. `SIM-05` missing, invalid, expired or rejected export documentation.
+6. `SIM-06` financial pending/advance/reconciliation discrepancy without live payment execution.
+7. Delay/shortfall, partial completion, cancellation, duplicate submit, unauthorized action, retry/recovery, offline capture/sync conflict, reassignment and upstream invalidation.
+
+Every scenario must define fixture/version, preconditions, project/entity graph, actor/role, allowed actions, prohibited actions, state/event assertions, reset semantics and side-effect policy. Every visible item must be synthetic-labelled. Do not fabricate live provider/AIS/bank activity.
+
+## 57.5 Isolation architecture and mandatory safety boundaries
+
+The system must enforce SIM-vs-REAL isolation at server and persistent data boundary, not just by UI badge:
+- A simulation principal cannot authenticate into or access real Production projects.
+- A Production user/session cannot accidentally switch context into a privileged simulation identity.
+- Simulation Admin is not platform/Production Admin.
+- Role switching must issue an appropriately constrained persona/session and still pass normal permission checks; trainer controls do not bypass authorization.
+- No simulation action may send external email, real webhooks, live AIS/provider requests, bank/payment execution, or write operational/Production object storage.
+- If persistence is required, use a dedicated simulation database/schema/tenant with independently enforced credentials/RLS. A separate schema alone is insufficient unless grants, search path, functions and all cross-schema access are proven isolated.
+- Do not create a new Neon branch or consume the last branch slot without explicit owner approval. Do not write test fixtures to UAT or Production merely for convenience.
+- Reset/reseed is simulation-only, idempotent, deterministic, bounded to a scenario/session, audited, and tested against attempts to target REAL IDs.
+- Failure to prove isolation means keep simulation disabled/fail-closed; do not ship a weaker substitute.
+
+## 57.6 P36 work packages, dependencies and exit criteria
+
+| ID | Package / dependency | Deliverable and acceptance | Status |
+|---|---|---|---|
+| P36-A | Audit before architecture | Source inventory for demo mode; canonical role catalog; frontend route/dashboard map; API coverage; permission gates; existing synthetic engines; test coverage; reset/data/side-effect guards. Deliver a role × dashboard × route × API × permission × scenario matrix and prioritized gaps **inside this Master document**. | IN PROGRESS — preliminary inventory only |
+| P36-B | Depends on P36-A | Architecture decision for identity/session, persistence, RLS, object storage, external side-effect suppression, environment detection and reset boundaries. Prove SIM/REAL negative tests. | PLANNED |
+| P36-C | Depends on P36-B | Persona/account model for every verified active role; two PM accounts; safe login/selection; no Production Auth account creation or auth weakening. | PLANNED |
+| P36-D | Depends on P36-B | Deterministic, linked, versioned dataset/scenario factory; invariants; repeatable scenario/project/session reset and recovery. | PLANNED |
+| P36-E | Depends on P36-C/D | Simulation Center, persistent environment badge, authorized persona context, scenario selection, manual exploration, scoped reset. | PLANNED |
+| P36-F | Depends on P36-C/D/E | Role curricula, task instructions and outcomes, progressive hints, task evaluator, progress and trainer console. | PLANNED |
+| P36-G | Depends on P36-E/F | Manual role/dashboard/permission/workflow acceptance; cross-role lifecycle, handoff, reviewer and exception scenarios. | PLANNED |
+| P36-H | Parallel after B; final after E/F | Cross-environment read/write denial, cross-project IDOR, role boundary, trainer-switch, reset targeting, side-effect suppression, storage and recovery tests. | PLANNED |
+| P36-I | After all packages | User/trainer playbooks, final evidence, acceptance checklist and handover; recorded in this Master document. | PLANNED |
+
+## 57.7 P36-A source-level preliminary mapping
+
+| Area | Current evidence | Gap to resolve |
+|---|---|---|
+| Environment guard | Development/test only; loopback required; production refused | Confirm guard is invoked by every entrypoint and cannot be bypassed by alternate API/runtime |
+| Authentication | Demo token/session and demo user projection | Verify token signing/expiry/replay, token isolation, no production identity crossover; inspect all login routes |
+| Personas | 7 in-memory demo roles | Compare to active Section 56.7 catalog and actual canonical RBAC roles |
+| Data | Deterministic in-memory store | Not persistent; not linked comprehensively to all business entities; reset/invariants need deeper audit |
+| API surface | Dedicated demo routes with some 501 unsupported feature responses | Enumerate every application feature/API and classify implemented, simulated, unsupported, unsafe or not applicable |
+| Authorization | Demo-specific permission helper; demo admin check | Build complete role × endpoint × action matrix; verify default-deny, project/partner scope and IDOR negatives |
+| UI integration | Demo server/API exists | Identify whether frontend has a complete discoverable simulation experience, role switching, dashboard and route bindings |
+| Synthetic engine | E1/J and role/chaos/traceability modules exist | They are offline contracts/fixtures; prove integration with actual APIs and UI only after isolation architecture |
+| External effects | Demo server reports no Neon/Auth/storage/provider init | Inventory email/webhook/storage/queue/payment/AIS paths and prove all are suppressed |
+| Test coverage | Guard test and route/backtest tests exist | Enumerate test files and missing negative/positive scenarios; prove every entrypoint and reset path |
+
+## 57.8 Master roadmap reconciliation — current disposition
+
+The following is a consolidated status summary. Detailed acceptance rules remain in the relevant domain sections of this Master document; this table is the executive traceability index, not a second plan.
+
+| Package | Current recorded position | Remaining acceptance gap |
+|---|---|---|
+| P20–P27 | PM appointment-first, Field Capture sync/review, UAT migrations 113–117, upload proxy and role-gated review changes recorded in PR #20 | Exact-source re-audit and live browser/mobile multi-role workflow acceptance |
+| P30 | CI recovery recorded PASS on prior exact SHAs | Fresh exact-head CI after current documentation changes |
+| P31 | UAT RLS/grants/private bucket/presigned PUT generation and code contracts recorded | Real signed PUT→HEAD/GET→checksum→cleanup; browser/offline capture |
+| P32 | Offline lifecycle/backtest/integration contracts recorded passing | Live browser/API→Neon→storage end-to-end |
+| P33 | Offline role/dashboard/navigation/readiness contracts recorded passing | Real multi-role browser/mobile task acceptance |
+| P34 | Offline benchmark fixture 30 cases/10 injection cases recorded passing | Live model scoring, calibration, human adjudication and runtime injection/source fidelity |
+| P35 | Recovery clone/snapshot parity rehearsal recorded verified | Revisit only if recovery strategy changes; Production untouched |
+| E1 | Deterministic linked operational fixture factory and validator committed | More complete scenario and actual app-flow integration |
+| E2/E3 | Deterministic 12-stage lifecycle engine, fail-closed downstream cascade and invalidation tests | Bind only to isolated runtime after P36-B |
+| F | Role backtest/coverage test modules | Reconcile role matrix and run against app runtime |
+| G | Chaos/recovery test modules | Add business exception completeness and runtime exercise |
+| H | Offline AI eval fixtures/tests | Live provider/model/human evaluation |
+| I | Traceability modules/tests | Live event lineage/provenance |
+| J | Full-process offline backtest modules | Full isolated API/UI execution |
+| P36 | Owner-approved Simulation & Training scope | P36-A through P36-I not complete |
+
+**Evidence classification:** above statuses are the recorded prior checkpoints, not a new live verification. Run IDs/SHA recorded earlier in this Master or PR history remain historical evidence until rechecked against the exact candidate. P31–P34 remain PARTIAL/GAP; do not mark application complete because offline suites pass.
+
+## 57.9 Documentation and execution discipline reaffirmation
+
+1. This Master document is the sole maintained plan, decision log, mapping, execution ledger and evidence summary.
+2. Do not create or update additional Markdown/CSV/plan/status/report files for the purpose of documenting project progress. Historical files already in the repository remain historical artefacts; do not treat them as active control documents.
+3. At the start of each task, verify this Master document, current GitHub branch/head, PR status and latest exact-SHA checks. Do not assume a branch's plan is newer merely because its commit is newer.
+4. Record every newly discovered gap, code fix, migration status, UAT test, security result, CI result, manual acceptance, owner decision and next action directly in this Master document's relevant domain section and Section 32.5 Living Execution Ledger.
+5. For every package, distinguish source implemented, unit/contract tested, integration tested, browser/manual accepted, and owner accepted.
+6. Preserve all existing owner boundaries: Vercel skipped; Production Neon read-only; no Production migration/write, merge, release, or credential action without explicit owner authorization.
+7. The master revision should be incremented once with accurate date and concise revision summary after the consolidated edit. Do not call a package complete solely because it has been documented.
+
+## 57.10 Session execution checkpoint — 29 November 2026
+
+## 57.11 Finalization convergence checkpoint — 30 November 2026
+
+### Full persona authentication/least-privilege backtest
+
+- Added an integration test that enumerates the demo persona directory rather than relying on a hand-maintained subset. Every listed persona must be able to authenticate, resolve its exact synthetic user ID and canonical role, and read the project list.
+- The destructive reset endpoint must deny every persona except the dedicated `admin` Simulation Trainer persona. This explicitly covers Platform Admin as distinct from Simulation Trainer/Admin and verifies both PM personas.
+- Exact code SHA `edc956157539e0c60bc6fae6d50c1e8bbb52f483` passed Unit Tests run #3479 (**97 files / 878 tests**) and Dependency Audit Evidence run #1832. The CI job also passed Docker build, frontend typecheck and frontend build, in addition to backend/security, P22/P23/P19, migration verifiers/dry-run, Field Capture, P24/P25/P27 and backend build/API typecheck. The current master-only documentation commit is being rechecked at its own exact head. This remains CI/contract evidence, not browser/live UAT acceptance.
+- Route inventory review covers 70 demo mutation routes. Mutations are guarded by permission checks, explicit Platform Admin/PM appointment checks, or fail-closed `NOT AVAILABLE IN DEMO`/payment-unavailable handlers. Continue checking route-specific project scope and rejection/recovery behavior; this static inventory is not itself a full authorization proof.
+
+
+
+### Local Manual Trial frontend integration — implementation checkpoint
+
+- Manual Trial Field Capture route is explicitly gated: simulation users see a boundary page explaining that camera/GPS, Neon, object storage, external provider and server-sync behavior are not simulated; production mode still mounts the real FieldCapturePage. Contract test added; CI pending.
+
+
+- Exact code SHA `3dca46ef` passed Unit Tests #3467 and Dependency Audit #1820. All 30 workflow steps green, including the new task-role assignment/rejection, notification/read contract, PM lifecycle, all backtests, backend/frontend typechecks/builds and Docker. This is offline/source acceptance only; live browser and external delivery remain open.
+
+
+- Added assignment backtest: PM creates a PM-owned task, reassigns it to Document Officer with a reason, and wrong-role Buyer assignee is rejected (422). CI pending.
+
+
+- Corrected notification API contract: frontend expects `readAt` and camelCase `workItemId`/`projectId`, while demo had only snake_case plus `is_read`. Demo now emits both forms, per-user read timestamps, and unreadCount; read actions remain user-isolated. Regression covers this. CI pending.
+
+
+- Added task notification handoff to the synthetic Manual Trial: assignment/create informs the assignee (or PM for unassigned), submit/block/escalate informs PM, resolve/close informs assignee. Tests assert notifications are user-scoped and arrive for expected task. No real email/webhook/provider delivery occurs. CI pending.
+
+
+- A second compile failure showed the create route's Project variable was fixed but the PATCH assignment handler still lacked its own `p` binding. Added a Project lookup/404 directly to PATCH. Exact-head CI pending.
+
+
+- The work-item simulation build failed on an undefined Project variable in reassignment. Corrected the route to resolve/404 the Project before accessing assignment scope. CI pending.
+
+
+- CI backtest exposed a genuine production blocker: the terminal-state guard treated `resolved` as terminal and rejected `close`, despite the subsequent handler requiring `resolved` for closing. Fixed production and Manual Trial guard to allow only `close`/`reopen` from `resolved`; `closed`/`cancelled` still require reopen before further action. Regression exercises submit→resolve→close. CI pending.
+
+
+- Manual Trial now has deterministic work-item scenarios and a role-scoped in-memory task workbench: PM can create/assign and review; assigned role users acknowledge/start/block/submit; PM resolve/close; event trace; cross-role access returns no task/404. The Project detail adapter supplies synthetic role/member read data for the UI. Regression backtest added; CI pending.
+
+
+- Exact current master/code SHA `c8a395c5` passed Unit Tests #3418 and Dependency Audit #1772. Role/dashboard contract is green: 39/39 role profile keys match the canonical catalogue and profile links map to supported routes. This is not task-completion acceptance.
+- Direct source audit shows remaining role dashboard integration gaps that must stay visible: PKS site actual-production dashboard; production yield/exception synthesis; packing counts/weight and lot genealogy; QC sample/chain-of-custody trends; QA release/hold cross-lot acceptance; lab method/result/sample lineage; warehouse PO matching; transport dispatch board/route/ETA/exception aggregation; driver offline/GPS/photo/sync-conflict acceptance; loading shift/actual reconciliation/final sign-off; terminal berth/slot/independent-checker; shipping AIS freshness and actual milestones; survey certificate/quantity reconciliation; cashier bank execution/reconciliation; document checklist/version/expiry/field cross-check; Field Manager offline capture/server sync and cross-module reconciliation. These are source-documented gaps, not inferred PASS.
+- Manual Trial synthetic seed remains one baseline Project with limited records. The 39-role account catalog and dashboard profiles do not yet prove multi-scenario training/backtest or full end-to-end task acceptance.
+
+
+- Source audit confirmed **39/39 canonical roles** have explicit `ROLE_META` dashboard profiles (no missing or extra role keys). Added CI contract that checks exact role/profile equality and validates dashboard navigation links against the frontend's known route set. This proves mapping coverage, not end-to-end task completion. CI pending.
+
+
+- Hardened Manual Trial Access UI against unsupported controls: global account status, reset-password, membership management, and non-PM role revocation are now unavailable rather than actionable; Neon Auth provisioning is not queried in trial. Project PM appoint/transfer/deactivate actions remain enabled because their synthetic API paths are implemented. Added frontend contract tests; CI pending.
+
+
+- Fixed another Manual Trial UI contract mismatch: `/permissions` had returned the current persona's permission string list, while production and Access UI expect catalog rows; current-user permissions are already available from `/me`. Demo now returns read-only canonical permission objects, `/role-templates`, and legacy role rows with UI-compatible fields. Regression covers catalog shape. CI pending.
+
+
+- Added the missing Platform Admin PM governance detail read adapter consumed by Role & Permission UI. The endpoint returns synthetic project/membership/PM role-assignment projection; tests prove assignment is removed on project deactivation while membership and global PM appointment are preserved. CI pending.
+
+
+- Exact-head CI for Master SHA `8bcaffc` passed Unit Tests #3391/#3390 and Dependency Audit #1744/#1743. The Manual Trial PM governance API now matches the UI endpoint for project-scoped PM deactivation; the API preserves global appointment and membership while removing Project ownership. Full live acceptance is still not claimed.
+
+
+- Implemented the missing frontend-requested PM assignment deactivation endpoint in the in-memory demo API. It is Platform Admin-only, validates reason and current Project PM, removes Project ownership but preserves the membership and global PM appointment, and writes a synthetic audit event. Regression covers success, invalid reason, global appointment retained, and access removed. CI pending.
+
+
+### Governance regression correction checkpoint
+
+- Exact current code/master SHA `a5bfb295` passed Unit Tests workflow #3380 and Dependency Audit #1734. All 30 CI steps completed, including backend/frontend builds, typechecks, Docker build, synthetic lifecycle backtest, UX matrix, security matrix, AI benchmark, release verifiers, and capture contracts. Unit suite step passed (871 tests across 97 files at this checkpoint). This is CI/source acceptance only; browser/live runtime acceptance remains open.
+
+
+- CI's remaining failure exposed a real access-control defect: PM visibility used `pm_user_id OR created_by_user_id`, so a former PM retained access after transfer. Removed the historical creator as an access criterion; active appointment + current assigned PM is the access rule. Added an explicit former-PM 404 regression after transfer. Commits `460ee55`, `b130e41`.
+
+
+- Further direct-source diagnosis found the root cause of the remaining 404: PM appointment listing merged the PM user object over the appointment record, overwriting the appointment `id` with the user `id`. Corrected the response projection so the appointment record ID remains stable and PM identity is exposed separately; added regression assertions.
+
+
+- Failed Unit Tests on `c79d14e` (867/871 passed) revealed four assertions that were no longer aligned with actual approved governance: Platform Admin global visibility after a PM-created project, PM appointment ID normalization, Simulator Trainer is not Platform Admin, and PM—not Simulation Trainer—must create/activate Projects.
+- Corrected PM's scoped Project configuration permission (still appointment-gated), normalized appointment route IDs, and adjusted tests to use appointed PM for Project lifecycle and expected role separation. No privileges were added to Simulation Trainer for real Platform Admin/user administration.
+- Code commits `5a8fcd7`, `12e64d1`, `36e533b`, `0bf9c8a`. Exact-head CI is pending; earlier failure is not treated as pass.
+
+
+- Exact code SHA `2036f878` passed complete Unit Tests workflow #3235 and Dependency Audit #1588. All listed build and backtest steps completed successfully. This is CI evidence, not manual browser acceptance. The subsequent master-plan update is documentation-only; application code is unchanged.
+
+
+- The frontend now has an explicitly opt-in Manual Trial login path, separate from Neon Auth. The opt-in is `VITE_PKE_MANUAL_TRIAL_MODE=true`; the runtime permits it only on loopback hostnames. A blocked hostname does not fall back into demo authentication.
+- Simulation token/session storage is isolated under `pke.manual-trial.session`; Project context uses `pke.manual-trial.projectId`, separate from the real workspace key. Login/logout use dedicated demo API endpoints; logout revokes the issued session.
+- Login UI now exposes the canonical 39 role codes plus Platform Admin, Simulation Trainer/Admin, second PM persona, and legacy Warehouse alias (42 synthetic account choices). This provides account coverage but is not yet equivalent to full role task/dashboard acceptance.
+- Added demo API adapters for frontend identity, PM appointment state, selected-Project permissions, Buyer portal identity and Buyer/Supplier shipment projections. The local Vite server now binds to `127.0.0.1` by default; the existing PowerShell launcher also explicitly uses loopback.
+- Added frontend isolation/source-contract tests to the CI suite. These do not substitute for real browser interaction. Dashboard APIs still have partial simulated coverage; missing/unsupported domains must remain visibly unavailable and cannot be marked accepted.
+- No Production Neon, UAT, external provider, Vercel, merge or release action occurred.
+
+
+
+### Demo authorization follow-up (same finalization pass)
+
+- Corrected code SHA `70420b3` has green Unit Tests run #3199 (96 files, 860 tests) and Dependency Audit #1552. All CI steps completed, including connected synthetic lifecycle backtest, P23 matrix, release verifier/dry-run checks, backend/API typecheck, Docker build, frontend typecheck and frontend build. The latest plan-only commit remains awaiting its own exact-head run; no application-code delta since the passing SHA.
+
+
+- CI surfaced a single outdated assertion after the approved PM permission change: PM project activation returned 200 but the test expected 403. The regression expectation was corrected to Admin/PM=200 and other personas=403; the corrected commit is pending exact-head CI.
+
+
+- Hardened write/read boundaries on the manual-trial API: commercial master-data mutations require explicit role permissions; report generation is permission-gated; notification creation is Admin-only; compliance check requires document-view access; export-document listing requires document-view access.
+- PM and Admin receive explicit demo commercial-management permissions; Finance can generate synthetic reports. External Buyer/Supplier and Viewer remain read-only for these operations.
+- Notification read state is user-scoped to prevent one persona's action marking another persona's notification read.
+- `/api/v1/auth/revoke-session` now returns an honest 501 unavailable state instead of claiming a real Neon Auth session was revoked.
+- Regression tests cover the role boundaries and user-isolated notification behavior. These are code/CI checks, not real frontend or live API acceptance.
+
+
+
+### P0 finding and corrective code change
+
+- Source-level review of `src/demo/store.ts` showed that `parseDemoToken()` trusted the token's role segment and did not verify that the bearer token had ever been issued. A string such as `demo.admin.not-a-issued-token` could therefore impersonate the Demo Admin. This is a critical authentication defect in the isolated manual-trial service, despite its loopback-only launch guard.
+- Corrected on PR #20: issued-session registry (in-memory allowlist), 48-byte random token, 8-hour expiry, identity/activity revalidation, and clearing active sessions on Demo reset. Reset is now a revocation boundary; users must log in again after reset.
+- Regression coverage added for forged-token denial (401) and reset revocation; the existing reset workflow now re-authenticates afterward. **Status: code implemented; exact-head CI pending.**
+
+### Direct P36-A findings (not assumed from contracts)
+
+- Demo login supports only seven personas: Admin, PM, Finance, Buyer, Supplier, Warehouse, Viewer. This does not cover the canonical role catalogue and cannot serve as complete training/manual-backtest accounts.
+- The demo server and route handlers are a separate in-memory API; demo server startup explicitly avoids Neon/PostgreSQL/Auth/storage/providers. It is not proven to be a frontend-connected Simulation/Training Center or to exercise the full production API workflow.
+- Route inventory contains explicit `501 DEMO_NOT_AVAILABLE` responses, including project role/member management, operating-profile persistence, and storage presigned upload. These are transparent unavailable states, not successful feature simulation.
+- Demo state reset is deterministic, but role isolation and business permission enforcement need a complete canonical-role matrix; token forgery was the first security blocker fixed in this convergence pass.
+- The previously appended P36-A preliminary matrix must be treated as superseded by these direct source findings; no package is marked complete from demo/contract evidence alone.
+
+### Finalization action queue (same Master document only)
+
+1. Verify CI for the exact current PR head after the auth fix; if failing, correct and repeat.
+2. Complete role-by-role runtime permission audit against canonical catalogue and actual route/API checks; fix default-allow/role mismatch and cross-Project issues found.
+3. Reconcile all P36 personas against canonical roles and build isolated synthetic training accounts/data without Production/UAT writes.
+4. Audit full export lifecycle integration and explicit unavailable/external gates; fix code-owned P0/P1/P2/P3 issues directly, retaining evidence boundaries.
+5. Add and run automated browser-level task flows if repository CI capability permits; otherwise classify accurately and specify only the unavoidable owner acceptance.
+6. Re-run current-head CI and update this Master/ledger. Do not merge, deploy, or release without explicit owner approval.
+
+
+
+- Correct single source identified from owner reference: `PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md`. The referenced historical branch currently exposes Rev2.21, while the P20 working branch already contains Rev2.70 and the broader updated UX specification. Preserve the P20 working-branch master as the current editable basis; do not overwrite it with the older linked snapshot.
+- A previous assistant mistakenly edited `PKE_P03_PLAN.md` and created separate roadmap/changelog files. These are contrary to the owner’s single-document policy and are to be removed from the active P20 branch after this master update is committed. Do not create replacement documents.
+- P36 scope is owner-approved; complete Simulation & Training Center remains unimplemented. Current demo foundation is partial, seven persona roles, in-memory and loopback-guarded.
+- No Neon or Vercel actions, no migration, no Production writes, and no PR merge/release were performed in this documentation correction.
+- Next task: complete P36-A source audit and update this document only. The P36-A role/feature matrix must be based on direct code inspection, not inferred solely from planned Section 56.7 roles.
+
+
+---
+
+## P36-A — Direct Manual Trial / Simulation source audit and corrective hardening (2026-11-30)
+
+### Source basis and document policy
+- Audited the P20 continuation branch directly: canonical role catalogue, Manual Trial auth/store/routes, frontend auth/session/role picker, launcher, HTTP integration tests and frontend contracts.
+- The only project plan updated in this checkpoint is this **Master Implementation Plan**. The obsolete PKE_P03 roadmap is absent from this working branch; no new roadmap, changelog or UX document was created.
+- Working branch: `p20/pm-appointment-first-20261126`. PR #20 remains open/unmerged; no merge/release approval is implied.
+
+### Direct findings — corrected prior preliminary status
+- Manual Trial persona inventory is **42 synthetic account choices**, not seven: 39 canonical role personas plus Simulation Trainer/Admin, PM persona 2 and the legacy Warehouse alias. Canonical role-template catalogue is exposed read-only.
+- Mode isolation is source-enforced: explicit opt-in, development/test only, loopback host, dedicated in-memory API path before normal DB/Auth initialization. The launcher clears database/Auth environment variables and starts API/frontend on loopback.
+- Demo authentication uses issued-session registry, cryptographically random token, 8-hour expiry, identity/activity revalidation and reset revocation. Forged tokens are covered by HTTP regression tests.
+- Implemented synthetic surfaces include PM appointment-first create-Project/portfolio, Buyer/commercial-basis Project creation, PM appointment governance, multi-PM scope, work-item inbox/lifecycle/review/event trace, notification read-state, synthetic document metadata/status transitions, limited reports, and read-only role/permission catalogue.
+- These are **simulation-only source and test capabilities**, not evidence that Production/UAT workflow or browser acceptance is complete.
+
+### Explicit unavailable / partial surfaces found in route inventory
+- Project role/member mutations and their full read models: unavailable (501).
+- Operating-profile persistence: unavailable (501).
+- Private file storage upload/download: unavailable (501); simulated document records are metadata-only.
+- Truck trips, tracking-event creation, warehouse receipts, inventory lots/movements/reservations/holds, shipment allocations, FX records/exposure, journal entries/posting, RAB, chart of accounts, payment instructions, export-document master data, regulatory-source mutation, report export/scheduling, persistent workflow creation, and external notification-provider read models: unavailable or empty synthetic responses. Empty list responses must not be treated as real operational zero or end-to-end PASS.
+- Report file generation is intentionally unavailable. Payment execution remains fail-closed.
+- Manual Trial is not yet a complete Training Center: no proven full export lifecycle simulation, browser-driven role task acceptance, persistent training progress, trainer scoring/lesson orchestration, or production-API parity.
+
+### P36-A corrective findings implemented in source
+1. **Project-context permission bypass:** the shared permission-only guard did not verify Project ownership/assignment when Project context was supplied. A user with the required role permission could request a cross-Project KPI/report or mutation by query/body Project ID. Both permission guards now enforce the same synthetic Project boundary for route params, query and request-body context, fail-closed with 404 on inaccessible/missing Projects, while context-free portfolio/global endpoints remain responsible for filtering visible Projects.
+   - Source commit: `f7eae38f748a0418027dd32c0d7ea41d235d9e58`.
+   - Regression commit: `3edce92aad6a871273d0b5a4ab8a6ea7595227af`.
+   - Added own-Project versus cross-Project query test and cross-Project notification-body denial.
+2. **PM transfer audit gap:** transfer previously changed owner without a required reason or explicit transfer event. It now requires a reason (minimum five characters), returns previous/new owner details and records actor, Project, old/new PM IDs, reason and timestamp in the synthetic event ledger.
+   - Source commit: `7c95c8ce98c2f02ee9a9d521dea671f263949dc2`.
+   - Regression commit: `f48fc8bdb92e0c6687bb48bc781fad53db872216`.
+   - Added missing-reason denial and transfer audit-event assertions.
+3. **Current validation boundary:** these commits are not yet backed by an exact-head GitHub Actions PASS. The connector query for PR-triggered runs returned no run for current commit `f48fc8bdb92e0c6687bb48bc781fad53db872216`; do not infer that push CI passed. The prior documented green checkpoint (96 files/860 tests, Unit Tests run #3199, Dependency Audit #1552) predates these source changes and is not inherited.
+
+### P36-A status
+- Direct source inventory: **COMPLETE for the Manual Trial foundation and route surface reviewed; full canonical-role task acceptance remains OPEN.**
+- Corrective code changes: **IMPLEMENTED / CI PENDING**.
+- Manual Trial feature completeness: **PARTIAL — not release acceptance**.
+- No Neon migration, UAT write, Production write, Vercel action, PR merge, or release action was performed.
+
+### P36-B execution queue — convergence, not scope expansion
+1. Obtain and inspect exact-head Unit Tests + Dependency Audit results for commit `f48fc8bdb92e0c6687bb48bc781fad53db872216`. Resolve all failures and rerun; no PASS until evidence is accessible.
+2. Finish canonical-role API authorization backtest across every role: login/identity, Project visibility, direct Project access, project-context query/body scope, read/write/review, PM appointment lifecycle, reset authority, notifications, documents and reports. Include negative/cross-Project cases and verify empty/unavailable responses are not mistaken for success.
+3. Map every existing UI task to its backend capability. Replace misleading empty/demo data with explicit unavailable/unknown state where needed; keep unsupported mutations fail-closed.
+4. Complete Simulation & Training Center vertical slice only after role-scope foundation is green: trainer console, scenario catalog, isolated account/data reset, scenario progress, task-level pass/fail evidence, and multi-role normal/exception export workflow. Do not create another plan document.
+5. Run synthetic full-process regression and browser-level task flows if supported by repository CI/runtime; otherwise keep browser acceptance explicitly PARTIAL and state the exact external acceptance needed.
+6. Update this Master Plan with exact commit, CI run, tests, failures/fixes and gate status.
+
+### Guardrails reiterated
+- Neon Production remains read-only; UAT schema/data changes require explicit approval and migration SHA verification.
+- Vercel remains completely skipped.
+- PR #20 remains open/unmerged pending review; no merge/release.
+- Only this Master Implementation Plan is the execution/status record.
+
+
+## P36-A follow-on hardening checkpoint — PM governance audit (2026-11-30)
+
+- Extended the governance audit beyond PM transfer: PM appointment status changes now require an administrative reason of at least five characters and record an event containing appointment/user, actor, previous status, new status, reason and timestamp.
+- Added regression assertions for missing-reason rejection and the resulting suspension audit event.
+- Source commit: `d55bdf8bd9233e4283d40031dfb65c86018b54aa`.
+- Test commit / current code head: `5a47209e6389dca10aa7f874f31fcb8942de5270`.
+- Exact-head workflow-run retrieval still returned no runs through the available connector. Unit Tests and Dependency Audit are **PENDING / NOT VERIFIED**; previous green runs do not apply to this code head.
+- Workflows are configured to run on push to `p20/pm-appointment-first-20261126`. No local execution environment was available in this session, so no test result is claimed.
+- No Neon/UAT/Production mutation, Vercel action, PR merge, or release was performed.
+- Next action remains exact-head CI evidence, followed by fixing any failures before further feature work.
+
+
+### Exact-head evidence recheck (2026-11-30, final in-session checkpoint)
+- Canonical role catalogue count verified directly: **39 canonical roles**. Manual Trial offers 42 persona/account choices after Simulation Trainer/Admin, PM-secondary and legacy Warehouse alias.
+- `PKE_P03_PLAN.md` fetch on the working branch returns NOT_FOUND; the active single-source record is `PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md`.
+- Current application/test head: `5a47209e6389dca10aa7f874f31fcb8942de5270`. Latest plan checkpoint commit: `86441e6d5f61f99dc6df7d852126b9dccbe7454a`.
+- GitHub combined commit-status query returned **no status entries** for the code head or latest plan checkpoint; the workflow-run connector also returned no run. This is **NO EVIDENCE / NOT VERIFIED**, not PASS or FAIL. Push triggers are present for both Unit Tests and Dependency Audit on the working branch.
+- Therefore stop code expansion at this checkpoint until the exact-head CI evidence can be retrieved or tests can be run in a permitted environment. Fix any actual failures, then resume P36-B role-scope backtest.
+
+
+## P36-B — Canonical-role isolation backtest expansion + PM governance audit (2026-11-30)
+
+### Additional source changes
+1. Expanded the former 7-role capability check to iterate all Manual Trial personas (expected inventory ≥40), deriving expected outcomes from each persona's exposed permission set and checking Project list, permission projection, document view/create and Project configuration activation.
+   - Handles PM-secondary by creating an owned synthetic Project in the isolated test fixture.
+2. Added a Project-context isolation matrix across every persona for both query-bound KPI reads and body-bound notification mutation. Expected outcomes distinguish trainer admin, PM-secondary owner, platform admin (scope allowed but route permission denied), and unrelated personas (Project not found).
+3. Closed two remaining PM governance audit gaps:
+   - Global PM appointment create/reactivate now requires a reason (≥5 chars) and emits `pm_appointment_created` or `pm_appointment_reactivated` event with actor, PM user, status transition, reason and timestamp.
+   - Direct Project PM assignment now requires a reason and emits `project_pm_assigned` with Project, actor, previous/new PM, reason and timestamp.
+4. Regression assertions added for missing reason, successful reappointment, event evidence, missing direct assignment reason, and assignment event.
+
+### Exact commits
+- Role/context matrices: `439951df60cdb36df0af77ee3839ec5afba94e68`, `3f16bb2fc90f842a2b3ae6aba5ab3d54b403bfa8`, `d94837ea159de701649ef4e24e27e5680e116f75`.
+- PM appointment governance: `d829fa7984ebda93ffe9565c4a1e6a4ded4271c1`.
+- PM governance regression: `5b35a7e5f7a631b07bf32d4c2166ea2e848218c7`, `472252cef68a779df562bcf92aab16788b07c8df`.
+- Current source/test head: `472252cef68a779df562bcf92aab16788b07c8df`.
+
+### Validation boundary
+- Static source review confirms the new test cases and guards are present. **They have not been executed**; GitHub workflow/status retrieval currently returns no run/status evidence for the previous checkpoint.
+- The project-context matrix uses synthetic fixture data only and does not connect to Neon.
+- P36-B role capability and Project-isolation coverage is now **IMPLEMENTED IN TEST SOURCE / EXECUTION PENDING**.
+- PM appointment, reappointment, Project assignment, transfer and deactivation now all require an administrative reason where they change governance state; event audit is covered by tests for appointment-status, reappointment, assignment and transfer. Project-assignment deactivation already had its event assertion.
+- No Neon writes, Vercel action, PR merge, or release performed.
+
+### Next convergence actions
+1. Retrieve exact-head CI for `472252cef68a779df562bcf92aab16788b07c8df`; if absent, identify the trigger/connector limitation before assuming it ran.
+2. Run the expanded Manual Trial integration suite and all repo checks in a permitted runtime, or obtain GitHub Actions evidence. Correct any test fixture/status mismatch.
+3. Continue P36-B route-by-route authorization audit: global read filtering, object-assignment scope, permission aliases, external Buyer/Supplier/Provider views, unsupported mutation guards, and unknown-route default deny.
+4. Then proceed to the Training Center vertical slice using only the existing Master Plan; do not start a new document or feature phase.
+
+
+## P36-B follow-on — commercial synthetic data isolation (2026-11-30)
+
+### Finding and corrective implementation
+- Static route audit found PM-authorized `contract-programs` and `cycle-policies` list/detail routes returned global synthetic records. Project context was checked on some writes but list reads did not filter to the caller's visible Projects. The program PATCH also used unrestricted `Object.assign`, allowing arbitrary field mutation.
+- Implemented Project-scoped visibility through a shared synthetic visibility filter using visible Project `contract_program_id` and program `project_id` associations.
+- Program list/detail now filter to visible Projects; optional `projectId` context is enforced by the shared Project boundary.
+- Program creation now requires an accessible Project context, validates name/positive target quantity, links Project/Buyer/Contract, and stores the Project association.
+- Program PATCH requires accessible Project context, verifies the program is linked to that Project, and uses an allowlist of mutable fields instead of mass assignment.
+- Cycle-policy list is filtered to visible program IDs; cycle-policy creation requires an accessible Project and a Contract Program visible within that Project.
+- Added synthetic regression coverage for PM1 vs PM2 visibility, cross-PM detail denial, and Project-bound cycle policy visibility.
+- Route commits: `a0b94bf9b8e65fe2a1d942c547040ea9f3fb1899`, syntax correction `fb66d76d264ebbbf591d9327a5ad39fa151d7606`.
+- Regression commit: `e6203bb8ce52769707c14bf88ec36abd40e817dc`.
+
+### Current checkpoint
+- Current source/test head: `e6203bb8ce52769707c14bf88ec36abd40e817dc`.
+- Role capability matrix covers the full persona inventory; Project query/body isolation matrix covers all persona choices; PM governance and commercial read/write isolation test source has been expanded.
+- Test execution and exact-head CI remain **PENDING / NOT VERIFIED**. No local repository runtime was available, and the GitHub workflow/status connector has not returned check evidence. Do not call this PASS until actual test execution is available.
+- No Neon, Vercel, PR merge or release action.
+
+### Remaining audit focus
+- Continue object-scope checks for contracts, buyers, supplier/shipment portals, document metadata and report runs. Distinguish global master data from Project-owned records and ensure project associations are enforced on detail/update paths.
+- Then complete the Training Center slice and full normal/exception export lifecycle backtest, using this Master Plan only.
+
+
+### Post-checkpoint correction — PM2 project-program fixture (2026-11-30)
+- Reviewed the expanded commercial-isolation test against PM2 Project creation behavior: Project creation automatically seeds its own Contract Program, so PM2's visible list correctly contains the linked auto-created program plus the separately created program.
+- Adjusted regression expectations to assert both remain Project-linked and PM2 cannot retrieve PM1's program by detail ID.
+- Latest code/test commit: `5721c30172ed0bf50a51af41a7977c9ac2160a75`.
+- Latest plan commit before this note: `bd8b895bb2d5e55405d35a1e014283bc96cecfb1`.
+- Exact-head CI/status retrieval for `5721c30172ed0bf50a51af41a7977c9ac2160a75` returned no workflow runs/status entries. Execution remains **NOT VERIFIED**.
+
+
+## CI failure diagnosis and immediate fix (2026-11-30)
+
+- GitHub Actions was finally visible for commit `46436868cb4ddf47354251295660405af0748488`: Unit Tests run **#3533 FAILED** at the first test step because of one syntax error in the new PM contract-program isolation assertion (missing closing parenthesis).
+- The failure was a test-source parse error, not a runtime authorization assertion. Test summary from run #3533: **860 passed tests**, 96 passing test files, one suite failed to transform (`src/demo/http-integration.test.ts`).
+- Corrected the assertion and committed `a1c06a435fa04a07d4e0d0c62029c3a33fe560a3`.
+- No further code additions until the exact-head rerun is available. The connector has not yet surfaced a workflow run for the corrected commit; status is **PENDING**.
+- Dependency Audit run #1886 was still in progress at the last poll. Continue polling its exact run and collect final result.
+- Current test/code fix head: `a1c06a435fa04a07d4e0d0c62029c3a33fe560a3`.
+
+
+## P36-B — CI-driven correction and reporting/contract visibility hardening (2026-11-30)
+
+### CI findings resolved in source/test
+- Unit Tests #3533 identified an integration-test syntax error (missing parenthesis); corrected.
+- Unit Tests #3539 exposed an over-escaped Bearer-token whitespace regex in `src/demo/auth.ts`. It was a real Manual Trial auth defect: issued bearer tokens were not parsed, causing widespread 401s. Corrected to parse standard Authorization: Bearer whitespace.
+- Unit Tests #3545 then isolated the Project-isolation matrix expectation: PM-secondary has Project access but not notification-manage permission. Updated expected response to 403 (permission denied) rather than 201; unrelated personas remain 404 scope denial.
+- Unit Tests #3553 isolated the seeded Finance persona ID expectation; corrected fixture assertion to the actual seeded Finance identity `DEMO-USER-0032`.
+- Latest test-fix commit: `8737c3ade3a98d705a3d135fd224e363f0b87fb5`. Exact-head CI is pending retrieval.
+
+### Further data-scope corrections
+1. **Contract Programs / Cycle Policies**
+   - Project association and visibility filter enforced for list/detail.
+   - Writes require accessible Project context; Contract Program mutation now allowlisted rather than mass-assignment.
+   - Cycle Policies are filtered to visible Contract Program IDs; creation must reference a Contract Program visible within the same Project.
+2. **Contracts**
+   - Contract list/detail now filter to contracts linked to the caller's visible Project contract/buyer associations; optional Project context further restricts visibility.
+   - PM1 vs PM2 regression fixture uses a second Buyer and Project, ensuring PM1 cannot retrieve PM2's contract while PM2 can access its own.
+3. **Reports**
+   - Report runs with Project context are visible only to users with access to that Project.
+   - Non-admin report generation requires Project context.
+   - Global synthetic report runs are limited to the creator and trainer Admin.
+   - Regression tests cover Project report visibility, missing Project rejection, admin global report, and PM2 cross-Project denial.
+
+### Evidence
+- Dependency Audit Evidence run #1906 completed successfully for the reporting/contract test checkpoint; root and frontend production audit steps both succeeded.
+- Unit Tests run #3553 failed one assertion only: seeded Finance ID in test expectation. The failure was corrected in commit `8737c3ade3a98d705a3d135fd224e363f0b87fb5`.
+- Other observed Unit Test failures during convergence were each traced to the test-source defect/expected status and corrected; no release status is inferred from prior failing runs.
+- Current code/test head: `8737c3ade3a98d705a3d135fd224e363f0b87fb5`.
+- Unit Tests and Dependency Audit for this exact head: **PENDING / NOT VERIFIED** at this checkpoint.
+
+### Guardrails
+- Neon Production/UAT not modified.
+- Vercel remains skipped.
+- PR #20 remains open/unmerged.
+- No release.
+
+
+## P36-B — Simulation & Training Center vertical slice (2026-11-30)
+
+### Implemented
+- Added isolated in-memory `trainingRuns` state; reset clears runs and revokes sessions as before.
+- Added read-only scenario catalog:
+  - `export-readiness`: PM appointment/ownership, assigned work item, document metadata, independent document review.
+  - `document-exception-recovery`: documented exception, correction resubmission, final approval.
+- Trainer/Admin-only run creation, Project-scoped visibility, role-gated step completion, server-evaluated evidence preconditions, failure-note minimum, idempotent passed-step replay, participant tracking, run completion state, and event ledger entries.
+- Added API integration tests for both scenarios, early completion denial, role mismatch denial, exception recovery, required failure note, Project scope, and reset-clears-progress.
+- Added frontend Training Center route/menu/page for Manual Trial Trainer/Admin only; scenario catalog, Project selection, run start, role-specific step completion, evidence/progress display, refresh, and explicit synthetic-only boundary. Added responsive CSS.
+
+### Commits
+- Training state: `d82b998a5f50762107f8a303485c21a7f5d42bec`.
+- Training API: `2f4d2bcaa0b503398b986288d8c788c2ee522858`; type guard correction `95548f58e46f0f700d6d60f43f3f7c94f2ad8d61`.
+- Training UI: `a3a865fb06c7ca2253eaeecc1f59b39f7d9a8131`; styles `7b269e632ea1c2835d13a718f5384599b2dab34a`; trainer permission context type `6ec5bb5f9cd46df296289c008909631e10d84e2f`.
+- Training regression: `94a571aff188da6de017a93d7fc0d831a7088b1d`, exception recovery `204a64f80292c7303d197acb9806c4a406d048b0`, trainer/project visibility `f319b54be8c81b7e217d4929931c30f864ffbaab`, reset coverage `141f00169b26763ba508c7385480b1e2c46a24d9`.
+
+### Validation status
+- Latest Unit Tests run **#3579**: unit/security suite and all offline backtests/contracts passed; backend build and backend typecheck passed. Docker build was still running at last poll; frontend typecheck/build are pending.
+- Earlier Unit Tests #3573 surfaced the expected frontend type error for the training page gate; added `isAdmin` and `manualTrialMode` to the workspace-access type. Latest run #3579 includes this fix.
+- Latest exact source/test head: `141f00169b26763ba508c7385480b1e2c46a24d9`.
+- Training Center API and UI remain **synthetic-only**. No live storage, camera/GPS, Neon, external integrations, production API parity, or real training persistence.
+
+### Next
+1. Finish exact-head Unit Tests #3579 (Docker + frontend typecheck/build) and Dependency Audit #1932.
+2. If green, run one final exact-head regression after updating this plan.
+3. Continue remaining route/object-scope audit and normal/exception export lifecycle acceptance; maintain explicit gaps for live browser/API/storage acceptance.
+
+
+## P36-B final exact-head convergence checkpoint (2026-11-30)
+
+- Exact branch checkpoint validated by GitHub Actions:
+  - Unit Tests **#3581 — SUCCESS** (`46419923637`): offline security/unit suite, P22 export lifecycle backtest, P23 UX matrix, P19 assurance contracts, migration/release-package verifiers 052/054/055/113–117, Field Capture contracts, P24 AI benchmark, P25 security matrix, P27 operational vertical-slice matrix, backend build/typecheck, Docker build, frontend typecheck and frontend build all completed successfully.
+  - Dependency Audit Evidence **#1934 — SUCCESS** (`46419923677`): root/frontend production dependency audits, tree audits and evidence upload succeeded.
+- Exact validated plan/head commit: `b2f39700a03f1eb96967abe0c4141cbc6e613011`. Code/test head represented in that commit: `141f00169b26763ba508c7385480b1e2c46a24d9`.
+- Training Center normal and exception-recovery scenario tests passed as part of the offline security/unit test step. The earlier frontend gate typecheck issue and backend missing-scenario guard were corrected before this green checkpoint.
+- P36-B current status: **IMPLEMENTED / CI GREEN** for the source/test/UI slice. Live browser/multi-role acceptance and live external integrations remain **PARTIAL/GAP**, not claimed complete.
+- PR #20 remains open/unmerged; no merge/release action. Vercel skipped. Neon Production/UAT unchanged.
+
+### Next execution queue — remaining product acceptance
+1. Continue object-scope audit for contracts, buyer/supplier/transporter portals, document metadata, report runs and unsupported mutation routes. The newly scoped commercial/contracts/report surfaces are covered by synthetic regression.
+2. Run browser-level multi-role/manual-trial acceptance for Training Center, Project selection, task/document workflows, mobile responsive layout, and reset/session invalidation. CI typecheck/build does not substitute for browser acceptance.
+3. Complete normal + exception export lifecycle simulation beyond Training Center: commercial basis, Project ownership, task/review, document status, logistics hand-off, shipment allocation, finance/reporting boundaries, and exception/recovery scenarios. Keep unsupported surfaces visibly unavailable.
+4. Close external acceptance gaps only when authorized test providers/runtime exist: private storage HTTP round-trip, AIS licensing/provider, bank execution, live model calibration/human adjudication.
+5. Keep release CONDITIONAL until all release-critical acceptance gaps have evidence and PR review/approval.
+
+
+## P22 recovery acceptance extension — downstream evidence invalidation (2026-11-30)
+
+- Added a regression to the existing P22 full-process backtest: when a previously complete shipment develops a loading quantity conflict, downstream document/customs/voyage/settlement readiness is suppressed; after loading is repaired, those downstream stages remain **pending** and the shipment remains incomplete until each is re-evaluated.
+- This protects against a false-green recovery shortcut where resolving one upstream exception could reuse stale downstream readiness.
+- Test commit: `650723eaa7bfe0b39b4491adfd64ac4672d5dd7a`.
+- Exact-head Unit Tests and Dependency Audit are **PENDING** until GitHub Actions evidence is retrieved.
+- No database writes, Vercel actions, PR merge, or release.
+
+
+## P36 commercial-basis integrity correction — executed-contract creation (2026-11-30)
+
+- Route audit found PM Project creation with `basisType=executed_contract` silently created a new active Contract placeholder whenever the Buyer/reference did not match an existing contract. This could falsely represent an unverified reference as an executed contract.
+- Corrected Manual Trial route: an executed-contract Project now requires an existing **active** Contract matched to both Buyer and reference. Missing/mismatched contract returns `404 DEMO_EXECUTED_CONTRACT_NOT_FOUND`; no Contract record is created as a side effect.
+- Regression added: unknown contract reference fails without changing contract count; valid seeded contract succeeds and links its Contract ID.
+- Route commit: `46242c765b60e269f380c227b2209485db1afb87`; regression commit: `3c6f3a6cb9c96620c20d57399729cd34140e8422`.
+- This is a Manual Trial simulation integrity fix; it does not change Neon schema/data or live Production behavior.
+- Exact-head CI pending; no Neon writes, Vercel actions, merge, or release.
+
+
+## P36 idempotency payload integrity correction (2026-11-30)
+
+- Follow-up route audit found Project creation idempotency replay accepted a reused key for the same PM even if the request changed Buyer, commercial basis/reference, quantity, name, settlement unit, or export country. The endpoint returned the prior Project without identifying a conflicting payload.
+- Implemented a normalized payload match for the core Project-creation fields. Exact replay remains idempotent; changed payload returns `409 DEMO_IDEMPOTENCY_CONFLICT` without creating another Project.
+- Regression covers exact replay and same-key quantity change rejection.
+- Route commit: `0e40f70082ba7857e5e3577584aef302388e6394`; test commit: `4150178416b15ff7140b90700d167ab9275d3074`.
+- This remains synthetic Manual Trial behavior only. CI is pending for the new exact head; no Neon writes, Vercel, merge or release.
+
+
+### Idempotency payload coverage extension
+- Expanded the same-key payload comparison to include descriptive/evidence fields (`description`, `basisDate`, `evidenceUrl`, `commercialTerms`) in addition to the commercial identity, quantity and Project fields, so replays cannot silently discard changed evidence/context.
+- Commit: `7916cd0c4a35a984762985a12145a032f4bd0c4c`. Exact-head CI evidence is pending.
+
+
+### Commercial-basis enum validation
+- Added fail-closed validation for unknown commercial basis values. Only `buyer_agreement` and `executed_contract` are accepted; malformed values now return `400 DEMO_COMMERCIAL_BASIS_INVALID`.
+- Regression added for an invented basis type. Commit: `40a53521b3e132394da4e48b58403b0f0b45e7ee`; test commit: `1a3b5d0b644c08f9ab6ebbfc0c834b733f65a3b7`.
+- CI remains pending for the latest code/test head.
+
+
+### CI-driven normalization correction
+- Unit Tests run **#3609 FAILED** only on the new exact-replay assertion: optional `contractReference` was persisted as `null` but the replay comparison normalized omission to an empty string. This was a normalization mismatch, not a product workflow failure.
+- Corrected the comparison to normalize blank/omitted contract reference to `null`, matching the stored Project representation. Commit: `2b8ea54177a5fc6c054bbb4f037a93c9b5c68073`.
+- Rerun exact-head CI is pending. Prior failure: 96 test files passed; 880/881 tests passed; 1 assertion failed.
+
+
+### CI-driven fixture-count correction
+- Unit Tests run **#3611 FAILED** in the same PM governance integration test after the new executed-contract success path correctly created a second PM-owned Project. The later transfer assertions still expected the pre-addition portfolio count.
+- Updated the expected post-transfer portfolio to retain the original PM's initial Project plus the executed-contract Project; the transferred agreement Project is no longer visible to the former PM. Test commit: `17ebe4166417cacc0c463dac8632fc5b5bf1614e`.
+- This is an expected fixture accounting correction; exact-head rerun pending.
+
+
+## P36/P22 maraton checkpoint — exact code/test head verified (2026-11-30)
+
+- Latest code/test head: `17ebe4166417cacc0c463dac8632fc5b5bf1614e`.
+- GitHub Actions exact-head evidence:
+  - Unit Tests **#3615 — SUCCESS** (run `46424885606`): **97/97 test files, 881/881 tests passed**; connected P22 lifecycle backtest, P23 UX matrix, P19 assurance contracts, migration/release gates 052/054/055/113–117, Field Capture contracts, P24 AI benchmark, P25 security matrix, P27 operational vertical-slice matrix, backend build/typecheck, Docker build, frontend typecheck/build all passed.
+  - Dependency Audit Evidence **#1968 — SUCCESS** (run `46424885616`): root/frontend production dependency audits and dependency-tree evidence passed.
+- Corrective convergence completed:
+  1. Recovery acceptance: downstream stages are invalidated and require re-evaluation after upstream repair.
+  2. Executed-contract basis: no placeholder contract creation; active Buyer-matched executed Contract must already exist.
+  3. Project idempotency: conflicting payload reuse returns 409; exact replay works. Optional contract reference normalization fixed after CI identified null-vs-empty mismatch.
+  4. Commercial-basis enum: fail-closed for unknown values.
+  5. PM portfolio transfer fixture adjusted for the added executed-contract Project.
+- Latest source/test commit above is green. The Master Plan documentation checkpoint is being recorded in this commit; its own doc-only CI may still be running.
+- **No Neon changes, no Vercel deploy, no PR merge, no release.** PR #20 remains open/unmerged; live browser/storage/provider acceptance remains a gap.
+- Next marathon focus: remaining external/object-scope audit and acceptance evidence, then close browser/manual-trial and full multi-role lifecycle gaps without using unauthorized Production data writes.
+
+
+## External portal identity/scope audit continuation — fail-closed correction (2026-11-30)
+
+- The route audit identified a synthetic Manual Trial scope defect: Buyer/Supplier portal shipment and project-list endpoints were using general assigned-Project visibility. The seeded demo Project included external personas in its generic assignment list, which was not equivalent to Buyer/Supplier entity linkage.
+- Buyer portal now requires an explicit persona-to-Buyer identity (`buyerId`) and filters Projects through direct Buyer linkage, Contract Program Buyer, or Contract Buyer. The seeded Buyer persona is explicitly linked to `DEMO-BUYER-0001`.
+- Supplier portal and supplier-project list now fail closed until a Supplier identity and explicit Project-Supplier linkage exist. The synthetic dataset currently has no supplier association, so the Supplier persona receives empty results and `identityMapped=false`; it no longer sees all assigned Projects.
+- General Project visibility helper was hardened too: Buyer visibility follows Buyer entity linkage; Supplier visibility follows explicit Project-Supplier linkage; otherwise denied. PM appointment ownership and other internal role assignment rules remain unchanged.
+- External project-list endpoints (`buyer-projects`, `supplier-projects`) are entity-scoped; Buyer read of Buyer records is identity-limited. Regression tests cover Buyer isolation from a PM-created unrelated Project, Supplier empty/unmapped state, and Supplier direct Project access denial.
+- Commits: `c30f2972193eefb718ea4d294efd26f70d46e3c9` (portal routes), `8e9a6e73c9960f687b9e906b785eec456950a27` (Buyer persona identity), `ec49d300e82b632a1e77f2ed8f6acf720d46532b` (Supplier remains unmapped), `16c0ceeb09100551c0437a49fbe2fe3800eeee81` (auth identity context), `0f0c05e56759abc0d24a689909acfac2028fbaff` (project lists), `364cf589f9a38c81a47be9a911ab081f574e509d` (portal tests), `a5912280f14b516a48ae997aed3cb34dfc585c5c` (generic project visibility), `5b180a07f0a242e42e0174f893c72bec73851768` (Supplier cross-scope test).
+- Exact-head CI pending. This audit correction is synthetic Manual Trial only; no Neon Production data changes.
+
+
+### CI audit correction — synthetic generic Project must not inherit Buyer commercial linkage
+- CI Unit Tests #3637 exposed fixture assumptions that the generic Project endpoint auto-attached the first Contract Program. That behavior could incorrectly make a PM's generic/internal Project visible in a Buyer portal.
+- Removed the implicit default Contract Program from generic Project creation. A Program can only be attached if explicitly supplied and visible to the caller; invalid/unavailable Program IDs fail closed.
+- Adjusted persona scope tests to treat Supplier as unmapped (no generic Project access) and Buyer KPI permission denial as 403, while the direct Buyer cross-Project/resource isolation checks remain 404.
+- Corrected portal test expectations to require only the Buyer-linked Project and zero Supplier Projects until an explicit Supplier association exists.
+- CI #3637 initial result: 4 expectation failures in the external persona tests (877/881 tests passed); source fixes are in commits `4a3165cc100925237e61bf4316e04b3ccfea6a40`, `6c31774f4d77efbb7045113e902b42f59e4d2dcb`, and `8a6605fb797d4c6101df953dc17f9860ae99cdbf`. New exact-head CI pending.
+
+
+### Project mutation governance audit — direct PATCH bypass closed
+- Further audit found generic `PATCH /api/v1/projects/:id` previously used unrestricted `Object.assign`, allowing an authorized Project configurator to bypass PM transfer/appointment governance by changing `pm_user_id`, `assigned_user_ids`, Buyer/Contract linkage, or lifecycle status directly.
+- PATCH is now allowlisted to safe editable attributes (name, description, target quantity, settlement unit, export country). Governance-owned fields and unsupported fields are rejected with `400 DEMO_PROJECT_PATCH_FIELDS_INVALID`; supported values are validated.
+- Regression verifies ownership/linkage/assignment/status mutation rejection and a valid name/quantity/country update. Portfolio fixture quantity expectation updated accordingly.
+- Commits: `19e4b893d5d0a2f0d4e2c903ed2094f2edddc6bf` (route), `ab6634740fbd13be577c3db3ab56fe5b79ee952f` (test), `cba148382665980f1caf83c566dd96e46d81f8e6` (KPI fixture), `29317202b4d8f8e900c08fc09f6fe15298cc71f5` (external persona scope expectation).
+- CI run `#3645` had one remaining assertion mismatch after identity scope enforcement (Buyer cross-Project KPI correctly returned 404 rather than the expected 403); this expectation was corrected. Exact latest-head CI pending.
+
+
+### Buyer master-record identity enforcement
+- Buyer list/detail read endpoints previously hard-coded the synthetic Buyer ID for the Buyer persona. They now use the authenticated persona's explicit `buyerId` mapping, preserving entity-scoped behavior if additional Buyer personas are introduced.
+- Commit: `f5f89e9a9bc1d0df7dea769008f803c9b728cd8c`. CI pending.
+
+
+### Buyer Project detail minimization
+- Buyer entity visibility was further narrowed: direct Project reads now use the Buyer-safe Project projection; Project detail omits internal member and role lists and does not expose `assigned_user_ids` or `created_by_user_id`. Internal personas retain their synthetic read-only detail projection.
+- Regression verifies Buyer detail contains no internal membership/role projection or assignment/creator IDs.
+- Commits: `2c5912b2dc114ac41d0b051a6f4329d7bf7bdf13` (route), `622ef0ef9707ca9ea9e49b932e110b21c12d839d` (test). CI pending.
+
+
+### CI-driven Buyer projection correction
+- Unit Tests #3665 isolated a single remaining Buyer portal projection leak: the generic Project projection spread the full Project object, so Buyer-safe detail still exposed `assigned_user_ids`.
+- Replaced the Buyer projection with a minimal allowlisted shape and applied it consistently to Buyer `/projects`, `/projects/:id`, and detail routes. Internal IDs/assignment/creator fields are not returned; safe commercial/operational fields and PM contact display remain.
+- CI #3665: 880/881 passed; 1 test failed specifically on the assignment-field leak. Corrected in `ca48552205b046f5b89e881c2ea67a818fc92e7f`; regression extended in `fde196ade001631cf98180141b0797092e52f2b5`. Latest-head CI pending.
+
+
+### Synthetic Supplier association added for positive portal backtest
+- The earlier fail-closed Supplier fixture was upgraded to a positive and negative scenario: Manual Trial now seeds `DEMO-SUPPLIER-0001` and explicitly links it to the baseline Project. New PM-created Projects do not inherit that linkage.
+- Supplier persona is mapped to this Supplier; Supplier portals/project lists return the linked baseline Project only and reject cross-Project access.
+- Supplier Project list/detail projections now minimize returned fields and suppress internal membership/role and Buyer/commercial information.
+- Regression verifies positive linkage, unrelated PM Project isolation, and minimized Supplier detail projection.
+- Commits: `897a61e0f447e41855f4523639f91cb0c491d282` (synthetic Supplier/link), `3efdb0ae82851c9dc0b18be5bb464be4b99f47da` (portal positive/negative tests), `0c8fb2a351701d7743aaa2b81c9dbfc1f5921c7e` (Supplier projection), `fa50545491fa04bfaf94471720e36fb5f7cf7410` (projection test). CI pending.
+
+
+### CI fixture correction — Supplier is now mapped
+- Unit Tests #3681 correctly identified two stale persona assumptions after the positive Supplier fixture was added: canonical persona visibility still expected Supplier to have no Project, and capability backtest still treated Supplier as unmapped.
+- Updated both tests to include the linked baseline Project and exercise its capability matrix; cross-Project denial is still explicitly covered against a PM-created Project in the external portal test.
+- CI #3681: 879/881 tests passed; 2 failures were fixture expectations only. Test correction: `78296c561d702dcc0fa8f10eca8a932b0c100121`. Exact-head CI pending.
+
+
+### CI-driven deterministic work-item event trace
+- Unit Tests #3685 found one timing-sensitive assertion: work-item events sorted only by timestamp could reorder two events sharing the same millisecond timestamp. The recorded transition sequence is logically submit → resolve → close, but equal timestamps caused the trace to display resolve before submit.
+- Added deterministic ID tie-breaker after timestamp ordering so same-timestamp events retain creation sequence.
+- CI #3685: 880/881 passed; the only failure was this event-order assertion. Fix commit: `920e92f968fdc2d1b123adec2e2e66fcc466ac30`. Exact-head CI pending.
+
+
+### Exact-head convergence after portal and event-trace audit (2026-11-30)
+- Latest source/test head `920e92f968fdc2d1b123adec2e2e66fcc466ac30` verified:
+  - Unit Tests **#3689 — SUCCESS** (run `46434010022`): offline security/unit tests, P22 lifecycle, P23 UX matrix, P19 assurance, migrations/release verifiers, Field Capture contracts, P24/P25/P27 readiness, backend build/typecheck, Docker build, frontend typecheck/build all green.
+  - Dependency Audit **#2042 — SUCCESS** (run `46434010160`): root/frontend production audits, dependency-tree audits and evidence upload green.
+- Latest audited behaviors: explicit Buyer/Supplier identity linkage; both external portals are entity-scoped; Supplier mapped positive access plus cross-Project denial; Buyer/Supplier-safe Project projections; PM generic Project creation no longer implicitly inherits Buyer Contract Program; Project PATCH allowlist prevents PM/Buyer/assignment/contract/status governance bypass; work-item event trace ordering is deterministic for equal timestamps.
+- No Neon write, Production mutation, merge or release. PR #20 remains open/unmerged. Vercel may automatically redeploy from GitHub commits as noted by the user; no manual Vercel deployment action was initiated.
+
+
+## Contract Program integrity audit continuation (2026-11-30)
+- Contract Program create now validates Buyer and Contract references against active synthetic records; Contract must belong to selected Buyer. Settlement units are constrained to supported Project units. Cadence/generation mode values receive bounded nonempty text validation.
+- Contract Program PATCH now uses an allowlist and rejects Buyer/Contract linkage changes and other unsupported fields. Name, quantity, unit, cadence, generation mode, description and active flag are validated before mutation.
+- Regression covers invalid Buyer, invalid unit, forbidden Buyer/Contract linkage patch, and a valid quantity/unit update.
+- Route commit: `e228b9fe51fe72c2f1627aa1b9aa22cf2a469208`; test commit: `df6f262d7e82c9149862d91e6e582b8299a504e2`. CI pending.
+
+
+### Cycle Policy payload validation
+- Cycle Policy creation now validates bounded cadence/generation-mode values and a positive finite target quantity before persistence; invalid payloads return `400 DEMO_CYCLE_POLICY_INVALID`.
+- Regression rejects zero target quantity and confirms a valid PM-scoped Cycle Policy still creates.
+- Route commit `88d643575411f9db900c67ae0622b25128168158`; test commit `96ed1d0a18e715d005cd21afc442e4249307f1a5`. CI pending.
+
+
+### Buyer master-data mutation validation
+- Buyer creation now validates name, optional code uniqueness/length, and ISO alpha-2 country. Duplicate codes return `409 DEMO_BUYER_CODE_CONFLICT`; invalid fields return `400 DEMO_BUYER_INVALID`.
+- Buyer PATCH now uses an allowlist, validates all fields, prevents identity/association field injection, validates boolean active status, and rejects duplicate codes.
+- Regression covers duplicate Buyer code, invalid country, and forbidden Buyer PATCH fields.
+- Route commit `70d33f4f3e5a96b5be3635ea4b6ae3426415f796`; test commit `bb90b151c88fc0aa9b6d0100ff9dd54c6eda68a1`. CI pending.
+
+
+### Commercial data validation checkpoint — exact code/test head green (2026-11-30)
+- Latest code/test head `bb90b151c88fc0aa9b6d0100ff9dd54c6eda68a1` verified:
+  - Unit Tests **#3709 — SUCCESS** (`46434906238`): full offline tests, P22, P23, P19, migration/release verifiers, Field Capture, P24/P25/P27, backend build/typecheck, Docker production image, frontend typecheck/build passed.
+  - Dependency Audit **#2062 — SUCCESS** (`46434906546`): root/frontend production dependency audits, tree audits and evidence passed.
+- New integrity fixes covered: Contract Program Buyer/Contract validation and update allowlist; Cycle Policy positive quantity/text validation; Buyer master-data uniqueness/ISO country/allowlisted patch validation.
+- Exact code/test head is green. Master Plan doc-only checkpoint will trigger its own CI. No Neon Production writes, merge, release, or manual Vercel action.
+
+
+### Contract master-data validation and Project linkage
+- Contract create now requires a visible Project context, active Buyer, matching Project commercial Buyer (when defined), unique Contract code per Buyer, bounded code/name, valid start date, and valid end date not earlier than start.
+- New Contract records retain explicit `project_id`; scoped contract reads now include project-linked Contracts, in addition to existing Buyer/Contract linkage.
+- Regression covers Buyer mismatch, invalid dates, duplicate code, and valid Contract creation.
+- Commits: `accd9a80bde5b7fd822b3262b2238d48425f4352` (create validation), `158a9d820eb1509908220c3abe78b5863745b265` (read-scope linkage), `7baf15c57f1a6b1faad160f640fea0615bb5508e` (tests). CI pending.
+
+
+### External reporting projection minimization
+- Buyer/Supplier Project report responses now use their respective allowlisted Project projections; external report-run lists omit creator identity and retain only report metadata for visible Projects.
+- This is defense-in-depth for future permission changes; current external roles are still permission-gated.
+- Commit: `b1e64a217d02ddc4c5566c19a1444d583f1635d8`. CI pending.
+
+
+### Contract and external-report audit — CI convergence
+- Contract integrity code/test head `7baf15c57f1a6b1faad160f640fea0615bb5508e`: Unit Tests **#3719 — SUCCESS** (`46435422031`) and Dependency Audit **#2072 — SUCCESS** (`46435422005`).
+- External report minimization source head `b1e64a217d02ddc4c5566c19a1444d583f1635d8`: Unit Tests **#3723 — SUCCESS** (`46435703889`) and Dependency Audit **#2076 — SUCCESS** (`46435704020`). Full backend/frontend build and all P19/P22/P23/P24/P25/P27 gates passed.
+
+
+### Buyer Contract read-scope derivation correction
+- Audit found baseline seeded Buyer Project did not carry direct `buyer_id`/`contract_id`; those associations lived on its Contract Program. Contract read-scope helper therefore could omit the Buyer’s linked Contract despite correctly scoped Project access.
+- Contract visibility now derives Buyer and Contract linkage through the visible Project’s Contract Program for Buyer/internal personas. Supplier scope deliberately does not inherit Buyer/Contract linkage; Supplier sees only explicit Project Contract linkage.
+- Regression verifies Buyer can read the linked baseline Contract through entity scope. Commit `3d5b2be57c90e14e1a6d143b127130cb6ab52cea` (helper), `3c634de8460ef07ead186b82513866a1de5f33fc` (test). CI pending.
+
+
+### External document metadata minimization
+- Buyer/Supplier document and requirement list responses now use allowlisted projections. External personas do not receive internal storage object keys/file references, uploader/reviewer IDs, requirement override reasons, or other internal requirement fields.
+- Regression creates synthetic metadata with deliberately populated internal storage and actor fields, then verifies Buyer-visible document fields omit them. No actual file storage is used.
+- Route commit `d04c3499c31ec8c80f8a8fefcb1294f5605c6c50`; test commit `96b5d129dcc697d21e7cb876f01c1aabc9e11544`. CI pending.
+
+
+### External notification identity minimization
+- Buyer/Supplier notification projection now omits creator/recipient internal IDs, read-by identity arrays, and internal raw identity fields while retaining notification content, project/work-item context, timestamp, read state, priority and category.
+- Regression creates a Project-targeted notification to the Buyer persona and verifies the external projection does not expose internal identity/read-tracking fields.
+- Route commit `2736cae9aae72cfbe6a17d8d6dff0ae09561ab98`; test commits `fb9f9405a1cb2304586ab8fa62c85c0ffbe7bcaf`, `ebcf36d451a61340eaa7dcd51cae8db2132e8d8a`. CI pending.
+
+
+### External portal identity/data minimization — exact-head CI green (2026-11-30)
+- Latest code/test head `ebcf36d451a61340eaa7dcd51cae8db2132e8d8a` verified:
+  - Unit Tests **#3745 — SUCCESS** (`46436602169`): all offline/security tests, P22 lifecycle, P23 UX, P19 assurance, migrations/release verifiers, Field Capture contracts, P24/P25/P27, backend/frontend typecheck/build and Docker production build passed.
+  - Dependency Audit **#2098 — SUCCESS** (`46436602117`): root/frontend production audits, tree audits, evidence upload passed.
+- External portal scope now includes explicit Buyer and Supplier associations, scoped Project/Contract reads, minimized Project/report/document/requirement/notification projections, cross-Project denial, and positive/negative synthetic portal tests.
+
+
+### Buyer/Supplier portal UX and API shape convergence
+- Frontend Buyer Workspace previously treated Project summary records as shipment records and attempted an unavailable milestone endpoint. Rebuilt it to accurately display scoped Project summaries and explicitly state that shipment/milestone/contract/document grants are not yet enabled.
+- Supplier Workspace now loads the authenticated `/supplier/shipments` projection and displays only linked Project summaries instead of a static no-data page. Product, capacity, and allocation data remain clearly marked unavailable until modeled.
+- External summary endpoints now include safe export-country code, and regression verifies both Buyer and Supplier summaries.
+- Frontend commit `4e3f03024f2a6a3cb2fc88c4f8857bf60f6fd2c3`; API commit `dc8491a2a40986324b27ff2742a1f6ce3e4db60c`; test commit `56fb1d7d4be8c921cfb3a1b65c8522c436e6b6e0`. CI pending.
+
+
+### CI-driven Buyer Portal contract expectation update
+- Unit Tests #3755 caught one stale source-contract assertion in the older P17 Buyer Portal test that required the removed “Lihat milestone” UI. The new portal correctly no longer calls an unavailable milestone endpoint and explicitly labels milestone/document/contract grant functionality unavailable.
+- Updated the source-contract test to assert the new accurate Project-summary UX and absence of the obsolete milestone control.
+- CI #3755: 880/881 passed; this was a stale UI expectation only. Test correction commit `8e54f24c72060169658dd70f2844665e18efb994`. Exact-head rerun pending.
+
+
+### Buyer/Supplier portal UX checkpoint — CI green
+- Exact source/test head `8e54f24c72060169658dd70f2844665e18efb994` verified:
+  - Unit Tests **#3759 — SUCCESS** (`46437498787`).
+  - Dependency Audit **#2112 — SUCCESS** (`46437498783`).
+- Buyer portal now shows entity-scoped Project summaries instead of treating Project rows as shipment/milestone records. Supplier portal loads linked Project summaries. Unimplemented shipment/milestone/product/capacity/allocation features are explicitly labeled unavailable rather than presented as empty or fabricated data.
+- The only CI correction was updating an older source-contract assertion from the removed milestone button to the new honest Project-summary UI.
+
+
+## P36 Manual Trial unsupported-mutation fail-closed acceptance (2026-12-01)
+
+- Added a single HTTP integration acceptance covering 12 unsupported Manual Trial mutation surfaces: project roles, project membership, contract update, report scheduling, workflow persistence, presigned storage upload, truck trips, inventory lots, journal entries, payment instructions, export documents, and regulatory source persistence.
+- Each route must return `501 DEMO_NOT_AVAILABLE`; before/after state counts are compared across Projects, contract programs/contracts, document data, logistics/inventory, finance, workflows/report scheduling, and regulatory sources. This prevents a stub endpoint from appearing to succeed or silently mutating synthetic data.
+- Test commit: `96bfe415fa39130dfc45c6de86de1645622a1bf6`.
+- Exact-head Unit Tests and Dependency Audit evidence pending.
+- No Neon writes, Vercel deployment, PR merge, or release.
+
+
+### CI-driven test-fixture correction
+- First Unit Tests run **#3773 FAILED** in the new fail-closed acceptance because several optional seeded state arrays (e.g. `truckTrips`) are intentionally absent from the synthetic Manual Trial state and the test snapshot dereferenced them.
+- Corrected the test to count only arrays present and compare a key-based state snapshot. No product behavior changed.
+- Fix commit: `863d8291ac8b44a0f4685a4c7e02ac414b6827e3`; rerun pending.
+
+
+### CI-driven fail-closed status normalization
+- Unit Tests run **#3777** exposed a second expectation mismatch: Payment Instructions intentionally use the stronger `503 PAYMENT_UNAVAILABLE` contract rather than the generic `501 DEMO_NOT_AVAILABLE`.
+- Adjusted acceptance to require that exact payment-specific fail-closed response, while all other unsupported mutation stubs return 501. State snapshots remain the no-mutation assertion.
+- Test commit: `b1687423849344c7ecc1e0f5075a87a607a20c0a`; rerun pending.
+
+
+### Unsupported mutation matrix expansion
+- Expanded the same acceptance from the initial 12 routes to a broad set covering operating-profile persistence; role/member CRUD; report scheduler/audit export; tracking and warehouse receipts; inventory movement/reservation/hold; shipment allocations; FX rate/exposure; journal posting/lines; RAB and chart-of-accounts; payment instruction update; export document catalog/requirements/documents; admin password reset; Auth revocation; and privileged audit actions.
+- All routes are expected to return their explicit fail-closed response (501 for unavailable Manual Trial features, 503 for payment execution), with synthetic state snapshot unchanged.
+- Test commit: `6d29065f6e04e40405ad85f53835d2a940e91e09`. Exact-head CI pending.
+
+
+### CI-driven Project PATCH normalization fix
+- Unit Tests run **#3781 FAILED** during backend TypeScript build after route audit revealed an earlier Project PATCH normalization refactor referenced `normalizedSettlementUnit` without declaring it. The test step itself had passed.
+- Added explicit normalization using the existing settlement-unit helper and fail-closed allowed values `MT`, `KG`, `Ton`, `T`; invalid unit aliases (e.g. shipment) are rejected.
+- Regression added for invalid alias and normalized `ton → Ton`.
+- Route commit `6e87e869c0a16ffaad23a8be90e908a4742a2a32`; test commit `0127d921cbb56d6b7d74c5a4dc07d0af6808105a`. Exact-head CI pending.
+
+
+### CI-driven payment route matrix matcher correction
+- Unit Tests **#3785 FAILED** only because the expanded fail-closed matrix matched the exact POST payment path but not the PATCH path. Both routes correctly returned `503 PAYMENT_UNAVAILABLE`; test matching now treats all payment-instruction paths as the payment fail-closed contract.
+- Matcher fix commit: `751ad547d73a32a2672d53076d522ec52c6ec010`; exact-head rerun pending.
+
+
+## P36 expanded fail-closed matrix + Project PATCH normalization — exact-head CI green (2026-12-01)
+
+- Latest code/test head: `751ad547d73a32a2672d53076d522ec52c6ec010`.
+- Unit Tests **#3795 — SUCCESS** (run `46539544518`): full offline security/unit suite, P22 lifecycle, P23 UX matrix, P19 assurance, migration/release verifiers 052/054/055/113–117, Field Capture contracts, P24/P25/P27 readiness, backend build/typecheck, Docker image, frontend typecheck/build all passed.
+- Dependency Audit **#2148 — SUCCESS** (run `46539544555`): root/frontend production audits, dependency-tree audits and evidence passed.
+- Expanded fail-closed acceptance now checks all listed unsupported Manual Trial mutation surfaces and verifies state snapshot unchanged; payment-instruction mutations must return `503 PAYMENT_UNAVAILABLE`, all other unsupported routes `501 DEMO_NOT_AVAILABLE`.
+- Project PATCH settlement-unit validation/normalization regression passed.
+- Earlier fixture/assertion mismatches were corrected via CI; final code/test head is green.
+- No Neon writes, Production changes, PR merge, or release. Vercel auto-redeploy may occur from GitHub integration; no manual Vercel operation.
+
+
+## P36 Training Center persona-role alias correction (2026-12-01)
+
+- Direct frontend/API audit found the Training Center's PM step role gate used raw persona role strings. The secondary PM persona (`pm_secondary`) is canonically a PM for permissions/Project governance, but was not recognized as `pm` by the Training step, creating an inconsistent backend denial and disabled UI action.
+- Corrected API role normalization: `pm_secondary → pm`, `warehouse → warehouse_manager`. Training result records canonical role code while retaining actual actor ID.
+- Frontend action availability uses the same canonical mapping.
+- Regression: secondary PM creates an owned synthetic Project, Trainer starts its run, secondary PM completes PM appointment step; evidence records canonical `pm`.
+- Route commit `ec83d9e5dd72f09ac38e76564d603140e945d42f`; frontend commit `c1f9d399ebb66e0d9647a7f9a2a86cfc426ecfca`; test commit `0d8beef218861f2b94b890262645ea1fc6c34195`.
+- Exact-head CI pending.
+
+
+### Training Center role-alias frontend contract
+- Added source-contract regression ensuring the Training Center UI and API normalize `pm_secondary → pm` and `warehouse → warehouse_manager` consistently.
+- Contract test commit: `4daf8fa2fab40c52d3c7d00151b437c8618e81c8`; exact-head CI pending.
+
+
+### Training Center participant UI-access correction
+- Further frontend audit found Training Center navigation itself was limited to Simulation Trainer/Admin, which prevented role participants from using the step-completion UI even though the API allows project-scoped participants. This was a workflow UX mismatch.
+- Training Center page access now requires Manual Trial mode plus either trainer/admin authority, platform-admin view, or active Project membership. Run creation remains trainer-only in the page and API; step completion remains server role/precondition gated and Project-scoped.
+- Role-access matrix regression covers trainer, PM-secondary, Document Officer, non-trial and no-membership denial.
+- Code commit `a69d965008ceffd8614f2001b04fd5aecba26ac7`; test commit `bb8ce5415308266b8a937f38c4a2a33a48b40019`. Exact-head CI pending.
+
+
+### Project PATCH description validation
+- Added validation parity with Project creation: descriptions must be text and capped at 2,000 characters. Invalid object payload and oversized text now return `400 DEMO_PROJECT_PATCH_INVALID` before mutation.
+- Route commit `78874dd0466deef8e969b2c5d6d8ec54dfd9681e`; regression commit `3a42d30ba0ef411c54240936776e69d15a4a58b7`. Exact-head CI pending.
+
+
+### Training Center role aliases + participant access — exact-head CI green
+- Code/test head `bb8ce5415308266b8a937f38c4a2a33a48b40019`.
+- Unit Tests **#3815 — SUCCESS** (`46540447206`): **97/97 test files, 884/884 tests passed**; backend build/typecheck, Docker, frontend typecheck/build and all P19/P22/P23/P24/P25/P27 and migration gates green.
+- Dependency Audit **#2168 — SUCCESS** (`46540447229`).
+- Verified: PM-secondary can complete PM role step through canonical alias; Training Center is accessible to Manual Trial project participants but run creation remains trainer/admin-only.
+
+
+## P36 Project PATCH validation — exact-head CI green (2026-12-01)
+
+- Code/test head `3a42d30ba0ef411c54240936776e69d15a4a58b7`.
+- Unit Tests **#3821 — SUCCESS** (`46540622021`): **97/97 test files, 884/884 tests passed**; full P22/P23/P19/P24/P25/P27 gates, migration checks, backend build/typecheck, Docker production build, frontend typecheck/build all green.
+- Dependency Audit **#2174 — SUCCESS** (`46540621995`).
+- Project PATCH now also rejects non-string and >2,000-character descriptions; invalid payloads are tested before mutation.
+- No Neon writes, Production changes, merge/release, or manual Vercel action.
+
+
+### PM Project commercial-terms payload allowlist
+- PM commercial Project creation now rejects non-object/array commercial terms and any field outside the supported `summary`; summary must be text ≤4,000 characters. This prevents arbitrary nested or unsupported fields from being silently stored in the Project.
+- Regression rejects array payload and unknown fields and verifies no Project/Contract Program is created.
+- Route commit `d7854fcd99f3f9b7fada998b71e48b64c7bd255d`; test commit `c5717d04a31c7f0aea7d871eccafb81a9b8c9ab1`. Exact-head CI pending.
+
+
+### Appointment-first commercial Project UI contract
+- Added frontend source-contract regression to verify the user-facing PM portfolio uses `POST /pm/projects`, displays the Buyer agreement/contract basis flow, requires commercial Buyer/reference fields, and only enables creation after an active PM appointment.
+- This protects the intended UI flow from accidental regression to the legacy generic Project skeleton endpoint.
+- Test commit: `71268e5effdacf9343346dbbd1ffe5a8955011d7`. Exact-head CI pending.
+
+
+## P36 PM commercial-input validation + appointment-first UI contracts — exact-head CI green (2026-12-01)
+
+- Latest code/test head `71268e5effdacf9343346dbbd1ffe5a8955011d7`.
+- Unit Tests **#3835 — SUCCESS** (`46541154774`): **97/97 test files, 885/885 tests passed**; P22 lifecycle, P23 UX, P19 assurance, migration/release checks, Field Capture, P24/P25/P27, backend build/typecheck, Docker, frontend typecheck/build green.
+- Dependency Audit **#2188 — SUCCESS** (`46541154690`).
+- Included validated commercial terms allowlist and no-mutation regressions; PM Project PATCH description/unit validation; PM-secondary Training Center role alias and participant UI access; source-contract assertion for appointment-first commercial PM creation.
+- No Neon writes, Production changes, PR merge/release, or manual Vercel action.
+
+
+### Legacy generic Project skeleton endpoint hardening
+- Audited the legacy PM-only `POST /projects` route, which is not the user-facing portfolio creation flow. It could accept malformed quantity/unit/country/description and caller-supplied lifecycle status, producing an invalid or prematurely active Project.
+- Added strict field allowlist and validation (name 2–200, positive quantity, supported unit, ISO alpha-2 country, text description ≤2,000); lifecycle status is fixed to `draft`. Caller-supplied status/ownership/buyer/contract fields are rejected. Contract Program linkage remains visible-Project checked. New generic skeletons are explicitly marked `commercial_basis_status: pending`.
+- Regression rejects zero quantity and lifecycle-field injection; canonical PM gate fixture now supplies valid quantity/unit.
+- Route commit `c6b9abe623108a8e99f33e89ece0b360e04ec830`; test commit `d888c98c9b67d7f5b1c7943d3b16ab96171efa66`. Exact-head CI pending.
+
+
+### Generic Project skeleton type validation extension
+- Generic skeleton creation now rejects non-string name, description, country code and Contract Program ID instead of coercing arbitrary JSON objects to strings. Validated fields remain allowlisted and status fixed to draft.
+- Regression rejects an object-valued Project name.
+- Route commit `44aac07ffa6c514c7f621992fea7caf32a942dff`; test commit `f007549b0cc7faf6afdde0aa0054abb23b2ef15c`. Exact-head CI pending.
+
+
+### Generic Project skeleton state assertion
+- Regression confirms the legacy generic PM skeleton endpoint cannot bypass lifecycle readiness: created Project is always `draft` and `commercial_basis_status=pending`, requiring the separate Buyer agreement/executed-contract commercial flow.
+- Test commit `20ce4428d4c2ec94c7fae6976b2a461cbeb6c0cb`. Exact-head CI pending.
+
+
+### Legacy generic Project skeleton validation — exact-head CI green
+- Code/test head `f007549b0cc7faf6afdde0aa0054abb23b2ef15c`.
+- Unit Tests **#3849 — SUCCESS** (`46541545079`); Dependency Audit **#2202 — SUCCESS** (`46541545216`).
+- Full backend/frontend build/typecheck and readiness gates passed. The endpoint now has a strict create-field allowlist, valid name/quantity/unit/country/description checks, fixed draft lifecycle, and pending commercial-basis marker; non-string names rejected.
+
+
+### Generic Project skeleton draft-state acceptance — exact-head CI green
+- Code/test head `20ce4428d4c2ec94c7fae6976b2a461cbeb6c0cb`.
+- Unit Tests **#3853 — SUCCESS** (`46541643988`): **97/97 files, 885/885 tests passed**; all readiness, migration, backend/Docker/frontend gates green.
+- Dependency Audit **#2206 — SUCCESS** (`46541644095`).
+- The generic PM skeleton regression explicitly confirms `status=draft` and `commercial_basis_status=pending`; commercial PM creation remains the governed user-facing path.
+
+
+### PM commercial field type-safety extension
+- PM Project creation now requires actual text types for name, Buyer ID, basis reference, commercial basis type, export country, basis date, evidence URL, description and contract reference. Invalid JSON object/array coercions fail validation rather than being stringified.
+- Regression rejects object-valued name/reference/description and object-valued commercial basis type, verifying no Project/Contract Program side effects.
+- Route commit `538cafaa2bc8845b0686748463785a9baebdcd4d`; test commit `96a3c99b071dd09aaf22df362e12ef6dd3cc84d7`. Exact-head CI pending.
+
+
+### PM commercial Project creation audit event
+- PM Project creation now emits a synthetic audit event `pm_project_created` with Project, Contract Program, Buyer, Contract (when executed), commercial basis/reference, actor, and server timestamp.
+- Idempotent exact replay does not emit a duplicate event. Regression asserts one event and correct actor/commercial context.
+- Route commit `b0d5509d6caf02512b3e14fcc28e2f83b0afb8a4`; test commit `829b68dfd880e07ea8d935e3ffd04bd2d326aa14`. Exact-head CI pending.
+
+
+### PM commercial field type-safety + creation audit — exact-head CI green
+- Latest code/test head `829b68dfd880e07ea8d935e3ffd04bd2d326aa14`.
+- Unit Tests **#3869 — SUCCESS** (`46542167071`); Dependency Audit **#2222 — SUCCESS** (`46542167195`). Backend/frontend typecheck/build, Docker and readiness/migration gates all green.
+- PM commercial Project creation strict string-type checks and allowlisted terms passed; project creation emits one `pm_project_created` audit event and exact idempotent replay does not duplicate it.
+
+
+### Legacy Project skeleton audit event
+- Generic PM skeleton creation now emits `demo_project_skeleton_created` with Project, actor, target quantity, pending commercial-basis state and timestamp.
+- Regression asserts event presence for the canonical PM persona. Test commit `c0d7b0a0e1dd0aa8cdb22463163704fbb7ed5aca`; exact-head CI pending.
+
+
+### Legacy Project skeleton audit — exact-head CI green
+- Code/test head `c0d7b0a0e1dd0aa8cdb22463163704fbb7ed5aca`.
+- Unit Tests **#3877 — SUCCESS** (`46542497661`): **97/97 files, 885/885 tests passed**; full readiness/migration/backend/Docker/frontend gates green.
+- Dependency Audit **#2230 — SUCCESS** (`46542497659`).
+- Project skeleton audit-event assertion passed; no live external/browser acceptance inferred.
+
+
+### Project configuration and lifecycle audit trail
+- Project PATCH now emits `project_updated` with actor, changed-field allowlist, before/after values and timestamp.
+- Activate, deactivate and archive routes now emit `project_status_changed` events with from/to status, action, actor and server timestamp.
+- Regression verifies update event field set and lifecycle transition audit sequence.
+- Route commits `58b6539d4162455463f5a5fc15df07003d424201` (configuration), `d6fa4df39c80ddee396b073fb1e442f8fcbc8ba3` (lifecycle); test commit `7e091977e69fadcd4295e0de33fc9d6db4c84464`. Exact-head CI pending.
+
+
+### CI-driven Project audit assertion correction
+- Unit Tests **#3887 FAILED** in the new Project-update audit assertion because the test expected `export_country_code` to be logged as changed even though the value was unchanged (`ID`). The implementation correctly emits only actual changed fields.
+- Regression now expects `name` and `target_quantity` and explicitly asserts unchanged country is omitted. Test commit `e01dae8c4bac4c4836afcd65a058e2e8cd57af68`. Rerun pending.
+
+
+### Project PATCH no-op audit noise correction
+- Configuration PATCH now returns `noChanges:true` when the requested values equal the current Project state and emits no audit event/update timestamp.
+- Regression repeats an identical PATCH and confirms the event count remains unchanged.
+- Route commit `9b528d4472545cd882a39fb1067f9660c91a6944`; test commit `fcfe9298269105becbbc90dc4c5054cb9b5ed1e6`. Exact-head CI pending.
+
+
+### Project configuration/lifecycle audit trail — exact-head CI green
+- Code/test head `fcfe9298269105becbbc90dc4c5054cb9b5ed1e6`.
+- Unit Tests **#3897 — SUCCESS** (`46543293758`): **97/97 files, 885/885 tests passed**; P19/P22/P23/P24/P25/P27, migration checks, backend build/typecheck, Docker and frontend typecheck/build all green.
+- Dependency Audit **#2250 — SUCCESS** (`46543293733`).
+- Project update and activate/deactivate/archive audit events verified; identical PATCH returns `noChanges` and does not create audit noise.
+
+
+### Buyer master-data audit trail and strict type validation
+- Buyer create now emits `buyer_created` with actor and master-data fields; Buyer PATCH emits `buyer_updated` with changed fields and before/after values, and returns `noChanges` for identical values without audit noise.
+- Buyer create/PATCH reject non-string name/code/country rather than coercing arbitrary payloads; uniqueness and ISO country validation remain.
+- Regression covers create event, invalid object-valued name, update event and no-op replay.
+- Route commit `af8f3e2e40557fcac3ce4b5873c4018abb3c5885`; test commit `faf05c33043ada038553b3269f3f06712a1f514d`. Exact-head CI pending.
+
+
+### Contract Program atomic validation and audit hardening
+- Contract Program create now uses field allowlist, strict text types, normalized settlement units, validated Buyer/Contract linkage and bounded description; emits `contract_program_created`.
+- PATCH validates all fields into an update object before mutation (no partial writes if later validation fails), canonicalizes units, rejects non-text/oversized description, emits `contract_program_updated` with before/after/changed fields, and returns `noChanges` for exact no-op.
+- Regression covers creation audit, invalid mixed patch atomicity, valid patch audit, and no-op event suppression.
+- Route commit `437c1c05aee818dd7c9aecf7390b89f29d54f9fc`; test commit `654b3fb862076af34268d8c4b035c66dcfc9c53d`. Exact-head CI pending.
+
+
+### Buyer master-data audit hardening — exact-head CI green
+- Code/test head `faf05c33043ada038553b3269f3f06712a1f514d`.
+- Unit Tests **#3905 — SUCCESS** (`46543703196`): **97/97 files, 885/885 tests passed**; all migration, readiness, backend/Docker/frontend gates green.
+- Dependency Audit **#2258 — SUCCESS** (`46543703166`).
+- Buyer create/update audit events, strict input types, no-op suppression and regressions verified.
+
+
+## P36 audit continuation — deterministic event ordering correction (2026-12-01)
+
+- CI on documentation checkpoint `d830a24b7175a4789b3a1b88213a4c852e64d184` exposed one existing Manual Trial work-item event-trace assertion failure: 880/881 tests passed. Event ordering used wall-clock timestamps as primary sort; rapid sequential actions can share or vary timestamp precision and make the audit trace nondeterministic.
+- Changed the work-item event read projection to sort by the monotonic numeric sequence embedded in each generated event ID. This preserves actual event creation order independently of wall-clock timestamp precision.
+- Fix commit: `9feb46065e55acddebdf1aef74a72496247197b9`. Exact-head CI pending.
+- User clarified that GitHub commits automatically trigger connected Vercel deployments; this is acknowledged. We will not attempt manual Vercel deploys or change Vercel configuration as part of this audit unless specifically needed. GitHub commits may still trigger the existing integration automatically.
+- No Neon write, PR merge, or release.
+
+
+## P36 contract-program validation refinement (2026-12-01)
+
+- Exact-head CI after event-order correction uncovered one additional API contract mismatch: invalid Buyer reference returned generic `DEMO_CONTRACT_PROGRAM_INVALID` while the integration contract expects a specific Buyer-not-found result.
+- Improved fail-closed validation semantics:
+  - invalid/inactive Buyer → `404 DEMO_BUYER_NOT_FOUND`
+  - invalid/missing/mismatched Contract → `404 DEMO_CONTRACT_NOT_FOUND_OR_MISMATCHED`
+  - malformed general Contract Program fields retain `DEMO_CONTRACT_PROGRAM_INVALID`.
+- Added regression for missing Contract ID as a distinct failure path.
+- Route commit: `7abac612c5cba728665ea677ca3339511a16ce86`; test commit: `d2c572a89055feaad1d501d7db764993686dd4e7`. Exact-head CI pending.
+
+
+## P36 transporter/truck-trip Manual Trial boundary (2026-12-01)
+
+- Route inventory confirmed there is no dedicated transporter/driver portal or implemented truck-trip workflow in Manual Trial. The prior truck-trip GET returned an empty list, which could be mistaken for a real empty operational dataset.
+- Changed truck-trip collection/detail GET, create POST and update PATCH to return the explicit `DEMO_NOT_AVAILABLE` boundary for transporter/truck-trip operations. This avoids implying that the transporter workflow is implemented or that no trips exist.
+- Added integration assertions for both collection and detail read boundaries; existing unsupported-mutation state-integrity test continues to cover write rejection and unchanged seeded state.
+- Route commit: `0928a4fc888756e387c99126563553bb0c53c04f`; regression commit: `59bd9fcea7c2b34e6213b665160153e81a19fce1`.
+- This is deliberate honest-boundary hardening, not implementation of the transporter feature. Production capability and end-to-end transporter UX remain acceptance gaps until implemented and tested across roles.
+
+
+### Exact-head CI closure — transporter boundary and contract-program validation
+
+- Code/test head `59bd9fcea7c2b34e6213b665160153e81a19fce1` passed:
+  - Unit Tests **#3929 — SUCCESS** (run `46545212058`).
+  - Dependency Audit Evidence **#2282 — SUCCESS** (run `46545211998`).
+- All required job steps completed successfully: offline security/unit suite, P22 lifecycle backtest, P23 UX matrix, P19 assurance, migration/release gates 052/054/055/113–117, Field Capture proxy/review/sync contracts, P24 AI benchmark, P25 security matrix, P27 vertical-slice matrix, backend build/typecheck, Docker production image build, frontend typecheck/build.
+- The CI-driven fixes included deterministic work-item event ordering, distinct Buyer-vs-Contract validation errors, and explicit unavailable responses for unsupported Manual Trial truck-trip reads/writes. The unsupported transporter feature is now clearly classified as a gap rather than an empty/working portal.
+- Dependency audit is green. This is source/CI acceptance, not browser/mobile, real storage, or live provider acceptance.
+
+
+## P36 exact-head reconciliation and transporter UI boundary — 1 December 2026
+
+### Crosscheck sumber dan status CI
+- Pemeriksaan dilakukan langsung pada repository branch `p20/pm-appointment-first-20261126`, PR #20, dokumen utama Rev2.96 dan source/test yang terkait. Nama file historis masih `PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md`; isi aktual menyatakan Rev2.96 (30 November 2026). Dokumen ini tetap satu-satunya living plan.
+- PR #20: OPEN, UNMERGED, GitHub reports mergeable. PR mencakup 75 file; tidak ada review submission, inline review thread, atau komentar PR pada pemeriksaan ini.
+- Source/test head yang dicatat dalam exact-head checkpoint terakhir adalah `59bd9fcea7c2b34e6213b665160153e81a19fce1`. Unit Tests #3929 / run `46545212058` dan Dependency Audit #2282 / run `46545211998` keduanya SUCCESS. Run tersebut melaporkan **97 test files / 885 tests** pada Unit Tests. Angka 97/885 adalah hasil checkpoint tersebut, bukan klaim untuk commit yang lebih baru.
+- Pemeriksaan workflow PR head saat ini `f69e5b749cdaac008936848aae4fead03c2a6abd` menemukan run Unit Tests #3935 / `46545483435` dan Dependency Audit #2288 / `46545483437`, keduanya COMPLETED/SUCCESS. Job utama masing-masing berkesimpulan success. Ringkasan test-count rinci untuk #3935 tidak diambil dari job log dalam checkpoint ini; jangan menyamakan otomatis dengan 97/885.
+- Body PR masih menyimpan baseline P30 3159 tests / audit 1512 dari November. Itu adalah catatan historis PR dan tidak menggantikan exact-head P36 CI terbaru. Dokumen utama ini menjadi rujukan status yang lebih mutakhir.
+- Perubahan terbaru di source mengonfirmasi sequence event work item dibaca berdasarkan nomor sequence monotonik dari ID event, bukan timestamp; validasi Contract Program membedakan Buyer tidak ditemukan dan Contract tidak ditemukan/tidak cocok; Manual Trial truck-trip GET collection/detail serta POST/PATCH mengembalikan 501 `DEMO_NOT_AVAILABLE` (bukan empty success).
+- Unit-test workflow menjalankan offline security/unit suite, P22 lifecycle backtest, P23 UX matrix, P19 assurance, migration/release gates, Field Capture proxy/review/sync contracts, P24/P25/P27 readiness, backend build/API typecheck/Docker build, frontend typecheck/build. Keberhasilan ini adalah source/CI evidence, bukan live browser, provider, storage atau production acceptance.
+
+### Crosscheck dokumen dan kebijakan
+- `PKE_P03_PLAN.md` dan `docs/CHANGELOG_EXECUTION.md` tidak ditemukan pada branch target ini (404). Master Plan Rev2.96 sendiri secara eksplisit melarang dokumen status paralel. Tidak dibuat dokumen baru dan file pendamping tidak direkonstruksi.
+- Dokumen utama historis memiliki bagian ledger ganda/nomor section lama dari iterasi terdahulu. Update ini ditambahkan sebagai entry kronologis di akhir, tanpa merombak nomor section atau menghapus jejak historis.
+- Kebijakan Neon Rev4 dalam Master Plan melarang branch tambahan dan mengharuskan satu branch Production; sedangkan catatan P20–P35 di PR mengklaim penggunaan UAT/recovery branch. Konflik kebijakan/evidence ini tetap harus diselesaikan sebagai keputusan owner dan tidak diubah sepihak di entry ini. Tidak ada Neon write atau perubahan migration pada pekerjaan ini.
+- Vercel: tidak ada deploy, retry, promote, rollback, atau perubahan konfigurasi manual. Commit GitHub tetap dapat memicu integrasi otomatis yang telah terhubung.
+
+### Temuan lintas-role / UX yang diperbaiki
+- Audit source menunjukkan API Manual Trial memang fail-closed untuk truck-trip, tetapi komponen `TransporterWorkspacePage` masih menampilkan empty state "Tidak ada tugas / Tidak ada checkpoint". Itu dapat memberi kesan fitur tersedia tetapi belum ada record, bertentangan dengan respons API `501 DEMO_NOT_AVAILABLE`.
+- Komponen Transporter sekarang menampilkan batas yang eksplisit pada Manual Trial: workflow transporter tidak disimulasikan, tidak ada data trip yang dibaca/ditulis, dan keadaan tersebut bukan klaim bahwa tidak ada trip operasional. Tampilan non-Manual-Trial tidak diubah.
+- Regression source-contract ditambahkan untuk memastikan komponen Manual Trial menampilkan unavailable state dan tidak kembali menampilkan empty-state trip/checkpoint.
+- Perubahan UI/test pada entry ini adalah source edit melalui GitHub. CI pertama pada head `244313069dd0c98fdf701413fbf4a31f1a5641fb` (Unit Tests #3939) menunjukkan 885/886 lulus; satu kegagalan adalah assertion regression yang memeriksa keseluruhan komponen dan secara keliru menolak empty state yang memang tetap diperlukan pada jalur non-Manual-Trial. Assertion dipersempit agar hanya memeriksa cabang Manual Trial. Koreksi test commit: `a02c51915feb1a9e65080fcfe478ea97d1d6f129`. CI exact-head setelah koreksi masih harus dinilai; jangan menyebut fitur/test lulus sebelum run baru sukses.
+
+### Status penerimaan yang tetap terbuka
+- **Transporter / Driver / Truck Trip:** GAP untuk Manual Trial dan acceptance UX end-to-end. Endpoint production ada di source backend, tetapi keberadaan route saja belum membuktikan assignment transporter/driver, entity scoping, checkpoint/evidence, warehouse hand-off dan browser acceptance bekerja konsisten lintas-role. Lanjutkan audit route+permission+frontend tanpa mengubah status ke PASS berdasarkan keberadaan endpoint.
+- **Field Capture / storage:** PARTIAL. Server-side upload proxy, SHA verification/cleanup code dan UAT contract tests tersedia. Live HTTP PUT/HEAD/GET round-trip, checksum end-to-end, orphan cleanup, browser offline retry/conflict sync, role browser acceptance tetap belum dibuktikan.
+- **Multi-role browser/mobile E2E dan live API→Neon→frontend:** GAP/PARTIAL. Unit/contract tests bukan bukti browser E2E.
+- **AIS/provider rights dan live data:** BLOCKED_EXTERNAL sampai provider, lisensi, kredensial, coverage/freshness serta hak redistribusi diverifikasi.
+- **Bank execution:** BLOCKED_EXTERNAL; Finance tetap planning/reporting dan tidak melakukan transfer bank.
+- **AI:** offline fixtures/evaluation contract bukan bukti live scoring/calibration/adjudication; AI tetap advisory dan tidak boleh approve transaction.
+- **PR/release:** PR #20 tetap OPEN/UNMERGED. Tidak ada merge/release approval atau Production migration. Release tetap CONDITIONAL/NOT APPROVED sampai acceptance gaps ditutup dan owner memutuskan.
+ 
+### Next execution order (P36 continuation; no feature expansion)
+1. Jalankan CI exact-head untuk UI/test regression di atas; tinjau job logs jika test count atau hasil tidak jelas.
+2. Audit seluruh route transporter/truck-trip production dan permission middleware dari read/write → transport-leg assignment → driver/transporter scoping → checkpoint/event evidence → warehouse receipt. Buat regression untuk setiap bypass, empty-state yang menyesatkan dan IDOR; jangan buat synthetic API success.
+3. Periksa status UI untuk seluruh role yang memiliki API/route belum tersedia: setiap 501/503/403 harus menjadi unavailable/forbidden/error state yang jujur, bukan "tidak ada data".
+4. Tutup cross-role browser acceptance hanya dengan runtime yang diizinkan owner; jangan membuat branch Neon baru atau melakukan business writes pada Production. Catat blocker jika runtime tidak tersedia.
+5. Setelah itu lakukan final PR review/release gate berdasarkan exact-head CI, migration policy reconciliation, storage/provider evidence dan owner UAT. Jangan merge otomatis.
+
+
+## P36 security audit continuation — truck-trip detail Project isolation (2026-12-01)
+
+- Follow-up route-level audit identified a real IDOR risk in `GET /api/v1/truck-trips/:id`: the handler required authentication but queried by trip ID alone and did not verify the caller's `logistics.view` permission for the owning Project. This could expose a trip across Project boundaries to any authenticated principal who knew/obtained its identifier.
+- Fixed route to first resolve the owning Project, then require Project-scoped `logistics.view`, then perform the detail query constrained by both trip ID and Project ID. Missing trip remains 404; denied scope returns the permission middleware's denial; internal errors use the sanitized payload.
+- Added source-contract regression asserting the Project lookup, permission gate and Project-constrained final query; asserts the former unscoped query is absent.
+- Source commit: `823ae7f453fac10a8777e947e22a4729081701b2`; regression commit: `849fec4c9f66c83ca816dede42c14831ea851033`. Exact-head Unit Tests and Dependency Audit are running; do not mark PASS until completed.
+- This closes one identified API scope defect only; it does not establish transporter workflow, runtime UAT, or overall P36/P42 closure. Continue route/permission and cross-role audit.
+
+- Additional hardening: `PATCH /api/v1/truck-trips/:id` now includes the owning Project ID in the final UPDATE predicate after the permission check, avoiding an identifier-only mutation if scope changes between lookup and write. Source commit `803db271e53a2e8f18efd87b6a64032fb4501429`; regression commit `33c63bf6bf8e00065e991a232d8f98c2a5bd968b`. CI for the updated exact head is pending.
+
+- CI first exposed a faulty negative assertion in the new source-contract test (it treated the required scope-discovery SELECT as the forbidden final unscoped SELECT); the route implementation itself was not the failing assertion. Corrected the test to assert the exact Project-constrained final SELECT. Correction commit `d668c4f0e98fcb5cee735179d9c55096a649c91c`; rerun exact-head CI pending.
+
+
+### P36 security audit — Buyer detail Project-scope isolation
+- Second IDOR review found `GET /api/v1/buyers/:id` returned a global buyer record to any authenticated user by ID, despite the collection endpoint being Project-scoped for non-admins. It could bypass the `finance.view` permission and the buyer's Project association.
+- Updated detail route: non-admin callers must supply `projectId` and pass `finance.view`; the buyer must be linked through the Project's active Contract Program. Platform Admin may retain global master-data detail access. Inactive/unlinked Buyer returns 404 in Project scope.
+- Added source-contract regression. Route commit `81139c9c9aa6d033a016667526e0e1dc27ad4b4e`; test commit `c9a2a5f53add484f3d6c5189adfabe429fd062ef`. Exact-head CI pending.
+
+- The first Buyer-scope contract assertion was over-escaped in the test source; corrected it to assert the literal permission call. Test-only commit `58598436db60d92ab6b743bc02f7feb39614f889`. Earlier exact-head `6f9aec3fe658aaaa43eb8168f7e714b0fcd472b9` (truck-trip scope changes only) passed Unit Tests and Dependency Audit; Buyer detail correction requires fresh exact-head CI.
+
+- CI caught a test expectation mistake (the Admin fallback intentionally contains an active-only buyer lookup, so the assertion incorrectly rejected a legitimate branch). Corrected the regression to assert the Admin query is active-only. Test commit `19c479dcc0ad7f05681d2e50a642da43ccf49e3b`. Exact-head CI pending; previous Unit Test failures were test assertions, not backend build failures. 
+
+
+### P36 security audit — Warehouse receipt mutation scope
+- Review of `PATCH /api/v1/warehouse-receipts/:id` found the permission gate correctly resolved the receipt's Project, but the final UPDATE predicate only used receipt ID. Added `project_id` to the final UPDATE predicate and parameterized it from the permission-checked receipt scope; added regression contract.
+- Route commit `bb6940a102d9e2a96d6be7bbc581f1543aa82048`; test commit `31a7751ce4ecb48976b53efb2c075cc763306d6c`. Exact-head CI pending.
+
+
+### P36 security audit — additional Project-scoped mutation predicates
+- Hardened final UPDATE predicates for `contracts`, `cycle_policies`, `contract_programs`, and inventory reservation release/expiry. Each mutation now includes the Project ID resolved and permission-checked earlier in the same request transaction.
+- Added regression contracts for all five routes. Implementation commit `76677148f8685ed5d1c63534fd6e426dc4421b9f`; test commit `672f9ebbb8d00685dd2aaa7fae8a8c0fc5037d38`. Exact-head CI pending.
+
+
+### P36 exact-head CI validation — PASS (2026-12-01)
+- Verified commit: `0ece75a4a9d2a7b719e4a00aceb9705b3530fbc1`.
+- GitHub Actions **Unit Tests** run `46635006150`: completed **success**. All steps passed, including offline security/unit suite, P22 export lifecycle backtest, P23 operational UX gap matrix, P19 assurance contracts, Production migration ledger/release gates, migration 052/054/055/113/114/115/116/117 evidence checks, Field Capture proxy/sync/review contracts, P24 AI readiness, P25 security readiness, P27 vertical-slice matrix, backend build/typecheck, Docker image build, frontend typecheck/build.
+- **Dependency Audit Evidence** run `46635006165`: completed **success**. Root and frontend production audits and dependency-tree audits passed; evidence uploaded.
+- Exact-head commit checks are all successful. Previous pending status is resolved; these tests validate CI contracts/builds, not live browser/API→Neon runtime acceptance.
+- PR #20 remains OPEN and UNMERGED; mergeable=true at last metadata check. No Production migration, Neon branch, or manual Vercel deploy was performed.
+
+
+### P36 marathon continuation — authorization defects fixed/prepared (2026-12-01)
+- CI exact-head on `a856be3e19d9f308d9b226967a4569e269b8b375` completed PASS for Unit Tests and Dependency Audit. The prior pending state is resolved.
+- Route audit found Project-scope predicate omissions in shipment-allocation status/load/reversal update and journal-entry posting. Both final UPDATE statements now include the Project ID resolved and authorized earlier; journal posting retains draft-state guard. Regression contracts added.
+- Operational RLS audit found tracking-event INSERT policy in Migration 024 hard-coded `logistics.create`, while the API authorizes event-specific permissions (`verify_checkpoints`, `warehouse.receipt.create`, or `record_truck_trips`). This mismatch can deny legitimate role writes or fail permission parity. Prepared Migration 118 to map RLS to the endpoint permission, enforce authenticated checker identity, and retain trip-derived Project permission. It is **prepared only** with exact SHA manifest and verifier/contract test; no Neon application or owner approval is inferred.
+- Migration 118 SHA-256: `aa50d4474ee2a6793cae73099a245cd3e8796b9e188858f36d7eee440d9f1976`. Release package: `migration_release_manifest_p36_tracking_event_permission_118.json`; verifier: `scripts/verify-p36-migration-118-release-package.mjs`; contract: `src/migration-118-tracking-event-permission-alignment.contract.test.ts`.
+- Source commits: allocation/journal hardening `83d556eae0976f38bede2732a779e998dc9410ea`; regression `81e98e4ad665e8a026db18bb7a9ca20c188c369d`; Migration 118 package commits `c3dbadf35e0b59702e554f8c9ed2a113a770799e`, `e1e7e097c317f751eb5dc4262feb4a7a9d77f8df`, `66d557beed3aa91d2f1452d0a3eabce66ff005f6`, `efc813347b645d4f574cf0a512ba3ed96510419e`.
+- Exact-head CI for this continuation is pending. Migration 118 remains NOT APPLIED; UAT/Production verification is blocked pending explicit approval and allowed runtime. This is not a P42 final acceptance.
+
+- Further schema cross-audit found Migration 004's original tracking_events event_type CHECK permits only `departure`, `checkpoint`, `arrival`, while the API also accepts `weighbridge`, `receipt`, `exception`. Prepared Migration 119 to align the check with the six API values, validate the constraint, and include a read-only preflight/rollback. Migration 119 SHA-256: `f297e0950bd64bdd5672dea928e8a4a906492aa4a7afd08cc88b8f15ebd1b37a`. Manifest/verifier/contract test are prepared. Neither 118 nor 119 is applied; database acceptance is still blocked by approval/runtime.
+
+- CI wiring finalized: package `npm test` now includes Migration 118/119 contract tests, and Unit Tests workflow runs both prepared-package verifiers. This prevents prepared migration evidence from being merely unreferenced files. Exact-head CI is pending.
+
+
+## P37–P42 Finalization marathon — execution gates (2026-12-01)
+These phases are closure work only; they do not authorize new feature expansion or Production/Neon writes.
+
+| Phase | Closure scope | Exit evidence | Current status |
+|---|---|---|---|
+| P37 | API/RLS authorization audit, Project predicates, IDOR, actor identity, role and Project isolation | Exact route audit + regression contracts + prepared migrations with SHA + exact-head CI | ACTIVE; two UPDATE scope defects fixed; tracking-event RLS/type mismatches found and prepared in 118/119 |
+| P38 | Canonical-role training/manual-trial UX, persona access, task inbox/handoff, honest unavailable states | All canonical Project-role synthetic accounts/tasks mapped; role-specific negative tests; training scenarios backtested | ACTIVE; adding a 38-role task-handoff scenario; CI pending |
+| P39 | Operational vertical slices: Field Capture, production/packing/QC, warehouse, logistics, loading and quantity reconciliation | API/source contracts, cross-role simulation/backtests, explicit unavailable/blocked boundaries, no fake live data | PARTIAL/GAP; Field Capture and inventory slice contracts exist; several live domain integrations remain unverified |
+| P40 | Regulatory/document trace, official-source evidence, quantity reconciliation and finance/settlement scope | Versioned source/evidence workflow, reconciliation exception handling, Finance reporting-only boundary and external blockers documented | PARTIAL; regulatory core exists, official authority status/bank execution/provider rights remain external |
+| P41 | Browser-driven acceptance and recovery | Loopback Manual Trial browser E2E (login, role switch, Project context, task workflow, denial, reset); real-mode runtime E2E only with authorized UAT | GAP; no browser runner or live browser evidence in current CI |
+| P42 | Final acceptance/handover | Exact-head CI green, all P37/P38 source gates pass, P39/P40 gaps classified, P41 browser acceptance, owner manual UAT/training sign-off, migration/Production gates and release decision | NOT STARTED / BLOCKED until exit evidence above is complete |
+
+### P36/P37 continuation checkpoint
+- Fixed Project-scope final predicates for shipment-allocation update and journal-entry post; regression tests added. Source commits `83d556e` / `81e98e4`.
+- Found RLS mismatch: tracking event API permissions differ by event type from Migration 024's hard-coded `logistics.create`; prepared Migration 118 (checker identity + endpoint-aligned permission mapping).
+- Found API/DB mismatch: API supports six tracking event types, while Migration 004's CHECK permits only three; prepared Migration 119 with preflight and validated constraint replacement.
+- Migration 118 and 119 are NOT APPLIED; no approval/runtime is inferred. Their verifiers/contracts are wired into CI.
+- Manual Trial training has been expanded to seed assigned task records for every canonical Project role and a scenario that requires the role owner to acknowledge/start/submit before the training evidence passes, with PM resolve/close handoff. This is synthetic-only; not live operational data.
+- Exact-head CI for this continuation is pending. The previous run exposed two test expectation drifts (seeded work-item event and scenario catalog count); corrections are committed. Reassess latest CI before any PASS claim.
+
+
+- P38 role-training slice added: deterministic synthetic work items for every canonical Project role (including role-owned assignments) and a training scenario whose evidence requires an assigned role to acknowledge/start/submit before the pass can be recorded; PM then resolves/closes in the backtest. CI regression covers catalog completeness, wrong-actor denial, QC submission, PM hand-off, and event trace. A prior CI run caught a TypeScript nullable-task seed error; corrected in commit `2c03346`. The preceding test run had two stale assertions (seed event and scenario count); both corrected.
+- P41 loopback browser acceptance harness prepared: Playwright-driven Manual Trial login, Project context, trainer starts canonical-role scenario, QC performs assigned task and records evidence, PM resolves/closes. CI installs a pinned Playwright/Chromium and runs it after builds. This remains synthetic browser acceptance only; it does not replace real employee training or live API→Neon/storage acceptance.
+
+- Additional P37 audit: Platform Admin PM handover revocation now constrains its final role-assignment UPDATE by Project ID and active revocation state, matching the project-scoped lookup; regression contract added. This is an additional defense-in-depth fix.
+
+- P41 browser CI first attempt failed before test execution because the GitHub runner moved to Ubuntu 26.04, which Playwright 1.57 does not support. Pinning the CI runner to `ubuntu-24.04` (supported) is the corrective change; rerun is pending. This was an infrastructure compatibility failure, not an application/browser test failure.
+
+- P37 CI found a regression-test route selector pointed at the PM deactivation route instead of the appointment-first handover route where the current-assignment UPDATE lives. The test selector was corrected; implementation is unchanged and the scoped UPDATE is present. Exact-head rerun pending.
+
+- P38 training scope refinement: synthetic task inbox is now assigned only to internal Project personas; Buyer, Supplier, and Funder are kept out of operational task assignments and receive a separate read-only partner-portal scope scenario with role-specific evidence. Added HTTP regression for the external-scope scenario and canonical internal-role task completeness. Exact-head CI pending.
+
+- P41 browser harness extended to Buyer/Supplier/Funder: starts the separate read-only portal-scope scenario and verifies each persona can open its partner portal and record only its own synthetic scope evidence. Browser run is still awaiting exact-head CI.
+
+- External portal scope test first caught a synthetic Buyer identity association mismatch: the Project's Buyer is linked through Contract Program, not a direct `project.buyer_id` field. The training evidence check now resolves the Contract Program Buyer (same relationship used by project-access logic); this correction is test-driven and exact-head CI pending.
+
+- P37 regression coverage added for tracking-event API permission mapping (checkpoint/receipt/other), accepted event types, and trip-derived Project permission; Migration 118 RLS mapping is now cross-checked against the route contract. CI pending.
+
+
+- Additional P37 scope audit identified two document status PATCH endpoints where authorization resolved the owning Project but final UPDATE matched only document ID: legacy `/api/v1/documents/:id` and canonical `/api/v1/project-export-documents/:id`. Both now include `AND project_id` in the final mutation and pass the verified Project ID as a parameter. Regression contracts assert permission check, final predicate, and parameter alignment. Source commit `d493e8e32409c972c02372fba53f96c5a811cd81`; test commit `b8b8a64869aa9fa62354942af25b2df70ba6c1c3`. Exact-head CI pending.
+
+- Follow-up P37 read-scope audit hardened `GET /api/v1/tracking-events/trip/:tripId`: final event query now joins the trip and predicates on the Project ID that passed `logistics.view`. Added route contract asserting permission/project parameter parity. Source `fc5cc63293df127a32b0eb5807bb28f7c5b7f3e2`; test `c662dba4100dac9e1a3fe7e4b0b6ea19f6b1c72d`. Exact-head CI pending.
+
+
+### P37 Production read-only verification (2026-12-01)
+- Read-only Neon catalog inspection on the default `production` branch confirmed `tracking_events_event_type_check` already permits all six API event types (departure, checkpoint, arrival, weighbridge, receipt, exception). Migration-history query shows neither Migration 118 nor 119 recorded. Therefore **Migration 119 is redundant for current Production schema**; keep it prepared-only and do not apply unless drift is re-observed. This supersedes the earlier assumption that Production still had the three-value check.
+- The current Production INSERT RLS policy allows `record_truck_trips` unconditionally and additionally checkpoint/receipt-specific permissions, and does not enforce `checker_id = pke_current_user_id()`. The API uses event-type-specific permissions and authenticated checker identity. This confirms Migration 118 remains a genuine alignment/hardening gap; it is prepared but NOT applied. No data/schema writes were made.
+- Additional endpoint hardening in current branch: both document status PATCH routes have Project-scoped final UPDATE predicates; tracking-events-by-trip read now final-joins the trip and predicates the authorized Project.
+- P42 remains blocked on exact-head CI, live authorized UAT (API/RLS/storage), approved disposition of Migration 118, actual employee trial/training sign-offs, and P39/P40 external-integration limitations. Browser loopback is synthetic and is not live acceptance.
+
+- P41 loopback browser acceptance was observed to remain running after reaching the browser step across duplicate CI runs. Hardened the harness to spawn server processes in isolated process groups on POSIX, terminate process groups (not only npm/npx parents), close captured streams, and enforce an 8-minute watchdog. This addresses likely orphaned frontend/backend descendants; exact-head rerun is required to verify the root cause/fix. Commit `66023363fa2d304db0cb3f7e5f3cfbd14c83861c` (process cleanup) and `957e2bd46bd886987a33dba03d44bb50846f1ae5` (watchdog).
+
+- P41 browser acceptance rerun on commit `d626613` reached all Admin and Buyer/Supplier/Funder scenarios; it then failed on a Playwright strict locator ambiguity for the `Tugas Saya` navigation link (the dashboard also contains a similarly named task metric link). The harness now uses `exact:true` for both QC and PM navigation. This is a test-selector failure, not an application authorization failure. Commit `2a86f5f970d1542a7f6143e3a3054d7dcf1f2c42`; exact-head CI rerun pending.
+
+- Second P41 browser run advanced past the prior strict-locator ambiguity but timed out because PM's task-inbox navigation link was not present in the simulated PM shell. The acceptance harness now navigates QC and PM directly to `/my-work` and asserts the page heading; it still exercises authenticated role guard, task state transitions, and PM review/close. Exact-head rerun pending. Commits `268f294` (initial selector attempt), `0c407d2`, `150341d` (corrected route selectors).
+
+- **P41 loopback browser acceptance PASS** on source/test commit `150341d7e6a093bddb36f198fa59fb27217bbafd`: Admin starts both canonical-role and external-portal synthetic training scenarios; Buyer, Supplier, and Funder complete their own scoped portal evidence; QC acknowledges/starts/submits the assigned task and records role training; PM approves and closes QC's submitted task. CI browser log prints PASS; backend/frontend builds and offline suite passed; Dependency Audit passed. The current head `e172d01924dcf3e678243b91274a0ff1c7229a27` is documentation-only after that tested source commit; its exact-head Unit Tests rerun remains in progress, while Dependency Audit is already green.
+
+
+## P42 exact-head reconciliation — 2026-12-01 (GitHub verified)
+
+- PR #20 head at audit time: `8b97be4fa9028f1a45a8152e06d27e8ac7584971`; PR remains OPEN, UNMERGED, and GitHub reports mergeable=true. No merge/release action was taken.
+- Exact-head GitHub Actions: Unit Tests `46651559790` **SUCCESS** and Dependency Audit `46651559795` **SUCCESS**. The duplicate check runs associated with the same exact head also completed successfully. Unit job steps all succeeded, including offline tests/backtests, migration verifiers 118/119, backend build/typecheck, Docker, frontend typecheck/build, Playwright install, and browser acceptance.
+- Unit suite log: **908 tests passed** in the main offline/security suite. Browser acceptance step completed and emitted its explicit PASS: Admin starts canonical-role and partner-portal synthetic training; Buyer/Supplier/Funder each complete scoped portal evidence; QC acknowledges/starts/submits and records evidence; PM approves and closes. It uses loopback, synthetic in-memory data, and no Neon/database or external integration.
+- P41 is therefore **PASS (synthetic loopback browser)**. This is not live UAT, real employee sign-off, nor proof of Production API/RLS/storage round-trip.
+- Dependency Audit is **PASS** for root and frontend production dependencies and dependency-tree audit steps.
+- Migration 118 remains PREPARED / NOT APPLIED / approval not requested. Its SQL/package checksum and CI verifier pass; owner approval and permitted UAT runtime are still required before any application. Production writes remain unauthorized.
+- Migration 119 remains prepared only and is **not needed based on current Production read-only evidence** that the six-value event-type constraint already exists. Do not apply unless schema drift is re-observed.
+- P42 remains **NOT FINAL / CONDITIONAL**: still needs authorized live API→Neon→RLS→private-storage round-trip, real connected UAT across roles, employee trial/training and role sign-offs, owner decision on Migration 118, and final P39/P40 external-provider reconciliation. AIS/provider rights and bank execution integration remain external/unavailable; Finance is reporting-only and no payment execution is claimed.
+- Safety boundary reconfirmed: no Production mutation, no Neon branch creation, no live business data seed, no manual Vercel deployment, and no merge/release. This checkpoint is evidence reconciliation only.

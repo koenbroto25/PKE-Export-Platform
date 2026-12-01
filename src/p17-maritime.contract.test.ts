@@ -506,7 +506,10 @@ describe("P17-F Buyer identity lifecycle hardening",()=>{
  it("exposes Buyer Portal only after the server confirms a mapped identity and active grant",()=>{
   expect(MAIN).toContain("buyerPortalEnabled");
   expect(MAIN).toContain("m.mapping_status='active'");
-  expect(readFileSync(join(ROOT,"frontend","src","App.tsx"),"utf8")).toContain("Lihat milestone");
+  const buyerPortalSource=readFileSync(join(ROOT,"frontend","src","App.tsx"),"utf8");
+  expect(buyerPortalSource).toContain("Shipment, Milestone, Kontrak & Dokumen");
+  expect(buyerPortalSource).toContain("Shipment, milestone, proyeksi kontrak, dan dokumen eksternal belum diaktifkan pada Manual Trial.");
+  expect(buyerPortalSource).not.toContain("Lihat milestone");
   expect(PAGE).toContain("if (pageKey === 'buyer') return user.buyerPortalEnabled === true");
  });
  it("records mapping lifecycle events and permits only independent state transitions",()=>{

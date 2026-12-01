@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "purpose": "p36_tracking_event_type_constraint_alignment_prepared_only",
+  "release": "P36 tracking evidence event-type correction",
+  "created_on": "2026-12-01",
+  "source_branch": "p20/pm-appointment-first-20261126",
+  "target_environment": "prepared; UAT application not authorized",
+  "production_application": "not_authorized",
+  "uat_application": {
+    "status": "not_applied",
+    "branch_id": null,
+    "ledger_id": null,
+    "applied_at": null
+  },
+  "owner_approval": {
+    "status": "not_requested",
+    "approved_by": null,
+    "approved_at": null,
+    "approval_reference": null
+  },
+  "migrations": [
+    {
+      "migration_number": 119,
+      "filename": "119_tracking_event_type_constraint_alignment.sql",
+      "sha256": "f297e0950bd64bdd5672dea928e8a4a906492aa4a7afd08cc88b8f15ebd1b37a",
+      "status": "prepared",
+      "source_sha_verified": true,
+      "application_status": "not_applied"
+    }
+  ],
+  "acceptance_scenarios": [
+    "departure accepted",
+    "checkpoint accepted",
+    "arrival accepted",
+    "weighbridge accepted",
+    "receipt accepted",
+    "exception accepted",
+    "unsupported type rejected by API and DB",
+    "constraint preflight matches expected legacy constraint",
+    "Production remains unauthorized"
+  ],
+  "safety": "Prepared release only; no database application and no business data changes."
+}

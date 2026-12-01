@@ -11295,3 +11295,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - PM Project creation now emits a synthetic audit event `pm_project_created` with Project, Contract Program, Buyer, Contract (when executed), commercial basis/reference, actor, and server timestamp.
 - Idempotent exact replay does not emit a duplicate event. Regression asserts one event and correct actor/commercial context.
 - Route commit `b0d5509d6caf02512b3e14fcc28e2f83b0afb8a4`; test commit `829b68dfd880e07ea8d935e3ffd04bd2d326aa14`. Exact-head CI pending.
+
+
+### PM commercial field type-safety + creation audit — exact-head CI green
+- Latest code/test head `829b68dfd880e07ea8d935e3ffd04bd2d326aa14`.
+- Unit Tests **#3869 — SUCCESS** (`46542167071`); Dependency Audit **#2222 — SUCCESS** (`46542167195`). Backend/frontend typecheck/build, Docker and readiness/migration gates all green.
+- PM commercial Project creation strict string-type checks and allowlisted terms passed; project creation emits one `pm_project_created` audit event and exact idempotent replay does not duplicate it.

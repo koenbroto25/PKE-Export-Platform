@@ -11301,3 +11301,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Latest code/test head `829b68dfd880e07ea8d935e3ffd04bd2d326aa14`.
 - Unit Tests **#3869 — SUCCESS** (`46542167071`); Dependency Audit **#2222 — SUCCESS** (`46542167195`). Backend/frontend typecheck/build, Docker and readiness/migration gates all green.
 - PM commercial Project creation strict string-type checks and allowlisted terms passed; project creation emits one `pm_project_created` audit event and exact idempotent replay does not duplicate it.
+
+
+### Legacy Project skeleton audit event
+- Generic PM skeleton creation now emits `demo_project_skeleton_created` with Project, actor, target quantity, pending commercial-basis state and timestamp.
+- Regression asserts event presence for the canonical PM persona. Test commit `c0d7b0a0e1dd0aa8cdb22463163704fbb7ed5aca`; exact-head CI pending.

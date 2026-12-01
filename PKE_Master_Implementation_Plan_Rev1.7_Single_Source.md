@@ -11467,3 +11467,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 ### P36 security audit — Warehouse receipt mutation scope
 - Review of `PATCH /api/v1/warehouse-receipts/:id` found the permission gate correctly resolved the receipt's Project, but the final UPDATE predicate only used receipt ID. Added `project_id` to the final UPDATE predicate and parameterized it from the permission-checked receipt scope; added regression contract.
 - Route commit `bb6940a102d9e2a96d6be7bbc581f1543aa82048`; test commit `31a7751ce4ecb48976b53efb2c075cc763306d6c`. Exact-head CI pending.
+
+
+### P36 security audit — additional Project-scoped mutation predicates
+- Hardened final UPDATE predicates for `contracts`, `cycle_policies`, `contract_programs`, and inventory reservation release/expiry. Each mutation now includes the Project ID resolved and permission-checked earlier in the same request transaction.
+- Added regression contracts for all five routes. Implementation commit `76677148f8685ed5d1c63534fd6e426dc4421b9f`; test commit `672f9ebbb8d00685dd2aaa7fae8a8c0fc5037d38`. Exact-head CI pending.

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { parseDemoToken, revokeDemoSession, demoPermissionsForRole, createDemoSession, listDemoUsers, getDemoState, canDemoUserAccessProject, type DemoRole } from "./store.ts";
+import { parseDemoToken, revokeDemoSession, demoPermissionsForRole, createDemoSession, listDemoUsers, getDemoState, canDemoUserAccessProject, activeDemoSessionCount, resetDemoState, type DemoRole } from "./store.ts";
 import { DEMO_MODE_HEADER } from "./mode.ts";
 
 function readBearer(req: Request): string | null {
@@ -97,7 +97,11 @@ export function registerDemoAuthRoutes(app: any) {
     const token = readBearer(req);
     const session = parseDemoToken(token);
     if (!session || !revokeDemoSession(token)) return res.status(401).json({ error: "Invalid demo session", code: "DEMO_AUTH_REQUIRED", demo: true });
-    res.json({ loggedOut: true, demo: true });
+    // Preserve the shared in-memory training state while another persona is active.
+    // The final logout clears the simulation state and invalidates all remaining tokens.
+    const reset = activeDemoSessionCount() === 0;
+    if (reset) resetDemoState();
+    res.json({ loggedOut: true, demo: true, reset });
   });
 
   app.get("/api/v1/demo/users", (_req: Request, res: Response) => {

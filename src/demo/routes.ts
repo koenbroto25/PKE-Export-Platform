@@ -494,43 +494,56 @@ export function registerDemoApiRoutes(app: Express) {
     if(!x)return res.status(404).json({error:"Contract Program not found",demo:true});
     ok(res,{contractProgram:x,demo:true});
   });
-  app.post("/api/v1/contract-programs", (req, res) => {
-    if(!demoRequireProjectPermission(req,res,"manage_contract_programs")) return;
-    const s=getDemoState();const b=req.body||{};const projectId=String(b.projectId||b.project_id||"");const project=projectById(projectId);
+  app.post("/api/v1/contract-programs", (req,res)=>{
+    if(!demoRequireProjectPermission(req,res,"manage_contract_programs"))return;
+    const s=getDemoState();const b=req.body||{};const projectId=typeof b.projectId==="string"?b.projectId:typeof b.project_id==="string"?b.project_id:"";const project=projectById(projectId);
     if(!project||!canDemoUserAccessProject((req as any).demo.session,project))return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
-    const name=String(b.name||"").trim();const quantity=Number(b.targetQuantity);
-    if(name.length<2||!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Name and positive target quantity required",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
-    const buyerId=String(b.buyerId||project.buyer_id||"").trim()||null;
-    const contractId=String(b.contractId||project.contract_id||"").trim()||null;
-    const buyer=buyerId?s.buyers.find((x:any)=>x.id===buyerId&&x.is_active!==false):null;
-    const contract=contractId?s.contracts.find((x:any)=>x.id===contractId&&x.is_active!==false):null;
-    if(buyerId&&!buyer)return res.status(404).json({error:"Active Buyer not found",code:"DEMO_BUYER_NOT_FOUND",demo:true});
-    if(contractId&&(!contract||contract.buyer_id!==buyerId))return res.status(404).json({error:"Active Contract not found for selected Buyer",code:"DEMO_CONTRACT_NOT_FOUND",demo:true});
+    const allowed=new Set(["projectId","project_id","name","targetQuantity","buyerId","contractId","settlementUnit","cadence","generationMode","description"]);
+    const forbidden=Object.keys(b).filter((key:any)=>!allowed.has(key));
+    if(forbidden.length)return res.status(400).json({error:"Unsupported Contract Program fields",code:"DEMO_CONTRACT_PROGRAM_INVALID",fields:forbidden,demo:true});
+    const name=typeof b.name==="string"?b.name.trim():"";const quantity=Number(b.targetQuantity);
+    if(name.length<2||name.length>200||!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Name and positive target quantity required",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
+    const buyerId=b.buyerId===undefined||b.buyerId===null||b.buyerId===""?String(project.buyer_id||"").trim()||null:typeof b.buyerId==="string"?b.buyerId.trim():"INVALID";
+    const contractId=b.contractId===undefined||b.contractId===null||b.contractId===""?String(project.contract_id||"").trim()||null:typeof b.contractId==="string"?b.contractId.trim():"INVALID";
+    const buyer=buyerId&&buyerId!=="INVALID"?s.buyers.find((x:any)=>x.id===buyerId&&x.is_active!==false):null;
+    const contract=contractId&&contractId!=="INVALID"?s.contracts.find((x:any)=>x.id===contractId&&x.is_active!==false):null;
+    if(buyerId==="INVALID"||contractId==="INVALID"||(buyerId&&!buyer)||(contractId&&(!contract||contract.buyer_id!==buyerId)))return res.status(404).json({error:"Active Buyer/Contract not found or mismatched",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
     const settlementUnit=normalizeDemoSettlementUnit(b.settlementUnit||project.settlement_unit||"MT");
-    if(!settlementUnit)return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
-    const cadence=String(b.cadence||"monthly").trim();
-    const generationMode=String(b.generationMode||"scheduled_draft").trim();
-    if(cadence.length<2||cadence.length>40||generationMode.length<2||generationMode.length>40)return res.status(400).json({error:"Cadence and generation mode must be valid text values",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
-    const x={id:nextDemoId("PROGRAM"),project_id:project.id,name,buyer_id:buyerId,contract_id:contractId,settlement_unit:settlementUnit,target_quantity:quantity,cadence,generation_mode:generationMode,description:b.description||null,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
-    s.contractPrograms.unshift(x);touchDemoState();created(res,{contractProgram:x,demo:true});
+    if(!settlementUnit||!["MT","KG","Ton","T"].includes(settlementUnit))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
+    const cadence=b.cadence===undefined?"monthly":typeof b.cadence==="string"?b.cadence.trim():"INVALID";
+    const generationMode=b.generationMode===undefined?"scheduled_draft":typeof b.generationMode==="string"?b.generationMode.trim():"INVALID";
+    const description=b.description===undefined||b.description===null?null:typeof b.description==="string"?b.description:"INVALID";
+    if(cadence.length<2||cadence.length>40||generationMode.length<2||generationMode.length>40||description==="INVALID"||(description&&description.length>2000))return res.status(400).json({error:"Cadence, generation mode and description must be valid text values",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});
+    const createdAt=new Date().toISOString();
+    const x={id:nextDemoId("PROGRAM"),project_id:project.id,name,buyer_id:buyerId,contract_id:contractId,settlement_unit:settlementUnit,target_quantity:quantity,cadence,generation_mode:generationMode,description,is_active:true,created_at:createdAt,updated_at:createdAt,demo:true};
+    s.contractPrograms.unshift(x);
+    s.events.unshift({id:nextDemoId("EVENT"),event_type:"contract_program_created",contract_program_id:x.id,project_id:x.project_id,buyer_id:x.buyer_id,contract_id:x.contract_id,actor_user_id:(req as any).user?.id||null,server_timestamp:createdAt,demo:true});
+    touchDemoState();created(res,{contractProgram:x,demo:true});
   });
-  app.patch("/api/v1/contract-programs/:id", (req,res) => {
-    if(!demoRequireProjectPermission(req,res,"manage_contract_programs")) return;
-    const s=getDemoState();const b=req.body||{};const projectId=String(b.projectId||b.project_id||req.query.projectId||"");const project=projectById(projectId);
+  app.patch("/api/v1/contract-programs/:id",(req,res)=>{
+    if(!demoRequireProjectPermission(req,res,"manage_contract_programs"))return;
+    const s=getDemoState();const b=req.body||{};const projectId=typeof b.projectId==="string"?b.projectId:typeof b.project_id==="string"?b.project_id:typeof req.query.projectId==="string"?req.query.projectId:"";const project=projectById(projectId);
     if(!project||!canDemoUserAccessProject((req as any).demo.session,project))return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
     const x=visibleDemoContractPrograms((req as any).demo.session,projectId).find((i:any)=>i.id===req.params.id);
     if(!x)return res.status(404).json({error:"Contract program not found",demo:true});
     const allowed=new Set(["projectId","project_id","name","settlementUnit","targetQuantity","cadence","generationMode","description","isActive"]);
-    const forbidden=Object.keys(b).filter((key)=>!allowed.has(key));
+    const forbidden=Object.keys(b).filter((key:any)=>!allowed.has(key));
     if(forbidden.length)return res.status(400).json({error:"Buyer/Contract linkage and Project ownership cannot be changed through Contract Program PATCH.",code:"DEMO_CONTRACT_PROGRAM_PATCH_FIELDS_INVALID",fields:forbidden,demo:true});
-    if(b.name!==undefined){const name=String(b.name).trim();if(name.length<2||name.length>200)return res.status(400).json({error:"Program name must be 2-200 characters",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.name=name;}
-    if(b.settlementUnit!==undefined){const unit=String(b.settlementUnit).toUpperCase();if(!["MT","KG","TON","T"].includes(unit))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.settlement_unit=unit;}
-    if(b.targetQuantity!==undefined){const quantity=Number(b.targetQuantity);if(!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Target quantity must be positive",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.target_quantity=quantity;}
-    if(b.cadence!==undefined){const cadence=String(b.cadence).trim();if(cadence.length<2||cadence.length>40)return res.status(400).json({error:"Invalid cadence",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.cadence=cadence;}
-    if(b.generationMode!==undefined){const mode=String(b.generationMode).trim();if(mode.length<2||mode.length>40)return res.status(400).json({error:"Invalid generation mode",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.generation_mode=mode;}
-    if(b.description!==undefined)x.description=b.description===null?null:String(b.description);
-    if(b.isActive!==undefined){if(typeof b.isActive!=="boolean")return res.status(400).json({error:"isActive must be boolean",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});x.is_active=b.isActive;}
-    x.updated_at=new Date().toISOString();touchDemoState();ok(res,{contractProgram:x,demo:true});
+    const updates:any={};
+    if(b.name!==undefined){if(typeof b.name!=="string")return res.status(400).json({error:"Program name must be text",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});const name=b.name.trim();if(name.length<2||name.length>200)return res.status(400).json({error:"Program name must be 2-200 characters",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});updates.name=name;}
+    if(b.settlementUnit!==undefined){const unit=normalizeDemoSettlementUnit(b.settlementUnit);if(!unit||!["MT","KG","Ton","T"].includes(unit))return res.status(400).json({error:"Unsupported settlement unit",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});updates.settlement_unit=unit;}
+    if(b.targetQuantity!==undefined){const quantity=Number(b.targetQuantity);if(!Number.isFinite(quantity)||quantity<=0)return res.status(400).json({error:"Target quantity must be positive",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});updates.target_quantity=quantity;}
+    if(b.cadence!==undefined){if(typeof b.cadence!=="string")return res.status(400).json({error:"Cadence must be text",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});const cadence=b.cadence.trim();if(cadence.length<2||cadence.length>40)return res.status(400).json({error:"Invalid cadence",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});updates.cadence=cadence;}
+    if(b.generationMode!==undefined){if(typeof b.generationMode!=="string")return res.status(400).json({error:"Generation mode must be text",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});const mode=b.generationMode.trim();if(mode.length<2||mode.length>40)return res.status(400).json({error:"Invalid generation mode",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});updates.generation_mode=mode;}
+    if(b.description!==undefined){if(b.description!==null&&(typeof b.description!=="string"||b.description.length>2000))return res.status(400).json({error:"Description must be text up to 2000 characters",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});updates.description=b.description===null?null:b.description;}
+    if(b.isActive!==undefined){if(typeof b.isActive!=="boolean")return res.status(400).json({error:"isActive must be boolean",code:"DEMO_CONTRACT_PROGRAM_INVALID",demo:true});updates.is_active=b.isActive;}
+    const before={name:x.name,settlement_unit:x.settlement_unit,target_quantity:x.target_quantity,cadence:x.cadence,generation_mode:x.generation_mode,description:x.description,is_active:x.is_active};
+    const after={...before,...updates};
+    const changedFields=Object.keys(updates).filter((key:any)=>JSON.stringify((before as any)[key])!==JSON.stringify((after as any)[key]));
+    if(!changedFields.length)return ok(res,{contractProgram:x,noChanges:true,demo:true});
+    Object.assign(x,updates);x.updated_at=new Date().toISOString();
+    s.events.unshift({id:nextDemoId("EVENT"),event_type:"contract_program_updated",contract_program_id:x.id,project_id:x.project_id,actor_user_id:(req as any).user?.id||null,changed_fields:changedFields,before,after,server_timestamp:x.updated_at,demo:true});
+    touchDemoState();ok(res,{contractProgram:x,demo:true});
   });
   app.get("/api/v1/cycle-policies", (req,res) => {
     if(!demoRequireAnyPermission(req,res,["manage_contract_programs"])) return;

@@ -11520,3 +11520,5 @@ These phases are closure work only; they do not authorize new feature expansion 
 - P41 loopback browser acceptance harness prepared: Playwright-driven Manual Trial login, Project context, trainer starts canonical-role scenario, QC performs assigned task and records evidence, PM resolves/closes. CI installs a pinned Playwright/Chromium and runs it after builds. This remains synthetic browser acceptance only; it does not replace real employee training or live API→Neon/storage acceptance.
 
 - Additional P37 audit: Platform Admin PM handover revocation now constrains its final role-assignment UPDATE by Project ID and active revocation state, matching the project-scoped lookup; regression contract added. This is an additional defense-in-depth fix.
+
+- P41 browser CI first attempt failed before test execution because the GitHub runner moved to Ubuntu 26.04, which Playwright 1.57 does not support. Pinning the CI runner to `ubuntu-24.04` (supported) is the corrective change; rerun is pending. This was an infrastructure compatibility failure, not an application/browser test failure.

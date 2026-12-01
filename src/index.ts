@@ -5574,7 +5574,7 @@ app.get("/api/v1/tracking-events/trip/:tripId", requireAuth, async (req: express
     const { rows: trips } = await req.db.query("SELECT project_id FROM truck_trips WHERE id = $1::uuid", [req.params.tripId]);
     if (!trips.length) return res.status(404).json({ error: "Truck trip not found." });
     if (!(await requireProjectPermission(req, res, trips[0].project_id, "logistics.view"))) return;
-    const { rows } = await req.db.query("SELECT * FROM tracking_events WHERE truck_trip_id = $1::uuid ORDER BY created_at DESC", [req.params.tripId]);
+    const { rows } = await req.db.query("SELECT te.* FROM tracking_events te JOIN truck_trips tt ON tt.id=te.truck_trip_id WHERE te.truck_trip_id = $1::uuid AND tt.project_id = $2::uuid ORDER BY te.created_at DESC", [req.params.tripId, trips[0].project_id]);
     return res.json({ trackingEvents: rows });
   } catch { return res.status(500).json(internalServerErrorPayload()); }
 });

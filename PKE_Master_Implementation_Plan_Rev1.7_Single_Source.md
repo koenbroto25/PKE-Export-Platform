@@ -11576,3 +11576,14 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Migration 118 has exact package SHA `aa50d4474ee2a6793cae73099a245cd3e8796b9e188858f36d7eee440d9f1976`. Its application is **not yet performed**: the migration itself requires separate approval/preflight; this session's broad instruction did not specify whether to apply it to UAT or Production. Production is not touched.
 - Final live acceptance is still blocked by unavailable authorized authenticated API→Neon→RLS→private-storage/browser round-trip, real connected multi-role UAT, employee trial/training sign-offs, and external provider/bank integrations. No manual Vercel deployment, Production mutation, seed of business data, or new Neon branch was performed.
 - Decision: PR #20 merge is completed; P42 remains CONDITIONAL/NOT FINAL. Next closure steps are post-merge CI verification, explicitly scoped UAT approval for Migration 118, live runtime/role acceptance, and documented owner sign-off. No feature expansion.
+
+
+## P42 CI reconciliation — 2026-12-01 (GitHub Actions verified)
+
+- Post-merge CI has now been verified directly through GitHub Actions check-run endpoints; the earlier connector wrapper returned empty because it only surfaced PR-triggered runs.
+- Merge commit `0372cbaf121c566017ba9632d2465abf0af2bf6e`: Unit Tests run **#4111 SUCCESS** (`46656582918`); Dependency Audit run **#2464 SUCCESS** (`46656582932`).
+- Master-plan checkpoint commit `8ef1523c9ea73d75efd5f1bf5bb272b659daf800`: Unit Tests run **#4112 SUCCESS** (`46656944609`); Dependency Audit run **#2465 SUCCESS** (`46656944520`).
+- CI evidence: **4/4 PASS**. No CI failure remains for these two commits. No commit was created to artificially retrigger CI.
+- P42 remains **CONDITIONAL / NOT FINAL**. CI gate is closed; remaining gates are authorized live API→Neon→RLS→private-storage round-trip, connected multi-role UAT, employee trial/training sign-offs, explicit Migration 118 disposition/application authorization, and P39/P40 external-provider reconciliation.
+- Safety boundary unchanged: no Production Neon mutation, no new Neon branch, no live business-data seed, no manual Vercel deployment, and no merge into `main` without reconciliation review.
+- Next execution order: (1) source/code-only close all P37/P38 defects and regression contracts; (2) validate P39/P40 integration boundaries and fail-closed behavior; (3) run exact-head CI; (4) obtain/perform authorized UAT and migration gates; (5) record owner acceptance only after evidence exists.

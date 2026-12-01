@@ -11259,3 +11259,9 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Added strict field allowlist and validation (name 2–200, positive quantity, supported unit, ISO alpha-2 country, text description ≤2,000); lifecycle status is fixed to `draft`. Caller-supplied status/ownership/buyer/contract fields are rejected. Contract Program linkage remains visible-Project checked. New generic skeletons are explicitly marked `commercial_basis_status: pending`.
 - Regression rejects zero quantity and lifecycle-field injection; canonical PM gate fixture now supplies valid quantity/unit.
 - Route commit `c6b9abe623108a8e99f33e89ece0b360e04ec830`; test commit `d888c98c9b67d7f5b1c7943d3b16ab96171efa66`. Exact-head CI pending.
+
+
+### Generic Project skeleton type validation extension
+- Generic skeleton creation now rejects non-string name, description, country code and Contract Program ID instead of coercing arbitrary JSON objects to strings. Validated fields remain allowlisted and status fixed to draft.
+- Regression rejects an object-valued Project name.
+- Route commit `44aac07ffa6c514c7f621992fea7caf32a942dff`; test commit `f007549b0cc7faf6afdde0aa0054abb23b2ef15c`. Exact-head CI pending.

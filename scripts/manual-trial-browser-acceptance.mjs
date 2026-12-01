@@ -77,7 +77,7 @@ try{
 
  await login(page,"qc_officer");
  await selectProject(page);
- await page.getByRole("link",{name:"Tugas Saya"}).click();
+ await page.getByRole("link",{name:"Tugas Saya",exact:true}).click();
  await page.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();
  const taskCard=page.locator(".panel").filter({hasText:"Training task — Quality Control Officer"}).first();
  await taskCard.waitFor({state:"visible"});
@@ -92,7 +92,7 @@ try{
 
  await login(page,"pm");
  await selectProject(page);
- await page.getByRole("link",{name:"Tugas Saya"}).click();
+ await page.getByRole("link",{name:"Tugas Saya",exact:true}).click();
  const pmTask=page.locator(".panel").filter({hasText:"Training task — Quality Control Officer"}).first();
  await pmTask.waitFor({state:"visible"});
  await pmTask.getByRole("button",{name:"Setujui penyelesaian"}).click();

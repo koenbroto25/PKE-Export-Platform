@@ -376,9 +376,10 @@ export function registerDemoApiRoutes(app: Express) {
     if(quantity!==undefined)p.target_quantity=Number(quantity);
     if(settlementUnit!==undefined)p.settlement_unit=normalizedSettlementUnit;
     if(country!==undefined)p.export_country_code=String(country||"").toUpperCase()||null;
-    p.updated_at=new Date().toISOString();
     const after={name:p.name,description:p.description,target_quantity:p.target_quantity,settlement_unit:p.settlement_unit,export_country_code:p.export_country_code};
     const changedFields=Object.keys(after).filter((key:any)=>JSON.stringify((before as any)[key])!==JSON.stringify((after as any)[key]));
+    if(!changedFields.length)return ok(res,{project:p,noChanges:true,demo:true});
+    p.updated_at=new Date().toISOString();
     getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_updated",project_id:p.id,actor_user_id:(req as any).user?.id||null,changed_fields:changedFields,before,after,server_timestamp:p.updated_at,demo:true});
     touchDemoState();
     ok(res, { project: p, demo: true });

@@ -144,25 +144,25 @@ export function registerDemoApiRoutes(app: Express) {
         return res.status(200).json({project:existing,idempotentReplay:true,demo:true});
       }
     }
-    const name=String(body.name||"").trim();
+    const name=typeof body.name==="string"?body.name.trim():"";
     const quantity=Number(body.targetQuantity);
-    const buyerId=String(body.buyerId||"");
-    const basisReference=String(body.basisReference||"").trim();
+    const buyerId=typeof body.buyerId==="string"?body.buyerId:"";
+    const basisReference=typeof body.basisReference==="string"?body.basisReference.trim():"";
     const buyer=s.buyers.find((b:any)=>b.id===buyerId&&b.is_active!==false);
-    const basisType=body.basisType||"buyer_agreement";
+    const basisType=body.basisType===undefined?"buyer_agreement":typeof body.basisType==="string"?body.basisType:"INVALID";
     if(!["buyer_agreement","executed_contract"].includes(basisType)) return res.status(400).json({error:"Commercial basis type must be buyer_agreement or executed_contract",code:"DEMO_COMMERCIAL_BASIS_INVALID",demo:true});
     const settlementUnit=normalizeDemoSettlementUnit(body.settlementUnit||"MT");
-    const exportCountryCode=String(body.exportCountryCode||"").trim().toUpperCase()||null;
-    const basisDate=String(body.basisDate||"").trim()||null;
-    const evidenceUrl=String(body.evidenceUrl||"").trim()||null;
-    const description=String(body.description||"").trim()||null;
+    const exportCountryCode=body.exportCountryCode===undefined||body.exportCountryCode===null||body.exportCountryCode===""?null:typeof body.exportCountryCode==="string"?body.exportCountryCode.trim().toUpperCase():"INVALID";
+    const basisDate=body.basisDate===undefined||body.basisDate===null||body.basisDate===""?null:typeof body.basisDate==="string"?body.basisDate.trim():"INVALID";
+    const evidenceUrl=body.evidenceUrl===undefined||body.evidenceUrl===null||body.evidenceUrl===""?null:typeof body.evidenceUrl==="string"?body.evidenceUrl.trim():"INVALID";
+    const description=body.description===undefined||body.description===null||body.description===""?null:typeof body.description==="string"?body.description.trim():"INVALID";
     const commercialTerms=body.commercialTerms;
     const commercialTermsProvided=commercialTerms!==undefined&&commercialTerms!==null;
     const commercialTermsInvalid=commercialTermsProvided&&(typeof commercialTerms!=="object"||Array.isArray(commercialTerms)||Object.keys(commercialTerms).some((key:any)=>key!=="summary")||(commercialTerms.summary!==undefined&&(typeof commercialTerms.summary!=="string"||commercialTerms.summary.length>4000)));
     const commercialSummary=commercialTerms?.summary;
     if(name.length<2||name.length>200||!Number.isFinite(quantity)||quantity<=0||!buyer||basisReference.length<2||basisReference.length>200||!settlementUnit||(exportCountryCode&&!/^[A-Z]{2}$/.test(exportCountryCode))||(basisDate&&!Number.isFinite(Date.parse(basisDate)))||(evidenceUrl&&!isValidDemoHttpsUrl(evidenceUrl))||(description&&description.length>2000)||commercialTermsInvalid||(commercialSummary!==undefined&&(typeof commercialSummary!=="string"||commercialSummary.length>4000))) return res.status(400).json({error:"Project requires valid name, quantity, Buyer, commercial basis, settlement unit, country/date/evidence and terms",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
-    const contractReference=String(body.contractReference||"").trim();
-    if(contractReference.length>60)return res.status(400).json({error:"Contract reference is too long",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
+    const contractReference=body.contractReference===undefined||body.contractReference===null||body.contractReference===""?null:typeof body.contractReference==="string"?body.contractReference.trim():"INVALID";
+    if(contractReference==="INVALID"||String(contractReference||"").length>60)return res.status(400).json({error:"Contract reference must be text up to 60 characters",code:"DEMO_PM_PROJECT_VALIDATION_FAILED",demo:true});
     let contract:any=null;
     if(body.basisType==="executed_contract"){
       if(contractReference.length<2) return res.status(400).json({error:"Executed contract reference is required",code:"DEMO_CONTRACT_REFERENCE_REQUIRED",demo:true});

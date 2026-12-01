@@ -11493,3 +11493,25 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Further schema cross-audit found Migration 004's original tracking_events event_type CHECK permits only `departure`, `checkpoint`, `arrival`, while the API also accepts `weighbridge`, `receipt`, `exception`. Prepared Migration 119 to align the check with the six API values, validate the constraint, and include a read-only preflight/rollback. Migration 119 SHA-256: `f297e0950bd64bdd5672dea928e8a4a906492aa4a7afd08cc88b8f15ebd1b37a`. Manifest/verifier/contract test are prepared. Neither 118 nor 119 is applied; database acceptance is still blocked by approval/runtime.
 
 - CI wiring finalized: package `npm test` now includes Migration 118/119 contract tests, and Unit Tests workflow runs both prepared-package verifiers. This prevents prepared migration evidence from being merely unreferenced files. Exact-head CI is pending.
+
+
+## P37–P42 Finalization marathon — execution gates (2026-12-01)
+These phases are closure work only; they do not authorize new feature expansion or Production/Neon writes.
+
+| Phase | Closure scope | Exit evidence | Current status |
+|---|---|---|---|
+| P37 | API/RLS authorization audit, Project predicates, IDOR, actor identity, role and Project isolation | Exact route audit + regression contracts + prepared migrations with SHA + exact-head CI | ACTIVE; two UPDATE scope defects fixed; tracking-event RLS/type mismatches found and prepared in 118/119 |
+| P38 | Canonical-role training/manual-trial UX, persona access, task inbox/handoff, honest unavailable states | All canonical Project-role synthetic accounts/tasks mapped; role-specific negative tests; training scenarios backtested | ACTIVE; adding a 38-role task-handoff scenario; CI pending |
+| P39 | Operational vertical slices: Field Capture, production/packing/QC, warehouse, logistics, loading and quantity reconciliation | API/source contracts, cross-role simulation/backtests, explicit unavailable/blocked boundaries, no fake live data | PARTIAL/GAP; Field Capture and inventory slice contracts exist; several live domain integrations remain unverified |
+| P40 | Regulatory/document trace, official-source evidence, quantity reconciliation and finance/settlement scope | Versioned source/evidence workflow, reconciliation exception handling, Finance reporting-only boundary and external blockers documented | PARTIAL; regulatory core exists, official authority status/bank execution/provider rights remain external |
+| P41 | Browser-driven acceptance and recovery | Loopback Manual Trial browser E2E (login, role switch, Project context, task workflow, denial, reset); real-mode runtime E2E only with authorized UAT | GAP; no browser runner or live browser evidence in current CI |
+| P42 | Final acceptance/handover | Exact-head CI green, all P37/P38 source gates pass, P39/P40 gaps classified, P41 browser acceptance, owner manual UAT/training sign-off, migration/Production gates and release decision | NOT STARTED / BLOCKED until exit evidence above is complete |
+
+### P36/P37 continuation checkpoint
+- Fixed Project-scope final predicates for shipment-allocation update and journal-entry post; regression tests added. Source commits `83d556e` / `81e98e4`.
+- Found RLS mismatch: tracking event API permissions differ by event type from Migration 024's hard-coded `logistics.create`; prepared Migration 118 (checker identity + endpoint-aligned permission mapping).
+- Found API/DB mismatch: API supports six tracking event types, while Migration 004's CHECK permits only three; prepared Migration 119 with preflight and validated constraint replacement.
+- Migration 118 and 119 are NOT APPLIED; no approval/runtime is inferred. Their verifiers/contracts are wired into CI.
+- Manual Trial training has been expanded to seed assigned task records for every canonical Project role and a scenario that requires the role owner to acknowledge/start/submit before the training evidence passes, with PM resolve/close handoff. This is synthetic-only; not live operational data.
+- Exact-head CI for this continuation is pending. The previous run exposed two test expectation drifts (seeded work-item event and scenario catalog count); corrections are committed. Reassess latest CI before any PASS claim.
+

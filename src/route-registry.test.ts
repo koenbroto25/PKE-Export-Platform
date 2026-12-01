@@ -115,7 +115,7 @@ describe("API route registry (regression)", () => {
     expect(route).toContain("JOIN projects p ON p.contract_program_id=cp.id");
     expect(route).toContain("WHERE b.id=$1::uuid AND p.id=$2::uuid");
     expect(route).toContain("!req.user?.isAdmin");
-    expect(route).not.toContain("SELECT * FROM buyers WHERE id = $1::uuid");
+    expect(route).toContain("SELECT * FROM buyers WHERE id = $1::uuid AND is_active=true");
   });
 
   it("registers P16 authenticated port and warehouse read surfaces with Project permission gates", () => {

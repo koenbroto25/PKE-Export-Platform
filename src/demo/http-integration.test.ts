@@ -737,7 +737,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const qc=await login("qc_officer");
     const inbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(qc));
     expect(inbox.status).toBe(200);
-    const task=inbox.body.workItems.find((x:any)=>x.owner_role_code==="qc_officer"&&x.assignee_user_id==="DEMO-USER-0013");
+    const qcPersona=getDemoState().users.qc_officer;
+    const task=inbox.body.workItems.find((x:any)=>x.owner_role_code==="qc_officer"&&x.assignee_user_id===qcPersona.id);
     expect(task).toBeTruthy();
     expect(task.status).toBe("open");
     const early=await request(`/api/v1/demo/training/runs/${runId}/steps/role-task-qc_officer/complete`,auth(qc,{method:"POST",body:JSON.stringify({result:"pass"})}));

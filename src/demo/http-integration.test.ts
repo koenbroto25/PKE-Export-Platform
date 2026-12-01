@@ -2,6 +2,7 @@ import express from "express";
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
 import { registerDemoApiRoutes } from "./routes.ts";
 import { getDemoState, resetDemoState } from "./store.ts";
+import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
 
 let server: any;
 let baseUrl = "";
@@ -642,7 +643,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const admin=await login("admin");
     const scenarios=await request("/api/v1/demo/training/scenarios",auth(admin));
     expect(scenarios.status).toBe(200);
-    expect(scenarios.body.scenarios.map((x:any)=>x.id)).toEqual(["export-readiness","document-exception-recovery"]);
+    expect(scenarios.body.scenarios.map((x:any)=>x.id)).toEqual(["export-readiness","document-exception-recovery","canonical-role-task-handoff"]);
     const runStart=await request("/api/v1/demo/training/runs",auth(admin,{method:"POST",body:JSON.stringify({scenarioId:"export-readiness",projectId:"DEMO-PROJECT-0001"})}));
     expect(runStart.status).toBe(201);
     const runId=runStart.body.run.id;
@@ -715,6 +716,48 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const freshAdmin=await login("admin");
     const trainingAfterReset=await request("/api/v1/demo/training/runs",auth(freshAdmin));
     expect(trainingAfterReset.body.runs).toHaveLength(0);
+  });
+
+  it("backtests canonical-role task training with assigned-user enforcement and PM handoff", async () => {
+    resetDemoState();
+    const trainer=await login("admin");
+    const catalog=await request("/api/v1/demo/training/scenarios",auth(trainer));
+    const scenario=catalog.body.scenarios.find((x:any)=>x.id==="canonical-role-task-handoff");
+    const projectRoles=CANONICAL_ROLE_TEMPLATES.filter((x:any)=>x.scope==="project");
+    expect(scenario.steps).toHaveLength(projectRoles.length);
+    expect(scenario.steps.map((x:any)=>x.roleCodes[0])).toEqual(projectRoles.map((x:any)=>x.code));
+    const start=await request("/api/v1/demo/training/runs",auth(trainer,{method:"POST",body:JSON.stringify({scenarioId:scenario.id,projectId:"DEMO-PROJECT-0001"})}));
+    expect(start.status).toBe(201);
+    const runId=start.body.run.id;
+    const qc=await login("qc_officer");
+    const inbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(qc));
+    expect(inbox.status).toBe(200);
+    const task=inbox.body.workItems.find((x:any)=>x.owner_role_code==="qc_officer"&&x.assignee_user_id==="DEMO-USER-0013");
+    expect(task).toBeTruthy();
+    expect(task.status).toBe("open");
+    const early=await request(`/api/v1/demo/training/runs/${runId}/steps/role-task-qc_officer/complete`,auth(qc,{method:"POST",body:JSON.stringify({result:"pass"})}));
+    expect(early.status).toBe(409);
+    expect(early.body.code).toBe("DEMO_TRAINING_STEP_NOT_READY");
+    const wrongActor=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(trainer,{method:"PATCH",body:JSON.stringify({action:"acknowledge"})}));
+    expect(wrongActor.status).toBe(403);
+    const acknowledge=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(qc,{method:"PATCH",body:JSON.stringify({action:"acknowledge"})}));
+    expect(acknowledge.status).toBe(200);
+    const startTask=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(qc,{method:"PATCH",body:JSON.stringify({action:"start"})}));
+    expect(startTask.status).toBe(200);
+    const submit=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(qc,{method:"PATCH",body:JSON.stringify({action:"submit"})}));
+    expect(submit.status).toBe(200);
+    const trainingPass=await request(`/api/v1/demo/training/runs/${runId}/steps/role-task-qc_officer/complete`,auth(qc,{method:"POST",body:JSON.stringify({result:"pass",note:"Assigned synthetic QC task submitted"})}));
+    expect(trainingPass.status).toBe(200);
+    expect(trainingPass.body.stepResult.role_code).toBe("qc_officer");
+    const pm=await login("pm");
+    const resolve=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"resolve"})}));
+    expect(resolve.status).toBe(200);
+    expect(resolve.body.workItem.status).toBe("resolved");
+    const close=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"close"})}));
+    expect(close.status).toBe(200);
+    expect(close.body.workItem.status).toBe("closed");
+    expect(getDemoState().workItemEvents.some((x:any)=>x.work_item_id===task.id&&x.event_type==="submit")).toBe(true);
+    expect(getDemoState().workItemEvents.some((x:any)=>x.work_item_id===task.id&&x.event_type==="resolve")).toBe(true);
   });
 
   it("returns honest unavailable states for integrations rather than fake readiness", async () => {

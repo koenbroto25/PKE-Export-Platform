@@ -549,12 +549,27 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const safePatch=await request(`/api/v1/projects/${created.body.project.id}`,auth(token,{method:"PATCH",body:JSON.stringify({name:"SIM Integration Project Updated",targetQuantity:125,exportCountryCode:"ID"})}));
     expect(safePatch.status).toBe(200);
     expect(safePatch.body.project).toMatchObject({name:"SIM Integration Project Updated",target_quantity:125,export_country_code:"ID"});
+    const projectUpdatedEvent=getDemoState().events.find((e:any)=>e.event_type==="project_updated"&&e.project_id===created.body.project.id);
+    expect(projectUpdatedEvent).toMatchObject({actor_user_id:"DEMO-USER-0004"});
+    expect(projectUpdatedEvent.changed_fields).toEqual(expect.arrayContaining(["name","target_quantity","export_country_code"]));
     const activated = await request(`/api/v1/projects/${created.body.project.id}/activate`, auth(token, { method: "POST", body: "{}" }));
     expect(activated.status).toBe(200);
     expect(activated.body.project.status).toBe("active");
+    const activationEvent=getDemoState().events.find((e:any)=>e.event_type==="project_status_changed"&&e.project_id===created.body.project.id&&e.action==="activate");
+    expect(activationEvent).toMatchObject({from_status:"draft",to_status:"active",actor_user_id:"DEMO-USER-0004"});
     const portfolio = await request("/api/v1/reports/portfolio", auth(token));
     expect(portfolio.status).toBe(200);
     expect(portfolio.body).toMatchObject({ activeProjects: 2, contractVolume: 375, demo: true });
+    const deactivated=await request(`/api/v1/projects/${created.body.project.id}/deactivate`,auth(token,{method:"POST",body:"{}"}));
+    expect(deactivated.status).toBe(200);
+    const deactivationEvent=getDemoState().events.find((e:any)=>e.event_type==="project_status_changed"&&e.project_id===created.body.project.id&&e.action==="deactivate");
+    expect(deactivationEvent).toMatchObject({from_status:"active",to_status:"inactive",actor_user_id:"DEMO-USER-0004"});
+    const reactivated=await request(`/api/v1/projects/${created.body.project.id}/activate`,auth(token,{method:"POST",body:"{}"}));
+    expect(reactivated.status).toBe(200);
+    const archive=await request(`/api/v1/projects/${created.body.project.id}/archive`,auth(token,{method:"POST",body:"{}"}));
+    expect(archive.status).toBe(200);
+    const archiveEvent=getDemoState().events.find((e:any)=>e.event_type==="project_status_changed"&&e.project_id===created.body.project.id&&e.action==="archive");
+    expect(archiveEvent).toMatchObject({from_status:"active",to_status:"archived",actor_user_id:"DEMO-USER-0004"});
   });
 
   it("links document metadata to a project requirement and keeps file storage disabled", async () => {

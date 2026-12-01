@@ -11462,3 +11462,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - The first Buyer-scope contract assertion was over-escaped in the test source; corrected it to assert the literal permission call. Test-only commit `58598436db60d92ab6b743bc02f7feb39614f889`. Earlier exact-head `6f9aec3fe658aaaa43eb8168f7e714b0fcd472b9` (truck-trip scope changes only) passed Unit Tests and Dependency Audit; Buyer detail correction requires fresh exact-head CI.
 
 - CI caught a test expectation mistake (the Admin fallback intentionally contains an active-only buyer lookup, so the assertion incorrectly rejected a legitimate branch). Corrected the regression to assert the Admin query is active-only. Test commit `19c479dcc0ad7f05681d2e50a642da43ccf49e3b`. Exact-head CI pending; previous Unit Test failures were test assertions, not backend build failures. 
+
+
+### P36 security audit — Warehouse receipt mutation scope
+- Review of `PATCH /api/v1/warehouse-receipts/:id` found the permission gate correctly resolved the receipt's Project, but the final UPDATE predicate only used receipt ID. Added `project_id` to the final UPDATE predicate and parameterized it from the permission-checked receipt scope; added regression contract.
+- Route commit `bb6940a102d9e2a96d6be7bbc581f1543aa82048`; test commit `31a7751ce4ecb48976b53efb2c075cc763306d6c`. Exact-head CI pending.

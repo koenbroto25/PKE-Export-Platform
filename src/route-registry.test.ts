@@ -107,6 +107,17 @@ describe("API route registry (regression)", () => {
     expect(route).toContain("projectId");
   });
 
+  it("scopes buyer detail to an authorized Project, except Admin global master access", () => {
+    const routeStart = INDEX_SRC.indexOf('app.get("/api/v1/buyers/:id"');
+    const routeEnd = INDEX_SRC.indexOf('app.get("/api/v1/contracts/:id"', routeStart);
+    const route = INDEX_SRC.slice(routeStart, routeEnd);
+    expect(route).toContain("projectId && !(await requireProjectPermission(req, res, projectId, \\"finance.view\\\"))");
+    expect(route).toContain("JOIN projects p ON p.contract_program_id=cp.id");
+    expect(route).toContain("WHERE b.id=$1::uuid AND p.id=$2::uuid");
+    expect(route).toContain("!req.user?.isAdmin");
+    expect(route).not.toContain("SELECT * FROM buyers WHERE id = $1::uuid");
+  });
+
   it("registers P16 authenticated port and warehouse read surfaces with Project permission gates", () => {
     const set = new Set(registerRoutes(INDEX_SRC).map((r) => r.method + " " + r.path));
     for (const route of [

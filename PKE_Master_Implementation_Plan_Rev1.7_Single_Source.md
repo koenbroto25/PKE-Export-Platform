@@ -11587,3 +11587,14 @@ These phases are closure work only; they do not authorize new feature expansion 
 - P42 remains **CONDITIONAL / NOT FINAL**. CI gate is closed; remaining gates are authorized live API→Neon→RLS→private-storage round-trip, connected multi-role UAT, employee trial/training sign-offs, explicit Migration 118 disposition/application authorization, and P39/P40 external-provider reconciliation.
 - Safety boundary unchanged: no Production Neon mutation, no new Neon branch, no live business-data seed, no manual Vercel deployment, and no merge into `main` without reconciliation review.
 - Next execution order: (1) source/code-only close all P37/P38 defects and regression contracts; (2) validate P39/P40 integration boundaries and fail-closed behavior; (3) run exact-head CI; (4) obtain/perform authorized UAT and migration gates; (5) record owner acceptance only after evidence exists.
+
+
+## P42 Migration 118 UAT application — 2026-12-01 (owner-approved)
+
+- Owner explicitly authorized applying Migration 118 to the existing UAT branch. Applied to Neon project `purple-base-63944903`, branch `br-winter-butterfly-b3tnsao9` (`p18-validation-111-corrected-20261123`), NOT Production.
+- Preflight verified the target had migrations 113–117 applied, the existing tracking-event INSERT policy was the expected pre-118 policy, both permission/current-user helpers existed, and migration 118 was absent from the ledger.
+- Exact SQL SHA-256 verified: `aa50d4474ee2a6793cae73099a245cd3e8796b9e188858f36d7eee440d9f1976`.
+- Migration applied transactionally: replace `pke_tracking_events_insert` policy and insert migration ledger entry. Ledger ID **118**, status **applied**, timestamp `2026-12-01T14:20:45.169Z`.
+- Post-apply catalog verification PASS: INSERT policy applies only to `app_runtime_secure`; CHECK requires `checker_id = pke_current_user_id()` and permission is event-type mapped (checkpoint→`verify_checkpoints`, receipt→`warehouse.receipt.create`, all other event types→`record_truck_trips`). RLS enabled on table. SHA and ledger match exactly.
+- Release manifest updated to reflect approved UAT application. **Production remains unchanged.**
+- Remaining acceptance work: run authenticated RLS negative/positive scenarios and API→Neon→private storage UAT on this UAT branch, then continue P42 closure; this migration application alone does not establish Final Acceptance.

@@ -11450,3 +11450,5 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - This closes one identified API scope defect only; it does not establish transporter workflow, runtime UAT, or overall P36/P42 closure. Continue route/permission and cross-role audit.
 
 - Additional hardening: `PATCH /api/v1/truck-trips/:id` now includes the owning Project ID in the final UPDATE predicate after the permission check, avoiding an identifier-only mutation if scope changes between lookup and write. Source commit `803db271e53a2e8f18efd87b6a64032fb4501429`; regression commit `33c63bf6bf8e00065e991a232d8f98c2a5bd968b`. CI for the updated exact head is pending.
+
+- CI first exposed a faulty negative assertion in the new source-contract test (it treated the required scope-discovery SELECT as the forbidden final unscoped SELECT); the route implementation itself was not the failing assertion. Corrected the test to assert the exact Project-constrained final SELECT. Correction commit `d668c4f0e98fcb5cee735179d9c55096a649c91c`; rerun exact-head CI pending.

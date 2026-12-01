@@ -83,7 +83,7 @@ function deterministicSeed(): StoredState {
   ];
   const existingTrainingRoleCodes = new Set(workItems.map((item:any)=>item.owner_role_code));
   const canonicalRoleTrainingTasks = CANONICAL_ROLE_TEMPLATES
-    .filter((template:any)=>template.scope==="project"&&!existingTrainingRoleCodes.has(template.code))
+    .filter((template:any)=>template.scope==="project"&&template.classification==="internal"&&!existingTrainingRoleCodes.has(template.code))
     .map((template:any,index:number)=>{
       const persona=users[template.code];
       if(!persona)return null;

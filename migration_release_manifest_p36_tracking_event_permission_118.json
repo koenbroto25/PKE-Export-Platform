@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "purpose": "p36_tracking_event_insert_rls_permission_alignment_prepared_only",
+  "release": "P36 tracking evidence authorization correction",
+  "created_on": "2026-12-01",
+  "source_branch": "p20/pm-appointment-first-20261126",
+  "target_environment": "prepared; UAT application not authorized",
+  "production_application": "not_authorized",
+  "uat_application": {
+    "status": "not_applied",
+    "branch_id": null,
+    "ledger_id": null,
+    "applied_at": null
+  },
+  "owner_approval": {
+    "status": "not_requested",
+    "approved_by": null,
+    "approved_at": null,
+    "approval_reference": null
+  },
+  "migrations": [
+    {
+      "migration_number": 118,
+      "filename": "118_tracking_event_insert_permission_alignment.sql",
+      "sha256": "aa50d4474ee2a6793cae73099a245cd3e8796b9e188858f36d7eee440d9f1976",
+      "status": "prepared",
+      "source_sha_verified": true,
+      "application_status": "not_applied"
+    }
+  ],
+  "acceptance_scenarios": [
+    "checkpoint insert uses verify_checkpoints permission",
+    "receipt insert uses warehouse.receipt.create permission",
+    "departure/arrival/weighbridge/exception insert uses record_truck_trips permission",
+    "checker identity must equal authenticated RLS transaction user",
+    "cross-Project trip event insert denied",
+    "platform admin remains governed by helper and actor identity"
+  ],
+  "safety": "Prepared release only. No Neon application, no Production authorization, and no business data changes."
+}

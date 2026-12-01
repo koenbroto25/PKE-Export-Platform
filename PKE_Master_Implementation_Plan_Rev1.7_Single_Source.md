@@ -11320,3 +11320,8 @@ The following is a consolidated status summary. Detailed acceptance rules remain
 - Activate, deactivate and archive routes now emit `project_status_changed` events with from/to status, action, actor and server timestamp.
 - Regression verifies update event field set and lifecycle transition audit sequence.
 - Route commits `58b6539d4162455463f5a5fc15df07003d424201` (configuration), `d6fa4df39c80ddee396b073fb1e442f8fcbc8ba3` (lifecycle); test commit `7e091977e69fadcd4295e0de33fc9d6db4c84464`. Exact-head CI pending.
+
+
+### CI-driven Project audit assertion correction
+- Unit Tests **#3887 FAILED** in the new Project-update audit assertion because the test expected `export_country_code` to be logged as changed even though the value was unchanged (`ID`). The implementation correctly emits only actual changed fields.
+- Regression now expects `name` and `target_quantity` and explicitly asserts unchanged country is omitted. Test commit `e01dae8c4bac4c4836afcd65a058e2e8cd57af68`. Rerun pending.

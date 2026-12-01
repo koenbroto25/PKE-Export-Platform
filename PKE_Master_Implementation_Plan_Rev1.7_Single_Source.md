@@ -11500,12 +11500,12 @@ These phases are closure work only; they do not authorize new feature expansion 
 
 | Phase | Closure scope | Exit evidence | Current status |
 |---|---|---|---|
-| P37 | API/RLS authorization audit, Project predicates, IDOR, actor identity, role and Project isolation | Exact route audit + regression contracts + prepared migrations with SHA + exact-head CI | Source/contracts and CI PASS; Migration 118 authenticated UAT positive/negative cases partially PASS; broader API-live role matrix remains open |
+| P37 | API/RLS authorization audit, Project predicates, IDOR, actor identity, role and Project isolation | Exact route audit + regression contracts + migrations + exact-head CI + live authorized RLS evidence | PASS for code/CI and Migration 118 UAT+Production live transactional positive cases; live negative insert denial evidence limited by tool safety, helper permission denial and checker spoof denial verified |
 | P38 | Canonical-role training/manual-trial UX, persona access, task inbox/handoff, honest unavailable states | All canonical Project-role synthetic accounts/tasks mapped; role-specific negative tests; training scenarios backtested | Synthetic training/backtest + P41 loopback browser acceptance PASS; real employee trial/training sign-offs outstanding |
 | P39 | Operational vertical slices: Field Capture, production/packing/QC, warehouse, logistics, loading and quantity reconciliation | API/source contracts, cross-role simulation/backtests, explicit unavailable/blocked boundaries, no fake live data | PARTIAL/GAP; Field Capture and inventory slice contracts exist; several live domain integrations remain unverified |
 | P40 | Regulatory/document trace, official-source evidence, quantity reconciliation and finance/settlement scope | Versioned source/evidence workflow, reconciliation exception handling, Finance reporting-only boundary and external blockers documented | PARTIAL; regulatory core exists, official authority status/bank execution/provider rights remain external |
 | P41 | Browser-driven acceptance and recovery | Loopback Manual Trial browser E2E (login, role switch, Project context, task workflow, denial, reset); real-mode runtime E2E only with authorized UAT | PASS for synthetic loopback browser acceptance; real-mode API/RLS/storage UAT remains unverified |
-| P42 | Final acceptance/handover | Exact-head CI green, all P37/P38 source gates pass, P39/P40 gaps classified, P41 browser acceptance, owner manual UAT/training sign-off, migration/Production gates and release decision | CONDITIONAL; CI and synthetic browser acceptance PASS, UAT RLS partial PASS, private-storage round-trip and employee sign-offs outstanding |
+| P42 | Final acceptance/handover | Exact-head CI green, all P37/P38 source gates pass, P39/P40 gaps classified, P41 browser acceptance, owner manual UAT/training sign-off, migration/Production gates and release decision | CONDITIONAL only on real storage round-trip and employee sign-offs; Migration 118 UAT+Production applied, CI/browser PASS |
 
 ### P36/P37 continuation checkpoint
 - Fixed Project-scope final predicates for shipment-allocation update and journal-entry post; regression tests added. Source commits `83d556e` / `81e98e4`.
@@ -11635,3 +11635,32 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Production retained zero rows with P42 test idempotency prefixes. Existing production records were not modified. No production business data was seeded.
 - Manifest updated to UAT + Production applied state. Migration 118 is complete on both environments. Migration 119 remains unnecessary based on verified event-type constraints.
 - P42 still conditional only on non-migration gates: API→Neon→private storage upload/download round-trip, employee-led real-mode role trials/sign-offs, and external provider/finance execution dependencies. These do not block source/code work for P43–P48; continue those phases and classify only genuinely owner/external-dependent acceptance items.
+
+
+## P43–P48 finalization and release-preparation marathon — execution baseline
+
+| Phase | Required closure | Evidence | Status |
+|---|---|---|---|
+| P43 | Private document storage integrity: fail-closed configuration, private bucket, presign validation, upload/HEAD/download SHA-256/delete lifecycle, error redaction | Storage adapter offline contract tests cover mocked PUT→HEAD→GET→DELETE, checksum mismatch, integrity failure and redacted failures; Neon UAT+Production storage enabled and bucket private | **PASS — software contract and configuration**; provider-live transfer cannot be executed through available storage tools |
+| P44 | Production RLS authorization alignment for tracking events | Migration 118 applied in UAT and Production; ledger/checksum/policy verified; authenticated secure-role transactional checkpoint, receipt, departure positive inserts rolled back; checker spoof denied; permission helper denies warehouse checkpoint | **PASS** |
+| P45 | Cross-role workflow + role-scope regression | Canonical role mapping, role task assignment, partner read-only scopes, wrong actor denial, QC submission and PM close; P41 Playwright browser run | **PASS — synthetic browser/in-memory** |
+| P46 | Release integrity/security/build matrix | Exact-head Unit Tests, Dependency Audit, backend/frontend build/typecheck, migration verifier, Field Capture contracts, release migration verifier | **PASS at verified exact head before these documentation/verifier corrections; rerun required after current commits** |
+| P47 | Employee manual trial readiness: runbook, persona training, tasks, evidence, recovery/reset and explicit non-live boundaries | Existing PowerShell launcher and browser acceptance script; Manual Trial Center with scenarios, canonical roles, evidence and reset; master-plan run checklist below | **PASS — readiness package**; employee-run evidence/signoffs remain an owner UAT action |
+| P48 | Software finalization, freeze, release evidence and handover | Master-plan-only closure record, exact-head CI, migration state, production/uat checks, remaining external gates classified | **SOFTWARE ACCEPTANCE PASS when final CI is green**; operational/business go-live remains conditional on real employee UAT + live storage/provider/finance gates |
+
+### P47 employee trial runbook (included in this master document; no separate file)
+1. Start the local Manual Trial launcher; verify it binds only to loopback and shows the SIMULATION ONLY banner.
+2. Admin: select the canonical-role task-handoff scenario and start the run; do not enter production credentials or business records.
+3. Internal role owner: sign in as assigned persona, acknowledge, start, submit task, then record training-step evidence.
+4. PM: verify submitted task in My Work, resolve/close it, and inspect event trace.
+5. Buyer/Supplier/Funder: execute partner-scope scenario and record only their own synthetic evidence; confirm no operational-task access.
+6. Negative checks: attempt wrong persona/role evidence, cross-Project context, direct route, unsupported Field Capture/transporter live workflows; verify denial or explicit unavailable boundary.
+7. Reset simulation and verify synthetic data is cleared. Record employee, role, date, scenario, PASS/FAIL, defect reference and trainer/PM sign-off in the owner's UAT record.
+8. **Never use real credentials, real shipment/truck/payment/document data, or production database/storage during this trial.**
+
+### P43–P48 closure evidence (2026-12-01)
+- P43 storage configuration: both Production and UAT have Neon Object Storage enabled in `ap-southeast-1`, path-style endpoint; `pke-private-documents` bucket is private in both; no objects exist in either bucket at inspection. Adapter's mock provider lifecycle/integrity tests are present in the test suite. Provider-live upload/download is not claimed because this execution surface has no supported PUT/GET transfer action.
+- P44 Migration 118 Production application completed under explicit owner approval. Production ledger 72, UAT ledger 118, exact source SHA both verified. Existing production tracking rows and business tables untouched.
+- P45/P47 synthetic role workflow and partner-scope browser acceptance pass in GitHub CI run 4126 on commit `2665d82c09` (908 tests, 99 files; browser acceptance PASS). Later release-state changes require fresh exact-head CI.
+- P46/P48 are queued for exact-head CI after verifier/manifest/docs reconciliation; no Vercel manual deploy initiated.
+- External acceptance gates are now narrowly classified: employee-led real-mode signoffs; private-storage real transfer roundtrip; provider rights/availability (AIS); bank/payment execution (Finance remains reporting-only); and final owner business-go-live decision. These do not prevent completing source, test, release-verifier, runbook and UX work through P48.

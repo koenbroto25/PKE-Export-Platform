@@ -726,6 +726,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const projectRoles=CANONICAL_ROLE_TEMPLATES.filter((x:any)=>x.scope==="project");
     expect(scenario.steps).toHaveLength(projectRoles.length);
     expect(scenario.steps.map((x:any)=>x.roleCodes[0])).toEqual(projectRoles.map((x:any)=>x.code));
+    for(const role of projectRoles){
+      const persona=getDemoState().users[role.code];
+      expect(persona,role.code).toBeTruthy();
+      expect(getDemoState().workItems.some((x:any)=>x.project_id==="DEMO-PROJECT-0001"&&x.owner_role_code===role.code&&x.assignee_user_id===persona.id),role.code).toBe(true);
+    }
     const start=await request("/api/v1/demo/training/runs",auth(trainer,{method:"POST",body:JSON.stringify({scenarioId:scenario.id,projectId:"DEMO-PROJECT-0001"})}));
     expect(start.status).toBe(201);
     const runId=start.body.run.id;

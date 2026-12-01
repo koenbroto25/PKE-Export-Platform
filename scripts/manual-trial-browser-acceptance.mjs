@@ -49,7 +49,23 @@ try{
  await page.getByLabel("Scenario").selectOption("canonical-role-task-handoff");
  await page.getByRole("button",{name:"Mulai Training Run"}).click();
  await page.getByText("Training run dimulai dengan data sintetis.",{exact:true}).waitFor();
+ await page.getByLabel("Scenario").selectOption("external-portal-scope");
+ await page.getByRole("button",{name:"Mulai Training Run"}).click();
+ await page.getByText("Training run dimulai dengan data sintetis.",{exact:true}).waitFor();
  await signOut(page);
+
+ for(const partner of [{role:"buyer",portal:"Buyer Portal",step:"portal-buyer-scope"},{role:"supplier",portal:"Supplier / PKS",step:"portal-supplier-scope"},{role:"funder",portal:"Funder",step:"portal-funder-scope"}]){
+   await login(page,partner.role);
+   await selectProject(page);
+   await page.getByRole("link",{name:new RegExp(partner.portal)}).click();
+   await page.waitForURL(url=>url.pathname==="/"+partner.role,{timeout:15000});
+   await page.getByRole("link",{name:/Simulation & Training Center/}).click();
+   const row=page.locator(".training-step-row").filter({hasText:partner.step.replace("portal-","")}).first();
+   const exactRow=page.locator(".training-step-row").filter({hasText:partner.role==="buyer"?"Buyer portal":partner.role==="supplier"?"Supplier portal":"Funder read-only"}).first();
+   await exactRow.getByRole("button",{name:"Catat lulus"}).click();
+   await page.getByText("Bukti langkah training tercatat.",{exact:true}).waitFor();
+   await signOut(page);
+ }
 
  await login(page,"qc_officer");
  await selectProject(page);

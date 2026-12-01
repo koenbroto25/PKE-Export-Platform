@@ -1952,8 +1952,8 @@ app.patch("/api/v1/contracts/:id", requireAuth, async (req: express.Request, res
       `UPDATE contracts SET code = COALESCE($2, code), name = COALESCE($3, name),
          start_date = COALESCE($4::timestamptz, start_date), end_date = COALESCE($5::timestamptz, end_date),
          is_active = COALESCE($6::boolean, is_active), updated_at = now()
-       WHERE id = $1::uuid RETURNING *`,
-      [id, code ?? null, name ?? null, startDate ?? null, endDate ?? null, typeof isActive === "boolean" ? isActive : null],
+       WHERE id = $1::uuid AND project_id = $7::uuid RETURNING *`,
+      [id, code ?? null, name ?? null, startDate ?? null, endDate ?? null, typeof isActive === "boolean" ? isActive : null, current[0].project_id],
     );
     if (!rows.length) return res.status(404).json({ error: "Contract not found." });
     return res.json({ contract: rows[0] });
@@ -2026,8 +2026,8 @@ app.patch("/api/v1/cycle-policies/:id", requireAuth, async (req: express.Request
          target_quantity = COALESCE($3::numeric, target_quantity),
          generation_mode = COALESCE($4, generation_mode),
          is_active = COALESCE($5::boolean, is_active), updated_at = now()
-       WHERE id = $1::uuid RETURNING *`,
-      [id, cadence ?? null, targetQuantity ?? null, generationMode ?? null, typeof isActive === "boolean" ? isActive : null],
+       WHERE id = $1::uuid AND project_id = $6::uuid RETURNING *`,
+      [id, cadence ?? null, targetQuantity ?? null, generationMode ?? null, typeof isActive === "boolean" ? isActive : null, current[0].project_id],
     );
     if (!rows.length) return res.status(404).json({ error: "Cycle Policy not found." });
     return res.json({ cyclePolicy: rows[0] });
@@ -2409,9 +2409,9 @@ app.patch("/api/v1/contract-programs/:id", requireAuth, async (req: express.Requ
             description = COALESCE($9::text, description),
             is_active = COALESCE($10::boolean, is_active),
             updated_at = now()
-       WHERE id = $1::uuid
+       WHERE id = $1::uuid AND project_id = $11::uuid
        RETURNING *`,
-      [id, name || null, buyerId || null, contractId || null, settlementUnit || null, targetQuantity || null, cadence || null, generationMode || null, description || null, isActive !== undefined ? isActive : null]
+      [id, name || null, buyerId || null, contractId || null, settlementUnit || null, targetQuantity || null, cadence || null, generationMode || null, description || null, isActive !== undefined ? isActive : null, currentProgram[0].project_id]
     );
     if (rows.length === 0) return res.status(404).json({ error: "Contract program not found" });
     res.json({ contractProgram: rows[0] });
@@ -5852,9 +5852,9 @@ app.patch("/api/v1/inventory-reservations/:id/release", requireAuth, async (req:
       `UPDATE inventory_reservations
           SET status = 'released', released_by = $2::uuid, released_at = now(),
               release_reason = $3::text, updated_at = now()
-        WHERE id = $1::uuid
+        WHERE id = $1::uuid AND project_id = $4::uuid
         RETURNING *`,
-      [req.params.id, actorId, reason],
+      [req.params.id, actorId, reason, current.project_id],
     );
     res.json({ inventoryReservation: rows[0] });
   } catch (error: any) {
@@ -5883,9 +5883,9 @@ app.patch("/api/v1/inventory-reservations/:id/expire", requireAuth, async (req: 
       `UPDATE inventory_reservations
           SET status = 'expired', released_by = $2::uuid, released_at = now(),
               release_reason = $3::text, updated_at = now()
-        WHERE id = $1::uuid
+        WHERE id = $1::uuid AND project_id = $4::uuid
         RETURNING *`,
-      [req.params.id, actorId, "Expired at configured reservation expiry timestamp"],
+      [req.params.id, actorId, "Expired at configured reservation expiry timestamp", current.project_id],
     );
     res.json({ inventoryReservation: rows[0] });
   } catch (error: any) {

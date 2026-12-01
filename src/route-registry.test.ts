@@ -95,7 +95,7 @@ describe("API route registry (regression)", () => {
     expect(detailRoute).toContain("SELECT project_id FROM truck_trips WHERE id = $1::uuid");
     expect(detailRoute).toContain('requireProjectPermission(req, res, projectId, "logistics.view")');
     expect(detailRoute).toContain("WHERE id = $1::uuid AND project_id = $2::uuid");
-    expect(detailRoute).not.toContain('SELECT * FROM truck_trips WHERE id = $1::uuid');
+    expect(detailRoute).toContain("SELECT * FROM truck_trips WHERE id = $1::uuid AND project_id = $2::uuid");
   });
 
   it("constrains truck-trip updates by both identifier and the authorized Project", () => {

@@ -286,7 +286,7 @@ function App() {
             <Route path="/payment-instructions" element={<RoleGuard allowedKeys={['payment-instructions']} activeUser={workspaceUser}><PaymentInstructionsPage onNotice={notify} /></RoleGuard>} />
             <Route path="/buyer" element={<RoleGuard allowedKeys={['buyer']} activeUser={workspaceUser}><BuyerWorkspacePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/supplier" element={<RoleGuard allowedKeys={['supplier']} activeUser={workspaceUser}><SupplierWorkspacePage projectId={projectId} onNotice={notify} /></RoleGuard>} />
-            <Route path="/transporter" element={<RoleGuard allowedKeys={['transporter']} activeUser={workspaceUser}><TransporterWorkspacePage projectId={projectId} onNotice={notify} /></RoleGuard>} />
+            <Route path="/transporter" element={<RoleGuard allowedKeys={['transporter']} activeUser={workspaceUser}><TransporterWorkspacePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/warehouse" element={<RoleGuard allowedKeys={['warehouse_manager']} activeUser={workspaceUser}><WarehouseWorkspacePage projectId={projectId} onNotice={notify} /></RoleGuard>} />
             <Route path="/funder" element={<RoleGuard allowedKeys={['funder']} activeUser={workspaceUser}><FunderWorkspacePage projectId={projectId} onNotice={notify} /></RoleGuard>} />
             <Route path="/login" element={<Navigate to="/" replace />} />
@@ -1727,21 +1727,50 @@ function SupplierWorkspacePage({ projectId, onNotice }: { projectId: string; onN
   </>;
 }
 
-function TransporterWorkspacePage({ projectId, onNotice }: { projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
-  if (manualTrialRequested) return <>
-    <PageTitle eyebrow="TRANSPORTER PORTAL · SIMULATION BOUNDARY" title="Workspace Transporter" subtitle="Fitur trip dan checkpoint transporter belum tersedia pada Manual Trial." />
-    <Card><PanelHeading title="Belum tersedia dalam Manual Trial" description="Status ini bukan berarti tidak ada trip operasional." />
-      <div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Workflow transporter belum disimulasikan</div>
-        <div className="empty-desc">Manual Trial hanya menyediakan data in-memory untuk alur yang sudah diimplementasikan. Truck trip, penugasan transporter/driver, checkpoint GPS, dan evidence perjalanan memerlukan integrasi operasional yang belum tersedia di mode ini. Tidak ada data trip yang dibaca atau ditulis.</div>
-      </div>
-    </Card>
-  </>;
+function TransporterWorkspacePage({ projectId, activeUser, onNotice }: { projectId: string; activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+  const trips=useLoad<{truckTrips?:AnyRecord[]}>(()=>projectId?get(`/truck-trips?projectId=${encodeURIComponent(projectId)}`):Promise.resolve({truckTrips:[]}),[projectId]);
+  const [selectedTripId,setSelectedTripId]=useState('');
+  const [eventType,setEventType]=useState('checkpoint');
+  const [description,setDescription]=useState('');
+  const events=useLoad<{trackingEvents?:AnyRecord[]}>(()=>selectedTripId?get(`/tracking-events/trip/${encodeURIComponent(selectedTripId)}`):Promise.resolve({trackingEvents:[]}),[selectedTripId]);
+  const tripRows=trips.data?.truckTrips||[];
+  useEffect(()=>{if(!tripRows.some(trip=>trip.id===selectedTripId))setSelectedTripId(tripRows[0]?.id||'');},[tripRows,selectedTripId]);
+  const role=String(activeUser?.role||'');
+  const canRecord=['transporter','driver','field_manager'].includes(role)||activeUser?.projectPermissions?.includes('record_truck_trips')===true;
+  const canVerify=role==='checker'||activeUser?.projectPermissions?.includes('verify_checkpoints')===true;
+  const submitEvent=async(event:FormEvent)=>{
+    event.preventDefault();
+    if(!selectedTripId||!description.trim())return;
+    try{
+      await post('/tracking-events',{projectId,tripId:selectedTripId,eventType,description:description.trim()});
+      setDescription('');
+      await trips.refresh();await events.refresh();
+      onNotice('success','Event perjalanan sintetis berhasil dicatat. Tidak menggunakan GPS atau bukti perangkat.');
+    }catch(error){onNotice('error',error instanceof Error?error.message:'Event perjalanan gagal dicatat.');}
+  };
+  const refresh=()=>{trips.refresh();events.refresh();};
   return <>
-    <PageTitle eyebrow="TRANSPORTER PORTAL" title="Workspace Transporter" subtitle="Lihat tugas angkutan, trip, checkpoint, dan status pengiriman." />
-    <div className="metric-grid three"><Metric label="Trip ditugaskan" value="—" foot="Tidak ada data dummy" icon={Truck} tone="navy" /><Metric label="Checkpoint" value="—" foot="Menunggu data nyata" icon={MapPin} tone="blue" /><Metric label="Pengiriman" value="—" foot="Tidak ada dummy" icon={Ship} tone="green" /></div>
-    <Card><PanelHeading title="Tugas Angkutan" description="Trip yang ditugaskan pada transporter ini." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada tugas</div><div className="empty-desc">Trip hanya ditampilkan setelah ditugaskan pada transporter yang sah.</div></div></Card>
-    <Card><PanelHeading title="Checkpoint" description="Catatan checkpoint dan evidence GPS." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada checkpoint</div><div className="empty-desc">Checkpoint hanya ditampilkan setelah dicatat oleh checker yang berwenang.</div></div></Card>
-    <Card><PanelHeading title="Status Pengiriman" description="Status terkini pengiriman yang ditangani." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada pengiriman</div><div className="empty-desc">Pengiriman hanya ditampilkan setelah terkait pada tugas angkutan.</div></div></Card>
+    <PageTitle eyebrow={manualTrialRequested?'TRANSPORTER PORTAL · SIMULATION ONLY':'TRANSPORTER PORTAL'} title="Workspace Transporter" subtitle={manualTrialRequested?'Latihan trip dan checkpoint menggunakan data sintetis terisolasi.':'Trip, penugasan, checkpoint, dan status pengiriman sesuai otorisasi akun.'} actions={<ActionButton variant="secondary" onClick={refresh}><RefreshCw size={16}/> Segarkan</ActionButton>}/>
+    {manualTrialRequested&&<div className="inline-warning"><CircleAlert size={17}/> SIMULATION ONLY — tanpa GPS perangkat, foto bukti, Neon, atau penyimpanan file.</div>}
+    {trips.loading?<Loading/>:trips.error?<ErrorState message={trips.error} retry={trips.refresh}/>:<>
+      <div className="metric-grid three">
+        <Metric label="Trip terlihat" value={number(tripRows.length,0)} foot="Hanya trip dalam cakupan akun" icon={Truck} tone="navy"/>
+        <Metric label="Checkpoint / event" value={number(tripRows.reduce((n,trip)=>n+(Array.isArray(trip.trackingEvents)?trip.trackingEvents.length:0),0),0)} foot="Event tercatat pada trip yang terlihat" icon={MapPin} tone="blue"/>
+        <Metric label="Status tiba" value={number(tripRows.filter(trip=>trip.status==='arrived').length,0)} foot="Trip yang telah mencatat arrival" icon={CheckCircle2} tone="green"/>
+      </div>
+      <Card><PanelHeading title="Trip ditugaskan" description="Data diturunkan dari assignment transporter/driver; bukan daftar global."/>
+        {tripRows.length===0?<EmptyState title="Belum ada trip yang ditugaskan" desc="Trip lain tidak ditampilkan kepada akun ini. Jika Anda dispatcher atau Transport Manager, periksa assignment Project."/>:
+          <div className="stack-list">{tripRows.map(trip=><button type="button" key={trip.id} className={selectedTripId===trip.id?'list-row active':'list-row'} onClick={()=>setSelectedTripId(trip.id)}><strong>{trip.trip_code||trip.id}</strong><span>{trip.vehicle_registration||'Kendaraan belum ditetapkan'} · {trip.origin_label||'—'} → {trip.destination_label||'—'}</span><small>{number(trip.planned_quantity)} {trip.quantity_unit||'MT'} · <StatusPill value={trip.status}/></small></button>)}</div>}
+      </Card>
+      {selectedTripId&&<Card><PanelHeading title="Checkpoint & event perjalanan" description="Catatan dibuat oleh persona yang sedang masuk dan terikat pada trip yang ditugaskan."/>
+        {events.loading?<Loading/>:events.error?<ErrorState message={events.error} retry={events.refresh}/>:<div className="stack-list">{(events.data?.trackingEvents||[]).map(event=><div className="list-row" key={event.id}><strong>{String(event.event_type||'event').replaceAll('_',' ')}</strong><span>{event.description}</span><small>{event.recorded_at?new Date(event.recorded_at).toLocaleString('id-ID'):'—'} · {event.actor_user_id||'—'}</small></div>)}{!(events.data?.trackingEvents||[]).length&&<EmptyState title="Belum ada event perjalanan" desc="Catat departure, checkpoint, arrival, atau exception sesuai kewenangan persona."/>}</div>}
+        {(canRecord||canVerify)&&<form className="form-grid" onSubmit={submitEvent}>
+          <FormField label="Jenis event"><select value={eventType} onChange={e=>setEventType(e.target.value)}>{canRecord&&<><option value="departure">Departure</option><option value="checkpoint">Checkpoint</option><option value="arrival">Arrival</option><option value="exception">Exception</option></>}{canVerify&&<option value="checkpoint_verified">Verifikasi checkpoint (Checker)</option>}</select></FormField>
+          <FormField label="Catatan event" wide><textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={1000} required placeholder="Tuliskan catatan simulasi perjalanan…"/></FormField>
+          <div className="form-actions"><button className="primary-button" type="submit" disabled={!description.trim()}>Catat event sintetis</button></div>
+        </form>}
+      </Card>}
+    </>}
   </>;
 }
 

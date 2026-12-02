@@ -150,6 +150,8 @@ describe("P19 operational assurance: API security boundary", () => {
     const writes = routes.filter((route) => writeMethods.has(route.method) && route.at > rlsMount);
     const authorizationSignals = [
       "requireProjectPermission",
+      "requireFieldCaptureWritePermission",
+      "requireAssignedFieldCaptureWorkItem",
       "requireAnyProjectPermission",
       "requireProjectDocumentPermission",
       "requireP16ReadAccess",

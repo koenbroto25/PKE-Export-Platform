@@ -11685,3 +11685,14 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Source commits: d7423647fc3bbbd7781e1913ea092ddb3edef3c4 (session counter), 339296ccf527fcd8768a2e7de9fbb02c320cdd (last-logout reset), e84cc8b4d1afc8b7ff58a9fa8deaeaf4e99ee825 (integration test), 06090e69ef204c955a1875196bcb7633ab88ef2c (login directory), f463957b975eeb716632770d08dd28dfe1f83a08 (UI contract), 38de9d08839fd788235c43d31247649084157352 (contract assertion correction).
 - Validation: Dependency Audit run #2493 PASS. Unit Tests run #4140: offline security/unit tests, P22/P23/P19/P24/P25/P27 checks, migration verifiers, backend build/typecheck, Docker build, frontend typecheck/build all PASS; Playwright install/browser acceptance is still IN PROGRESS at this documentation checkpoint. Final conclusion is deferred until run #4140 completes.
 - No merge to main, Vercel deployment, Neon branch/database mutation, migration application, or production data change was performed.
+
+
+## Buyer Portal UX + Manual Trial acceptance remediation — 2026-12-02
+
+- Exact-head audit of prior Unit Tests run #4141 found the only failing step was Playwright Manual Trial acceptance: the Buyer external-portal training evidence button remained disabled, and the script timed out waiting to click “Catat lulus”. Backend/frontend build, typecheck, offline security/unit tests, migration verifiers, and other P22/P23/P19/P24/P25/P27 checks had passed in that run.
+- Root-cause remediation: deterministic synthetic Project seed now explicitly includes `buyer_id` and `contract_id` fields (previously only linked via contract program), ensuring Buyer portal scope, projection, and training precondition use consistent seeded linkage.
+- Buyer Portal UX rebuilt as an external read-only workspace: clear portfolio summary, responsive project cards, quantity/destination/PM/commercial-reference facts, verified Buyer-scope indicator, explicit empty states for shipment updates and shared documents, and PM contact block. It avoids implying unavailable shipment/document data is live and keeps access server-side mapped.
+- Browser acceptance now asserts the Buyer Portal heading, seeded Project, and “Buyer access verified” before checking portal training evidence.
+- Source commits: 3277b5156dfd41e6618e2904387659852fd2a387 (synthetic Buyer/contract linkage), 89c317cb7ef09ce7aa6b7d82152632d49d2c23da (Buyer Portal UX), 4adba48cf279c0d86e456c4744c167c34bb03f92 (responsive styles), 44f3f5f9ab29729a83b00ddecb66d721b7c7a6ad (browser acceptance UX assertions).
+- Exact-head CI on commit `44f3f5f9ab29729a83b00ddecb66d721b7c7a6ad` is **IN PROGRESS** (Unit Tests run #4146; Dependency Audit run #2495). No PASS claim until both exact-head checks finish and any failures are corrected.
+- No main merge, Vercel manual deployment, Neon Production write, migration apply, or business-data mutation was performed.

@@ -3623,6 +3623,18 @@ app.post("/api/v1/workflows", requireAuth, async (req: express.Request, res: exp
 
 // P23 Field Capture sync API. Local drafts are not authoritative until this endpoint
 // revalidates the active assignment, permission, payload and any uploaded evidence.
+async function requireFieldCaptureWritePermission(req:express.Request,res:express.Response,projectId:string):Promise<boolean>{
+  const result=await req.db.query(`SELECT
+    public.pke_has_project_permission($1::uuid,'project.tasks.update')
+    OR public.pke_has_project_permission($1::uuid,'logistics.update')
+    OR public.pke_has_project_permission($1::uuid,'operations.update')
+    OR public.pke_has_project_permission($1::uuid,'record_truck_trips')
+    OR public.pke_has_project_permission($1::uuid,'verify_checkpoints') AS allowed`,[projectId]);
+  if(result.rows[0]?.allowed===true)return true;
+  res.status(403).json({error:"Field Capture requires an assigned operational write permission.",code:"FIELD_CAPTURE_PERMISSION_REQUIRED"});
+  return false;
+}
+
 async function requireAssignedFieldCaptureWorkItem(req: express.Request, res: express.Response, projectId: string, workItemId: string, actorId: string): Promise<boolean> {
   const result=await req.db.query(
     "SELECT id,title,status,assignee_user_id FROM public.project_work_items WHERE id=$1::uuid AND project_id=$2::uuid AND assignee_user_id=$3::uuid AND status NOT IN ('resolved','closed','cancelled') LIMIT 1",
@@ -3707,11 +3719,18 @@ app.get("/api/v1/buyer/shipments",requireAuth,async(req:express.Request,res:expr
 app.get("/api/v1/projects/:projectId/field-captures",requireAuth,async(req:express.Request,res:express.Response)=>{
   const projectId=String(req.params.projectId||""),actorId=req.user?.id;
   if(!actorId)return res.status(401).json({error:"Authenticated principal required",code:"AUTHENTICATION_REQUIRED"});
-  if(!(await requireProjectPermission(req,res,projectId,"project.tasks.view")))return;
   try{
-    const permission=await req.db.query("SELECT public.pke_has_project_permission($1::uuid,'project.tasks.resolve') AS can_review",[projectId]);
-    const rows=await req.db.query("SELECT s.id,s.project_id,s.work_item_id,s.actor_user_id,s.local_capture_id,s.capture_kind,s.note,s.captured_at,s.latitude,s.longitude,s.gps_accuracy_m,s.gps_captured_at,s.evidence_object_key,s.evidence_sha256,s.evidence_size_bytes,s.evidence_mime_type,s.evidence_original_filename,s.status,s.server_received_at,r.decision AS last_review_decision,r.reason AS last_review_reason,r.reviewer_user_id,r.created_at AS last_review_at FROM public.project_field_capture_submissions s LEFT JOIN LATERAL (SELECT decision,reason,reviewer_user_id,created_at FROM public.project_field_capture_review_events e WHERE e.submission_id=s.id ORDER BY e.created_at DESC LIMIT 1) r ON true WHERE s.project_id=$1::uuid ORDER BY s.server_received_at DESC LIMIT 100",[projectId]);
-    return res.json({submissions:rows.rows,canReview:Boolean(permission.rows[0]?.can_review)});
+    const permission=await req.db.query(`SELECT
+      public.pke_has_project_permission($1::uuid,'project.tasks.view') AS can_view_all,
+      public.pke_has_project_permission($1::uuid,'project.tasks.resolve') AS can_review,
+      public.pke_has_project_permission($1::uuid,'logistics.view') AS can_view_logistics,
+      public.pke_has_project_permission($1::uuid,'operations.view') AS can_view_operations`,[projectId]);
+    const canReview=permission.rows[0]?.can_review===true;
+    const canViewAll=permission.rows[0]?.can_view_all===true||canReview;
+    const canViewOwn=canViewAll||permission.rows[0]?.can_view_logistics===true||permission.rows[0]?.can_view_operations===true;
+    if(!canViewOwn)return res.status(403).json({error:"Field Capture read permission required.",code:"FIELD_CAPTURE_VIEW_PERMISSION"});
+    const rows=await req.db.query(`SELECT s.id,s.project_id,s.work_item_id,s.actor_user_id,s.local_capture_id,s.capture_kind,s.note,s.captured_at,s.latitude,s.longitude,s.gps_accuracy_m,s.gps_captured_at,s.evidence_object_key,s.evidence_sha256,s.evidence_size_bytes,s.evidence_mime_type,s.evidence_original_filename,s.status,s.server_received_at,r.decision AS last_review_decision,r.reason AS last_review_reason,r.reviewer_user_id,r.created_at AS last_review_at FROM public.project_field_capture_submissions s LEFT JOIN LATERAL (SELECT decision,reason,reviewer_user_id,created_at FROM public.project_field_capture_review_events e WHERE e.submission_id=s.id ORDER BY e.created_at DESC LIMIT 1) r ON true WHERE s.project_id=$1::uuid AND ($2::boolean OR s.actor_user_id=$3::uuid) ORDER BY s.server_received_at DESC LIMIT 100`,[projectId,canViewAll,actorId]);
+    return res.json({submissions:rows.rows,canReview});
   }catch{return res.status(500).json(internalServerErrorPayload());}
 });
 
@@ -3751,7 +3770,7 @@ app.post("/api/v1/projects/:projectId/field-captures/upload",requireAuth,express
   if(!body.length||body.length>15*1024*1024)return res.status(400).json({error:"Evidence must be a non-empty image up to 15 MB.",code:"INVALID_FIELD_CAPTURE_EVIDENCE"});
   const meta=privateStorage.validateFileMetadata({mimeType,contentLength:body.length,filename});
   if(!meta.ok||!["image/jpeg","image/png","image/webp"].includes(mimeType))return res.status(400).json({error:meta.reason||"Field evidence must be JPEG/PNG/WebP and <=15 MB.",code:"INVALID_FIELD_CAPTURE_EVIDENCE"});
-  if(!(await requireProjectPermission(req,res,projectId,"project.tasks.update")))return;
+  if(!(await requireFieldCaptureWritePermission(req,res,projectId)))return;
   try{
     if(!(await requireAssignedFieldCaptureWorkItem(req,res,projectId,workItemId,String(actorId))))return;
     const status=privateStorage.status();
@@ -3779,7 +3798,7 @@ app.post("/api/v1/projects/:projectId/field-captures/presigned-upload",requireAu
   if(!uuid.test(projectId)||!uuid.test(captureId)||!uuid.test(workItemId))return res.status(400).json({error:"Project, capture and work-item IDs must be UUIDs.",code:"INVALID_FIELD_CAPTURE_ID"});
   const meta=privateStorage.validateFileMetadata({mimeType,contentLength,filename});
   if(!meta.ok||!["image/jpeg","image/png","image/webp"].includes(mimeType)||contentLength>15*1024*1024)return res.status(400).json({error:meta.reason||"Field evidence must be JPEG/PNG/WebP and <=15 MB.",code:"INVALID_FIELD_CAPTURE_EVIDENCE"});
-  if(!(await requireProjectPermission(req,res,projectId,"project.tasks.update")))return;
+  if(!(await requireFieldCaptureWritePermission(req,res,projectId)))return;
   try{
     if(!(await requireAssignedFieldCaptureWorkItem(req,res,projectId,workItemId,String(actorId))))return;
     const status=privateStorage.status();
@@ -3804,7 +3823,7 @@ app.post("/api/v1/projects/:projectId/field-captures/sync",requireAuth,async(req
     ...(b.evidenceObjectKey!==undefined?{evidenceObjectKey:String(b.evidenceObjectKey)}:{}),...(b.evidenceSha256!==undefined?{evidenceSha256:String(b.evidenceSha256)}:{}),...(b.evidenceSizeBytes!==undefined?{evidenceSizeBytes:Number(b.evidenceSizeBytes)}:{}),...(b.evidenceMimeType!==undefined?{evidenceMimeType:String(b.evidenceMimeType)}:{}),...(b.evidenceOriginalFilename!==undefined?{evidenceOriginalFilename:String(b.evidenceOriginalFilename)}:{})};
   const errors=validateFieldCaptureInput(input,{projectId,actorUserId:String(actorId)});
   if(errors.length)return res.status(400).json({error:"Field Capture payload failed validation.",code:"INVALID_FIELD_CAPTURE",details:errors});
-  if(!(await requireProjectPermission(req,res,projectId,"project.tasks.update")))return;
+  if(!(await requireFieldCaptureWritePermission(req,res,projectId)))return;
   try{
     if(!(await requireAssignedFieldCaptureWorkItem(req,res,projectId,input.workItemId,String(actorId))))return;
     if(input.evidenceObjectKey){

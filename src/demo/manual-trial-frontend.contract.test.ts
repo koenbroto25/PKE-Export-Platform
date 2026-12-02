@@ -137,7 +137,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(buyer).toContain("accessGranted===false");
     const permissions=source("frontend/src/role-permissions.ts");
     expect(permissions).toContain("user.manualTrialMode === true && (user.isAdmin === true || user.platformAdmin === true)");
-    expect(permissions).toContain("if (pageKey === 'transporter') return ['dispatch.view','record_truck_trips','verify_checkpoints'].some(permission => permissions.has(permission));");
+    expect(permissions).toContain("if (pageKey === 'transporter') return ['dispatch.view','record_truck_trips','verify_checkpoints','warehouse.view','warehouse.receipt.create'].some(permission => permissions.has(permission));");
   });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");

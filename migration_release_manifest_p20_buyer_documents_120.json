@@ -40,5 +40,18 @@
     "legal hold and expired documents remain withheld",
     "Buyer identity mapping is active and verified",
     "Production remains unauthorized"
-  ]
+  ],
+  "production_ledger_reconciliation": {
+    "status": "recorded",
+    "ledger_id": 73,
+    "filename": "120_buyer_document_visibility_projection.sql",
+    "sha256": "dd2089ac7b19add0ba2dcc07c65b15e056660290a787466e381ebd5d32be9200",
+    "applied_at": "2026-12-02T14:59:25.019Z",
+    "verified_against_live_production": true,
+    "note": "Recorded after read-only catalog verification confirmed the exact policy was already present. No migration SQL was replayed."
+  },
+  "source_header_reconciliation": {
+    "status": "historical_comment_retained_to_preserve_applied_source_hash",
+    "note": "The SQL header still says PREPARED ONLY. It is retained unchanged because the exact applied bytes are SHA-256 pinned in the Production ledger. Explicit owner approval and live policy verification supersede the stale header comment."
+  }
 }

@@ -11706,3 +11706,14 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Fixed canonical role normalization and broadened client role extraction across role/roleCode/role_code/personaKey and membership assignments.
 - Commits: `e69f72d891e18e4f1c80551ca980d65617a64427`, `3550c33dbe56ec6ca06ff7a86953a31c31166492`, `134ab14f4845ae1effea0827fa1a83740108ec90`.
 - Exact-head CI must be rechecked; no PASS claim until Unit Tests and Dependency Audit both pass on the same HEAD. No main merge, Vercel deployment, Neon Production write, or migration apply.
+
+
+## Manual Trial cross-persona browser acceptance correction — 2026-12-02
+
+- Exact branch HEAD before this correction: `0ad9495919db4025a797167c4ad405d4390d0ab6`.
+- Latest Unit Tests run `46779934809` failed in `Run loopback Manual Trial browser acceptance`; the browser timed out waiting for the Buyer portal `Catat lulus` control. Dependency Audit run `46779934815` passed.
+- Root cause: the browser acceptance script logged out the only active Trainer/Admin session before partner personas joined. The intended final-logout behavior correctly reset the in-memory Manual Trial state and erased the just-created training runs, so Buyer/Supplier/Funder could not see a run to complete. This was an acceptance-flow lifecycle error, not a portal permission bypass.
+- Correction: keep the Trainer/Admin session active in a separate browser context while Buyer, Supplier, Funder, QC Officer, and PM personas complete their scoped training; sign out the Trainer last; then sign in fresh and assert the training list is empty. This exercises both multi-role shared state and the final-logout reset boundary.
+- Browser acceptance now checks the collapsible 42-persona username directory, Buyer/Supplier/Funder portal pages, all three external portal training steps, QC task completion, PM review/closure, and final logout reset. Existing API integration tests continue to enforce entity/project scope, no external task assignment, and read-only partner access.
+- Training Center copy now explains that the Trainer session must remain active during cross-persona training and that the final active logout resets the simulation.
+- No production data, Neon, migrations, main branch, or Vercel deployment touched. Exact-head CI for the resulting commit is pending.

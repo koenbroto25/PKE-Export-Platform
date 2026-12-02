@@ -2526,7 +2526,7 @@ function TrainingCenterPage({projectId,activeUser,onNotice}:{projectId:string;ac
     finally{setBusy('');}
   };
   return <div className="role-dashboard">
-    <PageTitle eyebrow="MANUAL TRIAL · SYNTHETIC ONLY" title="Simulation & Training Center" subtitle="Scenario training terisolasi. Progress hanya dicatat di memori; tidak menyentuh Neon, storage, atau proses produksi." />
+    <PageTitle eyebrow="MANUAL TRIAL · SYNTHETIC ONLY" title="Simulation & Training Center" subtitle="Scenario training terisolasi dan hanya tersimpan di memori. Pertahankan sesi Trainer/Admin selama peserta lintas-role berlatih; logout sesi terakhir akan mereset seluruh simulasi. Neon, storage, dan proses produksi tidak disentuh." />
     <Card><PanelHeading title="Mulai skenario" description="Trainer/Admin memulai run untuk Project sintetis. Setiap langkah hanya dapat lulus jika prasyarat data aktual dalam simulasi terpenuhi." />
       <div className="form-grid">
         <FormField label="Project simulasi"><select value={selectedProjectId} onChange={e=>setSelectedProjectId(e.target.value)}><option value="">Pilih Project</option>{projectRows.map(p=><option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}</select></FormField>

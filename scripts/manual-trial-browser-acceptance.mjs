@@ -23,8 +23,14 @@ async function waitFor(url,timeout=60000){
  while(Date.now()<deadline){try{const r=await fetch(url);if(r.ok)return;}catch{} await new Promise(r=>setTimeout(r,400));}
  fail(`server did not become ready: ${url}`);
 }
-async function login(page,role){
+async function login(page,role,verifyDirectory=false){
  await page.goto(frontUrl+"/login");
+ if(verifyDirectory){
+  const directory=page.locator(".manual-trial-account-directory");
+  await directory.locator("summary").click();
+  await page.getByText("buyer@demo.pke.local",{exact:true}).waitFor({state:"visible"});
+  await page.getByText("warehouse_manager@demo.pke.local",{exact:true}).waitFor({state:"visible"});
+ }
  await page.getByLabel("Persona simulasi").selectOption(role);
  await page.getByRole("button",{name:/Masuk Simulasi/}).click();
  await page.waitForURL(url=>!url.pathname.includes("/login"),{timeout:30000});
@@ -47,65 +53,91 @@ try{
  await waitFor(apiUrl+"/api/v1/health");
  await waitFor(frontUrl);
  browser=await chromium.launch({headless:true});
- const page=await browser.newPage();
- page.setDefaultTimeout(20000);
- const errors=[];page.on("pageerror",e=>errors.push(e.message));
- await login(page,"admin");
- await selectProject(page);
- await page.getByRole("link",{name:/Simulation & Training Center/}).click();
- await page.getByRole("heading",{name:"Simulation & Training Center"}).waitFor();
- await page.getByLabel("Scenario").selectOption("canonical-role-task-handoff");
- await page.getByRole("button",{name:"Mulai Training Run"}).click();
- await page.getByText("Training run dimulai dengan data sintetis.",{exact:true}).waitFor();
- await page.getByLabel("Scenario").selectOption("external-portal-scope");
- await page.getByRole("button",{name:"Mulai Training Run"}).click();
- await page.getByText("Training run dimulai dengan data sintetis.",{exact:true}).waitFor();
- await signOut(page);
+ const trainerPage=await browser.newPage();
+ const participantPage=await browser.newPage();
+ const errors=[];
+ trainerPage.on("pageerror",e=>errors.push("trainer: "+e.message));
+ participantPage.on("pageerror",e=>errors.push("participant: "+e.message));
 
- for(const partner of [{role:"buyer",portal:"Buyer Portal",step:"portal-buyer-scope"},{role:"supplier",portal:"Supplier / PKS",step:"portal-supplier-scope"},{role:"funder",portal:"Funder",step:"portal-funder-scope"}]){
-   await login(page,partner.role);
-   await selectProject(page);
-   await page.getByRole("link",{name:new RegExp(partner.portal)}).click();
-   await page.waitForURL(url=>url.pathname==="/"+partner.role,{timeout:15000});
+ // Verify the compact login directory before starting the shared simulation.
+ await login(trainerPage,"admin",true);
+ await selectProject(trainerPage);
+ await trainerPage.getByRole("link",{name:/Simulation & Training Center/}).click();
+ await trainerPage.getByRole("heading",{name:"Simulation & Training Center"}).waitFor();
+ await trainerPage.getByLabel("Scenario").selectOption("canonical-role-task-handoff");
+ await trainerPage.getByRole("button",{name:"Mulai Training Run"}).click();
+ await trainerPage.getByText("Training run dimulai dengan data sintetis.",{exact:true}).waitFor();
+ await trainerPage.getByLabel("Scenario").selectOption("external-portal-scope");
+ await trainerPage.getByRole("button",{name:"Mulai Training Run"}).click();
+ await trainerPage.getByText("Training run dimulai dengan data sintetis.",{exact:true}).waitFor();
+
+ // Keep the Trainer session active in its own browser context while partner personas participate.
+ // Logging out the last active persona intentionally resets all in-memory training state.
+ for(const partner of [
+   {role:"buyer",portal:"Buyer Portal",rowText:"Buyer portal"},
+   {role:"supplier",portal:"Supplier / PKS",rowText:"Supplier portal"},
+   {role:"funder",portal:"Funder",rowText:"Funder read-only"}
+ ]){
+   await login(participantPage,partner.role);
+   await selectProject(participantPage);
+   await participantPage.getByRole("link",{name:new RegExp(partner.portal)}).click();
+   await participantPage.waitForURL(url=>url.pathname==="/"+partner.role,{timeout:15000});
    if(partner.role==="buyer"){
-     await page.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});
-     await page.getByRole("heading",{name:"Demo PKE Export Project"}).waitFor({timeout:15000});
-     await page.getByText("Buyer access verified",{exact:true}).waitFor({timeout:15000});
+     await participantPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});
+     await participantPage.getByRole("heading",{name:"Demo PKE Export Project"}).waitFor({timeout:15000});
+     await participantPage.getByText("Buyer access verified",{exact:true}).waitFor({timeout:15000});
+     await participantPage.getByText("Project details are read-only",{exact:true}).waitFor({timeout:15000});
+   }else if(partner.role==="supplier"){
+     await participantPage.getByRole("heading",{name:"Workspace Supplier / PKS"}).waitFor({timeout:15000});
+     await participantPage.getByText("Demo PKE Export Project",{exact:true}).waitFor({timeout:15000});
+   }else{
+     await participantPage.getByRole("heading",{name:"Workspace Funder"}).waitFor({timeout:15000});
+     await participantPage.getByText("Belum ada laporan yang dibagikan",{exact:true}).waitFor({timeout:15000});
    }
-   await page.getByRole("link",{name:/Simulation & Training Center/}).click();
-   const row=page.locator(".training-step-row").filter({hasText:partner.step.replace("portal-","")}).first();
-   const exactRow=page.locator(".training-step-row").filter({hasText:partner.role==="buyer"?"Buyer portal":partner.role==="supplier"?"Supplier portal":"Funder read-only"}).first();
+   await participantPage.getByRole("link",{name:/Simulation & Training Center/}).click();
+   const exactRow=participantPage.locator(".training-step-row").filter({hasText:partner.rowText}).first();
+   await exactRow.waitFor({state:"visible"});
    await exactRow.getByRole("button",{name:"Catat lulus"}).click();
-   await page.getByText("Bukti langkah training tercatat.",{exact:true}).waitFor();
-   await signOut(page);
+   await participantPage.getByText("Bukti langkah training tercatat.",{exact:true}).waitFor();
+   await signOut(participantPage);
  }
 
- await login(page,"qc_officer");
- await selectProject(page);
- await page.goto(frontUrl+"/my-work");
- await page.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();
- const taskCard=page.locator(".panel").filter({hasText:"Training task — Quality Control Officer"}).first();
+ await login(participantPage,"qc_officer");
+ await selectProject(participantPage);
+ await participantPage.goto(frontUrl+"/my-work");
+ await participantPage.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();
+ const taskCard=participantPage.locator(".panel").filter({hasText:"Training task — Quality Control Officer"}).first();
  await taskCard.waitFor({state:"visible"});
  await taskCard.getByRole("button",{name:"Akui tugas"}).click();
  await taskCard.getByRole("button",{name:"Mulai"}).click();
  await taskCard.getByRole("button",{name:"Kirim selesai"}).click();
- await page.getByRole("link",{name:/Simulation & Training Center/}).click();
- const stepRow=page.locator(".training-step-row").filter({hasText:"Quality Control Officer"}).first();
+ await participantPage.getByRole("link",{name:/Simulation & Training Center/}).click();
+ const stepRow=participantPage.locator(".training-step-row").filter({hasText:"Quality Control Officer"}).first();
  await stepRow.getByRole("button",{name:"Catat lulus"}).click();
- await page.getByText("Bukti langkah training tercatat.",{exact:true}).waitFor();
- await signOut(page);
+ await participantPage.getByText("Bukti langkah training tercatat.",{exact:true}).waitFor();
+ await signOut(participantPage);
 
- await login(page,"pm");
- await selectProject(page);
- await page.goto(frontUrl+"/my-work");
- await page.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();
- const pmTask=page.locator(".panel").filter({hasText:"Training task — Quality Control Officer"}).first();
+ await login(participantPage,"pm");
+ await selectProject(participantPage);
+ await participantPage.goto(frontUrl+"/my-work");
+ await participantPage.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();
+ const pmTask=participantPage.locator(".panel").filter({hasText:"Training task — Quality Control Officer"}).first();
  await pmTask.waitFor({state:"visible"});
  await pmTask.getByRole("button",{name:"Setujui penyelesaian"}).click();
  await pmTask.getByRole("button",{name:"Tutup tugas"}).click();
- await page.getByText("Status tugas diperbarui.",{exact:true}).waitFor();
+ await participantPage.getByText("Status tugas diperbarui.",{exact:true}).waitFor();
+ await signOut(participantPage);
+
+ // The final active logout is the reset boundary; a fresh Trainer login must see no prior runs.
+ await signOut(trainerPage);
+ await login(trainerPage,"admin");
+ await selectProject(trainerPage);
+ await trainerPage.getByRole("link",{name:/Simulation & Training Center/}).click();
+ await trainerPage.getByText("Belum ada training run",{exact:true}).waitFor();
+ await signOut(trainerPage);
+
  if(errors.length)fail("browser runtime errors: "+errors.join("; "));
- console.log("PASS: loopback Manual Trial browser acceptance — Admin starts role training; QC acknowledges/starts/submits and records training evidence; PM resolves/closes the task; all sessions use synthetic in-memory data.");
+ console.log("PASS: loopback Manual Trial browser acceptance — login directory, Buyer/Supplier/Funder portal scopes, shared multi-role training, QC-to-PM hand-off, and final-logout reset verified with synthetic in-memory data.");
 }catch(error){
  console.error(error);
  for(const p of children)console.error(p.getOutput());

@@ -95,6 +95,18 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(routes).toContain('user?.role==="pm_secondary"?"pm":user?.role==="warehouse"?"warehouse_manager":user?.role');
     expect(routes).toContain("step.roleCodes.includes(trainingRoleCode)");
   });
+  it("keeps the Trainer session active across partner training and verifies final-logout reset",()=>{
+    const app=source("frontend/src/App.tsx");
+    const browser=source("scripts/manual-trial-browser-acceptance.mjs");
+    expect(app).toContain("logout sesi terakhir akan mereset seluruh simulasi");
+    expect(browser).toContain("const trainerPage=await browser.newPage()");
+    expect(browser).toContain("await signOut(trainerPage)");
+    expect(browser).toContain('getByText("Belum ada training run",{exact:true})');
+    expect(browser).toContain('login(trainerPage,"admin",true)');
+    expect(browser).toContain('Buyer portal');
+    expect(browser).toContain('Supplier portal');
+    expect(browser).toContain('Funder read-only');
+  });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");
     expect(routes).toContain("/api/v1/pm/appointment/me");

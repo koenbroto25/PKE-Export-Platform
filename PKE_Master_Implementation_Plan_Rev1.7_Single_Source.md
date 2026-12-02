@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.98 — Buyer trial + cross-domain blocker audit
+# Master Implementation Plan Rev2.99 — P39 logistics closure + release reconciliation
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.98 (2 December 2026 — Buyer trial + cross-domain blocker audit)  
+**Revision:** 2.99 (2 December 2026 — P39 logistics closure + release reconciliation)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -11942,3 +11942,83 @@ The project owner explicitly authorized Migration 120. It was applied to Neon pr
 6. Setelah semua evidence ada, lakukan final release/go-live decision. Vercel tetap skip sampai owner mengubah instruksi.
 
 **Batas audit:** tidak ada perubahan Neon, tidak ada migration replay/ledger write, tidak ada data bisnis baru, tidak ada branch deletion, tidak ada merge, dan tidak ada Vercel deploy. Perubahan sesi ini hanya memperbarui Master Plan sebagai satu-satunya sumber status aktif.
+
+
+
+## 55.41 P39 logistics Manual Trial closure, release reconciliation and final CI — 2026-12-02
+
+**Execution branch:** `p49/finalization-marathon-20261202`  
+**Code snapshot validated:** `81e8cfda3a8634c8239534ad20970555d3342815`  
+**Unit Tests:** [Run #46912791277 — SUCCESS](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/46912791277)  
+**Dependency Audit:** [Run #46912790682 — SUCCESS](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/46912790682)
+
+### Exact-head CI acceptance
+
+- Unit Tests: **100/100 test files and 919/919 tests PASS**.
+- P22 connected export lifecycle backtest PASS.
+- P23 operational UX gap matrix PASS.
+- P19 operational assurance contracts PASS.
+- Production migration/release policy verifier and migration runner dry-run PASS.
+- Migrations 052, 054, 055, 113, 114, 115, 116, 117, 118, 119 and 120 release checks PASS in their explicitly recorded states. Migration 119 remains prepared/not authorized; verifier passes because its source hash and non-application boundary are verified, not because it claims to be applied.
+- P24 AI readiness benchmark, P25 security readiness matrix, P27 operational vertical-slice matrix PASS.
+- Field Capture upload proxy, review workflow and server-sync contracts PASS.
+- Backend build, backend typecheck, production Docker build, frontend typecheck and frontend build PASS.
+- Playwright loopback Manual Trial browser acceptance PASS.
+- Dependency audit: root and frontend production audits PASS; audit evidence uploaded.
+- Browser acceptance specifically verified login directory, separate Buyer Trial tab, Buyer/Supplier/Funder scopes, synthetic Field Capture receipt, Transporter departure, Driver arrival, independent Checker verification, Warehouse receipt quantity tolerance, shared role training, QC→PM hand-off and final logout/reset.
+
+### P39 — logistics / transporter-to-warehouse simulation slice
+
+Manual Trial now has a deterministic synthetic trip `DEMO-TRIP-0001` / `SIM-TRIP-001`, assigned to separate Transporter, Driver, Warehouse Manager and Warehouse Officer demo personas.
+
+Implemented and backtested:
+- Server-derived assignment visibility; Transporter/Driver/Warehouse personas only see the trip assigned to them. PM read permission alone does not expose the Transporter workspace.
+- Driver/Transporter event capture for departure, checkpoint, arrival, weighbridge and exception. Actor identity is always derived from the authenticated demo session, never trusted from request payload.
+- Independent Checker-only `checkpoint_verified`; Driver/Transporter/Admin/Transport Manager cannot self-verify.
+- Warehouse Officer/Manager receipt endpoint with positive quantity/unit validation, one receipt per trip, idempotency replay, duplicate-key conflict protection and server timestamp.
+- Quantity tolerance: variance at or below 1% yields `received`; variance above 1% is retained as `requires_review` and trip state `receipt_exception`. No inventory lot is released from this synthetic receipt.
+- Browser and HTTP tests cover successful departure→arrival→independent verification→warehouse receipt, wrong persona, wrong trip, forged actor, idempotent replay, duplicate prevention and out-of-tolerance hold.
+- UI explicitly labels the workflow **SIMULATION ONLY**; it does not claim device GPS, photo evidence, real vehicle telematics, Neon persistence or private file storage.
+
+**P39 disposition:** transporter/driver/checker/warehouse Manual Trial slice = **PASS**. Overall operational P39 remains **PARTIAL**, because production/packing/QC/lab source integration, live inventory hold/release, full quantity/document reconciliation and authenticated API-to-Neon end-to-end acceptance remain unproven. The simulation completion is not misrepresented as live operational acceptance.
+
+### P23/P27 readiness matrix reconciliation
+
+- P23 matrix now records transporter/driver/checkpoint/warehouse receipt as a distinct partial vertical slice with evidence, and updates browser E2E, customs, port/loading, production/packing and quantity reconciliation from “gap” to “partial” where offline/contract/synthetic evidence exists. Bank execution is classified `blocked-external`, not as an unfinished UI feature.
+- P27 matrix now records multi-role loopback browser acceptance as `partial` (synthetic browser flow passes; real Neon/storage/all operational roles still open) and adds the transporter-to-warehouse synthetic slice as `partial`.
+- Current P27 matrix: **1 pass, 10 partial, 1 gap, 2 blocked**. The remaining gap is the full live authenticated API→Neon→frontend vertical slice. The two blocked dependencies are AIS provider license and external bank execution.
+- These statuses intentionally do not claim P39/P40 business production readiness.
+
+### Migration 120 — Production ledger reconciliation completed
+
+- Read-only Production catalog check confirmed `project_export_documents` RLS enabled and `buyer_project_export_documents_read` present for `app_runtime_secure`, with the approved/verified/private/non-held/non-expired document predicates and active Buyer mapping + Project-wide `documents_view` grant.
+- Migration 120 exact source SHA-256: `dd2089ac7b19add0ba2dcc07c65b15e056660290a787466e381ebd5d32be9200`.
+- Since the policy was already applied and verified, its missing migration-history metadata was reconciled by recording the exact filename/hash/status `applied` in Production `migration_history`, record ID **73**, applied_at `2026-12-02T14:59:25.019Z`. Sequence last_value is 73 and is_called=true.
+- No SQL migration was replayed. The stale historical PREPARED ONLY comment remains unchanged in the applied SQL file to preserve the exact applied hash; manifest explicitly documents the discrepancy and owner-approved application evidence. Release verifier now requires the ledger reconciliation evidence.
+- This write changed only migration audit metadata. No Buyer mapping, visibility grant, document, shipment, Project, or other business data was created.
+
+### Migration 119 — schema converged, provenance remains unverified
+
+- Production `tracking_events_event_type_check` is validated and its live definition exactly allows `departure, checkpoint, arrival, weighbridge, receipt, exception`, matching the prepared Migration 119 target. Existing Production tracking rows use only departure/arrival; unsupported existing row count = 0.
+- However, Production `migration_history` has no Migration 119 record. Manifest remains `not_authorized` / `not_applied`; no ledger row or SQL replay was made because the exact origin of the already-present constraint cannot be established from the ledger.
+- Manifest and verifier now explicitly record: **constraint matches prepared SQL / application provenance unverified / owner approval not requested**. The runtime event-type schema requirement is satisfied; the release provenance/authorization item remains open and is not falsely marked applied.
+
+### Remaining non-software prerequisites — not safe to fabricate
+
+1. **Buyer Production Live:** Production currently has 0 active Buyer Auth mappings, 0 active Buyer visibility grants and 0 export documents. Demo Buyer remains accepted for simulation; Production Buyer portal is separately fail-closed.
+2. **Real storage and Field Capture:** private-storage PUT/HEAD/GET round-trip, checksum lifecycle, orphan cleanup, offline browser retry/conflict resolution and live-mode UAT remain pending.
+3. **Production/packing/QC/lab and inventory release:** live source linkage and multi-role transaction acceptance remain partial; synthetic lifecycle backtests are not live source evidence.
+4. **P40 official customs/permit:** Regulatory Core, versioned rule lifecycle, evidence linkage and human review code pass; actual authority status/API, issuer verification, official source rights/freshness and legal sign-off remain external.
+5. **AIS/vessel live:** provider, license, credentials, coverage, freshness and redistribution rights remain unapproved/unverified.
+6. **Finance/bank:** Finance remains reporting/planning only. Bank execution and live bank reconciliation are not implemented by design without a separate mandate/provider and maker-checker approval.
+7. **AI production calibration:** offline evaluation passes; licensed live source coverage, human adjudication and production monitoring remain pending. AI remains advisory.
+8. **Employee UAT:** synthetic browser acceptance passes; employee-led per-role trial records and signed training/acceptance remain owner/operations actions.
+9. **Hosted deployment:** Vercel deploy remains intentionally skipped per owner instruction. Hosted auth/origin, monitoring, alerting and backup restore drill have not been certified.
+
+### Final execution boundary
+
+- Work is committed to the dedicated P49 branch; no merge to the P20 branch or main.
+- No Vercel deployment was initiated.
+- No Migration 119 SQL was applied and no false ledger record was created.
+- No Production business fixtures or demo data were inserted. Only Migration 120 audit metadata was reconciled.
+- P39 logistics demo slice is closed for Manual Trial. P39 overall and P40 remain partial/blocked only where live source, external provider, legal authority or employee sign-off evidence is genuinely required.

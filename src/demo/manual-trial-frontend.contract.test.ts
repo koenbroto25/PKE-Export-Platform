@@ -50,15 +50,22 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain("canManageProjectRoles && !manualTrialRequested");
     expect(app).toContain("Neon Auth provisioning tidak tersedia dalam Manual Trial Mode.");
   });
-  it("shows an explicit unavailable boundary for the transporter portal in Manual Trial",()=>{
+  it("provides a scoped synthetic transporter trip/checkpoint workflow in Manual Trial",()=>{
     const app=source("frontend/src/App.tsx");
+    const routes=source("src/demo/routes.ts");
+    const store=source("src/demo/store.ts");
     const component=app.slice(app.indexOf("function TransporterWorkspacePage("),app.indexOf("\nfunction WarehouseWorkspacePage("));
-    const trialBranch=component.slice(0,component.indexOf("\n  return <>",component.indexOf("if (manualTrialRequested) return")+1));
-    expect(trialBranch).toContain("if (manualTrialRequested) return");
-    expect(trialBranch).toContain("Workflow transporter belum disimulasikan");
-    expect(trialBranch).toContain("bukan berarti tidak ada trip operasional");
-    expect(trialBranch).not.toContain("Tidak ada tugas");
-    expect(trialBranch).not.toContain("Tidak ada checkpoint");
+    expect(component).toContain("SIMULATION ONLY");
+    expect(component).toContain("truck-trips?projectId=");
+    expect(component).toContain("post('/tracking-events'");
+    expect(component).toContain("checkpoint_verified");
+    expect(routes).toContain('app.get("/api/v1/truck-trips"');
+    expect(routes).toContain('app.post("/api/v1/tracking-events"');
+    expect(routes).toContain("trip.transporter_user_id===user.id");
+    expect(routes).toContain("trip.driver_user_id===user.id");
+    expect(routes).toContain("Only an independent checker may verify a checkpoint");
+    expect(store).toContain("SIM-TRIP-001");
+    expect(store).toContain("trackingEvents: any[]");
   });
   it("enables synthetic Field Capture in Manual Trial while disabling device and private-storage access",()=>{
     const app=source("frontend/src/App.tsx");

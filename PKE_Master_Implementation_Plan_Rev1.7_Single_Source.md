@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.96 — Field Capture simulation boundary
+# Master Implementation Plan Rev2.97 — Buyer live-visibility trial
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.96 (30 November 2026 — Field Capture simulation boundary)  
+**Revision:** 2.97 (2 December 2026 — Buyer live-visibility trial)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -11743,3 +11743,59 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Unit job passed 99 test files / 909 tests, migration/release-boundary checks, backend build/typecheck, Docker build, frontend typecheck/build, and loopback Playwright Manual Trial browser acceptance. The browser log explicitly confirms the login directory, Buyer/Supplier/Funder portal scopes, shared multi-role training, QC-to-PM hand-off, and final-logout reset using synthetic in-memory data.
 - Dependency Audit job passed root and frontend production dependency enforcement and audit-tree checks; the `dependency-audit-evidence` artifact was uploaded (artifact ID `15558527134`).
 - No merge to `main`, Vercel deployment, Neon/Production mutation, migration application, or business-data change was performed.
+
+## 55.34 Buyer Trial Mode and operational live-visibility — owner approved (2026-12-02)
+
+**DECISION — OWNER APPROVED:** Add a controlled **Buyer Trial Mode** for Admin/Trainer so the operational team can verify the external Buyer experience without signing out of the Admin/Trainer workspace. This is a test/training convenience, not a new production impersonation privilege.
+
+### Objective
+
+Actions and evidence recorded by the field and operational team must become visible in the Buyer Portal when (and only when) the corresponding information is verified, published/approved where required, and explicitly within the Buyer’s project/contract visibility scope. The Buyer view is a read-only projection of operational facts, not a second editable copy of operational records.
+
+### Buyer Trial Mode UX
+
+1. Show **Simulasikan sebagai Buyer** only to authorized Admin/Trainer users in the local Manual Trial environment.
+2. Open a separate browser tab/window and create a separate Buyer trial session there. The original Admin/Trainer tab and session must remain active and unchanged.
+3. Use only the predefined synthetic Buyer persona and synthetic trial dataset. Do not accept a Buyer ID, project ID, scope, or permission override from URL/client input.
+4. Display a persistent **MODE SIMULASI — BUYER** indicator in the trial tab. Provide a clear way to close the trial tab and return to the still-open Admin/Trainer tab.
+5. The feature must be disabled outside the loopback-only Manual Trial boundary. It must not impersonate a real Buyer, mint a production token, or grant any production identity/permission.
+6. Do not weaken API authorization or RLS to make the simulation work. Buyer identity-to-entity and Buyer-to-Project linkage remain server-derived and fail-closed.
+
+### Operational-to-Buyer visibility contract
+
+The Buyer Portal should progressively present the following project-scoped information from authoritative operational records:
+
+- Field Capture/checkpoint: submitted and server-received time, task/milestone label, review status, and approved notes/evidence availability. Local offline drafts are never visible to Buyer.
+- Trucking and delivery: verified pickup/checkpoint/arrival milestones and exception state where contract sharing permits.
+- Warehouse/receiving: accepted quantity, variance and receiving milestone only after authorized review/verification.
+- Port/loading: loading progress and verified loaded quantity after the responsible role records/reviews it.
+- Shipment/voyage: shipment status, departure/arrival milestones and tracking freshness where data is available and contractually shareable.
+- Documents: only explicitly shared, reviewed/verified document metadata and permitted downloads; withheld/redacted documents remain inaccessible.
+- Exceptions: only externally shareable exceptions and approved communication; internal notes, cost/margin, unrelated buyer data, GPS precision and sensitive evidence metadata remain hidden unless specifically authorized.
+
+### Data and refresh behavior
+
+- Prefer existing shipment, work-item, field-capture, warehouse, loading, shipment-event and document records; do not create duplicate Buyer-only business tables.
+- Establish or reuse a server-side Buyer read-model/API projection that joins verified operational events to the exact Buyer-linked Project and Contract. Enforce scope in service and SQL/RLS; never filter only in the frontend.
+- Each displayed milestone must expose provenance/status and event time; distinguish pending review, accepted/verified, rejected, withheld, stale, and unavailable. Do not imply that a local draft or unreviewed submission is a confirmed operational milestone.
+- Buyer view must refresh after successful server receipt/review/publication and on explicit refresh/re-entry. If event-driven push is not already available, use bounded polling or refetch on focus; do not add a new provider or infrastructure solely for this.
+- Preserve immutable event/audit history. A later correction supersedes the prior projection but does not erase the original event.
+- Buyer metrics must be derived from returned authorized records; remove hard-coded zero counts when a real scoped source becomes available. Empty states must distinguish “no events yet” from “data unavailable / access denied”.
+
+### Acceptance gates
+
+- [ ] Admin/Trainer can open a Buyer trial in a separate tab without losing or changing the original session.
+- [ ] Buyer trial uses the predefined synthetic Buyer identity and only its linked synthetic Project(s); URL tampering cannot broaden scope.
+- [ ] Buyer trial indicator is persistent; closing the tab leaves the Admin/Trainer session usable.
+- [ ] A field capture saved only offline is not visible to Buyer.
+- [ ] A server-received but unreviewed capture is shown only as pending/review-required if policy permits; it is not presented as verified progress.
+- [ ] Once accepted/verified and published, the corresponding milestone is visible to the linked Buyer without exposing internal-only fields.
+- [ ] Truck, warehouse, loading, shipment, voyage and document milestones are projected only when their authoritative source and visibility grant exist.
+- [ ] Cross-Buyer and cross-Project access tests fail closed at API/RLS level.
+- [ ] Real Buyer impersonation and production writes are impossible from this local simulation control.
+- [ ] Typecheck, frontend build, targeted component/API contract tests and loopback browser acceptance pass on the exact code head.
+
+### Implementation boundary / current status
+
+This section is an owner-approved requirement and implementation target. Existing Buyer Portal currently renders project summary cards and placeholder shipment/document panels; it must not be described as already providing live operational synchronization. The separate-tab Buyer Trial control is being implemented in the loopback-only Manual Trial frontend. Operational event projection, refresh behavior and the end-to-end field-to-Buyer acceptance gates remain **OPEN** until backed by existing API/source inspection and exact-head test evidence. No schema migration, Neon Production write, Vercel deployment, or production impersonation is authorized by this decision.
+

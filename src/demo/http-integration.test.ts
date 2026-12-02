@@ -1133,7 +1133,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const list=await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(transporter));
     expect(list.status).toBe(200);
     expect(list.body.truckTrips).toHaveLength(1);
-    expect(list.body.truckTrips[0]).toMatchObject({id:"DEMO-TRIP-0001",transporter_user_id:"DEMO-USER-0024",status:"assigned"});
+    expect(list.body.truckTrips[0]).toMatchObject({id:"DEMO-TRIP-0001",transporter_user_id:getDemoState().users.transporter.id,status:"assigned"});
     expect((await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(driver))).body.truckTrips).toHaveLength(1);
     expect((await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(buyer))).status).toBe(403);
     expect((await request("/api/v1/truck-trips/DEMO-TRIP-0001",auth(admin))).status).toBe(200);
@@ -1144,7 +1144,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",eventType:"departure",description:"Synthetic departure from demo PKS",actorUserId:"FORGED-USER"})
     }));
     expect(departure.status).toBe(201);
-    expect(departure.body.trackingEvent).toMatchObject({event_type:"departure",actor_user_id:"DEMO-USER-0025",source:"manual_trial_synthetic"});
+    expect(departure.body.trackingEvent).toMatchObject({event_type:"departure",actor_user_id:getDemoState().users.driver.id,source:"manual_trial_synthetic"});
     expect(departure.body.truckTrip.status).toBe("in_transit");
 
     const verify=await request("/api/v1/tracking-events",auth(checker,{

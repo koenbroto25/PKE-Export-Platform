@@ -11882,3 +11882,14 @@ The project owner explicitly authorized Migration 120. It was applied to Neon pr
 - Added the Buyer document contract to root `npm test` and the dedicated Migration 120 release verifier to Unit Tests CI immediately after the Migration 119 verifier.
 - This is a CI/documentation hardening change only: no database mutation, no business-data creation, no branch merge, and no Vercel deployment.
 - Exact-head Unit Tests and Dependency Audit must both pass after these changes before this gate is considered closed.
+
+
+## 55.39 Buyer Trial menggunakan akun demo — document projection ditutup (2026-12-02)
+
+- Owner confirmed that this acceptance stage is a simulation/training stage and must use the predefined demo personas, not wait for a real external Buyer identity. This is the correct acceptance target for Manual Trial; Production identity mapping is not a prerequisite for demo acceptance.
+- Verified existing deterministic synthetic account `buyer@demo.pke.local`, server-mapped to `DEMO-BUYER-0001`, and synthetic project `DEMO-PROJECT-0001` / `Demo PKE Export Project`. The Manual Trial status explicitly reports in-memory storage and Neon disabled.
+- Found a real Manual Trial gap: Buyer Portal requested `GET /api/v1/buyer/documents`, but the demo API had no matching route and the synthetic export document list started empty. The UI therefore displayed “document projection unavailable” even though the separate Production document endpoint was implemented.
+- Added the demo-only Buyer document projection. It derives Buyer and Project scope from the authenticated synthetic persona, returns only approved synthetic document metadata with a checksum and non-expired status, omits object keys, file references, notes, uploader/reviewer identities and checksums, and always reports downloads disabled because Manual Trial has no real private storage.
+- Extended the HTTP integration backtest: Admin creates synthetic document metadata; a separate Document Officer reviews it through the normal uploaded → in_review → approved workflow; the demo Buyer then sees exactly that approved document through `/buyer/documents`. The test asserts sensitive fields are absent and that no download is offered.
+- This change does not touch Neon, Production business data, or real storage. It is explicitly marked demo-only and uses the in-memory demo store. Real Buyer Production authorization remains separately fail-closed; it does not block the simulation/training acceptance path.
+- The earlier exact-head CI at `326304e34832ca972be528f2e7ef4742932fa971` passed Unit Tests #4235 and Dependency Audit #2588. The new demo-document route and integrated test require their own exact-head CI before acceptance can be marked complete.

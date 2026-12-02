@@ -10,7 +10,8 @@ describe("P23 Field Capture API boundary",()=>{
   expect(api).toContain("s.actor_user_id=$3::uuid");
   expect(api).toContain('/api/v1/projects/:projectId/field-captures/presigned-upload",requireAuth');
   expect(api).toContain('/api/v1/projects/:projectId/field-captures/sync",requireAuth');
-  expect(api).toContain('requireProjectPermission(req,res,projectId,"project.tasks.update")');
+  expect(api).toContain("requireFieldCaptureWritePermission(req,res,projectId)");
+  expect(api).toContain("requireAssignedFieldCaptureWorkItem(req,res,projectId");
  });
  it("server-proxies raw image uploads to avoid storage CORS and verifies checksum",()=>{
   expect(api).toContain('/api/v1/projects/:projectId/field-captures/upload",requireAuth');

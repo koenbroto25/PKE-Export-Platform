@@ -266,7 +266,12 @@ describe("P17 Buyer Portal server-derived visibility",()=>{
  it("requires an authenticated mapped identity and an active supported grant before showing the portal",()=>{
   expect(PAGE).toContain("user.buyerPortalEnabled === true");
   expect(MAIN).toContain("buyerPortalEnabled");
-  expect(API).toContain("identityMapped:identity.rows[0]?.identity_mapped===true");
+  expect(MAIN).toContain("buyer_auth_user_mappings");
+  expect(MAIN).toContain("buyer_visibility_grants");
+  expect(MAIN).toContain("mapping_status='active'");
+  expect(MAIN).toContain("expires_at>now()");
+  expect(MAIN).toContain("identityMapped:false");
+  expect(MAIN).toContain("BUYER_IDENTITY_MAPPING_AMBIGUOUS");
   expect(readFileSync(join(ROOT,"frontend","src","App.tsx"),"utf8")).toContain("buyerAccess.data?.identityMapped === true");
   expect(MAIN).toContain("g.scope IN ('summary','milestones')");
  });

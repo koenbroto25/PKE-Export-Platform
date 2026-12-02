@@ -26,15 +26,16 @@ describe("P23 role-based operational UX readiness gap matrix",()=>{
  it("keeps production/QC, port/loading, customs and reconciliation readiness explicitly unverified",()=>{
   for(const text of ["Production, packing & quality","Port & loading","Official customs / permit status","Quantity / document reconciliation"])expect(dashboard).toContain(text);
   expect(pm360).toContain("Tahap yang belum mempunyai integrasi verified akan ditandai");
-  for(const id of ["production-packing-quality-integration","port-loading-readiness","official-customs-permit-status","quantity-document-reconciliation"])expect(P23_OPERATIONAL_GAPS.find(x=>x.id===id)?.status).toBe("gap");
+  for(const id of ["production-packing-quality-integration","port-loading-readiness","official-customs-permit-status","quantity-document-reconciliation"])expect(P23_OPERATIONAL_GAPS.find(x=>x.id===id)?.status).toBe("partial");
  });
  it("keeps bank execution and external-provider rights as explicit blockers rather than inferred features",()=>{
   expect(dashboard).toContain("bank execution dan reconciliation belum tersedia");
-  expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="bank-execution-settlement")?.status).toBe("gap");
+  expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="bank-execution-settlement")?.status).toBe("blocked-external");
   expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="external-crosscheck-provider")?.status).toBe("blocked-external");
  });
  it("records browser multi-role E2E as missing and not replaced by static route tests",()=>{
-  expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="browser-e2e")?.status).toBe("gap");
+  expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="browser-e2e")?.status).toBe("partial");
   expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="browser-e2e")?.acceptanceEvidence).toContain("browser runner in CI");
+  expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="transporter-driver-checkpoint-handoff")?.status).toBe("partial");
  });
 });

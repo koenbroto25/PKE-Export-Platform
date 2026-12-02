@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.97 — Buyer live-visibility trial
+# Master Implementation Plan Rev2.98 — Buyer trial + cross-domain blocker audit
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.97 (2 December 2026 — Buyer live-visibility trial)  
+**Revision:** 2.98 (2 December 2026 — Buyer trial + cross-domain blocker audit)  
 
 **Tanggal dokumen:** 30 November 2026  
 
@@ -11893,3 +11893,52 @@ The project owner explicitly authorized Migration 120. It was applied to Neon pr
 - Extended the HTTP integration backtest: Admin creates synthetic document metadata; a separate Document Officer reviews it through the normal uploaded → in_review → approved workflow; the demo Buyer then sees exactly that approved document through `/buyer/documents`. The test asserts sensitive fields are absent and that no download is offered.
 - This change does not touch Neon, Production business data, or real storage. It is explicitly marked demo-only and uses the in-memory demo store. Real Buyer Production authorization remains separately fail-closed; it does not block the simulation/training acceptance path.
 - The earlier exact-head CI at `326304e34832ca972be528f2e7ef4742932fa971` passed Unit Tests #4235 and Dependency Audit #2588. The new demo-document route and integrated test require their own exact-head CI before acceptance can be marked complete.
+
+
+
+## 55.40 Audit lintas-domain dan rekonsiliasi blocker — 2026-12-02
+
+**Status pemeriksaan:** GitHub Actions exact-branch run #46890881694 (Unit Tests) dan #46890881688 (Dependency Audit Evidence) keduanya COMPLETED/SUCCESS. Unit job menyelesaikan seluruh langkah, termasuk **100/100 test files**, P22/P23/P19/P24/P25/P27 checks, migration verifiers, backend/API typecheck, Docker build, frontend typecheck/build, dan loopback Playwright Manual Trial. Browser log secara eksplisit PASS untuk login directory, isolated Buyer Trial tab, Buyer/Supplier/Funder portal scopes, synthetic Field Capture receipt, multi-role training, QC→PM hand-off, dan final-logout reset. Dependency audit root/frontend juga PASS. Bukti ini membuktikan source/CI dan synthetic loopback acceptance, bukan live provider/storage atau employee UAT.
+
+### Fakta Production — pemeriksaan read-only
+
+- Neon target dikonfirmasi `purple-base-63944903` / `production` (`br-damp-shape-b3xlh4nr`) / `neondb`.
+- Production berisi 2 Projects, 1 Shipment, 2 Tracking Events, 1 Warehouse Receipt, 24 users, dan 1 Buyer master. Dengan demikian jangan menyebut Production sebagai database kosong; tidak ada data sintetis baru yang dibuat dalam audit ini.
+- Buyer master aktif: 1. Tabel aktual identity mapping adalah `buyer_auth_user_mappings` (bukan nama generik `buyer_auth_mappings`); active mapping **0**, pending mapping **0**. Active Buyer visibility grants **0**.
+- `project_export_documents`: **0** dokumen. Approved, upload-verified, non-held, non-expired shareable documents: **0**.
+- Satu-satunya user aktif dengan `neon_auth_user_id` adalah akun ber-role **admin**; tidak boleh dipetakan menjadi Buyer.
+- `project_export_documents` RLS enabled. Policy `buyer_project_export_documents_read` benar-benar ada di Production untuk `app_runtime_secure`, dengan predicate approved + `upload_verified_at` + checksum + object key + private bucket + legal hold/expiry + active Auth→Buyer mapping + Project-wide `documents_view` grant. Policy lama untuk documents CRUD tetap ada.
+- `app_runtime_secure` bukan superuser dan tidak memiliki `BYPASSRLS`; role runtime tetap subject to RLS. Dua tabel policy metadata `pke_project_role_permission_allowlist` dan `pke_project_role_policy` tidak mengaktifkan RLS, tetapi tidak memberi SELECT kepada `anonymous`, `authenticated`, maupun `app_runtime_secure` pada pemeriksaan privilege ini.
+- Branch inventory menunjukkan Production plus 8 branch historis/recovery/backup. Tidak ada branch yang dihapus; retensi/cleanup branch historis tetap memerlukan kebijakan owner dan bukan blocker untuk demo.
+
+### Blocker baru yang ditemukan — migration 120 ledger/source reconciliation
+
+- Production catalog membuktikan RLS policy Migration 120 **sudah ada dan aktif**. Namun tabel `migration_history` Production masih berisi **72 rows**, ID maksimum 72, dan record terakhir adalah Migration 118; tidak ada row untuk Migration 120.
+- Source SQL `migrations/120_buyer_document_visibility_projection.sql` masih memuat komentar header **“PREPARED ONLY: validate on an isolated Neon branch. Production application requires its own release approval.”**, sementara release manifest mencatat Production application = `applied`.
+- `scripts/verify-buyer-documents-120-release.mjs` memverifikasi checksum/source/manifest dan teks evidence, tetapi tidak membandingkan Production `migration_history` atau membaca policy catalog live. Karena itu PASS pada verifier bukan bukti independen bahwa ledger Production konsisten.
+- Disposisi: **SCHEMA APPLIED / POLICY VERIFIED / MIGRATION LEDGER NOT RECONCILED**. Ini blocker tata-kelola release/audit trail, bukan blocker Buyer Demo. Jangan replay SQL Migration 120; jangan menambahkan ledger row atau mengubah Production sampai strategi rekonsiliasi ledger dan source immutability ditetapkan secara aman. Pertahankan fail-closed access.
+
+### Blocker yang masih berlaku menurut domain
+
+1. **Buyer Demo / Manual Trial — PASS untuk jalur yang diuji.** Akun demo `buyer@demo.pke.local` → `DEMO-BUYER-0001`; Buyer demo melihat approved synthetic document metadata, tetapi download tetap disabled karena object storage tidak diaktifkan di demo. Ini bukan blocker acceptance simulasi.
+2. **Buyer Production Live — BLOCKED_DATA/IDENTITY.** Tidak ada active Auth→Buyer mapping, visibility grant, atau shared Production document. Ini tidak boleh menghalangi pelatihan dengan akun demo.
+3. **P39 operational vertical slices — PARTIAL.** Kontrak/backtest tersedia, tetapi belum ada acceptance live end-to-end lintas role untuk seluruh produksi/packing/QC/lab/warehouse/transport/loading/quantity reconciliation. Transporter/Driver/Truck Trip masih explicit unavailable pada Manual Trial; jangan menampilkan seolah-olah empty operational queue.
+4. **Field Capture/storage — PARTIAL/BLOCKED_EXTERNAL.** Synthetic capture + PM review + Buyer milestone diuji di loopback. Belum ada real private-storage PUT/HEAD/GET round-trip, checksum lifecycle aktual, orphan cleanup, browser offline retry/conflict sync dan employee real-mode acceptance.
+5. **P40 regulatory/official-source — PARTIAL/BLOCKED_EXTERNAL/LEGAL_REVIEW_REQUIRED.** Regulatory core tersedia; status otoritatif, akses sumber resmi/API, interpretasi hukum/kepabeanan, freshness dan redistribusi data memerlukan verifikasi provider/otoritas serta sign-off ahli.
+6. **AIS/vessel live — BLOCKED_EXTERNAL.** Provider/lisensi/kredensial, coverage/freshness dan hak redistribusi belum disahkan. Static/fixture tests tidak membuktikan feed kapal live.
+7. **Finance/bank — SCOPE-LIMITED/BLOCKED_EXTERNAL.** Finance tetap reporting/planning; eksekusi transfer bank dan rekonsiliasi bank live tidak tersedia dan tidak boleh diasumsikan selesai.
+8. **AI production calibration — PARTIAL.** Offline eval/fixtures dan governance tersedia; live model calibration, sumber live yang berizin, human adjudication dan monitoring hasil belum dibuktikan. AI tetap advisory, bukan approver.
+9. **Employee UAT/training sign-off — BLOCKED_OWNER.** P47 runbook dan browser acceptance tersedia; belum ada hasil uji karyawan per role yang ditandatangani. Ini wajib sebelum Business Production Ready.
+10. **Deployment/operational observability — NOT RELEASED.** Vercel deploy tetap sengaja di-skip sesuai instruksi owner. Local loopback browser PASS tidak membuktikan hosted deployment, production-origin auth, monitoring/alerting, backup restore drill atau operational runbook berjalan di lingkungan rilis.
+11. **Release governance — CONDITIONAL.** Branch PR/merge dan go-live belum menjadi keputusan audit ini. Historical backup/recovery branches dipertahankan; jangan cleanup/merge/deploy otomatis.
+
+### Prioritas penutupan berikutnya (tanpa feature expansion)
+
+1. Rekonsiliasi Migration 120 source header, manifest, Production policy catalog, dan migration ledger melalui prosedur audit yang tidak mengeksekusi ulang SQL; tambah bukti read-only live catalog/ledger yang dapat diulang ke release gate.
+2. Audit transporter/driver → truck-trip assignment → checkpoint/evidence → warehouse hand-off dan seluruh P39 vertical slices; setiap route 501/503 harus punya unavailable UI yang eksplisit pada Manual Trial.
+3. Selesaikan real storage transfer round-trip dan Field Capture offline/sync acceptance hanya pada runtime/UAT yang secara eksplisit diizinkan; jangan seed data bisnis palsu ke Production.
+4. Selesaikan employee-led P47 role trials dan sign-off; tutup gap browser acceptance yang belum tercakup per role, bukan hanya login/portal shell.
+5. Lengkapi provider/legal/AI/bank readiness sesuai scope yang benar-benar disetujui; Finance tidak diperluas menjadi payment execution tanpa keputusan owner.
+6. Setelah semua evidence ada, lakukan final release/go-live decision. Vercel tetap skip sampai owner mengubah instruksi.
+
+**Batas audit:** tidak ada perubahan Neon, tidak ada migration replay/ledger write, tidak ada data bisnis baru, tidak ada branch deletion, tidak ada merge, dan tidak ada Vercel deploy. Perubahan sesi ini hanya memperbarui Master Plan sebagai satu-satunya sumber status aktif.

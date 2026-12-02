@@ -11809,3 +11809,39 @@ The Buyer Portal should progressively present the following project-scoped infor
 - **Production limitation remains real:** prior read-only audit recorded zero Buyer visibility grants and no verified Auth→Buyer mapping. Consequently Production Buyer Portal correctly returns no project data until authorized mappings/grants are established. This work does not create or infer those grants.
 - **No schema migration, Neon Production write, Vercel deployment, production impersonation, or production business-data mutation was performed.**
 
+
+
+## 55.35 Buyer shared-document visibility — implementation closure in progress (2026-12-02)
+
+**Scope closed in source code, pending exact-head CI and isolated migration verification.** The earlier Buyer Portal placeholder for shared documents is replaced with a real, read-only server projection. No Buyer identity or grant is fabricated.
+
+### Implemented on `p20/platform-continuation-20261123`
+
+- PM Buyer visibility governance now offers separate `documents_view` and `documents_download` scopes. Document grants are forced to Project-wide scope in the UI because `project_export_documents` has no shipment relationship; a shipment-scoped document grant would otherwise be ambiguous and is not accepted by the Buyer document projection.
+- `GET /api/v1/buyer/documents` returns only safe metadata for documents whose status is approved, upload verification and SHA-256 are present, private bucket matches, legal hold is false, and expiry has not passed. It does not return object keys, internal notes, uploader identity, or storage credentials.
+- `GET /api/v1/buyer/documents/:documentId/download` issues a short-lived private signed URL only when the same authenticated Buyer has an active explicit identity mapping plus both active Project-wide `documents_view` and `documents_download` grants. The API does not accept Buyer ID or Project ID from the client.
+- Buyer Portal now renders shared document metadata and a download action only when authorized. A document projection outage is isolated from shipment/milestone refresh, so a missing document grant or migration does not suppress otherwise-authorized operational milestones.
+- Migration 120 adds a narrowly scoped RLS SELECT policy for the Buyer document metadata projection. It permits only approved, upload-verified, non-expired, non-held private documents under an active Buyer mapping and `documents_view` Project grant. Download authorization remains separately enforced by the API.
+- Added `src/buyer-document-visibility.contract.test.ts` covering migration checksum pin, RLS filters, safe metadata, independent download grant and Buyer Portal rendering.
+- Prepared migration release manifest: `migration_release_manifest_p20_buyer_documents_120.json`. Migration 120 SHA-256: `dd2089ac7b19add0ba2dcc07c65b15e056660290a787466e381ebd5d32be9200`.
+
+### Neon Production read-only verification — 2026-12-02
+
+- Active Buyer master records: **1**.
+- Active PKE users explicitly linked to Neon Auth: **1**, and the linked user's application role is **admin** (not a Buyer role).
+- Active Buyer identity mappings: **0**; pending mappings: **0**.
+- Active Buyer visibility grants: **0**.
+- Project export documents: **0**; approved, upload-verified, shareable documents: **0**.
+- Existing `buyer_visibility_grants.scope` constraint already includes `documents_view` and `documents_download`; no widening of that constraint is required.
+- Existing `project_export_documents` RLS is enabled and the new policy was successfully created and inspected on an isolated Neon temporary branch. The temporary branch was discarded after validation. Production schema and business data were not changed.
+
+### Remaining live-acceptance dependency (cannot be safely fabricated)
+
+The application-side document visibility gap is implemented, but real Buyer Live acceptance cannot be claimed until a real external Buyer account is explicitly linked to the correct active Buyer master, independently reviewed, and granted the correct Project/document scopes. The only currently Neon-Auth-linked active account is an Admin, so it must not be mapped to the Buyer. There are also no Production documents to share. This is a business identity/document readiness dependency, not a code workaround.
+
+### Release boundary
+
+- Migration 120 remains **prepared only**; isolated-branch policy validation passed, but Production migration application is not authorized by this work.
+- No Production mapping, grant, document, or other business-data row was inserted or changed.
+- No Vercel deployment, branch merge, or Production database mutation was performed.
+- Final acceptance requires exact-HEAD GitHub Actions success, followed by authorized real Buyer identity mapping, independent review, PM Project grant, document review/verification, and a positive/negative access backtest with at least two Buyer identities or equivalent isolated test principals.

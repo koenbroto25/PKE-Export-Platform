@@ -11734,3 +11734,12 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Buyer completion remains server-authorized against exact `buyerId` ↔ Project `buyer_id` linkage and project access; Supplier completion requires exact `supplierId` membership in Project `supplier_ids` and project access. Client-side Manual Trial affordances do not replace these API checks.
 - Buyer Portal remains an external read-only workspace with explicit scope verification, project/commercial reference, shipment/document empty states, and PM contact. No claim is made that unavailable shipment/document data is live.
 - Finalization boundary: source and acceptance checks are green on the same branch HEAD. No merge to `main`, Vercel deployment, Neon Production mutation, migration application, or production business-data change was performed.
+
+
+## Exact-head CI re-verification — 2026-12-02
+
+- Branch HEAD verified after the prior final-acceptance record: `9231a8fef57daa694aff0399ecc7757c3fda9ef9` (`PKE: record Buyer Portal final CI acceptance`). The branch ref was re-read after workflow completion and still pointed to this exact SHA.
+- Exact-HEAD GitHub Actions: Unit Tests run #4160 (`46783945287`) **SUCCESS**; Dependency Audit Evidence run #2513 (`46783945270`) **SUCCESS**. Both were push-triggered for the same branch and HEAD SHA.
+- Unit job passed 99 test files / 909 tests, migration/release-boundary checks, backend build/typecheck, Docker build, frontend typecheck/build, and loopback Playwright Manual Trial browser acceptance. The browser log explicitly confirms the login directory, Buyer/Supplier/Funder portal scopes, shared multi-role training, QC-to-PM hand-off, and final-logout reset using synthetic in-memory data.
+- Dependency Audit job passed root and frontend production dependency enforcement and audit-tree checks; the `dependency-audit-evidence` artifact was uploaded (artifact ID `15558527134`).
+- No merge to `main`, Vercel deployment, Neon/Production mutation, migration application, or business-data change was performed.

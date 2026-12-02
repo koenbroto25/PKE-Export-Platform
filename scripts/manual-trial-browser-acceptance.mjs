@@ -157,6 +157,38 @@ try{
  await participantPage.getByText("Status tugas diperbarui.",{exact:true}).waitFor();
  await signOut(participantPage);
 
+ // Exercise assigned logistics personas end-to-end in the synthetic trip workspace.
+ await login(participantPage,"transporter");
+ await selectProject(participantPage);
+ await participantPage.goto(frontUrl+"/transporter");
+ await participantPage.getByRole("heading",{name:"Workspace Transporter"}).waitFor();
+ await participantPage.getByRole("button",{name:/SIM-TRIP-001/}).waitFor();
+ await participantPage.getByLabel("Jenis event").selectOption("departure");
+ await participantPage.getByLabel("Catatan event").fill("Browser synthetic departure by assigned transporter.");
+ await participantPage.getByRole("button",{name:"Catat event sintetis"}).click();
+ await participantPage.getByText("Event perjalanan sintetis berhasil dicatat.",{exact:true}).waitFor();
+ await signOut(participantPage);
+
+ await login(participantPage,"driver");
+ await selectProject(participantPage);
+ await participantPage.goto(frontUrl+"/transporter");
+ await participantPage.getByRole("heading",{name:"Workspace Transporter"}).waitFor();
+ await participantPage.getByLabel("Jenis event").selectOption("arrival");
+ await participantPage.getByLabel("Catatan event").fill("Browser synthetic arrival by assigned driver.");
+ await participantPage.getByRole("button",{name:"Catat event sintetis"}).click();
+ await participantPage.getByText("Event perjalanan sintetis berhasil dicatat.",{exact:true}).waitFor();
+ await signOut(participantPage);
+
+ await login(participantPage,"checker");
+ await selectProject(participantPage);
+ await participantPage.goto(frontUrl+"/transporter");
+ await participantPage.getByRole("heading",{name:"Workspace Transporter"}).waitFor();
+ await participantPage.getByLabel("Jenis event").selectOption("checkpoint_verified");
+ await participantPage.getByLabel("Catatan event").fill("Independent Checker verified the synthetic checkpoint.");
+ await participantPage.getByRole("button",{name:"Catat event sintetis"}).click();
+ await participantPage.getByText("Event perjalanan sintetis berhasil dicatat.",{exact:true}).waitFor();
+ await signOut(participantPage);
+
  // The final active logout is the reset boundary; a fresh Trainer login must see no prior runs.
  await signOut(trainerPage);
  await login(trainerPage,"admin");

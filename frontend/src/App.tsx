@@ -129,6 +129,26 @@ function App() {
     window.setTimeout(() => setNotice(current => current?.text === text ? null : current), 4200);
   }, []);
 
+  const buyerTrialLaunchRequested = manualTrialRequested && new URLSearchParams(location.search).get('pkeBuyerTrial') === '1';
+  useEffect(() => {
+    if (!buyerTrialLaunchRequested || !user?.id) return;
+    const launchKey = 'pke.manual-trial.buyer-tab-started';
+    if (sessionStorage.getItem(launchKey) === '1') return;
+    sessionStorage.setItem(launchKey, '1');
+    void (async () => {
+      try {
+        const result = await authClient.signIn.manualTrial('buyer');
+        const errorMessage = (result as any)?.error?.message;
+        if (errorMessage) throw new Error(errorMessage);
+        await getBearerToken();
+        navigate('/buyer', { replace: true });
+      } catch (error) {
+        sessionStorage.removeItem(launchKey);
+        notify('error', error instanceof Error ? error.message : 'Buyer Trial tidak dapat dimulai.');
+      }
+    })();
+  }, [buyerTrialLaunchRequested, user?.id, navigate, notify]);
+
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
   useEffect(() => { if (projectId) sessionStorage.setItem(projectStorageKey, projectId); else sessionStorage.removeItem(projectStorageKey); }, [projectStorageKey, projectId]);
   useEffect(() => { const active = document.querySelector('.nav-active'); if (active && typeof (active as any).scrollIntoView === 'function') (active as any).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [location.pathname]);
@@ -264,7 +284,7 @@ function App() {
             <Route path="/shipment-allocations" element={<RoleGuard allowedKeys={['shipment-allocations']} activeUser={workspaceUser}><ShipmentAllocationPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/cash-advances" element={<RoleGuard allowedKeys={["cash-advances"]} activeUser={workspaceUser}><CashAdvancesPage projectId={projectId} onNotice={notify} /></RoleGuard>} />
             <Route path="/payment-instructions" element={<RoleGuard allowedKeys={['payment-instructions']} activeUser={workspaceUser}><PaymentInstructionsPage onNotice={notify} /></RoleGuard>} />
-            <Route path="/buyer" element={<RoleGuard allowedKeys={['buyer']} activeUser={workspaceUser}><BuyerWorkspacePage projectId={projectId} onNotice={notify} /></RoleGuard>} />
+            <Route path="/buyer" element={<RoleGuard allowedKeys={['buyer']} activeUser={workspaceUser}><BuyerWorkspacePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/supplier" element={<RoleGuard allowedKeys={['supplier']} activeUser={workspaceUser}><SupplierWorkspacePage projectId={projectId} onNotice={notify} /></RoleGuard>} />
             <Route path="/transporter" element={<RoleGuard allowedKeys={['transporter']} activeUser={workspaceUser}><TransporterWorkspacePage projectId={projectId} onNotice={notify} /></RoleGuard>} />
             <Route path="/warehouse" element={<RoleGuard allowedKeys={['warehouse_manager']} activeUser={workspaceUser}><WarehouseWorkspacePage projectId={projectId} onNotice={notify} /></RoleGuard>} />
@@ -1647,7 +1667,7 @@ function PaymentInstructionsPage({ onNotice }: { onNotice: (kind: 'success' | 'e
   </>;
 }
 
-function BuyerWorkspacePage({ projectId, onNotice }: { projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+function BuyerWorkspacePage({ projectId, activeUser, onNotice }: { projectId: string; activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const [projects,setProjects]=useState<AnyRecord[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
@@ -1659,7 +1679,7 @@ function BuyerWorkspacePage({ projectId, onNotice }: { projectId: string; onNoti
   },[projectId]);
   const selected=projects.find(p=>p.id===projectId)||projects[0];
   return <div className="buyer-workspace">
-    <PageTitle eyebrow="BUYER PORTAL · EXTERNAL VIEW" title="Buyer Project Overview" subtitle="Satu workspace untuk melihat project, komitmen kontrak, dokumen, dan status pengiriman yang dibagikan kepada Buyer." />
+    <PageTitle eyebrow="BUYER PORTAL · EXTERNAL VIEW" title="Buyer Project Overview" subtitle="Satu workspace untuk melihat project, komitmen kontrak, dokumen, dan status pengiriman yang dibagikan kepada Buyer." actions={manualTrialRequested && (activeUser?.isAdmin === true || activeUser?.isTrainer === true || activeUser?.roleCode === 'trainer') ? <button type="button" className="secondary-button" onClick={() => { const url = new URL(window.location.href); url.pathname = '/'; url.searchParams.set('pkeBuyerTrial', '1'); const tab = window.open(url.toString(), '_blank'); if (!tab) onNotice('error', 'Tab Buyer Trial tidak terbuka. Izinkan pop-up untuk localhost lalu coba kembali.'); else { try { tab.opener = null; } catch { /* the isolated tab already has its own sessionStorage copy */ } onNotice('success', 'Buyer Trial dibuka pada tab terpisah. Sesi Admin/Trainer ini tetap aktif.'); } }}><Users size={16} /> Simulasikan sebagai Buyer</button> : undefined} />
     {error&&<div className="inline-warning"><CircleAlert size={17}/> Akses Buyer belum tersedia: {error}. Mapping identitas dilakukan server-side; Buyer ID tidak diterima dari URL atau input client.</div>}
     <div className="buyer-portal-summary">
       <div className="buyer-portal-summary__intro"><span className="buyer-portal-eyebrow">YOUR EXPORT PORTFOLIO</span><h2>{loading?'Memuat project…':error?'Access needs review':projects.length?'Project aktif Anda':'Belum ada project'}</h2><p>{error?'Data disembunyikan sampai mapping identitas tervalidasi.':projects.length?'Pantau progress dan informasi yang secara eksplisit dibagikan untuk kontrak Anda.':'Project akan muncul setelah PM menghubungkan Buyer ke basis komersial dan project.'}</p></div>

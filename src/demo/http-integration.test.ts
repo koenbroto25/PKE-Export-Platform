@@ -464,7 +464,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(buyerProjectList.body.buyerProjects.map((p:any)=>p.id)).not.toContain(second.body.project.id);
     const buyerDocumentList=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(buyer));
     expect(buyerDocumentList.status).toBe(200);
-    expect(buyerDocumentList.body.documents[0]).toMatchObject({original_filename:"buyer-visible-certificate.pdf",status:"uploaded"});
+    expect(buyerDocumentList.body.documents[0]).toMatchObject({original_filename:"buyer-visible-certificate.pdf",status:"approved"});
     for(const internalField of ["object_key","file_reference","uploaded_by","reviewed_by"])expect(buyerDocumentList.body.documents[0]).not.toHaveProperty(internalField);
     const buyerRequirements=await request("/api/v1/projects/DEMO-PROJECT-0001/document-requirements",auth(buyer));
     expect(buyerRequirements.body.documentRequirements[0]).not.toHaveProperty("override_reason");

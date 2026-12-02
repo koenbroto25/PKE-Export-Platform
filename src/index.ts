@@ -3668,37 +3668,35 @@ app.get("/api/v1/buyer/shipments",requireAuth,async(req:express.Request,res:expr
         AND (g.expires_at IS NULL OR g.expires_at>now())
         AND g.scope IN ('summary','milestones')`,[buyerId]);
     const canViewSummary=grant.rows[0]?.can_view_summary===true||grant.rows[0]?.can_view_milestones===true;
-    const canViewMilestones=grant.rows[0]?.can_view_milestones===true;
+    const canViewMilestones=grant.rows[0]?.can_view_milestones===true&&schema.rows[0]?.field_capture_ready===true&&schema.rows[0]?.review_ready===true;
     if(!canViewSummary)return res.json({identityMapped:true,accessGranted:false,buyerId,shipments:[],scope:"no-active-buyer-visibility-grant",dataFreshness:new Date().toISOString()});
+    const milestoneProjection=canViewMilestones?`COALESCE((
+      SELECT json_agg(json_build_object(
+        'id',milestone.id,'label',milestone.label,'eventType',milestone.event_type,
+        'status','verified','eventAt',milestone.event_at,'serverReceivedAt',milestone.server_received_at,
+        'source','field_capture','sourceReference',milestone.id
+      ) ORDER BY milestone.event_at DESC)
+      FROM (
+        SELECT s.id,wi.title AS label,s.capture_kind AS event_type,
+          s.captured_at AS event_at,s.server_received_at
+        FROM public.project_field_capture_submissions s
+        JOIN public.project_work_items wi ON wi.id=s.work_item_id AND wi.project_id=s.project_id
+        JOIN LATERAL (
+          SELECT e.decision FROM public.project_field_capture_review_events e
+          WHERE e.submission_id=s.id ORDER BY e.created_at DESC LIMIT 1
+        ) review ON review.decision='accepted'
+        WHERE s.project_id=p.id
+      ) milestone
+    ),'[]'::json)`:"'[]'::json";
     const result=await req.db.query(`SELECT p.id,p.name AS "projectName",p.status,
       p.target_quantity AS "targetQuantity",p.settlement_unit AS "settlementUnit",
       p.export_country_code AS "exportCountryCode",
-      pmu.name AS "pmName",pmu.email AS "pmEmail",
-      CASE WHEN $2::boolean THEN COALESCE((
-        SELECT json_agg(json_build_object(
-          'id',milestone.id,'label',milestone.label,'eventType',milestone.event_type,
-          'status','verified','eventAt',milestone.event_at,'serverReceivedAt',milestone.server_received_at,
-          'source','field_capture','sourceReference',milestone.id
-        ) ORDER BY milestone.event_at DESC)
-        FROM (
-          SELECT s.id,wi.title AS label,s.capture_kind AS event_type,
-            s.captured_at AS event_at,s.server_received_at
-          FROM public.project_field_capture_submissions s
-          JOIN public.project_work_items wi ON wi.id=s.work_item_id AND wi.project_id=s.project_id
-          JOIN LATERAL (
-            SELECT e.decision FROM public.project_field_capture_review_events e
-            WHERE e.submission_id=s.id ORDER BY e.created_at DESC LIMIT 1
-          ) review ON review.decision='accepted'
-          WHERE s.project_id=p.id
-        ) milestone
-      ),'[]'::json) ELSE '[]'::json END AS milestones
+      ${milestoneProjection} AS milestones
       FROM public.projects p
       LEFT JOIN public.contract_programs cp ON cp.id=p.contract_program_id AND cp.is_active IS TRUE
       LEFT JOIN public.contracts c ON c.id=COALESCE(cp.contract_id,p.contract_id) AND c.is_active IS TRUE
-      LEFT JOIN public.project_pm_ownership ownership ON ownership.project_id=p.id
-      LEFT JOIN public.users pmu ON pmu.id=ownership.pm_user_id
       WHERE p.is_active IS TRUE AND (cp.buyer_id=$1::uuid OR c.buyer_id=$1::uuid)
-      ORDER BY p.created_at DESC`,[buyerId,canViewMilestones]);
+      ORDER BY p.created_at DESC`,[buyerId]);
     return res.json({identityMapped:true,accessGranted:true,buyerId,shipments:result.rows,scope:canViewMilestones?"summary+verified-milestones":"summary-only",dataFreshness:new Date().toISOString()});
   }catch{
     return res.status(500).json(internalServerErrorPayload());

@@ -60,11 +60,18 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(trialBranch).not.toContain("Tidak ada tugas");
     expect(trialBranch).not.toContain("Tidak ada checkpoint");
   });
-  it("routes Field Capture to an explicit simulation boundary instead of live device/storage flows",()=>{
+  it("enables synthetic Field Capture in Manual Trial while disabling device and private-storage access",()=>{
     const app=source("frontend/src/App.tsx");
-    expect(app).toContain("manualTrialRequested ? <ManualTrialUnavailablePage title=\"Field Capture\"");
-    expect(app).toContain("Manual Trial tidak mengakses kamera/GPS, Neon, object storage, provider eksternal");
-    expect(app).toContain("Acceptance boundary");
+    const field=source("frontend/src/FieldCapturePage.tsx");
+    const demo=source("src/demo/routes.ts");
+    expect(app).toContain('<FieldCapturePage projectId={projectId} activeUser={workspaceUser} manualTrialMode={manualTrialRequested}');
+    expect(field).toContain('SIMULATION ONLY · Capture sintetis disimpan pada server-memory Manual Trial');
+    expect(field).toContain('if(manualTrialMode){onNotice');
+    expect(field).toContain('disabled={manualTrialMode}');
+    expect(demo).toContain('/api/v1/projects/:projectId/field-captures/sync');
+    expect(demo).toContain('reviewDecision==="accepted"');
+    expect(demo).toContain('/api/v1/buyer/shipments');
+    expect(demo).toContain('Maker-checker: reviewer must differ from submitter.');
   });
   it("maps every canonical role to a dashboard profile and validates role links",()=>{
     const catalogue=source("src/role-catalogue.ts");

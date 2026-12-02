@@ -33,6 +33,7 @@ type StoredState = {
   fieldCaptureSubmissions: any[];
   truckTrips: any[];
   trackingEvents: any[];
+  warehouseReceipts: any[];
   exportDocuments: any[];
   documentRequirements: any[];
   reportRuns: any[];
@@ -76,6 +77,7 @@ function deterministicSeed(): StoredState {
   const exportDocuments: any[] = [];
   const truckTrips: any[] = [{ id:"DEMO-TRIP-0001", project_id:projects[0].id, trip_code:"SIM-TRIP-001", transporter_user_id:users.transporter.id, driver_user_id:users.driver.id, warehouse_user_id:users.warehouse_manager.id, warehouse_officer_user_id:users.warehouse_officer.id, status:"assigned", vehicle_registration:"KT 1234 DEMO", origin_label:"Demo PKS Site", destination_label:"Demo Warehouse", planned_quantity:25, quantity_unit:"MT", created_at:seededAt, updated_at:seededAt, demo:true }];
   const trackingEvents: any[] = [];
+  const warehouseReceipts: any[] = [];
   const workflowDefinitions = [{ id: "DEMO-WF-0001", code: "demo-export-flow", name: "Demo Export Workflow", states: ["draft", "in_review", "approved", "ready"], current_state: "draft", created_at: seededAt }];
   const notifications = [{ id: "DEMO-NOTIF-0001", type: "info", title: "Manual Trial Mode Active", message: "Using deterministic in-memory demo data. No production/Neon writes.", is_read: false, created_at: seededAt }];
   const reportRuns: any[] = [];
@@ -123,6 +125,7 @@ function deterministicSeed(): StoredState {
     fieldCaptureSubmissions: [],
     truckTrips,
     trackingEvents,
+    warehouseReceipts,
     exportDocuments,
     documentRequirements,
     reportRuns,

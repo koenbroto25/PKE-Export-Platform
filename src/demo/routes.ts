@@ -895,9 +895,35 @@ export function registerDemoApiRoutes(app: Express) {
     if(!demoRequireAnyPermission(req,res,["logistics.view","dispatch.view","record_truck_trips","verify_checkpoints","warehouse.view","warehouse.receipt.create"]))return;
     ok(res,{trackingEvents:getDemoState().trackingEvents.filter((event:any)=>event.trip_id===trip.id),demo:true});
   });
-  app.get("/api/v1/warehouse-receipts", emptyList("warehouseReceipts",["warehouse.view","warehouse.receipt.create"]));
-  app.post("/api/v1/warehouse-receipts", (_req,res)=>notInDemo(res,"warehouse receipts"));
-  app.patch("/api/v1/warehouse-receipts/:id", (_req,res)=>notInDemo(res,"warehouse receipts"));
+  app.get("/api/v1/warehouse-receipts", (req,res)=>{
+    if(!demoRequireAnyPermission(req,res,["warehouse.view","warehouse.receipt.create"]))return;
+    const tripIds=new Set(visibleTripsFor(req).map((trip:any)=>trip.id));
+    const warehouseReceipts=getDemoState().warehouseReceipts.filter((receipt:any)=>tripIds.has(receipt.trip_id));
+    ok(res,{warehouseReceipts,count:warehouseReceipts.length,demo:true,scope:"assigned-trip-warehouse-receipts"});
+  });
+  app.post("/api/v1/warehouse-receipts", (req,res)=>{
+    const user=(req as any).user,body=req.body||{},trip=getDemoState().truckTrips.find((row:any)=>row.id===String(body.tripId||body.trip_id||""));
+    if(!trip||!tripActorAllowed(user,trip))return res.status(404).json({error:"Trip not found",code:"DEMO_TRIP_NOT_FOUND",demo:true});
+    if(!demoRequireProjectPermission(req,res,"warehouse.receipt.create"))return;
+    if(!["warehouse_manager","warehouse_officer"].includes(String(user?.role||"")))return res.status(403).json({error:"Only assigned Warehouse personas may record a receipt",code:"DEMO_WAREHOUSE_ROLE_REQUIRED",demo:true});
+    const quantity=Number(body.quantity),unit=String(body.unit||"").toUpperCase(),key=String(body.idempotencyKey||"").trim();
+    if(!Number.isFinite(quantity)||quantity<=0||quantity>Number(trip.planned_quantity)*1.5||unit!==String(trip.quantity_unit||"MT")||!key||key.length>160)
+      return res.status(400).json({error:"Receipt quantity, unit or idempotency key is invalid",code:"DEMO_RECEIPT_INVALID",demo:true});
+    const prior=getDemoState().warehouseReceipts.find((receipt:any)=>receipt.idempotency_key===key);
+    if(prior){
+      if(prior.trip_id!==trip.id||prior.received_quantity!==quantity||prior.received_by!==user.id)return res.status(409).json({error:"Idempotency key reused with a different receipt payload",code:"DEMO_RECEIPT_IDEMPOTENCY_CONFLICT",demo:true});
+      return ok(res,{warehouseReceipt:prior,replay:true,demo:true});
+    }
+    const planned=Number(trip.planned_quantity),variance=quantity-planned,variancePercent=planned>0?Math.abs(variance)/planned*100:100;
+    const status=variancePercent<=1?"received":"requires_review";
+    const receipt={id:nextDemoId("WAREHOUSE-RECEIPT"),project_id:trip.project_id,trip_id:trip.id,receipt_code:"SIM-WR-"+String(getDemoState().warehouseReceipts.length+1).padStart(3,"0"),received_quantity:quantity,planned_quantity:planned,variance_quantity:variance,variance_percent:Number(variancePercent.toFixed(3)),unit,received_by:user.id,received_at:new Date().toISOString(),status,notes:typeof body.notes==="string"?body.notes.trim().slice(0,1000):null,idempotency_key:key,source:"manual_trial_synthetic",demo:true};
+    getDemoState().warehouseReceipts.unshift(receipt);
+    const event={id:nextDemoId("TRACK-EVENT"),project_id:trip.project_id,trip_id:trip.id,event_type:"receipt",description:"Warehouse receipt "+receipt.receipt_code+" · "+quantity+" "+unit,actor_user_id:user.id,recorded_at:receipt.received_at,server_timestamp:new Date().toISOString(),source:"manual_trial_synthetic",demo:true};
+    getDemoState().trackingEvents.unshift(event);
+    trip.status=status==="received"?"received":"receipt_exception";trip.updated_at=new Date().toISOString();touchDemoState();
+    return created(res,{warehouseReceipt:receipt,trackingEvent:event,truckTrip:trip,demo:true});
+  });
+  app.patch("/api/v1/warehouse-receipts/:id", (_req,res)=>notInDemo(res,"warehouse receipt amendment/reversal workflow"));
   app.get("/api/v1/inventory-lots", emptyList("inventoryLots",["inventory.view"]));
   app.post("/api/v1/inventory-lots", (_req,res)=>notInDemo(res,"inventory lots"));
   app.post("/api/v1/inventory-movements", (_req,res)=>notInDemo(res,"inventory movements"));

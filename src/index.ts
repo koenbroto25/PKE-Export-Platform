@@ -3632,6 +3632,79 @@ async function requireAssignedFieldCaptureWorkItem(req: express.Request, res: ex
   return true;
 }
 
+app.get("/api/v1/buyer/shipments",requireAuth,async(req:express.Request,res:express.Response)=>{
+  const userId=String(req.user?.id||"");
+  if(!userId)return res.status(401).json({error:"Authenticated principal required",code:"AUTHENTICATION_REQUIRED"});
+  try{
+    const schema=await req.db.query(`SELECT
+      to_regclass('public.buyer_auth_user_mappings') IS NOT NULL AS mapping_ready,
+      to_regclass('public.buyer_visibility_grants') IS NOT NULL AS grants_ready,
+      to_regclass('public.project_field_capture_submissions') IS NOT NULL AS field_capture_ready,
+      to_regclass('public.project_field_capture_review_events') IS NOT NULL AS review_ready`);
+    if(!schema.rows[0]?.mapping_ready||!schema.rows[0]?.grants_ready){
+      return res.json({identityMapped:false,accessGranted:false,shipments:[],scope:"buyer-visibility-not-configured",dataFreshness:new Date().toISOString()});
+    }
+    const columns=await req.db.query(`SELECT table_name,column_name FROM information_schema.columns
+      WHERE table_schema='public' AND table_name IN ('buyer_auth_user_mappings','buyer_visibility_grants')`);
+    const available=new Set(columns.rows.map((row:any)=>row.table_name+"."+row.column_name));
+    const required=["buyer_auth_user_mappings.user_id","buyer_auth_user_mappings.buyer_id","buyer_auth_user_mappings.mapping_status",
+      "buyer_visibility_grants.buyer_id","buyer_visibility_grants.scope","buyer_visibility_grants.status","buyer_visibility_grants.expires_at"];
+    if(required.some(key=>!available.has(key))){
+      return res.status(503).json({error:"Buyer visibility schema is incomplete; access remains fail-closed.",code:"BUYER_VISIBILITY_SCHEMA_UNAVAILABLE"});
+    }
+    const mapping=await req.db.query(`SELECT m.buyer_id
+      FROM public.buyer_auth_user_mappings m
+      JOIN public.users u ON u.id=m.user_id AND u.is_active IS TRUE AND u.neon_auth_user_id IS NOT NULL
+      JOIN public.buyers b ON b.id=m.buyer_id AND b.is_active IS TRUE
+      WHERE m.user_id=$1::uuid AND m.mapping_status='active'
+      ORDER BY m.created_at DESC NULLS LAST LIMIT 1`,[userId]);
+    if(!mapping.rows.length)return res.json({identityMapped:false,accessGranted:false,shipments:[],scope:"unmapped-buyer",dataFreshness:new Date().toISOString()});
+    const buyerId=String(mapping.rows[0].buyer_id);
+    const grant=await req.db.query(`SELECT
+      bool_or(g.scope='summary') AS can_view_summary,
+      bool_or(g.scope='milestones') AS can_view_milestones
+      FROM public.buyer_visibility_grants g
+      WHERE g.buyer_id=$1::uuid AND g.status='active'
+        AND (g.expires_at IS NULL OR g.expires_at>now())
+        AND g.scope IN ('summary','milestones')`,[buyerId]);
+    const canViewSummary=grant.rows[0]?.can_view_summary===true||grant.rows[0]?.can_view_milestones===true;
+    const canViewMilestones=grant.rows[0]?.can_view_milestones===true;
+    if(!canViewSummary)return res.json({identityMapped:true,accessGranted:false,buyerId,shipments:[],scope:"no-active-buyer-visibility-grant",dataFreshness:new Date().toISOString()});
+    const result=await req.db.query(`SELECT p.id,p.name AS "projectName",p.status,
+      p.target_quantity AS "targetQuantity",p.settlement_unit AS "settlementUnit",
+      p.export_country_code AS "exportCountryCode",
+      pmu.name AS "pmName",pmu.email AS "pmEmail",
+      CASE WHEN $2::boolean THEN COALESCE((
+        SELECT json_agg(json_build_object(
+          'id',milestone.id,'label',milestone.label,'eventType',milestone.event_type,
+          'status','verified','eventAt',milestone.event_at,'serverReceivedAt',milestone.server_received_at,
+          'source','field_capture','sourceReference',milestone.id
+        ) ORDER BY milestone.event_at DESC)
+        FROM (
+          SELECT s.id,wi.title AS label,s.capture_kind AS event_type,
+            s.captured_at AS event_at,s.server_received_at
+          FROM public.project_field_capture_submissions s
+          JOIN public.project_work_items wi ON wi.id=s.work_item_id AND wi.project_id=s.project_id
+          JOIN LATERAL (
+            SELECT e.decision FROM public.project_field_capture_review_events e
+            WHERE e.submission_id=s.id ORDER BY e.created_at DESC LIMIT 1
+          ) review ON review.decision='accepted'
+          WHERE s.project_id=p.id
+        ) milestone
+      ),'[]'::json) ELSE '[]'::json END AS milestones
+      FROM public.projects p
+      LEFT JOIN public.contract_programs cp ON cp.id=p.contract_program_id AND cp.is_active IS TRUE
+      LEFT JOIN public.contracts c ON c.id=COALESCE(cp.contract_id,p.contract_id) AND c.is_active IS TRUE
+      LEFT JOIN public.project_pm_ownership ownership ON ownership.project_id=p.id
+      LEFT JOIN public.users pmu ON pmu.id=ownership.pm_user_id
+      WHERE p.is_active IS TRUE AND (cp.buyer_id=$1::uuid OR c.buyer_id=$1::uuid)
+      ORDER BY p.created_at DESC`,[buyerId,canViewMilestones]);
+    return res.json({identityMapped:true,accessGranted:true,buyerId,shipments:result.rows,scope:canViewMilestones?"summary+verified-milestones":"summary-only",dataFreshness:new Date().toISOString()});
+  }catch{
+    return res.status(500).json(internalServerErrorPayload());
+  }
+});
+
 app.get("/api/v1/projects/:projectId/field-captures",requireAuth,async(req:express.Request,res:express.Response)=>{
   const projectId=String(req.params.projectId||""),actorId=req.user?.id;
   if(!actorId)return res.status(401).json({error:"Authenticated principal required",code:"AUTHENTICATION_REQUIRED"});

@@ -39,5 +39,16 @@
     "constraint preflight matches expected legacy constraint",
     "Production remains unauthorized"
   ],
-  "safety": "Prepared release only; no database application and no business data changes."
+  "safety": "Prepared release only; no database application and no business data changes.",
+  "production_schema_observation": {
+    "observed_on": "2026-12-02",
+    "status": "constraint_matches_prepared_sql_but_application_provenance_unverified",
+    "constraint_name": "tracking_events_event_type_check",
+    "constraint_validated": true,
+    "observed_definition": "CHECK ((event_type = ANY (ARRAY['departure'::text, 'checkpoint'::text, 'arrival'::text, 'weighbridge'::text, 'receipt'::text, 'exception'::text])))",
+    "unsupported_existing_rows": 0,
+    "migration_history_recorded": false,
+    "owner_approval_status": "not_requested",
+    "disposition": "Do not replay SQL or create a migration_history row until provenance and target-specific authorization are established. Production schema currently accepts the event set, but this is not evidence that Migration 119 itself was applied."
+  }
 }

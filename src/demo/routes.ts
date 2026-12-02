@@ -300,7 +300,7 @@ export function registerDemoApiRoutes(app: Express) {
     if(existing) return ok(res,{submission:existing,replay:true,demo:true});
     const submission={id:nextDemoId("FIELD-CAPTURE"),projectId,workItemId:workItem.id,actorUserId:user.id,captureId,captureKind:String(body.captureKind),note:body.note.trim(),capturedAt:new Date(String(body.capturedAt)).toISOString(),serverReceivedAt:new Date().toISOString(),status:"submitted",reviewDecision:null,reviewerUserId:null,milestoneLabel:workItem.title,evidenceVerified:false};
     state.fieldCaptureSubmissions.unshift(submission);touchDemoState();
-    ok(res,{submission,replay:false,demo:true},201);
+    created(res,{submission,replay:false,demo:true});
   });
 
   app.get("/api/v1/projects/:projectId/field-captures", (req: Request, res: Response) => {

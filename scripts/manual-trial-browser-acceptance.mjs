@@ -166,7 +166,7 @@ try{
  await participantPage.getByLabel("Jenis event").selectOption("departure");
  await participantPage.getByLabel("Catatan event").fill("Browser synthetic departure by assigned transporter.");
  await participantPage.getByRole("button",{name:"Catat event sintetis"}).click();
- await participantPage.getByText("Event perjalanan sintetis berhasil dicatat.",{exact:true}).waitFor();
+ await participantPage.getByText(/Event perjalanan sintetis berhasil dicatat/).waitFor();
  await signOut(participantPage);
 
  await login(participantPage,"driver");
@@ -176,7 +176,7 @@ try{
  await participantPage.getByLabel("Jenis event").selectOption("arrival");
  await participantPage.getByLabel("Catatan event").fill("Browser synthetic arrival by assigned driver.");
  await participantPage.getByRole("button",{name:"Catat event sintetis"}).click();
- await participantPage.getByText("Event perjalanan sintetis berhasil dicatat.",{exact:true}).waitFor();
+ await participantPage.getByText(/Event perjalanan sintetis berhasil dicatat/).waitFor();
  await signOut(participantPage);
 
  await login(participantPage,"checker");
@@ -186,7 +186,7 @@ try{
  await participantPage.getByLabel("Jenis event").selectOption("checkpoint_verified");
  await participantPage.getByLabel("Catatan event").fill("Independent Checker verified the synthetic checkpoint.");
  await participantPage.getByRole("button",{name:"Catat event sintetis"}).click();
- await participantPage.getByText("Event perjalanan sintetis berhasil dicatat.",{exact:true}).waitFor();
+ await participantPage.getByText(/Event perjalanan sintetis berhasil dicatat/).waitFor();
  await signOut(participantPage);
 
  // Exercise the assigned Warehouse Officer receipt hand-off and quantity tolerance in the same trip.

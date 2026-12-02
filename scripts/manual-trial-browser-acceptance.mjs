@@ -67,6 +67,11 @@ try{
    await selectProject(page);
    await page.getByRole("link",{name:new RegExp(partner.portal)}).click();
    await page.waitForURL(url=>url.pathname==="/"+partner.role,{timeout:15000});
+   if(partner.role==="buyer"){
+     await page.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});
+     await page.getByText("Demo PKE Export Project",{exact:true}).waitFor({timeout:15000});
+     await page.getByText("Buyer access verified",{exact:true}).waitFor({timeout:15000});
+   }
    await page.getByRole("link",{name:/Simulation & Training Center/}).click();
    const row=page.locator(".training-step-row").filter({hasText:partner.step.replace("portal-","")}).first();
    const exactRow=page.locator(".training-step-row").filter({hasText:partner.role==="buyer"?"Buyer portal":partner.role==="supplier"?"Supplier portal":"Funder read-only"}).first();

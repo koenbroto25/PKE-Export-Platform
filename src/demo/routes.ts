@@ -264,6 +264,23 @@ export function registerDemoApiRoutes(app: Express) {
     const user=(req as any).user;
     ok(res,{projectId:p.id,permissions:demoPermissionsForRole(user?.role||"viewer"),role:user?.role||"viewer",demo:true});
   });
+  app.get("/api/v1/buyer/documents", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    if(user?.role!=="buyer") return res.status(403).json({error:"Buyer portal role required",code:"DEMO_ROLE_REQUIRED",demo:true});
+    const buyerId=String(user.buyerId||"");
+    if(!buyerId) return ok(res,{identityMapped:false,documents:[],scope:"unmapped-buyer",demo:true});
+    const state=getDemoState();
+    const visibleProjectIds=new Set(state.projects.filter((project:any)=>{
+      const program=state.contractPrograms.find((x:any)=>x.id===project.contract_program_id);
+      const contract=state.contracts.find((x:any)=>x.id===project.contract_id||x.id===program?.contract_id);
+      return project.buyer_id===buyerId||program?.buyer_id===buyerId||contract?.buyer_id===buyerId;
+    }).map((project:any)=>project.id));
+    const documents=state.exportDocuments
+      .filter((document:any)=>visibleProjectIds.has(document.project_id)&&document.status==="approved"&&!!document.sha256_checksum&&(!document.expiry_date||Date.parse(document.expiry_date)>=Date.now()))
+      .map((document:any)=>({id:document.id,projectId:document.project_id,documentCode:document.document_code||null,filename:document.original_filename||"Shared export document",versionNo:document.version_no||1,reviewedAt:document.reviewed_at||null,expiryDate:document.expiry_date||null,status:"approved",canDownload:false,downloadAvailable:false,source:"synthetic-demo-metadata"}));
+    ok(res,{identityMapped:true,accessGranted:true,buyerId,documents,scope:"buyer-entity-linked-approved-demo-documents",storage:"disabled-in-demo",demo:true});
+  });
+
   app.get("/api/v1/buyer/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;
     if(user?.role!=="buyer") return res.status(403).json({error:"Buyer portal role required",code:"DEMO_ROLE_REQUIRED",demo:true});

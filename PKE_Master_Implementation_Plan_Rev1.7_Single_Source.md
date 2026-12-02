@@ -11872,3 +11872,13 @@ The project owner explicitly authorized Migration 120. It was applied to Neon pr
 - No Vercel deployment or branch merge was performed.
 
 **Correction to prior status:** Migration 120 is no longer merely prepared; it is now applied and verified on Production following explicit owner approval.
+
+
+## 55.38 Buyer document Migration 120 — exact-head CI release gate (2026-12-02)
+
+- Follow-up audit found the existing Buyer document contract test still asserted the earlier prepared/not-authorized state, and the test was not included in the root `npm test` command. This meant the exact Production-applied state was not yet protected by the standard CI path.
+- Corrected the contract to assert Migration 120 is recorded as applied on the canonical Production branch `br-damp-shape-b3xlh4nr`, while keeping the Buyer access boundary fail-closed until real Buyer mapping, grants, and documents exist.
+- Added `scripts/verify-buyer-documents-120-release.mjs` and `npm run verify:buyer-documents-120`. The verifier checks the migration SHA-256 against the release manifest, applied status, canonical Production branch ID, isolated/Production verification evidence, and presence of the Buyer RLS policy.
+- Added the Buyer document contract to root `npm test` and the dedicated Migration 120 release verifier to Unit Tests CI immediately after the Migration 119 verifier.
+- This is a CI/documentation hardening change only: no database mutation, no business-data creation, no branch merge, and no Vercel deployment.
+- Exact-head Unit Tests and Dependency Audit must both pass after these changes before this gate is considered closed.

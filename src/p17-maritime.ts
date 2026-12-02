@@ -485,7 +485,7 @@ app.get("/api/v1/admin/maritime/port-crosswalk",requireAuth,requireAdmin,async(r
  app.post("/api/v1/projects/:projectId/buyer-visibility-grants",requireAuth,async(req:R,res:Response)=>{
   const p=req.params.projectId;if(!uuidPattern.test(p))return bad(res,400,"PROJECT_ID_INVALID","Invalid Project ID.");if(!await requireProjectAccess(req,res,p,"buyer.visibility.manage"))return;
   const buyerId=str(req.body?.buyerId,64),shipmentId=str(req.body?.shipmentId,64)||null,scope=str(req.body?.scope,40),reason=str(req.body?.reason,2000),expires=time(req.body?.expiresAt);
-  if(!uuidPattern.test(buyerId)||(shipmentId&&!uuidPattern.test(shipmentId))||!["summary","milestones"].includes(scope)||reason.length<5||(req.body?.expiresAt&&(!expires||Date.parse(expires)<=Date.now())))return bad(res,400,"BUYER_GRANT_INPUT_INVALID","Buyer, supported scope, reason and optional valid expiry are required.");
+  if(!uuidPattern.test(buyerId)||(shipmentId&&!uuidPattern.test(shipmentId))||!["summary","milestones","documents_view","documents_download"].includes(scope)||reason.length<5||(req.body?.expiresAt&&(!expires||Date.parse(expires)<=Date.now())))return bad(res,400,"BUYER_GRANT_INPUT_INVALID","Buyer, supported scope, reason and optional valid expiry are required.");
   try{const q=await req.db.query("INSERT INTO public.buyer_visibility_grants(project_id,buyer_id,shipment_id,scope,granted_by,expires_at,reason,status) SELECT $1::uuid,b.id,$3::uuid,$4,req_user_id(),$5::timestamptz,$6,'active' FROM public.buyers b JOIN public.buyer_auth_user_mappings m ON m.buyer_id=b.id AND m.mapping_status='active' JOIN public.users bu ON bu.id=m.user_id AND bu.is_active IS TRUE AND bu.neon_auth_user_id IS NOT NULL WHERE b.id=$2::uuid AND b.is_active IS TRUE AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM public.shipments s WHERE s.id=$3::uuid AND s.project_id=$1::uuid)) RETURNING *",[p,buyerId,shipmentId,scope,expires,reason]);if(!q.rows.length)return bad(res,409,"BUYER_GRANT_MAPPING_REQUIRED","Buyer must be active, have an approved identity mapping and optional shipment must belong to this Project.");const g=q.rows[0];await req.db.query("INSERT INTO public.buyer_visibility_grant_events(grant_id,project_id,buyer_id,event_code,actor_id,reason) VALUES($1::uuid,$2::uuid,$3::uuid,'granted',req_user_id(),$4)",[g.id,p,buyerId,reason]);return res.status(201).json({grant:g});}
   catch(e:any){if(e?.code==="23503"||e?.code==="42501")return bad(res,409,"BUYER_GRANT_REJECTED","Buyer grant violates Project or permission controls.");return bad(res,500,"BUYER_GRANT_CREATE_FAILED","Unable to create Buyer visibility grant.");}
  });
@@ -494,6 +494,87 @@ app.get("/api/v1/admin/maritime/port-crosswalk",requireAuth,requireAdmin,async(r
   const reason=str(req.body?.reason,2000);if(reason.length<5)return bad(res,400,"BUYER_GRANT_REVOKE_REASON_REQUIRED","Substantive revocation reason is required.");
   try{const q=await req.db.query("UPDATE public.buyer_visibility_grants SET status='revoked',revoked_by=req_user_id(),revoked_at=now(),reason=$3 WHERE id=$1::uuid AND project_id=$2::uuid AND status='active' RETURNING *",[id,p,reason]);if(!q.rows.length)return bad(res,409,"BUYER_GRANT_NOT_ACTIVE","Active Project grant was not found.");const g=q.rows[0];await req.db.query("INSERT INTO public.buyer_visibility_grant_events(grant_id,project_id,buyer_id,event_code,actor_id,reason) VALUES($1::uuid,$2::uuid,$3::uuid,'revoked',req_user_id(),$4)",[g.id,p,g.buyer_id,reason]);return res.json({grant:g});}
   catch(e:any){return bad(res,500,"BUYER_GRANT_REVOKE_FAILED","Unable to revoke Buyer visibility grant.");}
+ });
+ // Buyer documents are a separate, explicit Project-wide share surface.
+ // Metadata and signed downloads are returned only after active identity mapping,
+ // active Project grants, approved review, upload verification and retention checks.
+ app.get("/api/v1/buyer/documents",requireAuth,async(req:R,res:Response)=>{
+  try{
+   const q=await req.db.query(`
+    SELECT d.id,d.project_id,d.document_type_code,d.original_filename,d.mime_type,
+           d.version_no,d.reviewed_at,d.expiry_date,d.uploaded_at
+      FROM public.project_export_documents d
+     WHERE d.status='approved'
+       AND d.upload_verified_at IS NOT NULL
+       AND d.sha256_checksum IS NOT NULL
+       AND d.object_key IS NOT NULL
+       AND d.storage_bucket='pke-private-documents'
+       AND d.legal_hold IS FALSE
+       AND (d.expiry_date IS NULL OR d.expiry_date>=CURRENT_DATE)
+       AND EXISTS (
+         SELECT 1 FROM public.buyer_auth_user_mappings m
+         JOIN public.users u ON u.id=m.user_id AND u.is_active IS TRUE AND u.neon_auth_user_id IS NOT NULL
+         JOIN public.buyers b ON b.id=m.buyer_id AND b.is_active IS TRUE
+         JOIN public.buyer_visibility_grants g ON g.buyer_id=m.buyer_id
+        WHERE m.user_id=req_user_id() AND m.mapping_status='active'
+          AND g.project_id=d.project_id AND g.shipment_id IS NULL
+          AND g.scope='documents_view' AND g.status='active'
+          AND (g.expires_at IS NULL OR g.expires_at>now())
+       )
+     ORDER BY d.uploaded_at DESC,d.created_at DESC
+     LIMIT 200`);
+   const downloadable=await req.db.query(`
+    SELECT DISTINCT g.project_id
+      FROM public.buyer_auth_user_mappings m
+      JOIN public.users u ON u.id=m.user_id AND u.is_active IS TRUE AND u.neon_auth_user_id IS NOT NULL
+      JOIN public.buyers b ON b.id=m.buyer_id AND b.is_active IS TRUE
+      JOIN public.buyer_visibility_grants g ON g.buyer_id=m.buyer_id
+     WHERE m.user_id=req_user_id() AND m.mapping_status='active'
+       AND g.shipment_id IS NULL AND g.scope='documents_download'
+       AND g.status='active' AND (g.expires_at IS NULL OR g.expires_at>now())`);
+   const downloadableProjects=new Set(downloadable.rows.map((x:any)=>String(x.project_id)));
+   res.setHeader("Cache-Control","no-store");
+   return res.json({documents:q.rows.map((d:any)=>({
+    id:d.id,projectId:d.project_id,documentCode:d.document_type_code||null,
+    filename:d.original_filename||"Shared export document",mimeType:d.mime_type||null,
+    versionNo:d.version_no,reviewedAt:d.reviewed_at,expiryDate:d.expiry_date,
+    uploadedAt:d.uploaded_at,canDownload:downloadableProjects.has(String(d.project_id))
+   }))});
+  }catch{return bad(res,503,"BUYER_DOCUMENTS_UNAVAILABLE","Shared Buyer documents are unavailable; access remains fail-closed.");}
+ });
+ app.get("/api/v1/buyer/documents/:documentId/download",requireAuth,async(req:R,res:Response)=>{
+  const id=req.params.documentId;if(!uuidPattern.test(id))return bad(res,400,"BUYER_DOCUMENT_ID_INVALID","Invalid document ID.");
+  const storageStatus=privateStorage.status();
+  if(!storageStatus.available||storageStatus.bucket!=="pke-private-documents")return bad(res,503,"PRIVATE_STORAGE_UNAVAILABLE","Private document storage is unavailable.");
+  try{
+   const q=await req.db.query(`
+    SELECT d.object_key
+      FROM public.project_export_documents d
+     WHERE d.id=$1::uuid AND d.status='approved'
+       AND d.upload_verified_at IS NOT NULL AND d.sha256_checksum IS NOT NULL
+       AND d.object_key IS NOT NULL AND d.storage_bucket=$2
+       AND d.legal_hold IS FALSE
+       AND (d.expiry_date IS NULL OR d.expiry_date>=CURRENT_DATE)
+       AND EXISTS (
+         SELECT 1 FROM public.buyer_auth_user_mappings m
+         JOIN public.users u ON u.id=m.user_id AND u.is_active IS TRUE AND u.neon_auth_user_id IS NOT NULL
+         JOIN public.buyers b ON b.id=m.buyer_id AND b.is_active IS TRUE
+         JOIN public.buyer_visibility_grants view_grant ON view_grant.buyer_id=m.buyer_id
+         JOIN public.buyer_visibility_grants download_grant ON download_grant.buyer_id=m.buyer_id
+        WHERE m.user_id=req_user_id() AND m.mapping_status='active'
+          AND view_grant.project_id=d.project_id AND view_grant.shipment_id IS NULL
+          AND view_grant.scope='documents_view' AND view_grant.status='active'
+          AND (view_grant.expires_at IS NULL OR view_grant.expires_at>now())
+          AND download_grant.project_id=d.project_id AND download_grant.shipment_id IS NULL
+          AND download_grant.scope='documents_download' AND download_grant.status='active'
+          AND (download_grant.expires_at IS NULL OR download_grant.expires_at>now())
+       )
+     LIMIT 1`,[id,storageStatus.bucket]);
+   if(!q.rows.length)return bad(res,404,"BUYER_DOCUMENT_NOT_SHARED","Document is not available to this Buyer.");
+   const signed=await privateStorage.presignedDownload(q.rows[0].object_key);
+   res.setHeader("Cache-Control","no-store");
+   return res.json({downloadUrl:signed.downloadUrl,expiresInSeconds:signed.expiresInSeconds});
+  }catch{return bad(res,503,"BUYER_DOCUMENT_DOWNLOAD_UNAVAILABLE","Document download is unavailable; access remains fail-closed.");}
  });
  app.get("/api/v1/buyer/shipments/:shipmentId/milestones",requireAuth,async(req:R,res:Response)=>{
   const id=req.params.shipmentId;if(!uuidPattern.test(id))return bad(res,400,"SHIPMENT_ID_INVALID","Invalid shipment ID.");

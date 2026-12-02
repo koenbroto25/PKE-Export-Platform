@@ -37,5 +37,6 @@ describe("P23 role-based operational UX readiness gap matrix",()=>{
   expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="browser-e2e")?.status).toBe("partial");
   expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="browser-e2e")?.acceptanceEvidence).toContain("browser runner in CI");
   expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="transporter-driver-checkpoint-handoff")?.status).toBe("partial");
+  expect(P23_OPERATIONAL_GAPS.find(x=>x.id==="transporter-driver-checkpoint-handoff")?.acceptanceEvidence).toContain("warehouse receipt idempotency and duplicate prevention");
  });
 });

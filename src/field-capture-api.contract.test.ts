@@ -42,6 +42,26 @@ describe("P23 Field Capture API boundary",()=>{
   expect(api).toContain("field.capture.submitted");
   expect(api).toContain("recordRegulatoryAudit(req");
  });
+ it("projects Buyer-visible milestones only through verified identity, active visibility grants and accepted reviews",()=>{
+  const start=api.indexOf('app.get("/api/v1/buyer/shipments"');
+  const end=api.indexOf('app.get("/api/v1/projects/:projectId/field-captures"',start);
+  const buyerRoute=api.slice(start,end);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(buyerRoute).toContain("buyer_auth_user_mappings");
+  expect(buyerRoute).toContain("mapping_status='active'");
+  expect(buyerRoute).toContain("buyer_visibility_grants");
+  expect(buyerRoute).toContain("g.status='active'");
+  expect(buyerRoute).toContain("g.expires_at>now()");
+  expect(buyerRoute).toContain("BUYER_IDENTITY_MAPPING_AMBIGUOUS");
+  expect(buyerRoute).toContain("BUYER_VISIBILITY_SCHEMA_UNAVAILABLE");
+  expect(buyerRoute).toContain("cp.buyer_id=$1::uuid OR c.buyer_id=$1::uuid");
+  expect(buyerRoute).toContain("review ON review.decision='accepted'");
+  expect(buyerRoute).toContain("'status','verified'");
+  expect(buyerRoute).not.toContain("'note',");
+  expect(buyerRoute).not.toContain("'latitude',");
+  expect(buyerRoute).not.toContain("'evidenceObjectKey',");
+  expect(buyerRoute).not.toContain("req.query");
+ });
  it("uses idempotent server submission and never auto-updates task status",()=>{
   expect(api).toContain("ON CONFLICT(project_id,actor_user_id,local_capture_id) DO NOTHING RETURNING *");
   expect(api).toContain("project_field_capture_submissions");

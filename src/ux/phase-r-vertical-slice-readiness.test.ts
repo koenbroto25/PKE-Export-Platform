@@ -2,7 +2,7 @@ import{describe,it,expect}from"vitest";
 import{P27_VERTICAL_SLICES,p27VerticalSliceSummary}from"./phase-r-vertical-slice-readiness";
 describe("P27 cross-role operational vertical-slice evidence",()=>{
  it("reports slice statuses without overstating full readiness",()=>{
-  expect(p27VerticalSliceSummary()).toMatchObject({total:13,pass:1,partial:8,gap:2,blocked:2,allEvidencePresent:true});
+  expect(p27VerticalSliceSummary()).toMatchObject({total:14,pass:1,partial:10,gap:1,blocked:2,allEvidencePresent:true});
   expect(P27_VERTICAL_SLICES.some(x=>x.status==="gap"||x.status==="blocked")).toBe(true);
  });
  it("marks appointment-first PM flow as UAT pass and Field Capture as partial",()=>{

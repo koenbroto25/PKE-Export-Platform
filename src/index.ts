@@ -3652,7 +3652,14 @@ app.get("/api/v1/buyer/shipments",requireAuth,async(req:express.Request,res:expr
       to_regclass('public.buyer_auth_user_mappings') IS NOT NULL AS mapping_ready,
       to_regclass('public.buyer_visibility_grants') IS NOT NULL AS grants_ready,
       to_regclass('public.project_field_capture_submissions') IS NOT NULL AS field_capture_ready,
-      to_regclass('public.project_field_capture_review_events') IS NOT NULL AS review_ready`);
+      to_regclass('public.project_field_capture_review_events') IS NOT NULL AS review_ready,
+      to_regclass('public.tracking_events') IS NOT NULL AS tracking_ready,
+      to_regclass('public.truck_trips') IS NOT NULL AS truck_trips_ready,
+      to_regclass('public.warehouse_receipts') IS NOT NULL AS warehouse_ready,
+      to_regclass('public.shipment_events') IS NOT NULL AS shipment_events_ready,
+      to_regclass('public.shipments') IS NOT NULL AS shipments_ready,
+      to_regclass('public.loading_operations') IS NOT NULL AS loading_operations_ready,
+      to_regclass('public.loading_tickets') IS NOT NULL AS loading_tickets_ready`);
     if(!schema.rows[0]?.mapping_ready||!schema.rows[0]?.grants_ready){
       return res.json({identityMapped:false,accessGranted:false,shipments:[],scope:"buyer-visibility-not-configured",dataFreshness:new Date().toISOString()});
     }
@@ -3681,26 +3688,43 @@ app.get("/api/v1/buyer/shipments",requireAuth,async(req:express.Request,res:expr
         AND (g.expires_at IS NULL OR g.expires_at>now())
         AND g.scope IN ('summary','milestones')`,[buyerId]);
     const canViewSummary=grant.rows[0]?.can_view_summary===true||grant.rows[0]?.can_view_milestones===true;
-    const canViewMilestones=grant.rows[0]?.can_view_milestones===true&&schema.rows[0]?.field_capture_ready===true&&schema.rows[0]?.review_ready===true;
+    const canViewMilestones=grant.rows[0]?.can_view_milestones===true;
     if(!canViewSummary)return res.json({identityMapped:true,accessGranted:false,buyerId,shipments:[],scope:"no-active-buyer-visibility-grant",dataFreshness:new Date().toISOString()});
-    const milestoneProjection=canViewMilestones?`COALESCE((
-      SELECT json_agg(json_build_object(
-        'id',milestone.id,'label',milestone.label,'eventType',milestone.event_type,
-        'status','verified','eventAt',milestone.event_at,'serverReceivedAt',milestone.server_received_at,
-        'source','field_capture','sourceReference',milestone.id
-      ) ORDER BY milestone.event_at DESC)
-      FROM (
-        SELECT s.id,wi.title AS label,s.capture_kind AS event_type,
-          s.captured_at AS event_at,s.server_received_at
+
+    const milestoneSources:string[]=[];
+    if(canViewMilestones&&schema.rows[0]?.field_capture_ready===true&&schema.rows[0]?.review_ready===true){
+      milestoneSources.push(`SELECT s.id,wi.title AS label,s.capture_kind AS event_type,s.captured_at AS event_at,s.server_received_at,NULL::numeric AS quantity,NULL::text AS unit_code
         FROM public.project_field_capture_submissions s
         JOIN public.project_work_items wi ON wi.id=s.work_item_id AND wi.project_id=s.project_id
-        JOIN LATERAL (
-          SELECT e.decision FROM public.project_field_capture_review_events e
-          WHERE e.submission_id=s.id ORDER BY e.created_at DESC LIMIT 1
-        ) review ON review.decision='accepted'
-        WHERE s.project_id=p.id
-      ) milestone
-    ),'[]'::json)`:"'[]'::json";
+        JOIN LATERAL (SELECT e.decision FROM public.project_field_capture_review_events e WHERE e.submission_id=s.id ORDER BY e.created_at DESC LIMIT 1) review ON review.decision='accepted'
+        WHERE s.project_id=p.id`);
+    }
+    if(canViewMilestones&&schema.rows[0]?.tracking_ready===true&&schema.rows[0]?.truck_trips_ready===true){
+      milestoneSources.push(`SELECT te.id,('Truck '||replace(te.event_type,'_',' ')) AS label,te.event_type,te.capture_timestamp AS event_at,te.server_received_timestamp AS server_received_at,NULL::numeric AS quantity,NULL::text AS unit_code
+        FROM public.tracking_events te JOIN public.truck_trips tt ON tt.id=te.truck_trip_id
+        WHERE tt.project_id=p.id AND te.status='verified'`);
+    }
+    if(canViewMilestones&&schema.rows[0]?.warehouse_ready===true){
+      milestoneSources.push(`SELECT wr.id,'Warehouse receiving'::text AS label,'warehouse_receipt'::text AS event_type,wr.check_timestamp AS event_at,wr.received_at AS server_received_at,wr.received_quantity AS quantity,wr.unit AS unit_code
+        FROM public.warehouse_receipts wr WHERE wr.project_id=p.id AND wr.status='verified'`);
+    }
+    if(canViewMilestones&&schema.rows[0]?.shipment_events_ready===true&&schema.rows[0]?.shipments_ready===true){
+      milestoneSources.push(`SELECT se.id,('Shipment '||replace(se.event_type,'_',' ')) AS label,se.event_type,se.event_timestamp AS event_at,se.recorded_at AS server_received_at,se.quantity_delta AS quantity,se.unit_code
+        FROM public.shipment_events se JOIN public.shipments sh ON sh.id=se.shipment_id AND sh.project_id=se.project_id
+        WHERE sh.project_id=p.id AND se.status='verified'`);
+    }
+    if(canViewMilestones&&schema.rows[0]?.loading_operations_ready===true&&schema.rows[0]?.loading_tickets_ready===true){
+      milestoneSources.push(`SELECT lt.id,('Loading '||replace(lt.ticket_type,'_',' ')) AS label,lt.ticket_type AS event_type,lt.measured_at AS event_at,lt.verified_at AS server_received_at,lt.quantity,lt.unit_code
+        FROM public.loading_tickets lt JOIN public.loading_operations lo ON lo.id=lt.loading_operation_id AND lo.project_id=lt.project_id
+        WHERE lo.project_id=p.id AND lt.status='verified' AND lt.verified_at IS NOT NULL`);
+    }
+    const milestoneProjection=milestoneSources.length
+      ? `COALESCE((SELECT json_agg(json_build_object(
+          'id',milestone.id,'label',milestone.label,'eventType',milestone.event_type,
+          'status','verified','eventAt',milestone.event_at,'serverReceivedAt',milestone.server_received_at,
+          'quantity',milestone.quantity,'unitCode',milestone.unit_code,'sourceReference',milestone.id
+        ) ORDER BY milestone.event_at DESC) FROM (${milestoneSources.join(" UNION ALL ")}) milestone),'[]'::json)`
+      : "'[]'::json";
     const result=await req.db.query(`SELECT p.id,p.name AS "projectName",p.status,
       p.target_quantity AS "targetQuantity",p.settlement_unit AS "settlementUnit",
       p.export_country_code AS "exportCountryCode",

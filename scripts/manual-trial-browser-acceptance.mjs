@@ -62,6 +62,18 @@ try{
  // Verify the compact login directory before starting the shared simulation.
  await login(trainerPage,"admin",true);
  await selectProject(trainerPage);
+
+ // Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.
+ await trainerPage.getByRole("link",{name:/Buyer Portal/}).click();
+ await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
+ const buyerTrialPopupPromise=trainerPage.waitForEvent("popup");
+ await trainerPage.getByRole("button",{name:"Simulasikan sebagai Buyer"}).click();
+ const buyerTrialPage=await buyerTrialPopupPromise;
+ await buyerTrialPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:30000});
+ await buyerTrialPage.getByText("MODE SIMULASI — BUYER",{exact:false}).waitFor({timeout:30000});
+ await buyerTrialPage.getByRole("heading",{name:"Demo PKE Export Project"}).waitFor({timeout:30000});
+ await buyerTrialPage.close();
+ await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
  await trainerPage.getByRole("link",{name:/Simulation & Training Center/}).click();
  await trainerPage.getByRole("heading",{name:"Simulation & Training Center"}).waitFor();
  await trainerPage.getByLabel("Scenario").selectOption("canonical-role-task-handoff");
@@ -102,6 +114,21 @@ try{
    await signOut(participantPage);
  }
 
+ // Exercise the synthetic Field Capture UI and server receipt in the same in-memory dataset.
+ await login(participantPage,"field_manager");
+ await selectProject(participantPage);
+ await participantPage.goto(frontUrl+"/field");
+ await participantPage.getByRole("heading",{name:"Field Capture"}).waitFor();
+ await participantPage.getByLabel("Tugas / Assignment").selectOption({label:"Capture dispatch readiness evidence · in_progress"});
+ await participantPage.getByLabel("Catatan lapangan").fill("Synthetic field checkpoint for Buyer visibility backtest.");
+ await participantPage.getByRole("button",{name:"Simpan draft offline"}).click();
+ const fieldDraft=participantPage.locator(".data-list-row").filter({hasText:"Capture dispatch readiness evidence"}).first();
+ await fieldDraft.waitFor({state:"visible"});
+ await fieldDraft.getByRole("button",{name:"Sync"}).click();
+ await participantPage.getByText("Capture diterima server dan receipt disimpan.",{exact:true}).waitFor({timeout:20000});
+ await participantPage.getByText("Submission server",{exact:true}).waitFor();
+ await signOut(participantPage);
+
  await login(participantPage,"qc_officer");
  await selectProject(participantPage);
  await participantPage.goto(frontUrl+"/my-work");
@@ -137,7 +164,7 @@ try{
  await signOut(trainerPage);
 
  if(errors.length)fail("browser runtime errors: "+errors.join("; "));
- console.log("PASS: loopback Manual Trial browser acceptance — login directory, Buyer/Supplier/Funder portal scopes, shared multi-role training, QC-to-PM hand-off, and final-logout reset verified with synthetic in-memory data.");
+ console.log("PASS: loopback Manual Trial browser acceptance — login directory, isolated Buyer Trial tab, Buyer/Supplier/Funder portal scopes, synthetic Field Capture receipt, shared multi-role training, QC-to-PM hand-off, and final-logout reset verified with synthetic in-memory data.");
 }catch(error){
  console.error(error);
  for(const p of children)console.error(p.getOutput());

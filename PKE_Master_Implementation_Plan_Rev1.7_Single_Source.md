@@ -11717,3 +11717,6 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Browser acceptance now checks the collapsible 42-persona username directory, Buyer/Supplier/Funder portal pages, all three external portal training steps, QC task completion, PM review/closure, and final logout reset. Existing API integration tests continue to enforce entity/project scope, no external task assignment, and read-only partner access.
 - Training Center copy now explains that the Trainer session must remain active during cross-persona training and that the final active logout resets the simulation.
 - No production data, Neon, migrations, main branch, or Vercel deployment touched. Exact-head CI for the resulting commit is pending.
+
+
+- Browser acceptance assertion refinement: Funder portal now checks the stable explicit “Belum ada funding agreement view” boundary rather than assuming an optional shared-reports endpoint returns an empty collection in Manual Trial. This keeps the acceptance focused on the read-only portal scope actually supported by the synthetic dataset.

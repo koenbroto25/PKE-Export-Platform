@@ -92,7 +92,7 @@ try{
      await participantPage.getByText("Demo PKE Export Project",{exact:true}).waitFor({timeout:15000});
    }else{
      await participantPage.getByRole("heading",{name:"Workspace Funder"}).waitFor({timeout:15000});
-     await participantPage.getByText("Belum ada laporan yang dibagikan",{exact:true}).waitFor({timeout:15000});
+     await participantPage.getByText("Belum ada funding agreement view",{exact:true}).waitFor({timeout:15000});
    }
    await participantPage.getByRole("link",{name:/Simulation & Training Center/}).click();
    const exactRow=participantPage.locator(".training-step-row").filter({hasText:partner.rowText}).first();

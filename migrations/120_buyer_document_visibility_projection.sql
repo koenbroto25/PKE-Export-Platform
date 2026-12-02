@@ -1,5 +1,5 @@
 -- Migration 120: Buyer document visibility is explicit, Project-scoped and read-only.
--- PREPARED ONLY: validate on an isolated Neon branch; Production application requires its own release approval.
+-- PREPARED ONLY: validate on an isolated Neon branch. Production application requires its own release approval.
 BEGIN;
 
 DROP POLICY IF EXISTS buyer_project_export_documents_read ON public.project_export_documents;

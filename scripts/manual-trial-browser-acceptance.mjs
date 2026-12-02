@@ -119,7 +119,7 @@ try{
  await selectProject(participantPage);
  await participantPage.goto(frontUrl+"/field");
  await participantPage.getByRole("heading",{name:"Field Capture"}).waitFor();
- await participantPage.getByLabel("Tugas / Assignment").selectOption({label:"Capture dispatch readiness evidence · in_progress"});
+ await participantPage.getByLabel("Tugas / Assignment").selectOption("DEMO-WORK-0004");
  await participantPage.getByLabel("Catatan lapangan").fill("Synthetic field checkpoint for Buyer visibility backtest.");
  await participantPage.getByRole("button",{name:"Simpan draft offline"}).click();
  const fieldDraft=participantPage.locator(".data-list-row").filter({hasText:"Capture dispatch readiness evidence"}).first();

@@ -22,7 +22,7 @@
     {
       "migration_number": 120,
       "filename": "120_buyer_document_visibility_projection.sql",
-      "sha256": "eb30ebf410266e1f722013d43d80b2722aa468fe2081e55a1bb519887fa59b8e",
+      "sha256": "dd2089ac7b19add0ba2dcc07c65b15e056660290a787466e381ebd5d32be9200",
       "status": "prepared",
       "source_sha_verified": true,
       "application_status": "not_applied"

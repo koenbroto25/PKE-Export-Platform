@@ -507,8 +507,12 @@ describe("P17-F Buyer identity lifecycle hardening",()=>{
   expect(MAIN).toContain("buyerPortalEnabled");
   expect(MAIN).toContain("m.mapping_status='active'");
   const buyerPortalSource=readFileSync(join(ROOT,"frontend","src","App.tsx"),"utf8");
-  expect(buyerPortalSource).toContain("Shipment, Milestone, Kontrak & Dokumen");
-  expect(buyerPortalSource).toContain("Shipment, milestone, proyeksi kontrak, dan dokumen eksternal belum diaktifkan pada Manual Trial.");
+  expect(buyerPortalSource).toContain("Buyer Project Overview");
+  expect(buyerPortalSource).toContain("Your Projects");
+  expect(buyerPortalSource).toContain("Buyer access verified");
+  expect(buyerPortalSource).toContain("No shipment updates yet");
+  expect(buyerPortalSource).toContain("No documents shared");
+  expect(buyerPortalSource).toContain("Buyer ID tidak diterima dari URL atau input client.");
   expect(buyerPortalSource).not.toContain("Lihat milestone");
   expect(PAGE).toContain("if (pageKey === 'buyer') return user.buyerPortalEnabled === true");
  });

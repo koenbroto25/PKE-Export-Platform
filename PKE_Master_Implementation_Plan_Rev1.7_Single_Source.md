@@ -11723,3 +11723,14 @@ These phases are closure work only; they do not authorize new feature expansion 
 
 
 - Browser acceptance locator correction: Supplier Project assertion is scoped to the Supplier `.list-row` card instead of an unscoped exact-text locator, because the same Project name also exists in the global project-picker option. This removes a Playwright strict-mode ambiguity without weakening the portal content assertion.
+
+
+## Buyer Portal + Manual Trial final acceptance — 2026-12-02
+
+- Final branch HEAD verified: `ee8585de728626e0a9494dd15f8500213a946590` (`PKE: scope Supplier portal browser assertion`).
+- Exact-HEAD GitHub Actions: Unit Tests run #4159 (`46781296358`) **SUCCESS**; Dependency Audit Evidence run #2512 (`46781296522`) **SUCCESS**. Both runs target the same HEAD SHA.
+- Unit job completed successfully, including offline security/unit tests, P22 export lifecycle backtest, P23 operational UX gap matrix, P19 operational assurance contracts, production migration ledger/release gates, migration verifiers 052/054/055/113–119, Field Capture contracts, P24 AI readiness, P25 security readiness, P27 operational vertical-slice checks, backend build/typecheck, Docker build, frontend typecheck/build, and loopback Playwright Manual Trial browser acceptance.
+- The previously failing browser acceptance now completes. The test flow retains the Trainer/Admin session while partner personas use shared in-memory training state, verifies Buyer/Supplier/Funder portal journeys and scoped training actions, and validates the final-logout reset behavior. Supplier Project locator is scoped to its Supplier card to avoid matching the duplicate project-picker option.
+- Buyer completion remains server-authorized against exact `buyerId` ↔ Project `buyer_id` linkage and project access; Supplier completion requires exact `supplierId` membership in Project `supplier_ids` and project access. Client-side Manual Trial affordances do not replace these API checks.
+- Buyer Portal remains an external read-only workspace with explicit scope verification, project/commercial reference, shipment/document empty states, and PM contact. No claim is made that unavailable shipment/document data is live.
+- Finalization boundary: source and acceptance checks are green on the same branch HEAD. No merge to `main`, Vercel deployment, Neon Production mutation, migration application, or production business-data change was performed.

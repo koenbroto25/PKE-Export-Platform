@@ -1176,6 +1176,18 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(events.body.trackingEvents).toHaveLength(2);
   });
 
+  it("holds a warehouse receipt outside the one-percent tolerance for independent review", async () => {
+    const warehouse=await login("warehouse_manager");
+    const result=await request("/api/v1/warehouse-receipts",auth(warehouse,{
+      method:"POST",
+      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",quantity:24.5,unit:"MT",idempotencyKey:"SIM-WR-VARIANCE-001",notes:"Synthetic variance test"})
+    }));
+    expect(result.status).toBe(201);
+    expect(result.body.warehouseReceipt).toMatchObject({planned_quantity:25,received_quantity:24.5,variance_quantity:-0.5,status:"requires_review"});
+    expect(result.body.truckTrip.status).toBe("receipt_exception");
+    expect(getDemoState().warehouseReceipts).toHaveLength(1);
+  });
+
   it("fails closed for unsupported Manual Trial persistence mutations without changing seeded state", async () => {
     const admin=await login("admin");
     const keys=["projects","contractPrograms","contracts","exportDocuments","documentRequirements","truckTrips","trackingEvents","warehouseReceipts","inventoryLots","journalEntries","paymentInstructions","workflowDefinitions","reportSchedules","reportRuns","regulatorySources"];

@@ -529,9 +529,12 @@ app.get("/api/v1/admin/maritime/port-crosswalk",requireAuth,requireAdmin,async(r
       JOIN public.users u ON u.id=m.user_id AND u.is_active IS TRUE AND u.neon_auth_user_id IS NOT NULL
       JOIN public.buyers b ON b.id=m.buyer_id AND b.is_active IS TRUE
       JOIN public.buyer_visibility_grants g ON g.buyer_id=m.buyer_id
+      JOIN public.buyer_visibility_grants view_grant ON view_grant.buyer_id=m.buyer_id AND view_grant.project_id=g.project_id
      WHERE m.user_id=req_user_id() AND m.mapping_status='active'
        AND g.shipment_id IS NULL AND g.scope='documents_download'
-       AND g.status='active' AND (g.expires_at IS NULL OR g.expires_at>now())`);
+       AND g.status='active' AND (g.expires_at IS NULL OR g.expires_at>now())
+       AND view_grant.shipment_id IS NULL AND view_grant.scope='documents_view'
+       AND view_grant.status='active' AND (view_grant.expires_at IS NULL OR view_grant.expires_at>now())`);
    const downloadableProjects=new Set(downloadable.rows.map((x:any)=>String(x.project_id)));
    res.setHeader("Cache-Control","no-store");
    return res.json({documents:q.rows.map((d:any)=>({

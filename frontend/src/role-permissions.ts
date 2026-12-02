@@ -123,7 +123,7 @@ export function hasPageAccess(pageKey: WorkspacePageKey | string, user: Workspac
   const permissions = new Set(user.projectPermissions || []);
   if (pageKey === 'maritime-operations') return ['voyage.view', 'vessel.view', 'vessel.nomination.review', 'shipping.view', 'shipment.view'].some(permission => permissions.has(permission));
   if (pageKey === 'supplier') return permissions.has('supplier.view') && permissions.has('shipment.view');
-  if (pageKey === 'transporter') return ['logistics.view','dispatch.view','record_truck_trips','verify_checkpoints'].some(permission => permissions.has(permission));
+  if (pageKey === 'transporter') return ['dispatch.view','record_truck_trips','verify_checkpoints'].some(permission => permissions.has(permission));
   if (pageKey === 'finance') {
     return hasAuthorizedRoleForPage(user, FINANCE_PAGE_ROLES) &&
       PAGE_PERMISSION_REQUIREMENTS.finance.some(permission => permissions.has(permission));

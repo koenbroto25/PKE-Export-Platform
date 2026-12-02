@@ -83,7 +83,7 @@ describe("Phase K role dashboard and workspace access matrix",()=>{
   expect(pages).toContain("warehouse");
   expect(pages).not.toContain("finance");
   expect(pages).not.toContain("access");
-  expect(pages).not.toContain("transporter");
+  expect(pages).toContain("transporter");
  });
  it("keeps notifications available and access management platform-admin gated",()=>{
   expect(hasPageAccess("notifications",make("viewer",[]))).toBe(true);

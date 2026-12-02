@@ -114,6 +114,19 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(browser).toContain('Supplier portal');
     expect(browser).toContain('Funder read-only');
   });
+  it("keeps Buyer Trial in a separate tab and refreshes only verified shared milestones",()=>{
+    const app=source("frontend/src/App.tsx");
+    const buyer=app.slice(app.indexOf("function BuyerWorkspacePage("),app.indexOf("\nfunction SupplierWorkspacePage("));
+    expect(buyer).toContain("window.open(url.toString(), '_blank')");
+    expect(buyer).toContain("authClient.signIn.manualTrial('buyer')");
+    expect(buyer).toContain("MODE SIMULASI — BUYER");
+    expect(buyer).toContain("window.setInterval");
+    expect(buyer).toContain("15000");
+    expect(buyer).toContain("window.addEventListener('focus',onFocus)");
+    expect(buyer).toContain("m.status==='verified'");
+    expect(buyer).toContain("unreviewed submissions are never shown as confirmed progress");
+    expect(buyer).toContain("accessGranted===false");
+  });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");
     expect(routes).toContain("/api/v1/pm/appointment/me");

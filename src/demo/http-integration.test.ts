@@ -1159,6 +1159,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",eventType:"checkpoint_verified",description:"Driver cannot self-verify"})
     }));
     expect(forged.status).toBe(403);
+    const invalidTrip=await request("/api/v1/tracking-events",auth(driver,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-OTHER",eventType:"departure",description:"Wrong trip"})}));
+    expect(invalidTrip.status).toBe(404);
     const events=await request("/api/v1/tracking-events/trip/DEMO-TRIP-0001",auth(checker));
     expect(events.body.trackingEvents).toHaveLength(2);
   });
@@ -1197,7 +1199,6 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       {path:"/api/v1/projects/DEMO-PROJECT-0001/members/DEMO-MEMBER-0001/revoke",method:"POST",body:{reason:"Synthetic"}},
       {path:"/api/v1/reports/scheduler/run-due",method:"POST",body:{}},
       {path:"/api/v1/reports/export/audit",method:"POST",body:{}},
-      {path:"/api/v1/tracking-events",method:"POST",body:{tripId:"DEMO-TRIP-0001"}},
       {path:"/api/v1/warehouse-receipts",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
       {path:"/api/v1/warehouse-receipts/DEMO-RECEIPT-0001",method:"PATCH",body:{status:"received"}},
       {path:"/api/v1/inventory-movements",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},

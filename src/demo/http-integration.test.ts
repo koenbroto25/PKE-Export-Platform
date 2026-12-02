@@ -1055,6 +1055,20 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     }));
     expect(submitted.status).toBe(201);
     expect(submitted.body.submission).toMatchObject({status:"submitted",reviewDecision:null});
+    const replay=await request("/api/v1/projects/"+projectId+"/field-captures/sync",auth(field,{
+      method:"POST",body:JSON.stringify({captureId,workItemId:assigned.id,captureKind:"checkpoint",note:"Synthetic dispatch readiness confirmed.",capturedAt:"2026-12-02T08:00:00.000Z"})
+    }));
+    expect(replay.status).toBe(200);
+    expect(replay.body.replay).toBe(true);
+    expect(replay.body.submission.id).toBe(submitted.body.submission.id);
+
+    const wrongActor=await login("warehouse_manager");
+    const wrongActorCapture=await request("/api/v1/projects/"+projectId+"/field-captures/sync",auth(wrongActor,{
+      method:"POST",body:JSON.stringify({captureId:"c1b2c3d4-e5f6-4789-8123-abcdef123456",workItemId:assigned.id,captureKind:"checkpoint",note:"Wrong actor attempt.",capturedAt:"2026-12-02T08:01:00.000Z"})
+    }));
+    expect(wrongActorCapture.status).toBe(403);
+    expect(wrongActorCapture.body.code).toBe("FIELD_CAPTURE_ASSIGNMENT_REQUIRED");
+
     const pendingBuyer=await request("/api/v1/buyer/shipments",auth(buyer));
     expect(pendingBuyer.body.shipments[0].milestones).toEqual([]);
 
@@ -1069,6 +1083,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     }));
     expect(review.status).toBe(200);
     expect(review.body.submission.reviewDecision).toBe("accepted");
+    const secondReview=await request("/api/v1/projects/"+projectId+"/field-captures/"+submitted.body.submission.id+"/review",auth(pm,{
+      method:"POST",body:JSON.stringify({decision:"accepted"})
+    }));
+    expect(secondReview.status).toBe(409);
+    expect(secondReview.body.code).toBe("FIELD_CAPTURE_FINAL_DECISION");
 
     const after=await request("/api/v1/buyer/shipments",auth(buyer));
     expect(after.status).toBe(200);

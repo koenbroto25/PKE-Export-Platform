@@ -308,8 +308,9 @@ export function registerDemoApiRoutes(app: Express) {
     if(!demoRequireProjectPermission(req,res,"project.view")) return;
     const state=getDemoState(),user=(req as any).user,perms=(req as any).demo.permissions||[];
     if(!(user?.isAdmin===true||user?.role==="pm"||perms.includes("project.tasks.resolve")||perms.includes("project.tasks.view"))) return res.status(403).json({error:"Field Capture review access required.",demo:true});
-    const canReview=user?.isAdmin===true||user?.role==="pm"||perms.includes("project.tasks.resolve")||perms.includes("project.tasks.view");
-    const submissions=state.fieldCaptureSubmissions.filter((s:any)=>s.projectId===projectId&&(canReview||s.actorUserId===user?.id)).map((s:any)=>({...s,last_review_decision:s.reviewDecision,reviewer_user_id:s.reviewerUserId,server_received_at:s.serverReceivedAt,capture_kind:s.captureKind,work_item_id:s.workItemId,captured_at:s.capturedAt,note:s.note,status:s.status}));
+    const canReview=user?.isAdmin===true||user?.role==="pm"||perms.includes("project.tasks.resolve");
+    const canViewAll=canReview||perms.includes("project.tasks.view");
+    const submissions=state.fieldCaptureSubmissions.filter((s:any)=>s.projectId===projectId&&(canViewAll||s.actorUserId===user?.id)).map((s:any)=>({...s,last_review_decision:s.reviewDecision,reviewer_user_id:s.reviewerUserId,server_received_at:s.serverReceivedAt,capture_kind:s.captureKind,work_item_id:s.workItemId,captured_at:s.capturedAt,note:s.note,status:s.status}));
     ok(res,{submissions,canReview,demo:true});
   });
 

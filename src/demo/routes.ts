@@ -914,6 +914,7 @@ export function registerDemoApiRoutes(app: Express) {
       if(prior.trip_id!==trip.id||prior.received_quantity!==quantity||prior.received_by!==user.id)return res.status(409).json({error:"Idempotency key reused with a different receipt payload",code:"DEMO_RECEIPT_IDEMPOTENCY_CONFLICT",demo:true});
       return ok(res,{warehouseReceipt:prior,replay:true,demo:true});
     }
+    if(getDemoState().warehouseReceipts.some((receipt:any)=>receipt.trip_id===trip.id))return res.status(409).json({error:"A warehouse receipt is already recorded for this trip; amendments require a separate review workflow.",code:"DEMO_RECEIPT_ALREADY_RECORDED",demo:true});
     const planned=Number(trip.planned_quantity),variance=quantity-planned,variancePercent=planned>0?Math.abs(variance)/planned*100:100;
     const status=variancePercent<=1?"received":"requires_review";
     const receipt={id:nextDemoId("WAREHOUSE-RECEIPT"),project_id:trip.project_id,trip_id:trip.id,receipt_code:"SIM-WR-"+String(getDemoState().warehouseReceipts.length+1).padStart(3,"0"),received_quantity:quantity,planned_quantity:planned,variance_quantity:variance,variance_percent:Number(variancePercent.toFixed(3)),unit,received_by:user.id,received_at:new Date().toISOString(),status,notes:typeof body.notes==="string"?body.notes.trim().slice(0,1000):null,idempotency_key:key,source:"manual_trial_synthetic",demo:true};

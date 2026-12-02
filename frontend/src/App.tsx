@@ -1738,6 +1738,7 @@ function TransporterWorkspacePage({ projectId, activeUser, onNotice }: { project
   const role=String(activeUser?.role||'');
   const canRecord=['transporter','driver','field_manager'].includes(role)||activeUser?.projectPermissions?.includes('record_truck_trips')===true;
   const canVerify=role==='checker'||activeUser?.projectPermissions?.includes('verify_checkpoints')===true;
+  const canReceive=['warehouse_manager','warehouse_officer'].includes(role)||activeUser?.projectPermissions?.includes('warehouse.receipt.create')===true;
   const submitEvent=async(event:FormEvent)=>{
     event.preventDefault();
     if(!selectedTripId||!description.trim())return;
@@ -1764,8 +1765,8 @@ function TransporterWorkspacePage({ projectId, activeUser, onNotice }: { project
       </Card>
       {selectedTripId&&<Card><PanelHeading title="Checkpoint & event perjalanan" description="Catatan dibuat oleh persona yang sedang masuk dan terikat pada trip yang ditugaskan."/>
         {events.loading?<Loading/>:events.error?<ErrorState message={events.error} retry={events.refresh}/>:<div className="stack-list">{(events.data?.trackingEvents||[]).map(event=><div className="list-row" key={event.id}><strong>{String(event.event_type||'event').replaceAll('_',' ')}</strong><span>{event.description}</span><small>{event.recorded_at?new Date(event.recorded_at).toLocaleString('id-ID'):'—'} · {event.actor_user_id||'—'}</small></div>)}{!(events.data?.trackingEvents||[]).length&&<EmptyState title="Belum ada event perjalanan" desc="Catat departure, checkpoint, arrival, atau exception sesuai kewenangan persona."/>}</div>}
-        {(canRecord||canVerify)&&<form className="form-grid" onSubmit={submitEvent}>
-          <FormField label="Jenis event"><select value={eventType} onChange={e=>setEventType(e.target.value)}>{canRecord&&<><option value="departure">Departure</option><option value="checkpoint">Checkpoint</option><option value="arrival">Arrival</option><option value="exception">Exception</option></>}{canVerify&&<option value="checkpoint_verified">Verifikasi checkpoint (Checker)</option>}</select></FormField>
+        {(canRecord||canVerify||canReceive)&&<form className="form-grid" onSubmit={submitEvent}>
+          <FormField label="Jenis event"><select value={eventType} onChange={e=>setEventType(e.target.value)}>{canRecord&&<><option value="departure">Departure</option><option value="checkpoint">Checkpoint</option><option value="arrival">Arrival</option><option value="weighbridge">Weighbridge</option><option value="exception">Exception</option></>}{canVerify&&<option value="checkpoint_verified">Verifikasi checkpoint (Checker)</option>}{canReceive&&<option value="receipt">Penerimaan gudang (Warehouse)</option>}</select></FormField>
           <FormField label="Catatan event" wide><textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={1000} required placeholder="Tuliskan catatan simulasi perjalanan…"/></FormField>
           <div className="form-actions"><button className="primary-button" type="submit" disabled={!description.trim()}>Catat event sintetis</button></div>
         </form>}

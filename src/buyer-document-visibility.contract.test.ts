@@ -11,11 +11,14 @@ const BUYER_UI=readFileSync(join(ROOT,"frontend","src","P17BuyerVisibilityPanel.
 const APP=readFileSync(join(ROOT,"frontend","src","App.tsx"),"utf8");
 
 describe("P20 Buyer shared document projection",()=>{
-  it("pins the exact prepared migration source hash and keeps Production unauthorized",()=>{
+  it("pins the exact applied migration source hash and records Production application",()=>{
     const hash=createHash("sha256").update(MIGRATION).digest("hex");
     expect(MANIFEST.migrations[0].sha256).toBe(hash);
-    expect(MANIFEST.production_application).toBe("not_authorized");
-    expect(MANIFEST.migrations[0].application_status).toBe("not_applied");
+    expect(MANIFEST.production_application).toBe("applied");
+    expect(MANIFEST.migrations[0].application_status).toBe("applied");
+    expect(MANIFEST.migrations[0].status).toBe("applied");
+    expect(MANIFEST.migrations[0].applied_to_branch).toBe("production");
+    expect(MANIFEST.migrations[0].applied_to_branch_id).toBe("br-damp-shape-b3xlh4nr");
   });
   it("requires approved, verified, retained, non-held private documents and an active Project-wide view grant at RLS",()=>{
     for(const token of ["status = 'approved'","upload_verified_at IS NOT NULL","sha256_checksum IS NOT NULL","storage_bucket = 'pke-private-documents'","legal_hold IS FALSE","expiry_date >= CURRENT_DATE","mapping_status = 'active'","scope = 'documents_view'","shipment_id IS NULL"]) expect(MIGRATION).toContain(token);

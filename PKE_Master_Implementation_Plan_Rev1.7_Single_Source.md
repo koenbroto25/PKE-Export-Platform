@@ -11855,3 +11855,20 @@ The application-side document visibility gap is implemented, but real Buyer Live
 - Migration 120 was successfully prepared and its RLS policy inspected on an isolated Neon branch, then the temporary branch was discarded. No Production DDL or business data was changed.
 - The Buyer document implementation gap is closed in source code. **Real Production Buyer Live acceptance remains data-gated**: no active Buyer Auth mapping, no active Buyer visibility grant, and no Production document currently exists to share. The only active Neon-Auth-linked account has the Admin role and must not be assigned as a Buyer.
 - No Vercel deployment or merge was performed. The final master-document commit will receive its own CI run; this does not alter the already-passed exact code-head evidence above.
+
+
+## 55.37 Migration 120 — APPLIED to Neon Production (2026-12-02)
+
+The project owner explicitly authorized Migration 120. It was applied to Neon project `purple-base-63944903`, database `neondb`, Production branch `br-damp-shape-b3xlh4nr` (`production`).
+
+- Migration source: `migrations/120_buyer_document_visibility_projection.sql`; SHA-256 pinned in `migration_release_manifest_p20_buyer_documents_120.json`.
+- Isolated preparation succeeded first. The temporary branch policy was inspected and confirmed as SELECT for `app_runtime_secure`, with Project-wide `documents_view`, active Buyer identity mapping, approved/verified private document, legal-hold and expiry filters.
+- Production application returned `applied: true`.
+- Post-apply verification confirmed `project_export_documents` RLS remains enabled and `buyer_project_export_documents_read` exists with the intended predicate on Production.
+- Temporary migration branch `br-dry-waterfall-b30sj16y` was deleted. No temporary branch remains.
+- This migration changed schema policy only. It did not create Buyer mappings, Buyer visibility grants, documents, or alter business records.
+- Existing project-document SELECT policy was preserved; Migration 120 adds a separate Buyer-specific SELECT policy.
+- Production Buyer access remains fail-closed until a real external Buyer identity is mapped and approved, the appropriate Project/document grants are issued, and verified documents exist.
+- No Vercel deployment or branch merge was performed.
+
+**Correction to prior status:** Migration 120 is no longer merely prepared; it is now applied and verified on Production following explicit owner approval.

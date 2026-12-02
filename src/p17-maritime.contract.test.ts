@@ -510,7 +510,7 @@ describe("P17-F Buyer identity lifecycle hardening",()=>{
   expect(buyerPortalSource).toContain("Buyer Project Overview");
   expect(buyerPortalSource).toContain("Your Projects");
   expect(buyerPortalSource).toContain("Buyer access verified");
-  expect(buyerPortalSource).toContain("No shipment updates yet");
+  expect(buyerPortalSource).toContain("No verified milestones yet");
   expect(buyerPortalSource).toContain("No documents shared");
   expect(buyerPortalSource).toContain("Buyer access verified");
   expect(buyerPortalSource).toContain("Buyer ID tidak diterima dari URL atau input client.");

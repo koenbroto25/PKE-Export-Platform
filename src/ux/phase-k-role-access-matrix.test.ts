@@ -52,6 +52,7 @@ describe("Phase K role dashboard and workspace access matrix",()=>{
   expect(hasPageAccess("transporter",make("driver",["record_truck_trips","verify_checkpoints"]))).toBe(true);
   expect(hasPageAccess("transporter",make("transporter",["record_truck_trips"]))).toBe(true);
   expect(hasPageAccess("transporter",make("checker",["verify_checkpoints"]))).toBe(true);
+  expect(hasPageAccess("transporter",make("warehouse_officer",["warehouse.receipt.create"]))).toBe(true);
   expect(hasPageAccess("transporter",make("pm",["logistics.view"]))).toBe(false);
  });
  it("requires scoped warehouse, supplier and funder capabilities",()=>{

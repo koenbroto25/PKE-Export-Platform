@@ -58,6 +58,14 @@ describe("P23 Field Capture API boundary",()=>{
   expect(buyerRoute).toContain("BUYER_VISIBILITY_SCHEMA_UNAVAILABLE");
   expect(buyerRoute).toContain("cp.buyer_id=$1::uuid OR c.buyer_id=$1::uuid");
   expect(buyerRoute).toContain("review ON review.decision='accepted'");
+  expect(buyerRoute).toContain("public.tracking_events");
+  expect(buyerRoute).toContain("public.warehouse_receipts");
+  expect(buyerRoute).toContain("public.shipment_events");
+  expect(buyerRoute).toContain("public.loading_tickets");
+  expect(buyerRoute).toContain("te.status='verified'");
+  expect(buyerRoute).toContain("wr.status='verified'");
+  expect(buyerRoute).toContain("se.status='verified'");
+  expect(buyerRoute).toContain("lt.status='verified'");
   expect(buyerRoute).toContain("'status','verified'");
   expect(buyerRoute).not.toContain("'note',");
   expect(buyerRoute).not.toContain("'latitude',");

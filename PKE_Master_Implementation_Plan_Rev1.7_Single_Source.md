@@ -11696,3 +11696,13 @@ These phases are closure work only; they do not authorize new feature expansion 
 - Source commits: 3277b5156dfd41e6618e2904387659852fd2a387 (synthetic Buyer/contract linkage), 89c317cb7ef09ce7aa6b7d82152632d49d2c23da (Buyer Portal UX), 4adba48cf279c0d86e456c4744c167c34bb03f92 (responsive styles), 44f3f5f9ab29729a83b00ddecb66d721b7c7a6ad (browser acceptance UX assertions).
 - Exact-head CI on commit `44f3f5f9ab29729a83b00ddecb66d721b7c7a6ad` is **IN PROGRESS** (Unit Tests run #4146; Dependency Audit run #2495). No PASS claim until both exact-head checks finish and any failures are corrected.
 - No main merge, Vercel manual deployment, Neon Production write, migration apply, or business-data mutation was performed.
+
+
+## Buyer Portal acceptance follow-up — 2026-12-02
+
+- Latest exact-head run `b5d8efa58db372139218ad617eb20fe72a6a59b9`: Dependency Audit Evidence PASS; Unit Tests FAIL only at Playwright Manual Trial browser acceptance, where Buyer portal training row did not expose the `Catat lulus` button. Backend/frontend builds, typechecks, Docker build and earlier offline checks passed.
+- Corrected the Manual Trial Training Center's partner-portal step affordance: portal evidence controls are available in Manual Trial, while the API remains authoritative and rejects non-matching persona, project access, entity mapping, or unmet evidence preconditions. This avoids client-side role-shape mismatches hiding the action while retaining server-side authorization.
+- Tightened server evidence evaluation: Buyer completion now requires explicit matching `buyerId` to Project `buyer_id`; Supplier completion requires explicit matching `supplierId` in Project `supplier_ids`; Funder remains read-only and assigned-user scoped.
+- Fixed canonical role normalization and broadened client role extraction across role/roleCode/role_code/personaKey and membership assignments.
+- Commits: `e69f72d891e18e4f1c80551ca980d65617a64427`, `3550c33dbe56ec6ca06ff7a86953a31c31166492`, `134ab14f4845ae1effea0827fa1a83740108ec90`.
+- Exact-head CI must be rechecked; no PASS claim until Unit Tests and Dependency Audit both pass on the same HEAD. No main merge, Vercel deployment, Neon Production write, or migration apply.

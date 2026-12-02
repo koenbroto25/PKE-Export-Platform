@@ -1124,16 +1124,57 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(finalBuyer.body.shipments[0].milestones[0].id).toBe(submitted.body.submission.id);
   });
 
+  it("runs assigned transporter/driver trips and checker verification with strict persona scope", async () => {
+    const admin=await login("admin");
+    const transporter=await login("transporter");
+    const driver=await login("driver");
+    const checker=await login("checker");
+    const buyer=await login("buyer");
+    const list=await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(transporter));
+    expect(list.status).toBe(200);
+    expect(list.body.truckTrips).toHaveLength(1);
+    expect(list.body.truckTrips[0]).toMatchObject({id:"DEMO-TRIP-0001",transporter_user_id:"DEMO-USER-0024",status:"assigned"});
+    expect((await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(driver))).body.truckTrips).toHaveLength(1);
+    expect((await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(buyer))).status).toBe(403);
+    expect((await request("/api/v1/truck-trips/DEMO-TRIP-0001",auth(admin))).status).toBe(200);
+    expect((await request("/api/v1/truck-trips/DEMO-TRIP-OTHER",auth(transporter))).status).toBe(404);
+
+    const departure=await request("/api/v1/tracking-events",auth(driver,{
+      method:"POST",
+      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",eventType:"departure",description:"Synthetic departure from demo PKS",actorUserId:"FORGED-USER"})
+    }));
+    expect(departure.status).toBe(201);
+    expect(departure.body.trackingEvent).toMatchObject({event_type:"departure",actor_user_id:"DEMO-USER-0025",source:"manual_trial_synthetic"});
+    expect(departure.body.truckTrip.status).toBe("in_transit");
+
+    const verify=await request("/api/v1/tracking-events",auth(checker,{
+      method:"POST",
+      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",eventType:"checkpoint_verified",description:"Synthetic independent checkpoint review"})
+    }));
+    expect(verify.status).toBe(201);
+    expect(verify.body.trackingEvent.actor_user_id).not.toBe(departure.body.trackingEvent.actor_user_id);
+
+    const forged=await request("/api/v1/tracking-events",auth(driver,{
+      method:"POST",
+      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",eventType:"checkpoint_verified",description:"Driver cannot self-verify"})
+    }));
+    expect(forged.status).toBe(403);
+    const events=await request("/api/v1/tracking-events/trip/DEMO-TRIP-0001",auth(checker));
+    expect(events.body.trackingEvents).toHaveLength(2);
+  });
+
   it("fails closed for unsupported Manual Trial persistence mutations without changing seeded state", async () => {
     const admin=await login("admin");
     const keys=["projects","contractPrograms","contracts","exportDocuments","documentRequirements","truckTrips","inventoryLots","journalEntries","paymentInstructions","workflowDefinitions","reportSchedules","reportRuns","regulatorySources"];
     const snapshot=()=>Object.fromEntries(keys.map(key=>[key,Array.isArray((getDemoState() as any)[key])?(getDemoState() as any)[key].length:0]));
     const before=snapshot();
-    for(const path of ["/api/v1/truck-trips","/api/v1/truck-trips/DEMO-TRIP-0001"]){
-      const unavailable=await request(path,auth(admin));
-      expect(unavailable.status).toBe(501);
-      expect(unavailable.body.code).toBe("DEMO_NOT_AVAILABLE");
-    }
+    const seededTrips=await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(admin));
+    expect(seededTrips.status).toBe(200);
+    expect(seededTrips.body.truckTrips).toHaveLength(1);
+    expect((await request("/api/v1/truck-trips/DEMO-TRIP-0001",auth(admin))).status).toBe(200);
+    const tripTransition=await request("/api/v1/truck-trips/DEMO-TRIP-0001",auth(admin,{method:"PATCH",body:JSON.stringify({status:"completed"})}));
+    expect(tripTransition.status).toBe(409);
+    expect(tripTransition.body.code).toBe("DEMO_TRIP_TRANSITION_INVALID");
     const unsupported=[
       {path:"/api/v1/projects/DEMO-PROJECT-0001/roles",method:"POST",body:{roleCode:"finance"}},
       {path:"/api/v1/projects/DEMO-PROJECT-0001/members/invite",method:"POST",body:{email:"sim@example.invalid"}},
@@ -1156,7 +1197,6 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       {path:"/api/v1/projects/DEMO-PROJECT-0001/members/DEMO-MEMBER-0001/revoke",method:"POST",body:{reason:"Synthetic"}},
       {path:"/api/v1/reports/scheduler/run-due",method:"POST",body:{}},
       {path:"/api/v1/reports/export/audit",method:"POST",body:{}},
-      {path:"/api/v1/truck-trips/DEMO-TRIP-0001",method:"PATCH",body:{status:"completed"}},
       {path:"/api/v1/tracking-events",method:"POST",body:{tripId:"DEMO-TRIP-0001"}},
       {path:"/api/v1/warehouse-receipts",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
       {path:"/api/v1/warehouse-receipts/DEMO-RECEIPT-0001",method:"PATCH",body:{status:"received"}},

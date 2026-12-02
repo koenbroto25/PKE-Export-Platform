@@ -63,7 +63,10 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(routes).toContain('app.post("/api/v1/tracking-events"');
     expect(routes).toContain("trip.transporter_user_id===user.id");
     expect(routes).toContain("trip.driver_user_id===user.id");
-    expect(routes).toContain("Only an independent checker may verify a checkpoint");
+    expect(routes).toContain("Only an independent Checker persona may verify a checkpoint");
+    expect(routes).toContain("Only the assigned Warehouse persona may record receipt");
+    expect(routes).toContain("DEMO_RECEIPT_IDEMPOTENCY_CONFLICT");
+    expect(routes).toContain("variancePercent<=1");
     expect(store).toContain("SIM-TRIP-001");
     expect(store).toContain("trackingEvents: any[]");
   });

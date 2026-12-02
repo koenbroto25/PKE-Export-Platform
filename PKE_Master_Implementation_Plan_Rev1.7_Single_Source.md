@@ -11845,3 +11845,13 @@ The application-side document visibility gap is implemented, but real Buyer Live
 - No Production mapping, grant, document, or other business-data row was inserted or changed.
 - No Vercel deployment, branch merge, or Production database mutation was performed.
 - Final acceptance requires exact-HEAD GitHub Actions success, followed by authorized real Buyer identity mapping, independent review, PM Project grant, document review/verification, and a positive/negative access backtest with at least two Buyer identities or equivalent isolated test principals.
+
+
+## 55.36 Buyer document visibility exact-head regression — PASS (2026-12-02)
+
+- Final Buyer document projection code head: `d95f97c6a92cb37b946d61d76b2fdda1bee66cae`.
+- Unit Tests workflow: **SUCCESS**, all 37 workflow steps completed, core suite 99/99 test files passed, targeted Buyer document contracts passed, backend build, Docker build, frontend typecheck/build, and loopback Manual Trial browser acceptance passed. Run: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/46878869820
+- Dependency Audit Evidence: **SUCCESS** on the same exact code head. Run: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/46878869745
+- Migration 120 was successfully prepared and its RLS policy inspected on an isolated Neon branch, then the temporary branch was discarded. No Production DDL or business data was changed.
+- The Buyer document implementation gap is closed in source code. **Real Production Buyer Live acceptance remains data-gated**: no active Buyer Auth mapping, no active Buyer visibility grant, and no Production document currently exists to share. The only active Neon-Auth-linked account has the Admin role and must not be assigned as a Buyer.
+- No Vercel deployment or merge was performed. The final master-document commit will receive its own CI run; this does not alter the already-passed exact code-head evidence above.

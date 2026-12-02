@@ -9,8 +9,9 @@ export const P27_VERTICAL_SLICES=[
 {id:"quantity-cross-document-reconciliation",status:"partial" as const,evidence:"Offline scenarios exercise quantity/source mismatches; live end-to-end warehouse, tally, BL and settlement reconciliation is not yet accepted."},
 {id:"finance-obligation-cash-plan-reporting",status:"partial" as const,evidence:"AP/AR, obligations, cash planning, FX and reporting contracts exist; external bank execution and live settlement are not integrated."},
 {id:"task-correction-handoff-escalation",status:"partial" as const,evidence:"Work-item API, assignment checks, status controls and escalation semantics are tested; real multi-role correction/handoff UI E2E remains incomplete."},
-{id:"multi-role-browser-e2e",status:"gap" as const,evidence:"No browser-driven multi-role Project workflow has been run against an isolated UAT server in CI."},
-{id:"live-api-database-vertical-slice",status:"gap" as const,evidence:"Offline CI and isolated SQL tests do not replace full authenticated API-to-Neon-to-frontend acceptance for these slices."},
+{id:"multi-role-browser-e2e",status:"partial" as const,evidence:"Loopback Playwright CI proves synthetic Admin/Buyer/Supplier/Funder scopes, QC-to-PM hand-off, separate Buyer Trial tab and final reset; real Neon/storage and full operational-role browser acceptance remain open."},
+{id:"live-api-database-vertical-slice",status:"gap" as const,evidence:"Production schema/policy checks exist, but full authenticated API-to-Neon-to-frontend acceptance for operational vertical slices is not yet evidenced."},
+{id:"transporter-driver-checkpoint-handoff",status:"partial" as const,evidence:"Manual Trial includes assigned synthetic trip, driver/transporter role scope, departure/checkpoint/arrival events and independent Checker verification; live GPS and API-to-Neon evidence remain unverified."},
 {id:"ais-provider-license",status:"blocked" as const,evidence:"Provider credentials, rights/license, freshness and commercial terms are not approved/verified."},
 {id:"external-bank-execution",status:"blocked" as const,evidence:"Bank execution provider/credentials/mandate and maker-checker authority are external prerequisites; app remains reporting/planning only."},
 ] as const;

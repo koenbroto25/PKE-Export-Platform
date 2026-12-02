@@ -19,6 +19,8 @@ describe("P20 Buyer shared document projection",()=>{
     expect(MANIFEST.migrations[0].status).toBe("applied");
     expect(MANIFEST.migrations[0].applied_to_branch).toBe("production");
     expect(MANIFEST.migrations[0].applied_to_branch_id).toBe("br-damp-shape-b3xlh4nr");
+    expect(MANIFEST.production_ledger_reconciliation).toMatchObject({status:"recorded",ledger_id:73,filename:MANIFEST.migrations[0].filename,sha256:hash,verified_against_live_production:true});
+    expect(MANIFEST.source_header_reconciliation.status).toBe("historical_comment_retained_to_preserve_applied_source_hash");
   });
   it("requires approved, verified, retained, non-held private documents and an active Project-wide view grant at RLS",()=>{
     for(const token of ["status = 'approved'","upload_verified_at IS NOT NULL","sha256_checksum IS NOT NULL","storage_bucket = 'pke-private-documents'","legal_hold IS FALSE","expiry_date >= CURRENT_DATE","mapping_status = 'active'","scope = 'documents_view'","shipment_id IS NULL"]) expect(MIGRATION).toContain(token);

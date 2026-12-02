@@ -12,7 +12,7 @@ const checks = [
   ["Production application is recorded as applied", manifest.production_application === "applied" && release?.application_status === "applied" && release?.status === "applied"],
   ["target is the canonical Production branch", release?.applied_to_branch === "production" && release?.applied_to_branch_id === "br-damp-shape-b3xlh4nr"],
   ["isolated and Production verification evidence is recorded", release?.isolated_validation === "passed" && /policy present/i.test(release?.production_verification ?? "") && /RLS enabled/i.test(release?.production_verification ?? "")],
-  ["migration defines the Buyer document RLS policy", /CREATE POLICY\\s+buyer_project_export_documents_read/i.test(migration)],
+  ["migration defines the Buyer document RLS policy", /CREATE POLICY\s+buyer_project_export_documents_read/i.test(migration)],
 ];
 for (const [label, passed] of checks) console.log(`${passed ? "PASS" : "FAIL"} ${label}`);
 if (checks.some(([, passed]) => !passed)) process.exit(1);

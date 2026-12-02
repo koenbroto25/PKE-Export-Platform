@@ -30,6 +30,7 @@ type StoredState = {
   notifications: any[];
   workItems: any[];
   workItemEvents: any[];
+  fieldCaptureSubmissions: any[];
   exportDocuments: any[];
   documentRequirements: any[];
   reportRuns: any[];
@@ -115,6 +116,7 @@ function deterministicSeed(): StoredState {
     notifications,
     workItems,
     workItemEvents,
+    fieldCaptureSubmissions: [],
     exportDocuments,
     documentRequirements,
     reportRuns,

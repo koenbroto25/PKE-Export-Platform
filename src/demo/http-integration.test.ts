@@ -1045,7 +1045,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
     const assignments=await request("/api/v1/projects/"+projectId+"/work-items",auth(field));
     expect(assignments.status).toBe(200);
-    const assigned=assignments.body.workItems.find((w:any)=>w.owner_role_code==="field_manager"&&w.assignee_user_id==="DEMO-USER-0038");
+    const fieldIdentity=await request("/api/v1/me",auth(field));
+    const assigned=assignments.body.workItems.find((w:any)=>w.owner_role_code==="field_manager"&&w.assignee_user_id===fieldIdentity.body.user.id);
     expect(assigned).toBeTruthy();
 
     const captureId="a1b2c3d4-e5f6-4789-8123-abcdef123456";

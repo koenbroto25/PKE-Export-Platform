@@ -5,7 +5,9 @@ const api=readFileSync(join(process.cwd(),"src/index.ts"),"utf8");
 describe("P23 Field Capture API boundary",()=>{
  it("requires authenticated task update permission for upload and sync",()=>{
   expect(api).toContain('/api/v1/projects/:projectId/field-captures",requireAuth');
-  expect(api).toContain("requireProjectPermission(req,res,projectId,\"project.tasks.view\")");
+  expect(api).toContain("public.pke_has_project_permission($1::uuid,'project.tasks.view')");
+  expect(api).toContain("public.pke_has_project_permission($1::uuid,'logistics.view')");
+  expect(api).toContain("s.actor_user_id=$3::uuid");
   expect(api).toContain('/api/v1/projects/:projectId/field-captures/presigned-upload",requireAuth');
   expect(api).toContain('/api/v1/projects/:projectId/field-captures/sync",requireAuth');
   expect(api).toContain('requireProjectPermission(req,res,projectId,"project.tasks.update")');

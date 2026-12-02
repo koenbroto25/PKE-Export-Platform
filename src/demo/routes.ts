@@ -269,15 +269,61 @@ export function registerDemoApiRoutes(app: Express) {
     if(user?.role!=="buyer") return res.status(403).json({error:"Buyer portal role required",code:"DEMO_ROLE_REQUIRED",demo:true});
     const state=getDemoState();
     const buyerId=String((user as any).buyerId||"");
-    // Buyer portal is entity-scoped, not merely role/project-membership scoped.
-    // Manual Trial personas must be explicitly mapped to a Buyer entity; no implicit all-project visibility.
+    // Entity mapping is server-derived from the selected synthetic persona.
     if(!buyerId) return ok(res,{identityMapped:false,shipments:[],scope:"unmapped-buyer",demo:true});
     const projects=state.projects.filter((p:any)=>{
       const program=state.contractPrograms.find((x:any)=>x.id===p.contract_program_id);
       const contract=state.contracts.find((x:any)=>x.id===p.contract_id||x.id===program?.contract_id);
       return p.buyer_id===buyerId||program?.buyer_id===buyerId||contract?.buyer_id===buyerId;
     });
-    ok(res,{identityMapped:true,buyerId,shipments:projects.map((p:any)=>({id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit,exportCountryCode:p.export_country_code||null})),demo:true});
+    const shipments=projects.map((p:any)=>{
+      const milestones=state.fieldCaptureSubmissions
+        .filter((s:any)=>s.projectId===p.id&&s.reviewDecision==="accepted")
+        .map((s:any)=>({id:s.id,label:s.milestoneLabel,eventType:s.captureKind,status:"verified",eventAt:s.capturedAt,serverReceivedAt:s.serverReceivedAt,source:"field_capture",sourceReference:s.id}))
+        .sort((a:any,b:any)=>Date.parse(b.eventAt)-Date.parse(a.eventAt));
+      return {id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit,exportCountryCode:p.export_country_code||null,milestones,updatedAt:state.updatedAt};
+    });
+    ok(res,{identityMapped:true,buyerId,shipments,scope:"buyer-entity-linked-projects",dataFreshness:state.updatedAt,demo:true});
+  });
+
+  app.post("/api/v1/projects/:projectId/field-captures/sync", (req: Request, res: Response) => {
+    const user=(req as any).user, projectId=String(req.params.projectId||""), body=req.body||{};
+    if(!demoRequireProjectPermission(req,res,"project.view")) return;
+    const state=getDemoState(), project=state.projects.find((p:any)=>p.id===projectId);
+    if(!project) return res.status(404).json({error:"Project not found",demo:true});
+    const workItem=state.workItems.find((w:any)=>w.id===String(body.workItemId||"")&&w.project_id===projectId&&w.assignee_user_id===user?.id&&!["resolved","closed","cancelled"].includes(String(w.status)));
+    if(!workItem) return res.status(403).json({error:"Field Capture requires an active assignment to the authenticated field user.",code:"FIELD_CAPTURE_ASSIGNMENT_REQUIRED",demo:true});
+    if(!["checkpoint","warehouse","inspection","exception"].includes(String(body.captureKind||""))||typeof body.note!=="string"||body.note.trim().length<1||!Number.isFinite(Date.parse(String(body.capturedAt||"")))) return res.status(400).json({error:"Invalid Field Capture payload.",code:"INVALID_FIELD_CAPTURE",demo:true});
+    const captureId=String(body.captureId||"");
+    if(!/^[0-9a-f-]{36}$/i.test(captureId)) return res.status(400).json({error:"Capture ID must be a UUID.",code:"INVALID_FIELD_CAPTURE_ID",demo:true});
+    const existing=state.fieldCaptureSubmissions.find((s:any)=>s.projectId===projectId&&s.actorUserId===user.id&&s.captureId===captureId);
+    if(existing) return ok(res,{submission:existing,replay:true,demo:true});
+    const submission={id:nextDemoId("FIELD-CAPTURE"),projectId,workItemId:workItem.id,actorUserId:user.id,captureId,captureKind:String(body.captureKind),note:body.note.trim(),capturedAt:new Date(String(body.capturedAt)).toISOString(),serverReceivedAt:new Date().toISOString(),status:"submitted",reviewDecision:null,reviewerUserId:null,milestoneLabel:workItem.title,evidenceVerified:false};
+    state.fieldCaptureSubmissions.unshift(submission);touchDemoState();
+    ok(res,{submission,replay:false,demo:true},201);
+  });
+
+  app.get("/api/v1/projects/:projectId/field-captures", (req: Request, res: Response) => {
+    const projectId=String(req.params.projectId||"");
+    if(!demoRequireProjectPermission(req,res,"project.view")) return;
+    const state=getDemoState(),user=(req as any).user,perms=(req as any).demo.permissions||[];
+    if(!(user?.isAdmin===true||user?.role==="pm"||perms.includes("project.tasks.resolve")||perms.includes("project.tasks.view"))) return res.status(403).json({error:"Field Capture review access required.",demo:true});
+    const submissions=state.fieldCaptureSubmissions.filter((s:any)=>s.projectId===projectId).map((s:any)=>({...s,last_review_decision:s.reviewDecision,reviewer_user_id:s.reviewerUserId,server_received_at:s.serverReceivedAt,capture_kind:s.captureKind,work_item_id:s.workItemId,captured_at:s.capturedAt,note:s.note,status:s.status}));
+    ok(res,{submissions,canReview:true,demo:true});
+  });
+
+  app.post("/api/v1/projects/:projectId/field-captures/:submissionId/review", (req: Request, res: Response) => {
+    const projectId=String(req.params.projectId||""),submissionId=String(req.params.submissionId||""),user=(req as any).user,perms=(req as any).demo.permissions||[],body=req.body||{};
+    if(!demoRequireProjectPermission(req,res,"project.view")) return;
+    if(!(user?.role==="pm"||user?.isAdmin===true||perms.includes("project.tasks.resolve"))) return res.status(403).json({error:"Field Capture review permission required.",demo:true});
+    const submission=getDemoState().fieldCaptureSubmissions.find((s:any)=>s.id===submissionId&&s.projectId===projectId);
+    if(!submission) return res.status(404).json({error:"Field Capture submission not found.",demo:true});
+    if(submission.actorUserId===user.id) return res.status(403).json({error:"Maker-checker: reviewer must differ from submitter.",code:"FIELD_CAPTURE_MAKER_CHECKER",demo:true});
+    if(submission.reviewDecision) return res.status(409).json({error:"Field Capture review is final.",code:"FIELD_CAPTURE_FINAL_DECISION",demo:true});
+    const decision=String(body.decision||""),reason=String(body.reason||"");
+    if(!["accepted","rejected","needs_review"].includes(decision)||decision!=="accepted"&&reason.trim().length<5) return res.status(400).json({error:"Invalid review decision or missing reason.",demo:true});
+    submission.reviewDecision=decision;submission.reviewerUserId=user.id;submission.reviewedAt=new Date().toISOString();submission.status=decision==="accepted"?"accepted":decision==="rejected"?"rejected":"needs_review";
+    touchDemoState();ok(res,{submission,decision,reviewed:true,demo:true});
   });
   app.get("/api/v1/supplier/shipments", (req: Request, res: Response) => {
     const user=(req as any).user;

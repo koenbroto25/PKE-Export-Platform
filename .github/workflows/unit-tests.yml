@@ -68,6 +68,8 @@ jobs:
         run: npm run verify:p36:118
       - name: Verify prepared P36 Migration 119 tracking-event type package
         run: npm run verify:p36:119
+      - name: Verify applied Buyer document Migration 120 Production release pin
+        run: npm run verify:buyer-documents-120
       - name: Run Field Capture upload proxy contract
         run: npx vitest run src/field-capture-upload-proxy.contract.test.ts
       - name: Run Migration 116 review workflow contracts

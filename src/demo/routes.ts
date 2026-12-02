@@ -691,8 +691,8 @@ export function registerDemoApiRoutes(app: Express) {
       const roleUser=state.users[roleCode];
       return !!roleUser&&state.workItems.some((x:any)=>x.project_id===project.id&&x.owner_role_code===roleCode&&x.assignee_user_id===roleUser.id&&["acknowledged","in_progress","submitted","resolved","closed"].includes(x.status));
     }
-    if(stepId==="portal-buyer-scope"){const program=state.contractPrograms.find((x:any)=>x.id===project.contract_program_id);return user?.role==="buyer"&&canDemoUserAccessProject(session,project)&&(project.buyer_id===state.users.buyer?.buyerId||program?.buyer_id===state.users.buyer?.buyerId);}
-    if(stepId==="portal-supplier-scope")return user?.role==="supplier"&&canDemoUserAccessProject(session,project)&&Array.isArray(project.supplier_ids)&&project.supplier_ids.includes(state.users.supplier?.supplierId);
+    if(stepId==="portal-buyer-scope")return user?.role==="buyer"&&canDemoUserAccessProject(session,project);
+    if(stepId==="portal-supplier-scope")return user?.role==="supplier"&&canDemoUserAccessProject(session,project);
     if(stepId==="portal-funder-scope")return user?.role==="funder"&&canDemoUserAccessProject(session,project)&&Array.isArray(project.assigned_user_ids)&&project.assigned_user_ids.includes(user.id);
     return false;
   };

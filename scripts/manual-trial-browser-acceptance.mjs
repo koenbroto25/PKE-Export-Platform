@@ -72,7 +72,9 @@ try{
  await buyerTrialPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:30000});
  await buyerTrialPage.getByText("MODE SIMULASI — BUYER",{exact:false}).waitFor({timeout:30000});
  await buyerTrialPage.getByRole("heading",{name:"Demo PKE Export Project"}).waitFor({timeout:30000});
- await buyerTrialPage.close();
+ const buyerTrialClosed=buyerTrialPage.waitForEvent("close");
+ await buyerTrialPage.getByRole("button",{name:"Tutup Buyer Trial"}).click();
+ await buyerTrialClosed;
  await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
  await trainerPage.getByRole("link",{name:/Simulation & Training Center/}).click();
  await trainerPage.getByRole("heading",{name:"Simulation & Training Center"}).waitFor();

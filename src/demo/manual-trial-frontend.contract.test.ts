@@ -118,7 +118,8 @@ describe("Manual Trial frontend isolation contract",()=>{
     const app=source("frontend/src/App.tsx");
     const buyer=app.slice(app.indexOf("function BuyerWorkspacePage("),app.indexOf("\nfunction SupplierWorkspacePage("));
     expect(buyer).toContain("window.open(url.toString(), '_blank')");
-    expect(buyer).toContain("authClient.signIn.manualTrial('buyer')");
+    expect(app).toContain("authClient.signIn.manualTrial('buyer')");
+    expect(app).toContain("buyerTrialLaunchRequested");
     expect(buyer).toContain("await authClient.signOut(); window.close();");
     expect(buyer).toContain("MODE SIMULASI — BUYER");
     expect(buyer).toContain("window.setInterval");

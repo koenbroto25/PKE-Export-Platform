@@ -429,6 +429,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const admin=await login("admin");
     const syntheticDocument=await request("/api/v1/projects/DEMO-PROJECT-0001/documents",auth(admin,{method:"POST",body:JSON.stringify({projectRequirementId:"DEMO-REQ-0001",fileReference:"SIM-INTERNAL-FILE-REF",objectKey:"private/synthetic/internal-key",originalFilename:"buyer-visible-certificate.pdf",mimeType:"application/pdf",sha256Checksum:"synthetic-checksum",notes:"Synthetic metadata visible to external Buyer"})}));
     expect(syntheticDocument.status).toBe(201);
+    const documentReviewer=await login("document_officer");
+    const documentInReview=await request("/api/v1/documents/"+syntheticDocument.body.document.id,auth(documentReviewer,{method:"PATCH",body:JSON.stringify({status:"in_review"})}));
+    expect(documentInReview.status).toBe(200);
+    const documentApproved=await request("/api/v1/documents/"+syntheticDocument.body.document.id,auth(documentReviewer,{method:"PATCH",body:JSON.stringify({status:"approved",notes:"Synthetic Buyer demo document approved by independent reviewer"})}));
+    expect(documentApproved.status).toBe(200);
     const buyer = await login("buyer");
     const buyerIdentity=await request("/api/v1/me",auth(buyer));
     const targetedBuyerNotification=await request("/api/v1/notifications",auth(admin,{method:"POST",body:JSON.stringify({title:"Synthetic Buyer update",message:"Buyer-visible project notice",targetUserId:buyerIdentity.body.user.id,projectId:"DEMO-PROJECT-0001"})}));
@@ -441,6 +446,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(buyerProjects.body.projects.map((p:any)=>p.id)).toEqual(["DEMO-PROJECT-0001"]);
     expect(buyerProjects.body.projects[0]).not.toHaveProperty("assigned_user_ids");
     expect(buyerProjects.body.projects[0]).not.toHaveProperty("created_by_user_id");
+    const sharedBuyerDocuments=await request("/api/v1/buyer/documents",auth(buyer));
+    expect(sharedBuyerDocuments.status).toBe(200);
+    expect(sharedBuyerDocuments.body).toMatchObject({identityMapped:true,accessGranted:true,buyerId:"DEMO-BUYER-0001",storage:"disabled-in-demo"});
+    expect(sharedBuyerDocuments.body.documents).toHaveLength(1);
+    expect(sharedBuyerDocuments.body.documents[0]).toMatchObject({projectId:"DEMO-PROJECT-0001",documentCode:"COO",filename:"buyer-visible-certificate.pdf",status:"approved",canDownload:false});
+    for(const internalField of ["object_key","file_reference","notes","uploaded_by","reviewed_by","sha256_checksum"])expect(sharedBuyerDocuments.body.documents[0]).not.toHaveProperty(internalField);
     const buyerPortal = await request("/api/v1/buyer/shipments", auth(buyer));
     expect(buyerPortal.body.identityMapped).toBe(true);
     expect(buyerPortal.body.buyerId).toBe("DEMO-BUYER-0001");

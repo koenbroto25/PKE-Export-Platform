@@ -47,10 +47,12 @@ describe("Phase K role dashboard and workspace access matrix",()=>{
   expect(hasPageAccess("reports",make("driver",["reports.view"]))).toBe(false);
   expect(hasPageAccess("reports",make("finance",["report.view"]))).toBe(true);
  });
- it("requires all transporter permissions and role code",()=>{
+ it("exposes the trip workspace only to scoped dispatch, trip-recording or checkpoint-verification permissions",()=>{
   expect(hasPageAccess("transporter",make("transporter",["record_truck_trips","verify_checkpoints"]))).toBe(true);
   expect(hasPageAccess("transporter",make("driver",["record_truck_trips","verify_checkpoints"]))).toBe(true);
-  expect(hasPageAccess("transporter",make("transporter",["record_truck_trips"]))).toBe(false);
+  expect(hasPageAccess("transporter",make("transporter",["record_truck_trips"]))).toBe(true);
+  expect(hasPageAccess("transporter",make("checker",["verify_checkpoints"]))).toBe(true);
+  expect(hasPageAccess("transporter",make("pm",["logistics.view"]))).toBe(false);
  });
  it("requires scoped warehouse, supplier and funder capabilities",()=>{
   expect(hasPageAccess("warehouse",make("warehouse_manager",["warehouse.view","inventory.view"]))).toBe(true);

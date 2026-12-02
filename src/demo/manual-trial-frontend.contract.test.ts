@@ -123,6 +123,11 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(browser).toContain('Buyer portal');
     expect(browser).toContain('Supplier portal');
     expect(browser).toContain('Funder read-only');
+    expect(browser).toContain('login(participantPage,"transporter")');
+    expect(browser).toContain('login(participantPage,"driver")');
+    expect(browser).toContain('login(participantPage,"checker")');
+    expect(browser).toContain('login(participantPage,"warehouse_officer")');
+    expect(browser).toContain('Penerimaan sintetis tercatat dan sesuai toleransi kuantitas.');
   });
   it("keeps Buyer Trial in a separate tab and refreshes only verified shared milestones",()=>{
     const app=source("frontend/src/App.tsx");

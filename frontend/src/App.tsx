@@ -1732,6 +1732,7 @@ function TransporterWorkspacePage({ projectId, activeUser, onNotice }: { project
   const [selectedTripId,setSelectedTripId]=useState('');
   const [eventType,setEventType]=useState('checkpoint');
   const [description,setDescription]=useState('');
+  const [receiptQuantity,setReceiptQuantity]=useState('25');
   const events=useLoad<{trackingEvents?:AnyRecord[]}>(()=>selectedTripId?get(`/tracking-events/trip/${encodeURIComponent(selectedTripId)}`):Promise.resolve({trackingEvents:[]}),[selectedTripId]);
   const tripRows=trips.data?.truckTrips||[];
   useEffect(()=>{if(!tripRows.some(trip=>trip.id===selectedTripId))setSelectedTripId(tripRows[0]?.id||'');},[tripRows,selectedTripId]);
@@ -1743,10 +1744,16 @@ function TransporterWorkspacePage({ projectId, activeUser, onNotice }: { project
     event.preventDefault();
     if(!selectedTripId||!description.trim())return;
     try{
-      await post('/tracking-events',{projectId,tripId:selectedTripId,eventType,description:description.trim()});
+      if(eventType==='receipt'){
+        const result=await post<{warehouseReceipt?:AnyRecord}>('/warehouse-receipts',{projectId,tripId:selectedTripId,quantity:Number(receiptQuantity),unit:'MT',idempotencyKey:crypto.randomUUID(),notes:description.trim()});
+        const receipt=result.warehouseReceipt;
+        onNotice(receipt?.status==='received'?'success':'info',receipt?.status==='received'?'Penerimaan sintetis tercatat dan sesuai toleransi kuantitas.':'Penerimaan tercatat tetapi selisih kuantitas memerlukan review independen.');
+      }else{
+        await post('/tracking-events',{projectId,tripId:selectedTripId,eventType,description:description.trim()});
+        onNotice('success','Event perjalanan sintetis berhasil dicatat. Tidak menggunakan GPS atau bukti perangkat.');
+      }
       setDescription('');
       await trips.refresh();await events.refresh();
-      onNotice('success','Event perjalanan sintetis berhasil dicatat. Tidak menggunakan GPS atau bukti perangkat.');
     }catch(error){onNotice('error',error instanceof Error?error.message:'Event perjalanan gagal dicatat.');}
   };
   const refresh=()=>{trips.refresh();events.refresh();};
@@ -1767,6 +1774,7 @@ function TransporterWorkspacePage({ projectId, activeUser, onNotice }: { project
         {events.loading?<Loading/>:events.error?<ErrorState message={events.error} retry={events.refresh}/>:<div className="stack-list">{(events.data?.trackingEvents||[]).map(event=><div className="list-row" key={event.id}><strong>{String(event.event_type||'event').replaceAll('_',' ')}</strong><span>{event.description}</span><small>{event.recorded_at?new Date(event.recorded_at).toLocaleString('id-ID'):'—'} · {event.actor_user_id||'—'}</small></div>)}{!(events.data?.trackingEvents||[]).length&&<EmptyState title="Belum ada event perjalanan" desc="Catat departure, checkpoint, arrival, atau exception sesuai kewenangan persona."/>}</div>}
         {(canRecord||canVerify||canReceive)&&<form className="form-grid" onSubmit={submitEvent}>
           <FormField label="Jenis event"><select value={eventType} onChange={e=>setEventType(e.target.value)}>{canRecord&&<><option value="departure">Departure</option><option value="checkpoint">Checkpoint</option><option value="arrival">Arrival</option><option value="weighbridge">Weighbridge</option><option value="exception">Exception</option></>}{canVerify&&<option value="checkpoint_verified">Verifikasi checkpoint (Checker)</option>}{canReceive&&<option value="receipt">Penerimaan gudang (Warehouse)</option>}</select></FormField>
+          {canReceive&&eventType==='receipt'&&<FormField label="Jumlah diterima (MT)"><input type="number" min="0.001" max="37.5" step="0.001" value={receiptQuantity} onChange={e=>setReceiptQuantity(e.target.value)}/></FormField>}
           <FormField label="Catatan event" wide><textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={1000} required placeholder="Tuliskan catatan simulasi perjalanan…"/></FormField>
           <div className="form-actions"><button className="primary-button" type="submit" disabled={!description.trim()}>Catat event sintetis</button></div>
         </form>}

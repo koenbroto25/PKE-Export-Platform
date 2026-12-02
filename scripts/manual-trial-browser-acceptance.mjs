@@ -189,6 +189,18 @@ try{
  await participantPage.getByText("Event perjalanan sintetis berhasil dicatat.",{exact:true}).waitFor();
  await signOut(participantPage);
 
+ // Exercise the assigned Warehouse Officer receipt hand-off and quantity tolerance in the same trip.
+ await login(participantPage,"warehouse_officer");
+ await selectProject(participantPage);
+ await participantPage.goto(frontUrl+"/transporter");
+ await participantPage.getByRole("heading",{name:"Workspace Transporter"}).waitFor();
+ await participantPage.getByLabel("Jenis event").selectOption("receipt");
+ await participantPage.getByLabel("Jumlah diterima (MT)").fill("25");
+ await participantPage.getByLabel("Catatan event").fill("Synthetic warehouse receipt within tolerance.");
+ await participantPage.getByRole("button",{name:"Catat event sintetis"}).click();
+ await participantPage.getByText("Penerimaan sintetis tercatat dan sesuai toleransi kuantitas.",{exact:true}).waitFor();
+ await signOut(participantPage);
+
  // The final active logout is the reset boundary; a fresh Trainer login must see no prior runs.
  await signOut(trainerPage);
  await login(trainerPage,"admin");

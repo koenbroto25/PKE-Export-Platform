@@ -1672,7 +1672,7 @@ function BuyerWorkspacePage({ projectId, activeUser, onNotice }: { projectId: st
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   useEffect(()=>{let active=true;setLoading(true);setError('');
-    const load=()=>get<{shipments?:AnyRecord[];identityMapped?:boolean}>('/buyer/shipments').then(result=>{if(!active)return;setProjects(Array.isArray(result.shipments)?result.shipments:[]);if(result.identityMapped===false)setError('Identitas Buyer belum dipetakan ke entitas Buyer.');else setError('');})
+    const load=()=>get<{shipments?:AnyRecord[];identityMapped?:boolean;accessGranted?:boolean}>('/buyer/shipments').then(result=>{if(!active)return;setProjects(Array.isArray(result.shipments)?result.shipments:[]);if(result.identityMapped===false)setError('Identitas Buyer belum dipetakan ke entitas Buyer.');else if(result.accessGranted===false)setError('Akses Buyer belum diberikan atau sudah kedaluwarsa. Hubungi Admin untuk verifikasi visibility grant.');else setError('');})
       .catch(e=>{if(active)setError(e instanceof Error?e.message:'Buyer access belum tersedia.');})
       .finally(()=>{if(active)setLoading(false);});
     void load();

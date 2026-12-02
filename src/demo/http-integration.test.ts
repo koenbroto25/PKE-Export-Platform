@@ -1129,6 +1129,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const transporter=await login("transporter");
     const driver=await login("driver");
     const checker=await login("checker");
+    const warehouse=await login("warehouse_officer");
     const buyer=await login("buyer");
     const list=await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(transporter));
     expect(list.status).toBe(200);
@@ -1153,6 +1154,16 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     }));
     expect(verify.status).toBe(201);
     expect(verify.body.trackingEvent.actor_user_id).not.toBe(departure.body.trackingEvent.actor_user_id);
+    const receiptPayload={projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",quantity:25,unit:"MT",idempotencyKey:"SIM-WR-KEY-001",notes:"Synthetic warehouse hand-off"};
+    const receipt=await request("/api/v1/warehouse-receipts",auth(warehouse,{method:"POST",body:JSON.stringify(receiptPayload)}));
+    expect(receipt.status).toBe(201);
+    expect(receipt.body.warehouseReceipt).toMatchObject({received_quantity:25,planned_quantity:25,variance_quantity:0,status:"received",received_by:getDemoState().users.warehouse_officer.id});
+    expect(receipt.body.truckTrip.status).toBe("received");
+    const replay=await request("/api/v1/warehouse-receipts",auth(warehouse,{method:"POST",body:JSON.stringify(receiptPayload)}));
+    expect(replay.status).toBe(200);
+    expect(replay.body.replay).toBe(true);
+    const forgedReceipt=await request("/api/v1/warehouse-receipts",auth(transporter,{method:"POST",body:JSON.stringify({...receiptPayload,idempotencyKey:"SIM-WR-KEY-FORGED"})}));
+    expect(forgedReceipt.status).toBe(403);
 
     const forged=await request("/api/v1/tracking-events",auth(driver,{
       method:"POST",
@@ -1167,7 +1178,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
   it("fails closed for unsupported Manual Trial persistence mutations without changing seeded state", async () => {
     const admin=await login("admin");
-    const keys=["projects","contractPrograms","contracts","exportDocuments","documentRequirements","truckTrips","inventoryLots","journalEntries","paymentInstructions","workflowDefinitions","reportSchedules","reportRuns","regulatorySources"];
+    const keys=["projects","contractPrograms","contracts","exportDocuments","documentRequirements","truckTrips","trackingEvents","warehouseReceipts","inventoryLots","journalEntries","paymentInstructions","workflowDefinitions","reportSchedules","reportRuns","regulatorySources"];
     const snapshot=()=>Object.fromEntries(keys.map(key=>[key,Array.isArray((getDemoState() as any)[key])?(getDemoState() as any)[key].length:0]));
     const before=snapshot();
     const seededTrips=await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(admin));
@@ -1199,7 +1210,6 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       {path:"/api/v1/projects/DEMO-PROJECT-0001/members/DEMO-MEMBER-0001/revoke",method:"POST",body:{reason:"Synthetic"}},
       {path:"/api/v1/reports/scheduler/run-due",method:"POST",body:{}},
       {path:"/api/v1/reports/export/audit",method:"POST",body:{}},
-      {path:"/api/v1/warehouse-receipts",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
       {path:"/api/v1/warehouse-receipts/DEMO-RECEIPT-0001",method:"PATCH",body:{status:"received"}},
       {path:"/api/v1/inventory-movements",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
       {path:"/api/v1/inventory-reservations",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "purpose": "p20_buyer_document_visibility_projection_prepared_only",
+  "purpose": "p20_buyer_document_visibility_projection",
   "release": "P20 Buyer document visibility projection",
   "created_on": "2026-12-02",
   "source_branch": "p20/platform-continuation-20261123",
-  "target_environment": "prepared; isolated validation required",
-  "production_application": "not_authorized",
+  "target_environment": "Neon Production",
+  "production_application": "applied",
   "uat_application": {
     "status": "not_applied",
     "branch_id": null,
@@ -13,19 +13,24 @@
     "applied_at": null
   },
   "owner_approval": {
-    "status": "not_requested",
-    "approved_by": null,
-    "approved_at": null,
-    "approval_reference": null
+    "status": "explicitly_approved",
+    "approved_by": "Project owner via explicit ChatGPT instruction",
+    "approved_at": "2026-12-02",
+    "approval_reference": "User instruction: ok terapkan migration 120"
   },
   "migrations": [
     {
       "migration_number": 120,
       "filename": "120_buyer_document_visibility_projection.sql",
       "sha256": "dd2089ac7b19add0ba2dcc07c65b15e056660290a787466e381ebd5d32be9200",
-      "status": "prepared",
+      "status": "applied",
       "source_sha_verified": true,
-      "application_status": "not_applied"
+      "application_status": "applied",
+      "applied_to_branch": "production",
+      "applied_to_branch_id": "br-damp-shape-b3xlh4nr",
+      "applied_at": "2026-12-02",
+      "isolated_validation": "passed",
+      "production_verification": "policy present; RLS enabled; temporary branch deleted"
     }
   ],
   "acceptance_scenarios": [

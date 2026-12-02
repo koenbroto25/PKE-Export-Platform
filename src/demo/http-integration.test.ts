@@ -1026,6 +1026,73 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     }
   });
 
+  it("backtests Field Capture receipt -> independent PM review -> Buyer live milestone projection", async () => {
+    const field=await login("field_manager");
+    const buyer=await login("buyer");
+    const pm=await login("pm");
+    const projectId="DEMO-PROJECT-0001";
+
+    const before=await request("/api/v1/buyer/shipments",auth(buyer));
+    expect(before.status).toBe(200);
+    expect(before.body).toMatchObject({identityMapped:true,scope:"buyer-entity-linked-projects"});
+    expect(before.body.shipments).toHaveLength(1);
+    expect(before.body.shipments[0].milestones).toEqual([]);
+
+    // Client-supplied Buyer IDs never widen the server-derived persona scope.
+    const tampered=await request("/api/v1/buyer/shipments?buyerId=DEMO-BUYER-OTHER",auth(buyer));
+    expect(tampered.body.shipments.map((p:any)=>p.id)).toEqual([projectId]);
+    expect((await request("/api/v1/buyer/shipments",auth(pm))).status).toBe(403);
+
+    const assignments=await request("/api/v1/projects/"+projectId+"/work-items",auth(field));
+    expect(assignments.status).toBe(200);
+    const assigned=assignments.body.workItems.find((w:any)=>w.owner_role_code==="field_manager"&&w.assignee_user_id==="DEMO-USER-0038");
+    expect(assigned).toBeTruthy();
+
+    const captureId="a1b2c3d4-e5f6-4789-8123-abcdef123456";
+    const submitted=await request("/api/v1/projects/"+projectId+"/field-captures/sync",auth(field,{
+      method:"POST",body:JSON.stringify({captureId,workItemId:assigned.id,captureKind:"checkpoint",note:"Synthetic dispatch readiness confirmed.",capturedAt:"2026-12-02T08:00:00.000Z"})
+    }));
+    expect(submitted.status).toBe(201);
+    expect(submitted.body.submission).toMatchObject({status:"submitted",reviewDecision:null});
+    const pendingBuyer=await request("/api/v1/buyer/shipments",auth(buyer));
+    expect(pendingBuyer.body.shipments[0].milestones).toEqual([]);
+
+    const receipt=await request("/api/v1/projects/"+projectId+"/field-captures",auth(field));
+    expect(receipt.status).toBe(200);
+    expect(receipt.body.canReview).toBe(false);
+    expect(receipt.body.submissions).toHaveLength(1);
+    expect(receipt.body.submissions[0].id).toBe(submitted.body.submission.id);
+
+    const review=await request("/api/v1/projects/"+projectId+"/field-captures/"+submitted.body.submission.id+"/review",auth(pm,{
+      method:"POST",body:JSON.stringify({decision:"accepted"})
+    }));
+    expect(review.status).toBe(200);
+    expect(review.body.submission.reviewDecision).toBe("accepted");
+
+    const after=await request("/api/v1/buyer/shipments",auth(buyer));
+    expect(after.status).toBe(200);
+    expect(after.body.shipments[0].milestones).toHaveLength(1);
+    expect(after.body.shipments[0].milestones[0]).toMatchObject({
+      id:submitted.body.submission.id,label:assigned.title,status:"verified",source:"field_capture"
+    });
+    expect(after.body.shipments[0].milestones[0]).not.toHaveProperty("note");
+    expect(after.body.shipments[0].milestones[0]).not.toHaveProperty("latitude");
+    expect(after.body.shipments[0].milestones[0]).not.toHaveProperty("evidenceObjectKey");
+
+    const secondId="b1b2c3d4-e5f6-4789-8123-abcdef123456";
+    const rejected=await request("/api/v1/projects/"+projectId+"/field-captures/sync",auth(field,{
+      method:"POST",body:JSON.stringify({captureId:secondId,workItemId:assigned.id,captureKind:"exception",note:"Synthetic discrepancy awaiting investigation.",capturedAt:"2026-12-02T08:10:00.000Z"})
+    }));
+    expect(rejected.status).toBe(201);
+    const rejectedReview=await request("/api/v1/projects/"+projectId+"/field-captures/"+rejected.body.submission.id+"/review",auth(pm,{
+      method:"POST",body:JSON.stringify({decision:"rejected",reason:"Evidence does not support the milestone."})
+    }));
+    expect(rejectedReview.status).toBe(200);
+    const finalBuyer=await request("/api/v1/buyer/shipments",auth(buyer));
+    expect(finalBuyer.body.shipments[0].milestones).toHaveLength(1);
+    expect(finalBuyer.body.shipments[0].milestones[0].id).toBe(submitted.body.submission.id);
+  });
+
   it("fails closed for unsupported Manual Trial persistence mutations without changing seeded state", async () => {
     const admin=await login("admin");
     const keys=["projects","contractPrograms","contracts","exportDocuments","documentRequirements","truckTrips","inventoryLots","journalEntries","paymentInstructions","workflowDefinitions","reportSchedules","reportRuns","regulatorySources"];

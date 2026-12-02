@@ -847,7 +847,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/truck-trips/:id", (req,res)=>{
     const trip=getDemoState().truckTrips.find((row:any)=>row.id===req.params.id);
     if(!trip||!tripActorAllowed((req as any).user,trip))return res.status(404).json({error:"Trip not found",code:"DEMO_TRIP_NOT_FOUND",demo:true});
-    if(!demoRequireProjectPermission(req,res,"logistics.view"))return;
+    if(!demoRequireAnyPermission(req,res,["logistics.view","dispatch.view","record_truck_trips","verify_checkpoints"]))return;
     ok(res,{truckTrip:trip,trackingEvents:getDemoState().trackingEvents.filter((event:any)=>event.trip_id===trip.id),demo:true});
   });
   app.patch("/api/v1/truck-trips/:id", (req,res)=>{
@@ -888,7 +888,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/tracking-events/trip/:tripId", (req,res)=>{
     const trip=getDemoState().truckTrips.find((row:any)=>row.id===req.params.tripId);
     if(!trip||!tripActorAllowed((req as any).user,trip))return res.status(404).json({error:"Trip not found",code:"DEMO_TRIP_NOT_FOUND",demo:true});
-    if(!demoRequireProjectPermission(req,res,"logistics.view"))return;
+    if(!demoRequireAnyPermission(req,res,["logistics.view","dispatch.view","record_truck_trips","verify_checkpoints"]))return;
     ok(res,{trackingEvents:getDemoState().trackingEvents.filter((event:any)=>event.trip_id===trip.id),demo:true});
   });
   app.get("/api/v1/warehouse-receipts", emptyList("warehouseReceipts",["warehouse.view","warehouse.receipt.create"]));

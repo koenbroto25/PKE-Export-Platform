@@ -13,6 +13,8 @@ const checks = [
   ["target is the canonical Production branch", release?.applied_to_branch === "production" && release?.applied_to_branch_id === "br-damp-shape-b3xlh4nr"],
   ["isolated and Production verification evidence is recorded", release?.isolated_validation === "passed" && /policy present/i.test(release?.production_verification ?? "") && /RLS enabled/i.test(release?.production_verification ?? "")],
   ["migration defines the Buyer document RLS policy", /CREATE POLICY\s+buyer_project_export_documents_read/i.test(migration)],
+  ["Production migration ledger reconciliation is recorded", manifest.production_ledger_reconciliation?.status === "recorded" && manifest.production_ledger_reconciliation?.ledger_id === 73 && manifest.production_ledger_reconciliation?.filename === release?.filename && manifest.production_ledger_reconciliation?.sha256 === sha256 && manifest.production_ledger_reconciliation?.verified_against_live_production === true],
+  ["stale prepared-only header is explicitly reconciled without changing applied SQL bytes", manifest.source_header_reconciliation?.status === "historical_comment_retained_to_preserve_applied_source_hash" && /stale header comment/i.test(manifest.source_header_reconciliation?.note ?? "")],
 ];
 for (const [label, passed] of checks) console.log(`${passed ? "PASS" : "FAIL"} ${label}`);
 if (checks.some(([, passed]) => !passed)) process.exit(1);

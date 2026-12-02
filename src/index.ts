@@ -3657,8 +3657,9 @@ app.get("/api/v1/buyer/shipments",requireAuth,async(req:express.Request,res:expr
       JOIN public.users u ON u.id=m.user_id AND u.is_active IS TRUE AND u.neon_auth_user_id IS NOT NULL
       JOIN public.buyers b ON b.id=m.buyer_id AND b.is_active IS TRUE
       WHERE m.user_id=$1::uuid AND m.mapping_status='active'
-      ORDER BY m.created_at DESC NULLS LAST LIMIT 1`,[userId]);
+      LIMIT 2`,[userId]);
     if(!mapping.rows.length)return res.json({identityMapped:false,accessGranted:false,shipments:[],scope:"unmapped-buyer",dataFreshness:new Date().toISOString()});
+    if(mapping.rows.length!==1)return res.status(409).json({error:"Buyer identity maps to multiple active Buyer entities; access remains fail-closed.",code:"BUYER_IDENTITY_MAPPING_AMBIGUOUS"});
     const buyerId=String(mapping.rows[0].buyer_id);
     const grant=await req.db.query(`SELECT
       bool_or(g.scope='summary') AS can_view_summary,
@@ -3694,7 +3695,7 @@ app.get("/api/v1/buyer/shipments",requireAuth,async(req:express.Request,res:expr
       ${milestoneProjection} AS milestones
       FROM public.projects p
       LEFT JOIN public.contract_programs cp ON cp.id=p.contract_program_id AND cp.is_active IS TRUE
-      LEFT JOIN public.contracts c ON c.id=COALESCE(cp.contract_id,p.contract_id) AND c.is_active IS TRUE
+      LEFT JOIN public.contracts c ON c.id=cp.contract_id AND c.is_active IS TRUE
       WHERE p.is_active IS TRUE AND (cp.buyer_id=$1::uuid OR c.buyer_id=$1::uuid)
       ORDER BY p.created_at DESC`,[buyerId]);
     return res.json({identityMapped:true,accessGranted:true,buyerId,shipments:result.rows,scope:canViewMilestones?"summary+verified-milestones":"summary-only",dataFreshness:new Date().toISOString()});

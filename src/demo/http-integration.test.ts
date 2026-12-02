@@ -1173,7 +1173,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const invalidTrip=await request("/api/v1/tracking-events",auth(driver,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-OTHER",eventType:"departure",description:"Wrong trip"})}));
     expect(invalidTrip.status).toBe(404);
     const events=await request("/api/v1/tracking-events/trip/DEMO-TRIP-0001",auth(checker));
-    expect(events.body.trackingEvents).toHaveLength(2);
+    expect(events.body.trackingEvents).toHaveLength(3);
   });
 
   it("holds a warehouse receipt outside the one-percent tolerance for independent review", async () => {

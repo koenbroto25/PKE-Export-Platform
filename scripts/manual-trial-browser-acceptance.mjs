@@ -69,7 +69,7 @@ try{
    await page.waitForURL(url=>url.pathname==="/"+partner.role,{timeout:15000});
    if(partner.role==="buyer"){
      await page.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});
-     await page.getByText("Demo PKE Export Project",{exact:true}).waitFor({timeout:15000});
+     await page.getByRole("heading",{name:"Demo PKE Export Project"}).waitFor({timeout:15000});
      await page.getByText("Buyer access verified",{exact:true}).waitFor({timeout:15000});
    }
    await page.getByRole("link",{name:/Simulation & Training Center/}).click();

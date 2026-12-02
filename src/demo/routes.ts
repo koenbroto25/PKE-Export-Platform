@@ -835,9 +835,11 @@ export function registerDemoApiRoutes(app: Express) {
     || user?.role==="transport_manager" || user?.role==="dispatcher"
     || user?.role==="field_manager" || user?.role==="checker"
     || (user?.role==="transporter"&&trip.transporter_user_id===user.id)
-    || (user?.role==="driver"&&trip.driver_user_id===user.id);
+    || (user?.role==="driver"&&trip.driver_user_id===user.id)
+    || (user?.role==="warehouse_manager"&&trip.warehouse_user_id===user.id)
+    || (user?.role==="warehouse_officer"&&trip.warehouse_officer_user_id===user.id);
   app.get("/api/v1/truck-trips", (req,res)=>{
-    if(!demoRequireAnyPermission(req,res,["logistics.view","dispatch.view"]))return;
+    if(!demoRequireAnyPermission(req,res,["logistics.view","dispatch.view","warehouse.view","warehouse.receipt.create"]))return;
     const truckTrips=visibleTripsFor(req).map((trip:any)=>({...trip,trackingEvents:getDemoState().trackingEvents.filter((event:any)=>event.trip_id===trip.id)}));
     ok(res,{truckTrips,count:truckTrips.length,scope:"assigned-trip-only-for-external-personas",demo:true});
   });
@@ -845,7 +847,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/truck-trips/:id", (req,res)=>{
     const trip=getDemoState().truckTrips.find((row:any)=>row.id===req.params.id);
     if(!trip||!tripActorAllowed((req as any).user,trip))return res.status(404).json({error:"Trip not found",code:"DEMO_TRIP_NOT_FOUND",demo:true});
-    if(!demoRequireAnyPermission(req,res,["logistics.view","dispatch.view","record_truck_trips","verify_checkpoints"]))return;
+    if(!demoRequireAnyPermission(req,res,["logistics.view","dispatch.view","record_truck_trips","verify_checkpoints","warehouse.view","warehouse.receipt.create"]))return;
     ok(res,{truckTrip:trip,trackingEvents:getDemoState().trackingEvents.filter((event:any)=>event.trip_id===trip.id),demo:true});
   });
   app.patch("/api/v1/truck-trips/:id", (req,res)=>{
@@ -869,17 +871,21 @@ export function registerDemoApiRoutes(app: Express) {
     if(!trip||!tripActorAllowed(user,trip))return res.status(404).json({error:"Trip not found",code:"DEMO_TRIP_NOT_FOUND",demo:true});
     const eventType=String(body.eventType||body.event_type||"");
     const checkerEvent=eventType==="checkpoint_verified";
-    const requiredPermission=checkerEvent?"verify_checkpoints":"record_truck_trips";
+    const warehouseReceiptEvent=eventType==="receipt";
+    const requiredPermission=checkerEvent?"verify_checkpoints":warehouseReceiptEvent?"warehouse.receipt.create":"record_truck_trips";
     if(!demoRequireProjectPermission(req,res,requiredPermission))return;
-    const allowedTypes=checkerEvent?["checkpoint_verified"]:["departure","checkpoint","arrival","exception"];
+    const allowedTypes=checkerEvent?["checkpoint_verified"]:warehouseReceiptEvent?["receipt"]:["departure","checkpoint","arrival","weighbridge","exception"];
     if(!allowedTypes.includes(eventType)||typeof body.description!=="string"||!body.description.trim()||body.description.trim().length>1000)
       return res.status(400).json({error:"Invalid synthetic tracking event",code:"DEMO_TRACKING_EVENT_INVALID",demo:true});
-    if(checkerEvent&&user?.role!=="checker"&&user?.isAdmin!==true&&user?.role!=="transport_manager")
-      return res.status(403).json({error:"Only an independent checker may verify a checkpoint",code:"DEMO_CHECKER_ROLE_REQUIRED",demo:true});
+    if(checkerEvent&&user?.role!=="checker")
+      return res.status(403).json({error:"Only an independent Checker persona may verify a checkpoint",code:"DEMO_CHECKER_ROLE_REQUIRED",demo:true});
+    if(warehouseReceiptEvent&&!["warehouse_manager","warehouse_officer"].includes(String(user?.role||"")))
+      return res.status(403).json({error:"Only the assigned Warehouse persona may record receipt",code:"DEMO_WAREHOUSE_ROLE_REQUIRED",demo:true});
     const event={id:nextDemoId("TRACK-EVENT"),project_id:trip.project_id,trip_id:trip.id,event_type:eventType,description:body.description.trim(),actor_user_id:user.id,recorded_at:new Date().toISOString(),server_timestamp:new Date().toISOString(),source:"manual_trial_synthetic",demo:true};
     getDemoState().trackingEvents.unshift(event);
     if(eventType==="departure")trip.status="in_transit";
     if(eventType==="arrival")trip.status="arrived";
+    if(eventType==="receipt")trip.status="received";
     trip.updated_at=new Date().toISOString();touchDemoState();
     return created(res,{trackingEvent:event,truckTrip:trip,demo:true});
   });

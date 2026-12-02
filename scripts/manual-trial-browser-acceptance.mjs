@@ -210,7 +210,7 @@ try{
  await signOut(trainerPage);
 
  if(errors.length)fail("browser runtime errors: "+errors.join("; "));
- console.log("PASS: loopback Manual Trial browser acceptance — login directory, isolated Buyer Trial tab, Buyer/Supplier/Funder portal scopes, synthetic Field Capture receipt, shared multi-role training, QC-to-PM hand-off, and final-logout reset verified with synthetic in-memory data.");
+ console.log("PASS: loopback Manual Trial browser acceptance — login directory, isolated Buyer Trial tab, Buyer/Supplier/Funder portal scopes, synthetic Field Capture receipt, assigned Transporter departure, Driver arrival, independent Checker verification, Warehouse receipt quantity tolerance, shared multi-role training, QC-to-PM hand-off, and final-logout reset verified with synthetic in-memory data.");
 }catch(error){
  console.error(error);
  for(const p of children)console.error(p.getOutput());

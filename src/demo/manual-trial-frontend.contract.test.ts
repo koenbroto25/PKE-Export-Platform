@@ -126,6 +126,8 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(buyer).toContain("m.status==='verified'");
     expect(buyer).toContain("unreviewed submissions are never shown as confirmed progress");
     expect(buyer).toContain("accessGranted===false");
+    const permissions=source("frontend/src/role-permissions.ts");
+    expect(permissions).toContain("user.manualTrialMode === true && (user.isAdmin === true || user.platformAdmin === true)");
   });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");

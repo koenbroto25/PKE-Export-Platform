@@ -283,7 +283,7 @@ export function registerDemoApiRoutes(app: Express) {
         .sort((a:any,b:any)=>Date.parse(b.eventAt)-Date.parse(a.eventAt));
       return {id:p.id,projectName:p.name,status:p.status,targetQuantity:p.target_quantity,settlementUnit:p.settlement_unit,exportCountryCode:p.export_country_code||null,milestones,updatedAt:state.updatedAt};
     });
-    ok(res,{identityMapped:true,buyerId,shipments,scope:"buyer-entity-linked-projects",dataFreshness:state.updatedAt,demo:true});
+    ok(res,{identityMapped:true,accessGranted:true,buyerId,shipments,scope:"buyer-entity-linked-projects",dataFreshness:state.updatedAt,demo:true});
   });
 
   app.post("/api/v1/projects/:projectId/field-captures/sync", (req: Request, res: Response) => {

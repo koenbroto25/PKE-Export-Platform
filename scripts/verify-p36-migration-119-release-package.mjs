@@ -3,6 +3,7 @@ const root=process.cwd(),manifest=JSON.parse(fs.readFileSync(path.join(root,"mig
 const fail=(x)=>{console.error("BLOCKED: "+x);process.exit(1)};
 if(manifest.production_application!=="not_authorized"||manifest.owner_approval?.status!=="not_requested"||manifest.uat_application?.status!=="not_applied")fail("Database application is not authorized.");
 if(manifest.migrations?.length!==1||m?.migration_number!==119||m?.status!=="prepared"||m?.application_status!=="not_applied"||m?.source_sha_verified!==true)fail("Prepared release state invalid.");
+if(manifest.production_schema_observation?.status!=="constraint_matches_prepared_sql_but_application_provenance_unverified"||manifest.production_schema_observation?.migration_history_recorded!==false||manifest.production_schema_observation?.owner_approval_status!=="not_requested")fail("Production schema observation must remain explicitly unverified and unauthorized.");
 if(!fs.existsSync(file))fail("Migration SQL missing.");
 if(crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex")!==m.sha256)fail("Migration 119 SHA mismatch.");
 const sql=fs.readFileSync(file,"utf8");if((sql.match(/^BEGIN;$/gim)||[]).length!==1||(sql.match(/^COMMIT;$/gim)||[]).length!==1)fail("Transaction boundary missing.");

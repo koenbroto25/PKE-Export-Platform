@@ -827,9 +827,7 @@ export function registerDemoApiRoutes(app: Express) {
     const user=(req as any).user, projectId=String(req.query.projectId||req.query.project_id||"");
     return getDemoState().truckTrips.filter((trip:any)=>{
       if(projectId&&trip.project_id!==projectId)return false;
-      if(user?.role==="transporter")return trip.transporter_user_id===user.id;
-      if(user?.role==="driver")return trip.driver_user_id===user.id;
-      return true;
+      return tripActorAllowed(user,trip);
     });
   };
   const tripActorAllowed = (user:any,trip:any) => user?.isAdmin===true

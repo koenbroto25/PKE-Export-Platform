@@ -3,9 +3,9 @@ import { get, post, postBinary } from './api';
 import { createFieldDraft, saveFieldDraft, listFieldDrafts, deleteFieldDraft, deleteFieldDrafts, saveFieldAssignmentCache, getFieldAssignmentCache, deleteFieldAssignmentCache, deleteFieldLocalDataForPrincipal, type FieldDraft } from '../../src/components/field/field-offline-queue';
 
 type WorkItem = { id: string; title: string; description?: string | null; status: string; priority?: string; due_at?: string | null; assignee_user_id?: string | null; owner_role_code?: string };
-type Props = { projectId: string; activeUser?: Record<string, any>; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void };
+type Props = { projectId: string; activeUser?: Record<string, any>; manualTrialMode?: boolean; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void };
 
-export default function FieldCapturePage({ projectId, activeUser, onNotice }: Props) {
+export default function FieldCapturePage({ projectId, activeUser, manualTrialMode = false, onNotice }: Props) {
   const [workItems, setWorkItems] = useState<WorkItem[]>([]);
   const [scope, setScope] = useState<'assigned' | 'project' | 'cached' | ''>('');
   const [tasksFromCache,setTasksFromCache]=useState(false);
@@ -68,10 +68,12 @@ export default function FieldCapturePage({ projectId, activeUser, onNotice }: Pr
   }, []);
 
   const captureGps = () => {
+    if(manualTrialMode){onNotice('info','GPS perangkat dinonaktifkan dalam Manual Trial. Gunakan catatan sintetis tanpa lokasi presisi.');return;}
     if (!navigator.geolocation) { onNotice('error','Browser tidak mendukung GPS.'); return; }
     navigator.geolocation.getCurrentPosition(position => setGps({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy,capturedAt:new Date(position.timestamp).toISOString()}), error => onNotice('error',error.code===1?'Izin GPS ditolak.':error.code===2?'Lokasi tidak tersedia.':'Pengambilan GPS timeout/gagal.'), {enableHighAccuracy:true,timeout:15000,maximumAge:0});
   };
   const chooseEvidence = (selected: File|null) => {
+    if(manualTrialMode){setFile(null);onNotice('info','Unggah foto/perangkat tidak dijalankan dalam Manual Trial.');return;}
     if (selected && (selected.size > 15*1024*1024 || !/^image\/(jpeg|png|webp)$/i.test(selected.type))) {
       setFile(null); onNotice('error','Bukti harus JPG/PNG/WebP maksimal 15 MB.'); return;
     }
@@ -154,7 +156,7 @@ export default function FieldCapturePage({ projectId, activeUser, onNotice }: Pr
   };
 
   return <div className="page-stack">
-    <div className="page-heading"><div><div className="eyebrow">FIELD OPERATIONS · OFFLINE CAPTURE</div><h1>Field Capture</h1><p>Tugas divalidasi ulang server saat sync. Draft offline tetap lokal sampai server menerima submission.</p></div><span className={online?'status-pill pill-green':'status-pill pill-amber'}>{online?'ONLINE':'OFFLINE'}</span></div>
+    <div className="page-heading"><div><div className="eyebrow">FIELD OPERATIONS · OFFLINE CAPTURE</div><h1>Field Capture</h1><p>{manualTrialMode?"SIMULATION ONLY · Capture sintetis disimpan pada server-memory Manual Trial, bukan Neon atau Production.":"Tugas divalidasi ulang server saat sync. Draft offline tetap lokal sampai server menerima submission."}</p></div><span className={online?'status-pill pill-green':'status-pill pill-amber'}>{online?'ONLINE':'OFFLINE'}</span></div>
     {!projectId && <div className="inline-warning">Pilih Project aktif terlebih dahulu untuk memuat tugas.</div>}
     <section className="card"><div className="panel-heading"><div><h2>Capture tugas</h2><p>Project scope dan task list dikontrol server.</p></div></div>
       {loadingTasks ? <div className="loading-state">Memuat tugas…</div> : taskError && !workItems.length ? <div className="inline-warning">{taskError}</div> : null}
@@ -165,8 +167,8 @@ export default function FieldCapturePage({ projectId, activeUser, onNotice }: Pr
         <label className="form-field form-wide"><span>Tugas / Assignment</span><select value={taskId} onChange={e=>setTaskId(e.target.value)} required disabled={!workItems.length||loadingTasks}><option value="">Pilih tugas aktif</option>{workItems.map(item=><option key={item.id} value={item.id}>{item.title} · {item.status}{item.priority?' · '+item.priority:''}</option>)}</select></label>
         <label className="form-field"><span>Jenis capture</span><select value={kind} onChange={e=>setKind(e.target.value)}><option value="checkpoint">Checkpoint</option><option value="warehouse">Warehouse / receiving</option><option value="inspection">Inspection</option><option value="exception">Exception / discrepancy</option></select></label>
         <label className="form-field form-wide"><span>Catatan lapangan</span><textarea rows={3} value={note} onChange={e=>setNote(e.target.value)} required maxLength={4000} placeholder="Catatan singkat hasil pekerjaan"/></label>
-        <div className="form-field"><span>GPS (opsional)</span><button type="button" className="secondary-button" onClick={captureGps}>Ambil lokasi</button>{gps&&<small>{gps.latitude.toFixed(6)}, {gps.longitude.toFixed(6)} · ±{Math.round(gps.accuracy)} m</small>}</div>
-        <label className="form-field"><span>Foto bukti (opsional)</span><input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={e=>chooseEvidence(e.target.files?.[0]??null)}/>{file&&<small>{file.name} · {(file.size/1048576).toFixed(2)} MB · lokal</small>}</label>
+        <div className="form-field"><span>GPS (opsional)</span><button type="button" className="secondary-button" onClick={captureGps} disabled={manualTrialMode}>Ambil lokasi</button>{manualTrialMode&&<small>GPS nonaktif pada simulasi</small>}{gps&&<small>{gps.latitude.toFixed(6)}, {gps.longitude.toFixed(6)} · ±{Math.round(gps.accuracy)} m</small>}</div>
+        <label className="form-field"><span>Foto bukti (opsional)</span><input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={manualTrialMode} onChange={e=>chooseEvidence(e.target.files?.[0]??null)}/>{file&&<small>{file.name} · {(file.size/1048576).toFixed(2)} MB · lokal</small>}</label>
         <div className="form-actions form-wide"><button className="primary-button" disabled={busy||!taskId||!note.trim()}>{busy?'Menyimpan…':'Simpan draft offline'}</button></div>
       </form>
     </section>
@@ -174,6 +176,6 @@ export default function FieldCapturePage({ projectId, activeUser, onNotice }: Pr
     <section className="card"><div className="panel-heading"><div><h2>Draft lokal</h2><p>{drafts.length} draft untuk akun dan Project saat ini. Status tidak berarti sudah dikirim.</p></div><div className="form-actions"><button type="button" className="secondary-button" onClick={()=>{void refreshDrafts();void refreshServerSubmissions();}}>Refresh</button><button type="button" className="secondary-button" disabled={busy||!online||!drafts.some(d=>d.status==="queued"||d.status==="failed")} onClick={()=>void syncAll()}>Sync semua draft</button><button type="button" className="text-button danger" disabled={busy} onClick={()=>void clearProjectDrafts()}>Hapus data lokal (draft + cache)</button><button type="button" className="text-button danger" disabled={busy||!activeUser?.id} onClick={()=>{if(!activeUser?.id||!window.confirm('HAPUS PERMANEN semua draft, foto bukti dan cache assignment untuk akun ini dari perangkat ini? Data yang belum tersinkron tidak dapat dipulihkan. Submission server tidak dihapus.'))return;setBusy(true);void deleteFieldLocalDataForPrincipal(String(activeUser.id)).then(async result=>{await refreshDrafts();setWorkItems([]);setScope('');setTasksFromCache(false);setTaskCacheAt('');onNotice('success',`Data lokal dihapus: ${result.drafts} draft dan ${result.assignmentCaches} cache assignment.`);}).catch(e=>onNotice('error',e instanceof Error?e.message:'Data lokal gagal dihapus.')).finally(()=>setBusy(false));}}>Hapus semua data lokal akun</button></div></div>
       {!drafts.length?<div className="empty-state"><h3>Belum ada draft lokal</h3><p>Capture baru akan muncul di sini.</p></div>:<div className="data-list">{drafts.map(d=><article key={d.id} className="data-list-row"><div><strong>{d.assignmentLabel||d.assignmentId}</strong><p>{d.kind} · {d.status}{d.serverSubmissionId?" · Server receipt "+d.serverSubmissionId:""}</p><p>{d.note}</p><small>{new Date(d.capturedAt).toLocaleString()} · {d.evidenceName||'Tanpa foto'}{d.gpsCapturedAt?' · GPS capture '+new Date(d.gpsCapturedAt).toLocaleString():''}{d.checksum?" · SHA-256 tersimpan":""}{d.serverReceivedAt?" · Diterima "+new Date(d.serverReceivedAt).toLocaleString():""}{d.lastError?" · "+d.lastError:""}</small></div><div className="form-actions">{(d.status==="queued"||d.status==="failed")&&<button type="button" className="secondary-button" disabled={busy||!online} onClick={()=>void syncOne(d)}>{d.status==="failed"?"Retry sync":"Sync"}</button>}{d.status==="conflict"&&<span className="status-pill pill-amber">Conflict · buat capture baru</span>}<button type="button" className="text-button danger" disabled={busy} onClick={()=>void remove(d.id)}>Hapus lokal</button></div></article>)}</div>}
     </section>
-    <div className="inline-warning">Draft belum disinkronkan tetap lokal. Capture tetap offline-first. Submission server hanya dianggap diterima setelah assignment diverifikasi ulang, foto di-upload ke private storage, checksum diverifikasi, dan server memberikan receipt. Conflict/failed draft tetap tersimpan lokal; submission server tidak dapat dihapus dari perangkat.</div>
+    <div className="inline-warning">{manualTrialMode?"Manual Trial menggunakan server-memory sintetis. Tidak ada GPS, kamera, private object storage, Neon, atau Production. Receipt dan review hanya berlaku untuk sesi simulasi ini.":"Draft belum disinkronkan tetap lokal. Capture tetap offline-first. Submission server hanya dianggap diterima setelah assignment diverifikasi ulang, foto di-upload ke private storage, checksum diverifikasi, dan server memberikan receipt. Conflict/failed draft tetap tersimpan lokal; submission server tidak dapat dihapus dari perangkat."}</div>
   </div>;
 }

@@ -89,7 +89,7 @@ try{
      await participantPage.getByText("Project details are read-only",{exact:true}).waitFor({timeout:15000});
    }else if(partner.role==="supplier"){
      await participantPage.getByRole("heading",{name:"Workspace Supplier / PKS"}).waitFor({timeout:15000});
-     await participantPage.getByText("Demo PKE Export Project",{exact:true}).waitFor({timeout:15000});
+     await participantPage.locator(".list-row").filter({hasText:"Demo PKE Export Project"}).first().waitFor({state:"visible",timeout:15000});
    }else{
      await participantPage.getByRole("heading",{name:"Workspace Funder"}).waitFor({timeout:15000});
      await participantPage.getByText("Belum ada funding agreement view",{exact:true}).waitFor({timeout:15000});

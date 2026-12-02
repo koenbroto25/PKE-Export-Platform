@@ -11720,3 +11720,6 @@ These phases are closure work only; they do not authorize new feature expansion 
 
 
 - Browser acceptance assertion refinement: Funder portal now checks the stable explicit “Belum ada funding agreement view” boundary rather than assuming an optional shared-reports endpoint returns an empty collection in Manual Trial. This keeps the acceptance focused on the read-only portal scope actually supported by the synthetic dataset.
+
+
+- Browser acceptance locator correction: Supplier Project assertion is scoped to the Supplier `.list-row` card instead of an unscoped exact-text locator, because the same Project name also exists in the global project-picker option. This removes a Playwright strict-mode ambiguity without weakening the portal content assertion.

@@ -22,6 +22,7 @@ describe("isolated UAT runner target guard", () => {
   });
   it("rejects wrong branch identity and wrong runtime role", () => {
     expect(validateUatTarget({ ...valid(), PKE_UAT_BRANCH_ID: "br-damp-shape-b3xlh4nr" }).ok).toBe(false);
+    expect(validateUatTarget({ ...valid(), PKE_UAT_BRANCH_NAME: "p18-validation-111-corrected-20261123" }).ok).toBe(false);
     const env = valid();
     env.PKE_UAT_DATABASE_URL = env.PKE_UAT_DATABASE_URL.replace("app_runtime_secure", "postgres");
     expect(validateUatTarget(env).ok).toBe(false);

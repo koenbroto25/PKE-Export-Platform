@@ -12342,3 +12342,92 @@ There are 23 active project-role assignments spanning 18 role codes across the t
 
 **Conclusion:** the Production direct audit is complete for read-only baseline and selected RLS probes, but the requested full end-to-end Production backtest is **not complete**. It is unsafe to seed or clean Production while the existing records' provenance is unknown, and authenticated API/storage round-trips were not executable. No Production data or schema was changed in this pass.
 
+## 55.49 Existing Production test fixtures — operational chain backtest — 2026-12-03
+
+Owner clarification received 2026-12-03: all existing Production records enumerated in section 55.48 are intentionally unused simulation fixtures and are approved as the basis for backtesting. This resolves the prior provenance hold for using those rows as test fixtures. It does **not** authorize destructive cleanup of the fixture baseline or unrelated schema/migration changes. Keep the existing fixture records intact.
+
+### Existing fixture graph and operational backtest
+
+Production contains two explicitly labeled fixture projects:
+
+| Project | Buyer / commercial basis | Target |
+|---|---|---:|
+| `[TEST FIXTURE] PKE Alpha Export Project` | Alpha Overseas Buyer; Alpha Contract Program; Alpha PKC Export Contract | 1,200 MT |
+| `[TEST FIXTURE] PKE Beta Export Project` | Contract Program exists, but Buyer and Contract are NULL | 850 MT |
+
+Alpha operational fixture chain is linked by FK/project identity:
+- 1 shipment: `SHP-FIX-ALPHA-001`, 400 MT, status `pending`, with PKS and destination Port references.
+- 1 truck trip for Alpha, status `completed`.
+- 2 tracking events (departure and arrival), both `verified`, QR scanned, GPS present, reported accuracy 8 m and 10 m.
+- 1 warehouse receipt linked to the Alpha truck trip and inventory lot, 400 MT, status `verified`, condition `accepted`, GPS present.
+- 1 inventory lot for Alpha, 400 MT, status `available`, quality `passed`, held quantity 0, reserved quantity 0.
+- 1 loading operation and 1 loading ticket exist; the loading ticket is `pending`.
+- 3 project document requirements exist, but no project export documents are uploaded.
+- No shipment allocations, inventory reservations, shipment events, tracking evidence, or project work items exist.
+- The Production schema does not contain `project_field_capture_submissions` or `project_field_capture_review_events`; those Field Capture release tables are absent on Production.
+
+### Integrity and consistency checks
+
+**PASS — relational integrity:** all 7 checks returned zero broken references across shipment→project, shipment→PKS, shipment→Port, trip→project, receipt→trip/project, receipt→lot/project, and tracking event→trip.
+
+**PASS — tracking evidence baseline:** both departure and arrival records are verified, QR scanned, and contain GPS coordinates with reported accuracy.
+
+**PASS — warehouse receipt baseline:** the receipt is verified and accepted; it references the same Alpha Project and trip and its 400 MT is consistent with the 400 MT inventory lot.
+
+**BLOCKED — shipment lifecycle reconciliation:** the Alpha shipment remains `pending` although its associated truck trip is `completed` and warehouse receipt is `verified`. Loading ticket is also `pending`. The 400 MT shipment has no allocation row. Do not automatically mark the shipment complete; this requires a defined reconciliation/acceptance workflow and authorized role action.
+
+**BLOCKED — PKS-to-Port suitability:** the shipment has both PKS and destination Port references, but no active verified `pks_port_routes` row links that exact PKS and Port. The route suitability gate cannot pass from the current fixture.
+
+**BLOCKED — Buyer/Project commercial completeness:** Alpha has a Buyer and contract basis, but no Buyer Auth mapping or active visibility grant. Beta has no Buyer and no contract reference in its Contract Program. Beta is not ready for a Buyer-facing lifecycle.
+
+**BLOCKED — document lifecycle:** three requirements exist, but zero export documents exist. Buyer document projection and private download cannot be proven with a real approved document.
+
+**BLOCKED — Field Capture lifecycle:** zero work items and Field Capture tables absent on Production. The P23 upload/sync/review chain cannot be exercised against Production until the relevant release package is reviewed and authorized for Production.
+
+### Role-context and access backtest
+
+Transaction-local identity-context tests using `app_runtime_secure` confirmed:
+- Admin context resolves the active platform Admin and sees 24 users and two Projects; it does not see the Buyer master through the current Buyer SELECT policy.
+- An assigned PM in Alpha can view only the assigned Alpha Project and Buyer and has `buyer.visibility.manage`.
+- An assigned PM in Beta can view only Beta Project, but Beta has no Buyer commercial basis.
+- Existing Buyer persona with no linked Neon Auth UUID/mapping/grant sees zero Projects, Shipments, Documents and Buyers (fail-closed).
+- Narrow role contexts differ as expected at a high level (e.g. warehouse can see receipt, loading manager can see shipment, viewer sees assigned project). This is a SQL policy probe, not a signed-in API acceptance.
+
+### Real object transfer attempt
+
+- Production bucket remains private and the signed PUT URL was generated successfully.
+- A disposable text payload was prepared locally; the direct HTTPS PUT attempt from the execution container failed before reaching Neon because the storage hostname could not be resolved (DNS/network egress unavailable in the execution environment).
+- Re-listing `pke-backtest/2026-12-03/` returned zero objects. No object was created and no cleanup was needed.
+- Therefore real provider PUT/GET/HEAD/checksum/DELETE is still **NOT PASS**. Do not misreport presign generation as transfer success.
+
+### Updated disposition
+
+| Area | Status |
+|---|---|
+| Exact-head CI and software suite | PASS — 101 files / 925 tests; #4303 and #2655 SUCCESS |
+| Existing fixture provenance | PASS — owner confirmed all enumerated rows are unused simulation fixtures |
+| Fixture FK graph | PASS — 7/7 checks, zero broken references |
+| Tracking and warehouse evidence baseline | PASS — two verified tracking events; one verified/accepted 400 MT receipt |
+| Alpha shipment lifecycle reconciliation | BLOCKED — shipment pending, trip completed, receipt verified, loading ticket pending, allocation missing |
+| PKS→Port verified route | BLOCKED — no matching active verified route |
+| Beta Buyer/contract basis | BLOCKED — Buyer and contract missing |
+| Buyer Auth and visibility | BLOCKED — no linked Buyer Auth identity, mapping, or grant |
+| Buyer document lifecycle | BLOCKED — no uploaded export documents |
+| Field Capture on Production | BLOCKED — work items empty and Field Capture tables absent |
+| Storage presign | PASS |
+| Storage byte transfer | NOT PASS — execution environment DNS resolution failed; bucket prefix remains empty |
+| Full authenticated API round-trip | NOT RUN — no Buyer/role Auth sessions and no reachable Production app runtime from this execution environment |
+
+### Next actions
+
+1. Use Alpha and Beta fixture records as the canonical scenario basis; do not reset them.
+2. Reconcile Alpha shipment, loading ticket, 400 MT inventory and receipt through the authorized application workflow, with explicit allocation and transition audit.
+3. Add/verify the exact PKS→Port suitability record through its governed PM/Admin workflow and independent verification.
+4. Complete Beta Buyer and contract basis through the agreed PM appointment-first flow.
+5. Provision real role-specific Neon Auth identities through secure onboarding; then create independently reviewed Buyer mapping and project-scoped grants.
+6. Review and authorize the missing Field Capture Production release migrations before attempting the Production Field Capture chain.
+7. Run private storage transfer from a network-enabled, approved runtime/CI environment with Production server-side credentials; verify PUT, HEAD, GET checksum and DELETE, then confirm the prefix is empty.
+8. Finish authenticated API round-trips and final role matrix before employee trial sign-off.
+
+**Conclusion:** the existing fixture dataset is now approved and was used for direct Production relational, lifecycle, and RLS backtesting. Its current state exposes concrete operational gaps rather than a complete successful export lifecycle. The fixture rows remain unchanged. Full final acceptance remains blocked by the listed workflow, Auth, migration, and real storage-transfer gates.
+

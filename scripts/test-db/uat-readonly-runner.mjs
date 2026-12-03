@@ -1,5 +1,6 @@
 // Dedicated isolated UAT read-only integration runner.
 // Never falls back to DATABASE_URL or Production. No DDL/DML is executed.
+// CI reads the credential only from the PKE_UAT_DATABASE_URL Actions secret.
 import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";

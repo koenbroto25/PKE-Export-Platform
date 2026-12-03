@@ -4,7 +4,8 @@ import { validateUatTarget, UAT_TARGET } from "../scripts/test-db/uat-readonly-r
 const valid = () => ({
   PKE_UAT_PROJECT_ID: UAT_TARGET.projectId,
   PKE_UAT_BRANCH_ID: UAT_TARGET.branchId,
-  PKE_UAT_DATABASE_URL: `postgresql://app_runtime_secure:dummy@ep-delicate-sound-b3senzbm.c-4.ap-southeast-1.aws.neon.tech:5432/neondb?sslmode=require`,
+  PKE_UAT_BRANCH_NAME: UAT_TARGET.branchName,
+  PKE_UAT_DATABASE_URL: `postgresql://app_runtime_secure:dummy@ep-flat-cell-b38z0q95.c-4.ap-southeast-1.aws.neon.tech:5432/neondb?sslmode=require`,
 });
 
 describe("isolated UAT runner target guard", () => {

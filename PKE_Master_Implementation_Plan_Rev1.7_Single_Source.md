@@ -12440,3 +12440,42 @@ Documentation commit: `e631a5883ca8e0ff472f6812d6561e213eafbc08`.
 - Final loopback Manual Trial Playwright acceptance was still in progress at the last poll (the Chromium installation step was in progress). Therefore #4306 must not be represented as a completed workflow PASS until the Playwright install and browser acceptance steps both complete and the overall job concludes successfully.
 - This CI run uses synthetic/in-memory browser data; it does not perform authenticated API round-trips against Production or real Neon bucket byte transfer.
 
+
+## 55.51 CI completion and isolated UAT runner remediation — 2026-12-04
+
+### CI closure
+- Unit Tests #4306 (run 47112457196): **SUCCESS**. The previously pending Chromium installation and loopback Manual Trial browser acceptance both completed successfully; all 35 primary steps completed successfully.
+- Dependency Audit Evidence #2658 (run 47112457431): **SUCCESS**.
+- The documentation commit `4127ca7d4003b3611082a043af4b953c6e3b010c` also triggered Unit Tests #4307 (run 47112762485) and Dependency Audit Evidence #2659 (run 47112762482); both completed **SUCCESS**.
+- CI Manual Trial remains a synthetic/in-memory browser acceptance. It is not an authenticated Production API test or a real Neon Object Storage transfer.
+
+### Dedicated isolated UAT runner added
+The prior `scripts/test-db/run-integration.mjs` and `preflight.mjs` remain deliberately pinned to Production. They are not modified or repurposed for UAT.
+
+Added a separate, fail-closed, read-only UAT path:
+- `scripts/test-db/uat-readonly-runner.mjs`
+- `vitest.config.uat.integration.ts`
+- `src/integration/uat-readonly.test.ts`
+- `src/uat-integration-runner.contract.test.ts`
+- package script `test:integration:uat:readonly`
+
+The UAT runner requires explicit `PKE_UAT_PROJECT_ID`, `PKE_UAT_BRANCH_ID`, and `PKE_UAT_DATABASE_URL`; it pins the approved UAT project, branch, endpoint host, database, TLS, and `app_runtime_secure` role. It rejects `DATABASE_URL` and other fallback/alternate targets. The UAT suite uses a read-only transaction, checks database/role identity and least-privilege flags, and reports Field Capture table presence without writing fixtures or applying migrations.
+
+### Execution status and remaining evidence
+- The runner and its fail-closed guard tests are committed to the current working branch. The guard test is included in the main Vitest suite.
+- **UAT database execution is not yet claimed PASS**: this execution environment has not been provided the approved UAT runtime connection secret. No credential was fetched or exposed, and no Production fallback was attempted.
+- The isolated UAT branch remains a stale snapshot from 2026-11-23, not a current Production clone. Its branch protection is still false. Treat it as a controlled validation snapshot, not production-parity proof.
+- The UAT Auth configuration still disallows sign-up and trusts only the Vercel origin; local/manual demo sign-in is not yet proven.
+- No Production writes, migration applications, fixture cleanup, Vercel deployment, or merge to main occurred.
+
+### Next ordered gates
+1. Run the new UAT read-only runner only after the UAT runtime secret is supplied through the approved CI secret store; confirm it rejects all Production/fallback targets.
+2. Establish a fresh, isolated UAT snapshot with an approved recovery point and branch protection before any write-path UAT. Do not silently reuse the stale snapshot as current parity.
+3. Complete application-mediated Alpha lifecycle reconciliation (shipment allocation, loading-ticket transition, and audit trail) and verified PKS→Port suitability; preserve fixture baselines until each transition is approved and evidenced.
+4. Complete Beta Buyer and contract basis through Admin assignment → PM negotiation → Project creation.
+5. Provision real role-specific Auth identities securely, then test Buyer mapping and project-scoped visibility through signed-in APIs.
+6. Review and authorize the Field Capture Production release package before any Production migration; do not promote UAT-only migrations by implication.
+7. Execute real private-object PUT/HEAD/GET checksum/DELETE from an approved network-enabled runtime and verify no residue.
+8. Complete authenticated API/role matrix, rerun full CI on the final code head, and obtain employee trial sign-off.
+
+**Disposition:** CI is green; the isolated UAT runner gap has a dedicated implementation and guard tests. Product final acceptance remains **BLOCKED** by UAT secret-backed execution, fresh UAT parity/recovery, Alpha/Beta governed workflows, real Buyer Auth, Field Capture release authorization, real storage byte transfer, authenticated API round-trips, and employee sign-off.

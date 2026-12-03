@@ -12088,6 +12088,10 @@ Status P27 setelah koreksi scope Finance pada 2026-12-03 adalah **1 PASS / 11 PA
 
 **Interpretasi:** UAT memiliki schema Field Capture yang belum ada di Production; keduanya tidak boleh diperlakukan sebagai environment yang identik. UAT menyimpan sejumlah data latihan/operasional yang sudah ada, tetapi belum membuktikan seluruh alur multi-role dan Buyer live identity. Production tetap fail-closed untuk Buyer live dan Field Capture migration 115–117.
 
+- Ledger UAT berhenti pada Migration 118; Migration 119 dan 120 tidak tercatat di UAT. Production sebaliknya mencatat Migration 120, tetapi tidak 115–117. Dengan demikian schema/release ledger drift terjadi dua arah, bukan sekadar perbedaan satu tabel.
+- Read-only runtime-role probe pada UAT menjalankan query sebagai `app_runtime_secure` tanpa identity context: `pke_current_user_id()` bernilai NULL dan query SELECT pada Field Capture submissions, review events, serta work items menghasilkan 0 visible rows. Ini membuktikan fail-closed RLS ketika identity context tidak ada; ini **bukan** bukti bahwa authenticated API request berhasil menulis dan membaca data UAT.
+
+
 ### Mengapa finalisasi berlarut-larut
 
 1. **Definition of Done bergeser dan tercampur.** "Aplikasi selesai" mencakup sekaligus software acceptance, live integration, employee UAT, legal/provider readiness, dan go-live. Setiap kali satu lapisan selesai, lapisan berikutnya masih dianggap bagian dari finalisasi yang sama.

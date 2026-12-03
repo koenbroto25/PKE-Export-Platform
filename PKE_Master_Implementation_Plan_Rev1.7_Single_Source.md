@@ -12174,3 +12174,45 @@ Run sebelumnya #4293 menemukan dua assertion lama yang masih mengharuskan teks d
 ### Batas validasi tetap
 
 Playwright di atas masih menjalankan Manual Trial in-memory dengan `DATABASE_URL=""`. Hasil ini membuktikan simulasi browser, bukan persistent API→Neon acceptance. Neon Production dan UAT tidak diubah dalam pekerjaan ini; tidak ada migration apply, data seeding, Buyer mapping/grant creation, merge, atau Vercel deploy. Status UAT Complete dan Business Production Ready tetap belum tercapai sampai gerbang yang didefinisikan pada section 55.43 benar-benar memiliki bukti.
+
+
+## 55.46 Persistent UAT verification — 2026-12-03
+
+**Target:** Neon project `purple-base-63944903`, canonical existing isolated UAT branch `br-winter-butterfly-b3tnsao9` (`p18-validation-111-corrected-20261123`). Production branch `br-damp-shape-b3xlh4nr` was read-only throughout. No SQL writes, migration applications, object uploads, account mutations, merges, or Vercel deployments were performed.
+
+### Environment and schema checks
+
+- UAT branch is ready and its migration ledger is confirmed at 115, 116, 117, 118. Migration 119 and 120 are absent from UAT. Production ledger contains 118 and 120, with 120 recorded as ledger ID 73. Do not replay 119: its release manifest remains prepared/not authorized. Do not infer UAT/Production parity from either ledger.
+- UAT contains `project_field_capture_submissions`, `project_field_capture_review_events`, `project_work_items`, `tracking_events`, and `warehouse_receipts`.
+- Field Capture submissions, review events, and work items all have both RLS and FORCE RLS enabled. The `app_runtime_secure` role is not superuser and has no BYPASSRLS, CREATEDB, or CREATEROLE.
+- Current UAT aggregate counts: 6 Projects, 2 Work Items, 2 Field Capture Submissions, 1 Review Event. Buyer active Auth mappings and active visibility grants are both 0.
+
+### Runtime-role RLS probes
+
+- **PASS — authenticated-context read probe:** using `app_runtime_secure`, setting the same transaction-local identity keys used by the API middleware (`app.current_user_id`, `app.current_role`) for an existing Neon-Auth-linked UAT principal, `pke_current_user_id()` returned the expected UUID and RLS exposed 2 Work Items, 2 Field Capture Submissions, and 1 Review Event. This is a direct Neon SQL/RLS read probe, not a complete API request/response round-trip.
+- **PASS — no-identity fail-closed probe:** prior probe without identity context returned NULL and zero visible rows.
+- **PARTIAL — second principal isolation probe:** another Auth-linked viewer principal saw zero Work Items and zero Review Events; one Field Capture Submission remained visible through the actor-self policy. This is expected policy behavior for own submissions and is not evidence of cross-Project leakage. A full cross-Project matrix still needs to be exercised through the API.
+
+### Demo-account and storage findings
+
+- UAT has 26 active user records, 25 users with active Project assignments, but only 3 users linked to Neon Auth: one Admin and two Viewer accounts. The Field Capture work items are assigned to one of those Viewer accounts with PM Project-role assignments. The remaining demo role accounts are not linked to Neon Auth. Therefore the requirement for usable authenticated demo accounts across every training role is **not yet PASS**.
+- Neon Object Storage is enabled on the UAT branch and the inherited `pke-private-documents` bucket is private. The bucket currently contains zero objects. No actual PUT/HEAD/GET upload/download round-trip was executed; provider availability and a private bucket alone do not prove application upload integration.
+
+### Newly confirmed implementation blocker
+
+The current `scripts/test-db/run-integration.mjs` and `scripts/test-db/preflight.mjs` are hard-locked to Production branch `br-damp-shape-b3xlh4nr`, including the Production host and `app_runtime_secure`. The runner explicitly forbids alternate/test/branch-selection database URLs and its comments prohibit UAT branches. Consequently, `npm run test:integration` cannot safely target the canonical UAT branch as currently implemented. Do not run this integration command against Production to satisfy UAT acceptance. A separate explicit UAT-only preflight/runner and API integration suite are required, with a hard allowlist for project `purple-base-63944903`, branch `br-winter-butterfly-b3tnsao9`, database `neondb`, and runtime role `app_runtime_secure`; Production target must remain rejected.
+
+### Gate status after this pass
+
+| Gate | Status | Evidence / remaining condition |
+|---|---|---|
+| Software Complete | PASS | Exact code head `cb13efac61a7770b79ae49a70359b26dffa29563`: 919/919 tests and dependency audit PASS; documentation-only commits followed and are not code-head CI claims. |
+| UAT schema/RLS baseline | PASS for observed checks | Canonical UAT schema, migration 115–118, RLS/FORCE RLS, runtime-role privilege and identity-context read probes verified. |
+| Authenticated API→Neon persistent round-trip | NOT PASS | Integration runner is Production-locked; no API request executed against UAT. |
+| All-role demo account login | NOT PASS | Only 3/26 active user records have Neon Auth links; most demo personas cannot authenticate through Neon Auth yet. |
+| Private storage PUT/HEAD/GET through application | NOT PASS | Private bucket exists but is empty; no byte-level provider/application round-trip evidence. |
+| Buyer live visibility | BLOCKED | 0 active Buyer Auth mappings and 0 active visibility grants. |
+| Employee operational acceptance | NOT RUN | Requires authenticated demo personas and employee trial/sign-off. |
+| Business Production readiness | NOT PASS | Migration drift, Buyer identity, provider/legal evidence, employee sign-off and deployment/monitoring gates remain. Vercel stays skipped. |
+
+**Next execution order:** (1) add and test a dedicated UAT-only integration preflight/runner without weakening the Production lock; (2) provision/link approved demo Auth identities for every required role and verify role/project assignments; (3) run authenticated API create/read/review and negative RLS tests against UAT; (4) perform application-mediated private object PUT/HEAD/GET and offline retry/conflict recovery; (5) execute role-by-role employee trial and record sign-off; (6) reconcile migration release decisions and external/owner prerequisites before any Production readiness claim. Do not apply Migration 119 or promote 115–117 to Production under this work item.

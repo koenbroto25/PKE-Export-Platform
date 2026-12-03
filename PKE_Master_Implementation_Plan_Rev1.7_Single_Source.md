@@ -12055,3 +12055,74 @@ Updated P27 count: **1 pass, 11 partial, 0 gap, 2 blocked**. The remaining gap i
 
 This is a source/readiness documentation correction only. It does not alter migration SQL, apply any migration, write Neon Production, insert business/demo data into Production, merge branches, remove retained branches, or deploy Vercel. Exact-head CI is required before this correction is accepted. The stale UX-04A checkpoint is historical evidence and must not be read as current implementation status without this P49 addendum.
 
+
+
+## 55.43 Audit akar masalah finalisasi dan rekonsiliasi environment — 2026-12-03
+
+**Branch source:** `p49/finalization-marathon-20261202`  
+**Exact source head audited:** `f69c747523f2570ab8dfe5a47fcfa3b14d8cddeb`  
+**Exact-head CI:** Unit Tests #4286 SUCCESS; Dependency Audit #2638 SUCCESS.  
+**Scope audit:** GitHub source, CI workflow, readiness matrix, Neon branch topology, Production/UAT migration ledger, schema presence, RLS flags, and aggregate operational counts. Database checks in this section were SELECT/catalog-only; no database writes were made.
+
+### Executive finding
+
+Finalisasi belum lama karena satu bug besar yang belum ditemukan. Penyebab utamanya adalah **Definition of Done yang bercampur**: source/CI simulation acceptance, persistent Neon-backed UAT, employee acceptance, dan Business Production Readiness selama ini diperlakukan seolah satu target yang sama. CI hijau berulang kali dipakai sebagai sinyal kemajuan, padahal CI browser menjalankan Manual Trial dengan `PKE_MANUAL_TRIAL_MODE=true`, `DATABASE_URL=""`, dan auth provider dinonaktifkan. Karena itu, tes tersebut tidak pernah membuktikan transaksi aplikasi tersimpan pada Neon.
+
+Status P27 terbaru tetap **1 PASS / 11 PARTIAL / 0 GAP / 2 BLOCKED**. Status ini bukan kegagalan CI; ini adalah kekurangan bukti integrasi dan kesiapan operasional di luar unit/contract tests.
+
+### Bukti environment aktual — Neon read-only audit
+
+**Production**
+- Branch: `br-damp-shape-b3xlh4nr`, default Production.
+- `migration_history`: 73 row, ID tertinggi 73. Record terbaru adalah Migration 120; record sebelumnya Migration 118. Tidak ada Migration 119 di ledger.
+- Tabel `project_field_capture_submissions` dan `project_field_capture_review_events` **tidak ada** di Production. `project_work_items`, `tracking_events`, dan `warehouse_receipts` ada; RLS aktif pada ketiganya.
+- Aggregate saat audit: 2 Projects, 0 Project Work Items, 2 Tracking Events, 1 Warehouse Receipt, 0 active Buyer Auth mappings, 0 active Buyer visibility grants, dan 0 export documents.
+- Migration 115–117 tidak boleh dianggap sudah rilis Production. Release manifest secara eksplisit menyatakan Production `not_authorized`.
+
+**Isolated UAT**
+- Branch: `br-winter-butterfly-b3tnsao9` / `p18-validation-111-corrected-20261123`, parent `br-young-boat-b3re832d`. Parent snapshot tercatat 2026-11-23; branch ini bukan clone terbaru Production.
+- Migration ledger UAT berakhir pada Migration 118. Migration 115, 116, dan 117 berstatus applied pada branch ini; Migration 118 juga tercatat applied.
+- Tabel Field Capture submissions/review events tersedia dan keduanya memiliki RLS serta FORCE RLS. `app_runtime_secure` tercatat bukan superuser dan tidak memiliki BYPASSRLS.
+- Aggregate saat audit: 6 Projects, 2 Project Work Items, 50 Project Role Assignments, 2 Field Capture Submissions, 1 Field Capture Review Event, 2 Tracking Events, dan 1 Warehouse Receipt. Active Buyer Auth mappings dan active Buyer visibility grants tetap 0.
+- Branch UAT lama `p0-preview-uat-20261120` juga bukan environment yang setara dengan source P49 terkini.
+
+**Interpretasi:** UAT memiliki schema Field Capture yang belum ada di Production; keduanya tidak boleh diperlakukan sebagai environment yang identik. UAT menyimpan sejumlah data latihan/operasional yang sudah ada, tetapi belum membuktikan seluruh alur multi-role dan Buyer live identity. Production tetap fail-closed untuk Buyer live dan Field Capture migration 115–117.
+
+### Mengapa finalisasi berlarut-larut
+
+1. **Definition of Done bergeser dan tercampur.** "Aplikasi selesai" mencakup sekaligus software acceptance, live integration, employee UAT, legal/provider readiness, dan go-live. Setiap kali satu lapisan selesai, lapisan berikutnya masih dianggap bagian dari finalisasi yang sama.
+2. **Bukti tes tidak sebanding dengan klaim yang dibutuhkan.** Unit/contract tests dan Playwright Manual Trial lulus, tetapi Manual Trial berjalan in-memory tanpa Neon. Sebagian contract tests memeriksa source/route contracts, bukan transaksi runtime yang nyata.
+3. **Environment drift.** P49 source terbaru, UAT branch snapshot 23 November dengan Migration 115–118, dan Production yang hanya memiliki Migration 118/120 tidak berada pada schema baseline yang sama. Tanpa satu environment UAT yang eksplisit dan dapat dipakai untuk acceptance, hasil tes tidak bisa dipromosikan sebagai bukti Production.
+4. **Migration governance sengaja membatasi promosi.** Migration 115–117 tetap UAT-only; Migration 119 memiliki constraint yang cocok tetapi provenance ledger belum terverifikasi; Migration 120 sudah direkonsiliasi di Production. Mengubah status ini tanpa bukti/otorisasi akan merusak audit trail.
+5. **Synthetic demo dan live operational evidence berbeda.** Demo persona dan fixture membuktikan alur simulasi. Demo belum membuktikan identitas Buyer Production, real storage, GPS/telemetry, data resmi bea cukai, atau settlement.
+6. **External/owner dependencies belum tersedia.** AIS provider/license, bank mandate/execution (di luar scope Finance saat ini), official regulatory source/legal sign-off, live private-storage credentials, employee role sign-off, dan hosted deployment/monitoring belum dibuktikan. Vercel tetap sengaja tidak dijalankan sesuai instruksi owner.
+7. **Status historis bertumpuk.** Section 55.41 menyimpan snapshot P27 lama (1/10/1/2); section 55.42 memperbarui status menjadi 1/11/0/2. Addendum historis yang tidak diringkas dalam satu status aktif menimbulkan risiko membaca checkpoint lama sebagai status terbaru.
+
+### Disposisi: apa yang dapat ditutup sekarang dan apa yang tidak
+
+| Area | Disposisi audit | Penutupan yang valid |
+|---|---|---|
+| TypeScript/build/CI pada exact head | PASS | Dipertahankan; jangan mengulang perubahan tanpa defect baru |
+| P39 transporter→driver→checker→warehouse Manual Trial | PASS untuk simulasi | Tidak mengklaim GPS, Neon persistence, atau live telematics |
+| Field Capture code + upload/review/sync contracts | PASS pada contract/simulation boundary; PARTIAL untuk live UAT | Jalankan acceptance pada UAT Neon yang memiliki 115–118 dan runtime API yang benar-benar terkoneksi |
+| UAT ↔ Production schema parity | PARTIAL / RELEASE BLOCKER | Tetapkan baseline dan keputusan migrasi; jangan menerapkan 115–117 ke Production tanpa otorisasi release yang eksplisit |
+| Buyer Production Live | BLOCKED_DATA/IDENTITY | Memerlukan Auth→Buyer mapping aktif, visibility grant yang sah, dokumen yang sudah approved/verified, dan uji RLS; jangan gunakan akun Admin sebagai Buyer |
+| Migration 119 provenance | BLOCKED_GOVERNANCE | Rekonstruksi sumber constraint dari bukti immutable; jangan membuat ledger palsu atau replay SQL |
+| AIS, bank, official regulatory source, real storage | BLOCKED_EXTERNAL / LEGAL | Memerlukan provider, kredensial, hak data, mandat, atau legal sign-off yang nyata |
+| Employee UAT dan training sign-off | BLOCKED_OWNER | Uji per role oleh pemilik proses dan simpan bukti sign-off |
+| Hosted deployment/observability | NOT RELEASED | Vercel tetap skip sampai instruksi owner berubah |
+
+### Aturan finalisasi baru — satu jalur, tanpa feature expansion
+
+1. **Freeze scope.** Tidak membuka Pxx baru atau fitur tambahan untuk menutupi acceptance yang belum ada. Pekerjaan hanya defect fix, integrasi yang sudah disetujui, UAT, dan bukti rilis.
+2. **Pisahkan tiga gerbang.**
+   - **Software Complete:** exact-head CI, build, security, contract tests, browser simulation PASS.
+   - **UAT Complete:** satu branch UAT yang dinyatakan canonical, API benar-benar terhubung ke Neon UAT, akun demo per role, persistent round-trip, RLS negative tests, upload provider round-trip, dan employee trial.
+   - **Business Production Ready:** migration promotion yang diotorisasi, Buyer Production identity/data yang sah, provider/legal prerequisites, monitoring/restore drill, dan owner sign-off.
+3. **Jangan menyebut UAT Complete sebelum tes benar-benar menulis dan membaca kembali transaksi melalui API→Neon→frontend pada UAT.** In-memory Playwright tidak boleh dipakai sebagai pengganti bukti ini.
+4. **Jangan menyebut Business Production Ready selama external/owner blockers masih terbuka.** Jika scope Finance tetap reporting/planning, bank execution dicatat out-of-scope dan bukan backlog software.
+5. **Satu status aktif di section terbaru ini menjadi referensi.** Section lama tetap menjadi histori; status lama tidak boleh dipakai untuk laporan terkini.
+
+### Batas eksekusi audit ini
+
+Tidak ada SQL write, migration apply/replay, Production business data seeding, Buyer identity/grant creation, branch deletion, merge, atau Vercel deployment. Tidak ada status readiness yang dinaikkan hanya karena tes simulasi lulus. Pekerjaan berikut yang benar-benar dapat mengubah status adalah persistent API→Neon UAT acceptance dengan akun demo dan storage provider yang sah; promosi Production dan external sign-offs tetap menunggu prasyarat/otorisasi masing-masing.

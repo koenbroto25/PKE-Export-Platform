@@ -12528,3 +12528,14 @@ All probes used `app_runtime_secure` inside `READ ONLY` transactions:
 - No Production writes, migration applications, fixture cleanup, merge to main, or Vercel deployment occurred.
 
 **Current gate:** software CI and dependency audit are green on the latest code head. Remaining blockers are controlled UAT write-path execution (branch protection/plan allowance and secret), authenticated role onboarding and Buyer mapping/grants, Alpha lifecycle/allocation/route workflow, Beta Buyer/contract setup, Admin Buyer master read policy decision, `loading_manager` → `master_of_loading` governance alignment, Field Capture Production release authorization, real object transfer, authenticated API round-trips, and employee trial sign-off.
+
+
+## 55.54 UAT CI secret handoff and runner re-execution — 2026-12-04
+
+- User confirmed that repository Actions secret `PKE_UAT_DATABASE_URL` has been added. The secret value is intentionally not retrieved, printed, or stored in this plan.
+- The immediately preceding Unit Tests run #4323 (run `47199809459`) and Dependency Audit run #2673 (run `47199809550`) both completed **SUCCESS**. In Unit Tests #4323, the optional “Run isolated Neon UAT read-only integration acceptance” step was **SKIPPED** because the run started before the user confirmed the secret was added. Therefore, those green results do not yet prove a live secret-backed UAT runner execution.
+- This plan update triggers a fresh CI run on the same UAT implementation branch so the optional runner step can consume the repository secret. The expected scope is read-only database identity/role/table acceptance only; it does not authorize schema or business-data writes.
+- Production remains untouched. No Vercel deployment, merge to main, migration application, or fixture mutation is authorized by this UAT secret handoff.
+- If the optional runner step fails, inspect its sanitized logs and correct the runner/workflow without exposing connection credentials. If it is skipped again, verify the repository secret name and branch/workflow scope in GitHub Settings; never ask the user to paste its value into chat.
+
+**Disposition:** awaiting a new CI attempt that actually executes the secret-backed read-only UAT runner. A successful offline test suite alone is not a substitute for that execution.

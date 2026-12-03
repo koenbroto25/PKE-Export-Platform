@@ -12479,3 +12479,39 @@ The UAT runner requires explicit `PKE_UAT_PROJECT_ID`, `PKE_UAT_BRANCH_ID`, and 
 8. Complete authenticated API/role matrix, rerun full CI on the final code head, and obtain employee trial sign-off.
 
 **Disposition:** CI is green; the isolated UAT runner gap has a dedicated implementation and guard tests. Product final acceptance remains **BLOCKED** by UAT secret-backed execution, fresh UAT parity/recovery, Alpha/Beta governed workflows, real Buyer Auth, Field Capture release authorization, real storage byte transfer, authenticated API round-trips, and employee sign-off.
+
+## 55.52 Fresh Production-clone UAT snapshot and read-only role backtest — 2026-12-04
+
+### Fresh isolated branch
+- Created `p49-uat-current-20261204`, branch ID `br-ancient-sun-b34xn9ko`, directly from Production branch `br-damp-shape-b3xlh4nr`.
+- The branch is a fresh data snapshot at parent timestamp `2026-12-03T20:07:59Z`; it is not the stale 2026-11-23 validation branch.
+- Created a minimum 0.25-CU read-write compute endpoint for inspection and suspended it immediately after the read-only checks. No database writes were executed.
+- Neon rejected branch protection because the current plan has reached its maximum protected-branch allowance (the project currently reports no protected branches). The new branch therefore remains **unprotected**. It is restricted to read-only validation in this phase; do not run write-path tests or use it as an employee trial environment until protection/recovery controls are available.
+- No runtime password/connection string was retrieved. The endpoint was suspended after checks.
+
+### Fresh snapshot structure and fixture baseline
+- As `app_runtime_secure`: 173 public base tables, all 173 with RLS enabled; `project_work_items` exists; Field Capture submission/review tables are absent, matching the current Production schema.
+- Owner-level read-only baseline: 24 users, 2 Projects, 1 Buyer, 23 active role assignments, 1 Auth-linked user, 1 Shipment, 1 Truck Trip, 1 Warehouse Receipt, 0 Work Items, 0 Export Documents, 0 active Buyer Auth mappings, and 0 active Buyer visibility grants.
+- The seven relational orphan checks (Shipment→Project/PKS/Port, Trip→Project, Receipt→Trip/Lot, Tracking Event→Trip) all returned **0 broken references**.
+
+### Fresh snapshot RLS context probes
+All probes used `app_runtime_secure` inside `READ ONLY` transactions:
+- No identity context: `pke_current_user_id()` is NULL and visible Users, Projects, Shipments, and Export Documents are all zero (fail-closed).
+- Admin context: identity resolves; `pke_is_platform_admin()` is true; Admin sees 24 Users and 2 Projects, but 0 Buyers under the current Buyer SELECT policy. Confirm whether Admin Control Center requires global Buyer-master visibility.
+- Assigned PM context: identity resolves; sees 1 assigned Project, 1 Buyer, and 1 Shipment.
+- Buyer context with no Auth mapping/grant: identity resolves, but sees 0 Projects, Buyers, Shipments, and Export Documents (fail-closed).
+- These are SQL/RLS context probes, not authenticated HTTP/API round-trips.
+
+### Fresh Alpha lifecycle and role governance
+- Alpha Shipment `SHP-FIX-ALPHA-001`: 400 MT, `pending`; linked Truck Trip is `completed`; Warehouse Receipt is `verified` and `accepted` for 400 MT; Inventory Lot is 400 MT, `available`, quality `passed`.
+- Shipment has 0 allocation rows and 0 active verified matching PKS→Port route rows. Do not auto-complete shipment or fabricate route evidence; reconcile through governed application workflows.
+- Active project assignment remains `loading_manager` (1); `master_of_loading` has no active assignment. This role-code mismatch remains a governance blocker.
+- Beta remains commercially incomplete as already recorded in section 55.49.
+
+### CI verification for isolated runner implementation
+- Unit Tests #4314 (run 47197832533): **SUCCESS**. Offline unit/guard tests, P22/P23/P19 backtests, release checks, backend/Docker/frontend builds, typechecks, and loopback Playwright acceptance all completed successfully.
+- Dependency Audit Evidence #2666 (run 47197832567): **SUCCESS**.
+- The guard test for the new UAT runner passed within the offline security/unit test step. The secret-backed UAT runner itself was not invoked; no approved UAT runtime secret was present.
+- No Production mutation, migration application, fixture cleanup, merge, or Vercel deployment occurred.
+
+**Disposition:** A current Production-clone UAT snapshot now exists and has a fresh read-only RLS/relational backtest. CI is green for the isolated runner code. The branch cannot yet be used for writes because Neon protection is blocked by the current plan limit. Full acceptance remains blocked by Buyer Auth onboarding, Admin Buyer master visibility decision, Alpha allocation/route/lifecycle reconciliation, Beta commercial setup, role-code alignment, Field Capture Production release, real storage transfer, authenticated API round-trips, and employee sign-off.

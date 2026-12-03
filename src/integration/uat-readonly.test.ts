@@ -34,7 +34,7 @@ describe("isolated UAT read-only database acceptance", () => {
   it("requires the exact isolated UAT target and rejects Production fallback", () => {
     expect(preflight.ok, preflight.problems.join("; ")).toBe(true);
     expect(UAT_TARGET.projectId).toBe("purple-base-63944903");
-    expect(UAT_TARGET.branchId).toBe("br-winter-butterfly-b3tnsao9");
+    expect(UAT_TARGET.branchId).toBe("br-ancient-sun-b34xn9ko");
   });
 
   it("proves database identity and least-privilege runtime role", () => {

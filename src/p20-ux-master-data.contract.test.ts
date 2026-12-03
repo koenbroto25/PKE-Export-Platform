@@ -79,7 +79,7 @@ describe("P20 UX master-data and Project Manager contracts", () => {
     expect(dashboard).toContain("Export Process · Cross-check & Source Coverage");
     expect(dashboard).toContain("Production, packing & quality");
     expect(dashboard).toContain("Port & loading");
-    expect(dashboard).toContain("bank execution dan reconciliation belum tersedia");
+    expect(dashboard).toContain("bank transfer execution di luar scope Finance PKE");
     expect(dashboard).toContain("Official customs / permit status");
     expect(dashboard).toContain("Quantity / document reconciliation");
     expect(dashboard).toContain("Open-source / external cross-check");

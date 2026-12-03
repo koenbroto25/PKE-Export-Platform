@@ -6,9 +6,9 @@ import path from "node:path";
 
 export const UAT_TARGET = Object.freeze({
   projectId: "purple-base-63944903",
-  branchId: "br-winter-butterfly-b3tnsao9",
-  branchName: "p18-validation-111-corrected-20261123",
-  host: "ep-delicate-sound-b3senzbm.c-4.ap-southeast-1.aws.neon.tech",
+  branchId: "br-ancient-sun-b34xn9ko",
+  branchName: "p49-uat-current-20261204",
+  host: "ep-flat-cell-b38z0q95.c-4.ap-southeast-1.aws.neon.tech",
   database: "neondb",
   port: 5432,
   runtimeUser: "app_runtime_secure",
@@ -18,7 +18,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 export function validateUatTarget(env = process.env) {
   const problems = [];
   if (env.PKE_UAT_PROJECT_ID !== UAT_TARGET.projectId) problems.push("PKE_UAT_PROJECT_ID must identify the approved Neon project.");
-  if (env.PKE_UAT_BRANCH_ID !== UAT_TARGET.branchId) problems.push("PKE_UAT_BRANCH_ID must identify the isolated UAT branch.");
+  if (env.PKE_UAT_BRANCH_ID !== UAT_TARGET.branchId) problems.push("PKE_UAT_BRANCH_ID must identify the current isolated UAT branch.");
+  if (env.PKE_UAT_BRANCH_NAME !== UAT_TARGET.branchName) problems.push("PKE_UAT_BRANCH_NAME must identify the current isolated UAT branch.");
   const raw = env.PKE_UAT_DATABASE_URL;
   if (!raw || typeof raw !== "string") return { ok: false, problems: [...problems, "PKE_UAT_DATABASE_URL is required; DATABASE_URL fallback is forbidden."] };
   if (/\s/.test(raw)) return { ok: false, problems: [...problems, "PKE_UAT_DATABASE_URL contains whitespace."] };

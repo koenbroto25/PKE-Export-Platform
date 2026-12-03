@@ -117,7 +117,7 @@ describe("Neon private object storage UAT simulation/backtest", () => {
 
   it("cleans up the object when provider read-back checksum verification fails", async () => {
     const payload = Buffer.from("correct payload");
-    const corrupted = Buffer.from("corrupted payload");
+    const corrupted = Buffer.from("corrupt payload");
     let putSeen = false;
     const calls: string[] = [];
     const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {

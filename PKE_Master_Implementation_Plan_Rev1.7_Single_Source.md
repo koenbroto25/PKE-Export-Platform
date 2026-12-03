@@ -12068,7 +12068,7 @@ This is a source/readiness documentation correction only. It does not alter migr
 
 Finalisasi belum lama karena satu bug besar yang belum ditemukan. Penyebab utamanya adalah **Definition of Done yang bercampur**: source/CI simulation acceptance, persistent Neon-backed UAT, employee acceptance, dan Business Production Readiness selama ini diperlakukan seolah satu target yang sama. CI hijau berulang kali dipakai sebagai sinyal kemajuan, padahal CI browser menjalankan Manual Trial dengan `PKE_MANUAL_TRIAL_MODE=true`, `DATABASE_URL=""`, dan auth provider dinonaktifkan. Karena itu, tes tersebut tidak pernah membuktikan transaksi aplikasi tersimpan pada Neon.
 
-Status P27 terbaru tetap **1 PASS / 11 PARTIAL / 0 GAP / 2 BLOCKED**. Status ini bukan kegagalan CI; ini adalah kekurangan bukti integrasi dan kesiapan operasional di luar unit/contract tests.
+Status P27 setelah koreksi scope Finance pada 2026-12-03 adalah **1 PASS / 11 PARTIAL / 0 GAP / 1 BLOCKED / 1 OUT-OF-SCOPE**. Status ini bukan kegagalan CI; ini adalah kekurangan bukti integrasi dan kesiapan operasional di luar unit/contract tests.
 
 ### Bukti environment aktual — Neon read-only audit
 
@@ -12095,7 +12095,7 @@ Status P27 terbaru tetap **1 PASS / 11 PARTIAL / 0 GAP / 2 BLOCKED**. Status ini
 3. **Environment drift.** P49 source terbaru, UAT branch snapshot 23 November dengan Migration 115–118, dan Production yang hanya memiliki Migration 118/120 tidak berada pada schema baseline yang sama. Tanpa satu environment UAT yang eksplisit dan dapat dipakai untuk acceptance, hasil tes tidak bisa dipromosikan sebagai bukti Production.
 4. **Migration governance sengaja membatasi promosi.** Migration 115–117 tetap UAT-only; Migration 119 memiliki constraint yang cocok tetapi provenance ledger belum terverifikasi; Migration 120 sudah direkonsiliasi di Production. Mengubah status ini tanpa bukti/otorisasi akan merusak audit trail.
 5. **Synthetic demo dan live operational evidence berbeda.** Demo persona dan fixture membuktikan alur simulasi. Demo belum membuktikan identitas Buyer Production, real storage, GPS/telemetry, data resmi bea cukai, atau settlement.
-6. **External/owner dependencies belum tersedia.** AIS provider/license, bank mandate/execution (di luar scope Finance saat ini), official regulatory source/legal sign-off, live private-storage credentials, employee role sign-off, dan hosted deployment/monitoring belum dibuktikan. Vercel tetap sengaja tidak dijalankan sesuai instruksi owner.
+6. **External/owner dependencies belum tersedia.** AIS provider/license, official regulatory source/legal sign-off, live private-storage credentials, employee role sign-off, dan hosted deployment/monitoring belum dibuktikan. Eksekusi transfer bank bukan dependency: itu di luar scope Finance yang disepakati (reporting dan cash planning). Vercel tetap sengaja tidak dijalankan sesuai instruksi owner.
 7. **Status historis bertumpuk.** Section 55.41 menyimpan snapshot P27 lama (1/10/1/2); section 55.42 memperbarui status menjadi 1/11/0/2. Addendum historis yang tidak diringkas dalam satu status aktif menimbulkan risiko membaca checkpoint lama sebagai status terbaru.
 
 ### Disposisi: apa yang dapat ditutup sekarang dan apa yang tidak
@@ -12108,7 +12108,8 @@ Status P27 terbaru tetap **1 PASS / 11 PARTIAL / 0 GAP / 2 BLOCKED**. Status ini
 | UAT ↔ Production schema parity | PARTIAL / RELEASE BLOCKER | Tetapkan baseline dan keputusan migrasi; jangan menerapkan 115–117 ke Production tanpa otorisasi release yang eksplisit |
 | Buyer Production Live | BLOCKED_DATA/IDENTITY | Memerlukan Auth→Buyer mapping aktif, visibility grant yang sah, dokumen yang sudah approved/verified, dan uji RLS; jangan gunakan akun Admin sebagai Buyer |
 | Migration 119 provenance | BLOCKED_GOVERNANCE | Rekonstruksi sumber constraint dari bukti immutable; jangan membuat ledger palsu atau replay SQL |
-| AIS, bank, official regulatory source, real storage | BLOCKED_EXTERNAL / LEGAL | Memerlukan provider, kredensial, hak data, mandat, atau legal sign-off yang nyata |
+| AIS, official regulatory source, real storage | BLOCKED_EXTERNAL / LEGAL | Memerlukan provider, kredensial, hak data, atau legal sign-off yang nyata |
+| Bank transfer execution | OUT-OF-SCOPE | Finance tetap reporting/AP-AR/cash planning; tidak ada konektor transfer bank yang disyaratkan untuk acceptance aplikasi |
 | Employee UAT dan training sign-off | BLOCKED_OWNER | Uji per role oleh pemilik proses dan simpan bukti sign-off |
 | Hosted deployment/observability | NOT RELEASED | Vercel tetap skip sampai instruksi owner berubah |
 
@@ -12126,3 +12127,12 @@ Status P27 terbaru tetap **1 PASS / 11 PARTIAL / 0 GAP / 2 BLOCKED**. Status ini
 ### Batas eksekusi audit ini
 
 Tidak ada SQL write, migration apply/replay, Production business data seeding, Buyer identity/grant creation, branch deletion, merge, atau Vercel deployment. Tidak ada status readiness yang dinaikkan hanya karena tes simulasi lulus. Pekerjaan berikut yang benar-benar dapat mengubah status adalah persistent API→Neon UAT acceptance dengan akun demo dan storage provider yang sah; promosi Production dan external sign-offs tetap menunggu prasyarat/otorisasi masing-masing.
+
+
+## 55.44 Koreksi scope P27 — bank execution bukan blocker aplikasi (2026-12-03)
+
+Audit scope mengonfirmasi bahwa Finance pada PKE adalah reporting, AP/AR visibility, FX/cash planning dan pelaporan kewajiban. Transfer bank dan live bank settlement tidak termasuk mandat aplikasi saat ini. Karena itu slice `external-bank-execution` diubah dari `blocked` menjadi `out-of-scope`; status blocked kini hanya AIS provider/license. Ini bukan pengurangan kontrol keamanan dan tidak menambah kemampuan transfer dana.
+
+- P27 summary terbaru: **14 total / 1 PASS / 11 PARTIAL / 0 GAP / 1 BLOCKED / 1 OUT-OF-SCOPE**.
+- Test P27 diperbarui untuk memastikan klasifikasi ini tidak kembali menjadi blocker.
+- CI exact-head wajib memvalidasi perubahan kode dan test ini.

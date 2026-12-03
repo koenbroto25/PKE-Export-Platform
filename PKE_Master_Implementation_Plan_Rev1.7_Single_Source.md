@@ -12142,3 +12142,35 @@ Audit scope mengonfirmasi bahwa Finance pada PKE adalah reporting, AP/AR visibil
 - P27 summary terbaru: **14 total / 1 PASS / 11 PARTIAL / 0 GAP / 1 BLOCKED / 1 OUT-OF-SCOPE**.
 - Test P27 diperbarui untuk memastikan klasifikasi ini tidak kembali menjadi blocker.
 - CI exact-head wajib memvalidasi perubahan kode dan test ini.
+
+
+## 55.45 Hasil perbaikan audit scope dan exact-head CI — 2026-12-03
+
+**Code head validated:** `cb13efac61a7770b79ae49a70359b26dffa29563`  
+**Unit Tests:** Run #4296 — SUCCESS  
+**Dependency Audit Evidence:** Run #2648 — SUCCESS
+
+### Perubahan yang diterapkan
+
+1. P27 `external-bank-execution` berubah dari `blocked` menjadi `out-of-scope`. Summary sekarang **14 total / 1 pass / 11 partial / 0 gap / 1 blocked / 1 out-of-scope**. Satu-satunya P27 blocked adalah AIS provider/license.
+2. P23 `bank-execution-settlement` berubah dari `blocked-external` menjadi `out-of-scope`. P23 open count tidak lagi menghitung eksekusi bank sebagai pekerjaan aplikasi; external cross-check provider tetap blocked karena provider rights/credentials/freshness belum tersedia.
+3. Dashboard Finance/Cashier menjelaskan transfer bank berada di luar scope Finance PKE, bukan fitur yang belum selesai.
+4. Kontrak tes P23/P27 dan dua kontrak dashboard historis (Phase L dan P20) diselaraskan dengan scope yang telah disetujui.
+
+### Validasi exact-head
+
+- Unit Tests: **100/100 test files, 919/919 tests PASS**.
+- P23 operational UX gap matrix PASS; P27 vertical-slice matrix PASS.
+- P19 assurance, P22 lifecycle backtest, P24 AI benchmark, P25 security readiness PASS.
+- Migration release verifiers 052, 054, 055, 113–120 dan migration runner dry-run PASS sesuai status masing-masing; Migration 119 tetap prepared/not authorized.
+- Backend build, API typecheck, Docker build, frontend typecheck dan frontend build PASS.
+- Playwright loopback Manual Trial PASS: login directory, Buyer Trial isolation, Buyer/Supplier/Funder scopes, synthetic Field Capture receipt, Transporter/Driver/Checker/Warehouse hand-off, quantity tolerance, multi-role training, QC→PM hand-off dan final logout/reset.
+- Dependency Audit root/frontend PASS.
+
+### Revisi tes selama audit
+
+Run sebelumnya #4293 menemukan dua assertion lama yang masih mengharuskan teks dashboard menyebut bank execution sebagai fitur yang belum tersedia (917/919 pass). Assertion tersebut diperbarui pada Phase L dan P20; run #4296 pada exact code head di atas lulus 919/919. Ini mengonfirmasi adanya drift kontrak tes terhadap keputusan scope, bukan kegagalan runtime Finance.
+
+### Batas validasi tetap
+
+Playwright di atas masih menjalankan Manual Trial in-memory dengan `DATABASE_URL=""`. Hasil ini membuktikan simulasi browser, bukan persistent API→Neon acceptance. Neon Production dan UAT tidak diubah dalam pekerjaan ini; tidak ada migration apply, data seeding, Buyer mapping/grant creation, merge, atau Vercel deploy. Status UAT Complete dan Business Production Ready tetap belum tercapai sampai gerbang yang didefinisikan pada section 55.43 benar-benar memiliki bukti.

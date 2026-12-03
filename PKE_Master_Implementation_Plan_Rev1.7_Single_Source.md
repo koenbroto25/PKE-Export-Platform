@@ -12216,3 +12216,37 @@ The current `scripts/test-db/run-integration.mjs` and `scripts/test-db/preflight
 | Business Production readiness | NOT PASS | Migration drift, Buyer identity, provider/legal evidence, employee sign-off and deployment/monitoring gates remain. Vercel stays skipped. |
 
 **Next execution order:** (1) add and test a dedicated UAT-only integration preflight/runner without weakening the Production lock; (2) provision/link approved demo Auth identities for every required role and verify role/project assignments; (3) run authenticated API create/read/review and negative RLS tests against UAT; (4) perform application-mediated private object PUT/HEAD/GET and offline retry/conflict recovery; (5) execute role-by-role employee trial and record sign-off; (6) reconcile migration release decisions and external/owner prerequisites before any Production readiness claim. Do not apply Migration 119 or promote 115–117 to Production under this work item.
+
+
+## 55.47 Private bucket simulation and UAT storage backtest — 2026-12-03
+
+**Purpose:** advance the storage gate before employee manual trials, while separating simulated application behavior from real provider transfer evidence.
+
+### Neon UAT provider preflight (read-only / presign only)
+
+- Target remained isolated UAT branch `br-winter-butterfly-b3tnsao9` in project `purple-base-63944903`; Production was not accessed for storage writes.
+- Neon Object Storage reports enabled in `ap-southeast-1`, path-style addressing enabled, and bucket `pke-private-documents` has access level `private`.
+- Neon issued short-lived presigned `PUT` and `GET` URLs for a dedicated non-persistent preflight key under `uat-backtest/preflight/`, with `Content-Type: text/plain` bound for PUT. The signed URLs were not exposed in this record and were not used to transfer bytes.
+- The bucket prefix `uat-backtest/` remained empty after preflight. No object, test file, or business evidence was uploaded or created by these checks.
+
+### New deterministic application-level backtest
+
+Added `src/storage-neon-uat-backtest.test.ts` and included it in the root `npm test` suite. The six tests exercise:
+
+1. HTTPS, path-style SigV4 presigned PUT construction, short expiry, signed Content-Type, and no secret-key disclosure.
+2. Simulated application upload followed by provider-style HEAD metadata and GET byte-stream SHA-256 read-back verification.
+3. Wrong declared checksum rejected before any provider request.
+4. Path traversal, unsupported MIME type, empty length, and oversized metadata rejected before provider requests.
+5. Fail-closed behavior when credentials or the explicit Neon endpoint are missing.
+6. Corrupt read-back checksum detection and best-effort DELETE cleanup after a simulated provider response.
+
+The initial CI attempts exposed two test-fixture/assertion defects; both were corrected. On the latest code commit `e7ce8461e80963e1ca5cc737df9fe717ec6b98b9`, the Unit Tests workflow's offline security and unit-test step completed **SUCCESS**; Dependency Audit workflow #2655 also completed **SUCCESS**. The full Unit Tests workflow #4303 was still running through Docker/frontend/Playwright steps at the time this section was written; do not claim the full workflow complete until its final result is observed.
+
+### Honest evidence boundary
+
+- **PASS — application-level storage simulation/backtest:** the mocked adapter path covers PUT → HEAD → GET, checksum match, checksum rejection, corrupt read-back, cleanup, metadata/key validation, and fail-closed configuration.
+- **PASS — Neon storage configuration and presign generation:** provider reports enabled, private bucket is present, and Neon successfully generated temporary PUT and GET signatures.
+- **NOT YET PASS — real provider byte transfer:** no HTTP PUT/HEAD/GET was sent to Neon Object Storage, no object metadata/read-back from the real provider was observed, and no real byte-level cleanup was tested. The simulation cannot substitute for this proof.
+- **NOT YET PASS — application runtime credentials:** the UAT runtime must be configured with the actual Neon S3 endpoint/access key/secret in its server environment and exercised through the authenticated Field Capture upload/download routes.
+
+**Next order:** finish the current CI run; create the dedicated UAT-only API runner without weakening Production protection; configure UAT runtime credentials securely; then run one synthetic, namespaced object through the actual application route and verify PUT/HEAD/GET SHA-256 plus cleanup. Only after the other UAT blockers are closed should the employee device/manual acceptance be scheduled. Never treat presigned URL generation alone as a completed upload.

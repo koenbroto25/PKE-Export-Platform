@@ -141,7 +141,7 @@ describe("Neon private object storage UAT simulation/backtest", () => {
       "text/plain",
       payload,
       sha256(payload),
-    )).rejects.toThrow("Stored object size does not match");
+    )).rejects.toThrow("Stored object SHA-256 does not match");
     expect(putSeen).toBe(true);
     expect(calls).toEqual(["PUT", "HEAD", "GET", "DELETE"]);
   });

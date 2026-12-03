@@ -12515,3 +12515,16 @@ All probes used `app_runtime_secure` inside `READ ONLY` transactions:
 - No Production mutation, migration application, fixture cleanup, merge, or Vercel deployment occurred.
 
 **Disposition:** A current Production-clone UAT snapshot now exists and has a fresh read-only RLS/relational backtest. CI is green for the isolated runner code. The branch cannot yet be used for writes because Neon protection is blocked by the current plan limit. Full acceptance remains blocked by Buyer Auth onboarding, Admin Buyer master visibility decision, Alpha allocation/route/lifecycle reconciliation, Beta commercial setup, role-code alignment, Field Capture Production release, real storage transfer, authenticated API round-trips, and employee sign-off.
+
+## 55.53 UAT runner retargeting and final CI on current code head — 2026-12-04
+
+- Retargeted `scripts/test-db/uat-readonly-runner.mjs` and its tests to the fresh Production-clone snapshot `p49-uat-current-20261204` (`br-ancient-sun-b34xn9ko`; endpoint `ep-flat-cell-b38z0q95`). The runner now requires the explicit branch name as well as project ID, branch ID, and exact endpoint/database/runtime role; the stale 2026-11-23 snapshot is no longer its target.
+- Added negative guard coverage for wrong branch ID, wrong branch name, Production endpoint, wrong runtime role, and `DATABASE_URL` fallback.
+- The fresh branch has no branch protection because Neon rejected the protection request at the current plan's protected-branch limit. Its compute endpoint was suspended after read-only checks. Do not apply migrations or run write-path tests on this unprotected branch.
+- Unit Tests #4320 (run 47198775398, code head `40d3566ad7d73da8c4d6f6e8e393b43588f3c0f8`): **SUCCESS**. Offline guard/unit tests, P22/P23/P19 checks, release pins, backend and frontend builds/typechecks, Docker build, and loopback Playwright acceptance all passed.
+- Dependency Audit Evidence #2672 (run 47198775275): **SUCCESS**.
+- The actual secret-backed UAT runner remains **NOT RUN** because no approved UAT runtime connection secret was supplied through CI. This does not invalidate the successful static target-guard tests or direct Neon read-only SQL probes, but it is not a runner/API acceptance PASS.
+- The direct Neon read-only probes on the fresh clone confirmed the 173/173 RLS-enabled table baseline, fail-closed no-identity visibility, Admin and PM SQL-context visibility, Buyer fail-closed visibility without mapping/grants, zero relational orphans, and the Alpha lifecycle mismatch documented in section 55.52.
+- No Production writes, migration applications, fixture cleanup, merge to main, or Vercel deployment occurred.
+
+**Current gate:** software CI and dependency audit are green on the latest code head. Remaining blockers are controlled UAT write-path execution (branch protection/plan allowance and secret), authenticated role onboarding and Buyer mapping/grants, Alpha lifecycle/allocation/route workflow, Beta Buyer/contract setup, Admin Buyer master read policy decision, `loading_manager` → `master_of_loading` governance alignment, Field Capture Production release authorization, real object transfer, authenticated API round-trips, and employee trial sign-off.

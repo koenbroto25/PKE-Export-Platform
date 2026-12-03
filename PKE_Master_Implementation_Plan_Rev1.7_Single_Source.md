@@ -12250,3 +12250,95 @@ The initial CI attempts exposed two test-fixture/assertion defects; both were co
 - **NOT YET PASS — application runtime credentials:** the UAT runtime must be configured with the actual Neon S3 endpoint/access key/secret in its server environment and exercised through the authenticated Field Capture upload/download routes.
 
 **Next order:** finish the current CI run; create the dedicated UAT-only API runner without weakening Production protection; configure UAT runtime credentials securely; then run one synthetic, namespaced object through the actual application route and verify PUT/HEAD/GET SHA-256 plus cleanup. Only after the other UAT blockers are closed should the employee device/manual acceptance be scheduled. Never treat presigned URL generation alone as a completed upload.
+
+## 55.48 Production direct backtest — read-only baseline and RLS role matrix — 2026-12-03
+
+**Purpose:** perform direct verification against Neon Production before any synthetic write. This pass deliberately separates persisted owner-visible rows from runtime-visible rows and does not treat a zero-row RLS result without identity context as proof that the database is empty.
+
+### Target and change boundary
+
+- Neon project: `purple-base-63944903`; Production branch: `br-damp-shape-b3xlh4nr`; database: `neondb`.
+- Branch status is ready, but the branch metadata reports `protected=false`. Existing recovery/backup branches are older snapshots (latest observed named Production recovery clone is 2026-11-28); no current 2026-12-03 snapshot or restore drill was established in this pass.
+- All SQL statements executed against Production were read-only SELECT/catalog inspection or transaction-local identity-context probes. No SQL INSERT/UPDATE/DELETE, schema change, migration, Auth user mutation, bucket object creation, merge, or Vercel deployment occurred.
+- CI exact code head `e7ce8461e80963e1ca5cc737df9fe717ec6b98b9`: Unit Tests workflow #4303 **SUCCESS**, Dependency Audit #2655 **SUCCESS**. Unit suite: **101 test files / 925 tests PASS**. Docker build, backend build/typecheck, frontend typecheck/build, and Playwright loopback Manual Trial all completed successfully. Playwright used synthetic in-memory data; it is not persistent API→Neon acceptance.
+
+### Production data baseline — database-owner read
+
+The Production database is **not empty**. Owner-visible counts observed:
+
+| Table / entity | Rows |
+|---|---:|
+| `users` | 24 |
+| `projects` | 2 |
+| `buyers` | 1 |
+| `pks_sites` | 1 |
+| `ports` | 1 |
+| `truck_trips` | 1 |
+| `warehouse_receipts` | 1 |
+| `shipments` | 1 |
+| `project_work_items` | 0 |
+| `project_export_documents` | 0 |
+| `audit_events` | 13 |
+| Active Buyer Auth mappings | 0 |
+| Active Buyer visibility grants | 0 |
+| Neon Auth users | 1 |
+
+All 24 application user records were active in the aggregate role query. Only one application user has a Neon Auth link (Admin); the other 23 do not. The rows may be legacy fixtures/demo seed data, but provenance was not established. **Do not assume Production is empty, overwrite these records, or delete them as cleanup.** Owner confirmation and row-level provenance classification are required before any seed/reset plan.
+
+There are 23 active project-role assignments spanning 18 role codes across the two projects. Production still has project-role code `loading_manager` (two role rows) and has no `master_of_loading` role code. This conflicts with the agreed Master of Loading naming and requires a migration/role-governance reconciliation before all-role acceptance. No migration was applied during this audit.
+
+### Production Auth readiness
+
+- Neon Auth is enabled and email/password authentication is enabled, but sign-up is disabled and email verification is required.
+- Trusted origin is limited to `https://pke-export-platform.vercel.app`; localhost is not allowed. Vercel remains skipped per owner instruction.
+- Neon Auth contains one user; only the Admin application account is linked. No real authenticated session could be established for PM, Master of Loading, Finance, field roles, or Buyer in this pass.
+- Active Buyer Auth mappings and active visibility grants are both zero. Buyer live portal acceptance is therefore **BLOCKED**, not PASS.
+
+### Runtime role and RLS inspection
+
+- `app_runtime_secure` is not SUPERUSER, has no BYPASSRLS, CREATEDB, or CREATEROLE.
+- Across 175 public base tables: 173 have RLS enabled, 82 have FORCE RLS, and two policy/configuration tables have RLS disabled: `pke_project_role_permission_allowlist` and `pke_project_role_policy`. Those two tables have no grants to `app_runtime_secure` or PUBLIC; direct runtime SELECT attempts returned permission denied. This is an owner-only privilege boundary, not evidence of runtime access.
+- The remaining tables with RLS enabled but without FORCE RLS remain subject to RLS for the non-owner runtime role; no BYPASSRLS privilege was found. FORCE-RLS coverage is still a hardening opportunity, not by itself proof of an exploitable bypass.
+- **PASS — no-identity fail-closed probe:** as `app_runtime_secure`, `pke_current_user_id()` returned NULL and visible Users/Projects were zero.
+- **PASS — Admin-context RLS probe:** transaction-local Admin identity resolved correctly, `pke_is_platform_admin()` returned true, and the Admin context saw 24 users and 2 projects. It saw zero Buyers; Buyer SELECT policies are project-permission/mapping based, with no global platform-admin SELECT policy. Confirm whether Admin is intentionally excluded from the global Buyer directory; if Admin Control Center must manage/inspect all Buyer master records, this is a permission/UX gap.
+- **PASS — PM project-context probe:** a PM identity with an active assignment, set only inside the SQL transaction, had `project.view` and `buyer.visibility.manage` permissions and saw one assigned Project and one Buyer.
+- **PASS — Buyer fail-closed probe:** the existing Buyer-role user without an Auth mapping/grant saw zero Projects, Shipments, Export Documents, and Buyers.
+- A 23-assignment role-context matrix was exercised using transaction-local identity settings. It demonstrates differing per-role visibility and project scoping, but is **not** an authenticated API test or a complete role-by-role expected-result acceptance matrix. Several role contexts have no `project.view` permission while retaining narrower table access; expected behavior must be compared against the approved role matrix before sign-off.
+
+### Production Object Storage preflight
+
+- Neon Object Storage is enabled in `ap-southeast-1`; bucket `pke-private-documents` exists with `private` access.
+- Prefix `pke-backtest/` was empty. Neon successfully generated short-lived presigned PUT and GET URLs for a namespaced preflight key.
+- The signed URLs were not used for byte transfer. No object was uploaded, read back, or deleted. Therefore **provider configuration and presign generation PASS; real PUT/HEAD/GET byte transfer remains NOT PASS**.
+- No application-mediated upload route was exercised because no authenticated app runtime session and no supported HTTP transfer execution path were available in this work session.
+
+### Production backtest gate disposition
+
+| Gate | Status | Evidence / remaining condition |
+|---|---|---|
+| Exact-head software CI | PASS | #4303, 101 files / 925 tests; #2655 Dependency Audit; full workflow SUCCESS |
+| Production database catalog/ledger read | PASS | Production branch and migration history read; Migration 118 and 120 applied; Migration 119 absent/prepared only; 115–117 are not in Production |
+| Production data provenance | BLOCKED | 24 users, 2 Projects and operational-looking rows exist; determine whether these are intended fixtures or protected records before seeding/cleanup |
+| Runtime role privilege baseline | PASS | Least-privilege flags verified; 2 policy/config tables are owner-only |
+| RLS identity-context probes | PARTIAL/PASS by tested context | Admin, PM and Buyer SQL context probes performed; not authenticated API round-trips or complete expected matrix |
+| All-role Neon Auth login | BLOCKED | Only Admin linked; 23 application users unlinked; signup disabled |
+| Buyer live visibility | BLOCKED | 0 active Buyer Auth mappings and 0 active visibility grants |
+| API→Production persistent round-trip | NOT RUN | No authenticated sessions/runtime invocation available; Vercel intentionally skipped |
+| Private storage real transfer | NOT PASS | Presign generated; no byte-level PUT/HEAD/GET/DELETE |
+| Current Production backup/restore readiness | BLOCKED | Production branch unprotected; no current-date recovery snapshot or restore drill verified |
+| Master of Loading role reconciliation | BLOCKED | Production role code remains `loading_manager`; `master_of_loading` absent |
+| Employee trial/sign-off | NOT RUN | Requires usable role accounts and a completed technical acceptance path |
+
+### Required next steps — no destructive Production cleanup
+
+1. Confirm the provenance and retention requirement for the 24 existing application users, 2 Projects, Buyer, shipment/truck/warehouse records, and 13 audit events. Treat all as protected until confirmed otherwise.
+2. Establish a current recoverable Production snapshot/backup and verify restore procedure before any Production write-based backtest. Production branch protection currently reports false.
+3. Reconcile `loading_manager` to the agreed Master of Loading role using a verified release package and explicit migration decision; do not replay Migration 120 or promote 115–117/119 without their release gates.
+4. Provision/link approved role-specific Neon Auth identities through the supported secure onboarding flow; do not create arbitrary email identities or expose credentials.
+5. Create Buyer Auth mapping and visibility grants only for a verified Buyer identity and explicit project scope, then run authenticated negative/positive Buyer API tests.
+6. Run application API→Production→read-back acceptance for project lifecycle, field capture, warehouse, shipment, documents, and Buyer portal using namespaced TEST_ONLY records with a manifest and cleanup verification. Do not seed or clean existing rows.
+7. Perform real private bucket PUT/HEAD/GET/checksum/DELETE through the application route using server-side Production credentials; do not treat presign generation as upload success.
+8. Re-run exact-head CI and record employee operational sign-off after the technical gates pass.
+
+**Conclusion:** the Production direct audit is complete for read-only baseline and selected RLS probes, but the requested full end-to-end Production backtest is **not complete**. It is unsafe to seed or clean Production while the existing records' provenance is unknown, and authenticated API/storage round-trips were not executable. No Production data or schema was changed in this pass.
+

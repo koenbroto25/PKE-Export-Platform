@@ -12131,6 +12131,8 @@ Tidak ada SQL write, migration apply/replay, Production business data seeding, B
 
 ## 55.44 Koreksi scope P27 — bank execution bukan blocker aplikasi (2026-12-03)
 
+- P23 juga direkonsiliasi: `bank-execution-settlement` diubah menjadi `out-of-scope`, bukan `blocked-external`; ringkasan P23 menghitung hanya gap/partial/blocked-external sebagai pekerjaan terbuka. Dashboard Finance/Cashier kini menyatakan transfer bank di luar scope Finance PKE, bukan fitur aplikasi yang belum selesai. External cross-check provider tetap blocked karena rights/credentials/freshness belum tersedia.
+
 Audit scope mengonfirmasi bahwa Finance pada PKE adalah reporting, AP/AR visibility, FX/cash planning dan pelaporan kewajiban. Transfer bank dan live bank settlement tidak termasuk mandat aplikasi saat ini. Karena itu slice `external-bank-execution` diubah dari `blocked` menjadi `out-of-scope`; status blocked kini hanya AIS provider/license. Ini bukan pengurangan kontrol keamanan dan tidak menambah kemampuan transfer dana.
 
 - P27 summary terbaru: **14 total / 1 PASS / 11 PARTIAL / 0 GAP / 1 BLOCKED / 1 OUT-OF-SCOPE**.

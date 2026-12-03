@@ -12022,3 +12022,36 @@ Implemented and backtested:
 - No Migration 119 SQL was applied and no false ledger record was created.
 - No Production business fixtures or demo data were inserted. Only Migration 120 audit metadata was reconciled.
 - P39 logistics demo slice is closed for Manual Trial. P39 overall and P40 remain partial/blocked only where live source, external provider, legal authority or employee sign-off evidence is genuinely required.
+
+
+## 55.42 P49 readiness correction — Field Capture implementation and P27 gap reclassification (2026-12-03)
+
+### Source audit and evidence boundary
+
+Audit of the exact P49 branch found that the older UX-04A checkpoint and P27 matrix had not been reconciled with the later implementation. The active Field Capture page and backend now include:
+- Assignment list from the authenticated Project work-item API; online revalidation of active assignment and current assignee before every sync.
+- Principal/Project-partitioned IndexedDB draft and assignment cache; image Blob retention and local SHA-256 where Web Crypto is available.
+- Explicit offline queue states (queued, syncing, synced, failed, conflict, needs-review), manual retry/sync, and preservation of failed/conflicted local drafts. The current page does not demonstrate an automated retry/backoff scheduler or a complete conflict-resolution workflow.
+- Authenticated same-origin server-proxied evidence upload with MIME/size checks, Project/capture/task binding, provider PUT followed by HEAD/GET verification and SHA-256 comparison; best-effort deletion on verification mismatch.
+- Server-side idempotent submission, identity/assignment/permission checks, immutable receipt/audit event, independent maker-checker review and final accept/reject decision.
+- Buyer milestone publication only after accepted Field Capture review, with sensitive evidence keys, GPS precision and internal notes excluded from Buyer projection.
+- Synthetic loopback Playwright Manual Trial includes Field Manager local draft → server-memory receipt and the separate Buyer Trial flow. Root CI includes API, upload proxy, review UI, storage-adapter, Field Capture and P27 contract tests.
+
+### Corrected readiness disposition
+
+P27 matrix previously reported 1 pass, 10 partial, 1 gap, 2 blocked. The “live API→Neon→frontend” row was too broad to remain a gap because authenticated runtime route contracts and active frontend integration exist, with specific synthetic browser/API evidence. It is reclassified **PARTIAL**, not PASS: no complete operational vertical-slice acceptance against the live Neon-backed runtime has been established.
+
+Updated P27 count: **1 pass, 11 partial, 0 gap, 2 blocked**. The remaining gap is not hidden: the complete authenticated API→Neon→frontend acceptance remains an explicit limitation within the partial row. P39 production/packing/QC/lab, warehouse/inventory-release and cross-document quantity reconciliation remain partial. AIS license and external bank execution remain blocked external prerequisites.
+
+### What these checks prove — and do not prove
+
+- CI mock/fetch-provider tests prove adapter behavior under controlled responses, not reachability or correctness of the real Neon Object Storage provider.
+- Loopback browser acceptance proves the Manual Trial server-memory simulation, not a persistent Neon transaction, live storage credentials, weak-network device recovery, or hosted production-origin behavior.
+- Offline queue supports manual retry and retained error/conflict states; automated retry/backoff and user-mediated resolution of conflicting server state are not accepted as complete.
+- IndexedDB is partitioned by principal and Project but is not encrypted. This remains a privacy/device lifecycle limitation; local cache cleanup on explicit account lifecycle actions must be verified separately.
+- No provider, regulation, Buyer Production identity, employee sign-off, or live business event is inferred or fabricated.
+
+### Execution boundary
+
+This is a source/readiness documentation correction only. It does not alter migration SQL, apply any migration, write Neon Production, insert business/demo data into Production, merge branches, remove retained branches, or deploy Vercel. Exact-head CI is required before this correction is accepted. The stale UX-04A checkpoint is historical evidence and must not be read as current implementation status without this P49 addendum.
+

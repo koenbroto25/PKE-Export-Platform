@@ -1341,7 +1341,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const advances=await request("/api/v1/cash-advances?projectId=DEMO-PROJECT-0001",auth(finance));
     expect(advances.status).toBe(200);
     expect(advances.body).toMatchObject({canApprove:true,canViewAll:true,canRequest:false});
-    const movements=await request("/api/v1/inventory-movements?projectId=DEMO-PROJECT-0001",auth(finance));
+    const pm=await login("pm");
+    const movements=await request("/api/v1/inventory-movements?projectId=DEMO-PROJECT-0001",auth(pm));
     expect(movements.status).toBe(200);
   });
 

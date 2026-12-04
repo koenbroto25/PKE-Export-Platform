@@ -13169,3 +13169,41 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 - The frontend additionally requires `VITE_PKE_MANUAL_TRIAL_MODE=true` and a loopback browser hostname. Vite binds to `127.0.0.1:3001` and proxies `/api/v1` to the loopback API at `127.0.0.1:3000`.
 - Local launch: set the server variables in the root development environment; set `VITE_PKE_MANUAL_TRIAL_MODE=true` and optionally `PKE_MANUAL_TRIAL_API_ORIGIN=http://127.0.0.1:3000` in `frontend/.env.local`; start the API with `npm run dev`; start the frontend with `npm run frontend:dev`; open `http://127.0.0.1:3001`.
 - The simulator is in-memory and resets after the last demo session logs out. It does not use Neon for demo business-state persistence. Do not point a shared public host at this mode. For multi-device employee training, use a separate non-production deployment design with explicit host allowlisting and appropriate session/data isolation; do not weaken the loopback guard in Production.
+
+## P63 — Independent audit corrections and acceptance gate hardening (4 Desember 2026)
+
+### P63.1 Audit basis and exact-head CI evidence
+- The repository default branch is `main`. The P62 application-code head remains `ad2ff0db7ab7fc54e97b951583d9efb4168690e1`; the subsequent documentation-only commit is `bd6ccb247b7e409466d469be149ee2bcde50f214`.
+- GitHub Actions on the P62 code head completed successfully: Unit Tests run 47309429007 and Dependency Audit Evidence run 47309429019. Actions on documentation head `bd6ccb2` also completed successfully: Unit Tests run 47310171978 and Dependency Audit Evidence run 47310172064.
+- The reported 936-test / 102-file result is evidence for the P62 code head workflow, not evidence that the new P63 storage gate change has already passed. The P63 commits trigger new workflows; the latest run must be checked before accepting these corrections.
+
+### P63.2 Storage gate corrected
+- Independent review confirmed `src/storage.ts` accepts either the `PKE_STORAGE_*` names or their `AWS_*` aliases. The workflow maps the four AWS Actions secrets into PKE storage environment variables; therefore the secret-name mapping is consistent.
+- A real gap existed: the Unit Tests workflow's conditional storage acceptance step checked endpoint/access key/secret key but omitted region, while the round-trip script could otherwise fall back to a default region. This allowed incomplete provider configuration to reach acceptance.
+- Commit `2817c91cea9061fd51bf102ff752b9ebb79729d3` changes `scripts/verify-private-storage-roundtrip.ts` to require all four configuration values: endpoint, region, access key, and secret key (each supporting the PKE name or AWS alias). Missing values now fail explicitly rather than silently using a default region.
+- Commit `0a67a2110b54231f0d5f69827292cf2cd4722046` changes the Unit Tests workflow condition so the real PUT/HEAD/GET checksum round-trip runs only when all four GitHub Actions values are present.
+- The test uses a unique synthetic key under `uat-acceptance/storage-roundtrip/`, checks size and SHA-256 after provider read-back, and attempts deletion in a finally block. If cleanup fails, it fails the workflow and identifies the unique namespace for operator cleanup. This is still **NOT VERIFIED** until an Actions run with all four secrets configured reports the provider round-trip and cleanup as PASS.
+
+### P63.3 Manual Trial scope and training boundary
+- Code inspection confirms Manual Trial is explicitly denied for `NODE_ENV=production`, requires a loopback bind host, uses in-memory state, and skips Neon/PostgreSQL/Auth/storage/external provider initialization. The browser acceptance runs on loopback only. It is not a hosted multi-device training service.
+- Manual Trial intentionally disables private binary upload/download, live Neon Auth account provisioning/status/reset, and external notification delivery. Synthetic metadata and JSON report artifacts are not equivalent to real binary storage or external delivery.
+- A shared employee training environment therefore remains a separate non-production deployment requirement. Do not weaken the loopback guard, publish the in-memory simulator, or point it at Production. It needs isolated persistent demo state, strict host/origin allowlisting, per-user sessions, reset controls, audit isolation, and no production credentials/data.
+
+### P63.4 Payment policy reaffirmed
+- Payment execution remains prohibited by owner policy P61. The simulator and application must deny initiation/update paths and must not emit payment settlement success. Payment obligations, AP/AR visibility, cash planning, approval records, and externally confirmed evidence/reconciliation remain reporting/management workflows only. This is not a release blocker.
+
+### P63.5 Remaining owner-controlled gates
+1. Configure the four GitHub Actions secrets from the existing Vercel server-side values: `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. Do not disclose their values in chat. Then verify that the Unit Tests workflow runs the storage acceptance step (not skipped) and confirms cleanup.
+2. For live employee identity provisioning, the owner must explicitly decide when to enable it, set the two Production flags, configure the signed Neon Auth webhook for `user.before_create` and `user.created`, redeploy, then validate one synthetic identity end-to-end before any employee accounts are created. This is not needed for local synthetic Manual Trial.
+3. Employee manual walkthrough/training must be performed by staff. Local loopback training is available for a single computer. Multi-device simultaneous training requires the separate non-production training-host design described in P63.3.
+4. External email/SMS/WhatsApp notification integration is optional unless the owner makes it a launch requirement; no provider has been selected or configured in this audit.
+
+### P63.6 Acceptance status
+- **PASS (prior exact head):** P62 code head regression, browser loopback acceptance, dependency audit, and read-only isolated Neon UAT workflows as recorded in P62.2.
+- **PASS (policy):** payment execution remains disabled/fail-closed and excluded from readiness blockers.
+- **IMPLEMENTED, NEW CI PENDING:** complete storage configuration validation and four-field Actions gate, committed in P63.2.
+- **NOT VERIFIED:** actual private object-storage provider transfer until the new CI storage step runs with all secrets and passes PUT/HEAD/GET checksum plus cleanup.
+- **NOT READY for real employee identity onboarding:** Production provisioning/webhook configuration and one synthetic identity synchronization test remain owner-controlled.
+- **READY for controlled local synthetic trial only:** loopback Manual Trial is available; shared multi-device training is not yet provided.
+- **NOT FINAL LIVE GO-LIVE ACCEPTANCE:** storage verification, live identity acceptance (before real accounts), and human trial/training remain open. These must not be described as application-code defects or silently marked PASS.
+

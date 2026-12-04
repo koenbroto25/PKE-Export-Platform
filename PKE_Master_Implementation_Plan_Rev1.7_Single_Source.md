@@ -13207,3 +13207,23 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 - **READY for controlled local synthetic trial only:** loopback Manual Trial is available; shared multi-device training is not yet provided.
 - **NOT FINAL LIVE GO-LIVE ACCEPTANCE:** storage verification, live identity acceptance (before real accounts), and human trial/training remain open. These must not be described as application-code defects or silently marked PASS.
 
+
+
+## P64 — Platform Admin cross-Project workspace access correction (4 Desember 2026)
+
+### P64.1 Reported defect and root cause
+- The Production screenshot shows a signed-in user labelled **Platform Admin** selecting a `[TEST FIXTURE]` Project, but the Ringkasan page displays the generic message that the user must have an active role in that Project.
+- The defect is in the frontend access policy: `hasPageAccess('dashboard')` fell through to the ordinary Project-membership check whenever a Project context was selected. Platform Admin was recognized for some special pages, but not granted a global internal-workspace bypass. As a result, a Platform Admin without a row in `project_members` / active Project role assignments was incorrectly denied the dashboard.
+- This contradicts the intended distinction between a platform principal and Project-scoped users. Platform Admin must not need to be added as a member or assigned a Project role to inspect and govern any Project.
+
+### P64.2 Code correction committed
+- Commit `73e42728924c35be6b64da3eb0da8e5875fda294` updates `frontend/src/role-permissions.ts`: Platform Admin can enter internal workspace pages across selected Projects without waiting for, or depending on, Project membership and per-Project permission results.
+- The bypass does not convert Platform Admin into a Buyer/Supplier/Transporter/Warehouse/Funder persona and does not enable the isolated Manual Trial training simulator in Production.
+- The permission helper preserves explicit denials for payment approve/execute/request/reconcile and Accounting post/reverse. Payment execution remains outside PKE by owner policy.
+- Commit `ac252963447fce264d03eb14c95a0131af9b6a98` adds focused regression tests for cross-Project access, partner-portal separation, and prohibited financial actions.
+
+### P64.3 Important acceptance boundary
+- The frontend denial shown in the screenshot is corrected in source. This does **not by itself prove that every project-scoped API query and Neon RLS policy returns all intended Project data to Platform Admin**. Several historical permission-boundary migrations deliberately removed blanket Platform Admin bypasses from operational table policies. Backend/API and RLS behavior must therefore be tested before this is called fully accepted.
+- Required verification: run frontend/unit CI on the exact latest commit; sign in as the Platform Admin in Production; select at least two different synthetic/test Projects, including one where the admin has no Project membership; verify Ringkasan, Project list, and permitted read/write workflows. Confirm that restricted payment actions remain unavailable.
+- If any API returns 403 or empty data solely because the Platform Admin lacks Project membership, treat it as a backend/RLS gap and correct the relevant resource policy with explicit Platform Admin governance access. Do not solve it by inserting fake Project memberships or by granting payment execution.
+- Current status: **frontend fix committed; automated CI and Production browser verification pending; backend/RLS cross-Project data acceptance not yet verified**.

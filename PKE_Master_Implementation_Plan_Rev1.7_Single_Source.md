@@ -12666,7 +12666,7 @@ No Production data or schema was changed while making this correction.
 ### P53.1 Baseline Production yang diverifikasi
 
 - PostgreSQL 18.7; koneksi database terkonfirmasi.
-- 24 akun aplikasi aktif, 2 project, 1 Buyer, 1 contract Alpha, 2 contract programs (Alpha dan Beta), 1 shipment, 1 truck trip, 1 warehouse receipt, 1 inventory lot, 2 tracking events, 1 loading operation, dan 1 loading ticket.
+- 24 akun aplikasi aktif, 2 project, 1 Buyer, 1 contract Alpha, 2 contract programs yang terhubung ke Project (Alpha dan Beta), serta 1 contract program aktif tambahan bernama mr.tang yang project_id/buyer_id/contract_id-nya NULL; juga 1 shipment, 1 truck trip, 1 warehouse receipt, 1 inventory lot, 2 tracking events, 1 loading operation, dan 1 loading ticket. Record mr.tang tidak dihitung sebagai program Alpha/Beta dan tidak diubah; perlakukan sebagai record projectless yang perlu verifikasi provenance.
 - Hanya Admin yang mempunyai neon_auth_user_id; 23 akun fixture lain tidak memiliki tautan Neon Auth.
 - Alpha Contract Program terhubung ke Alpha Overseas Buyer dan Alpha PKC Export Contract. Beta Contract Program belum memiliki Buyer maupun Contract.
 - Active PM appointment = 0; project_pm_ownership = 0. Akun PM sudah ada sebagai fixture dan memiliki project-role assignments, tetapi belum memiliki appointment-first ownership record.

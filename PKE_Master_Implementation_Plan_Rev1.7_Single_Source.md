@@ -12655,3 +12655,113 @@ All probes used `app_runtime_secure` inside `READ ONLY` transactions:
 - **New isolated UAT branch:** NOT REQUIRED for current owner-directed Production backtest; no new branch created.
 
 No Production data or schema was changed while making this correction.
+
+
+---
+
+## P53 — Backtest langsung Neon Production dan koreksi Buyer RLS (4 Desember 2026)
+
+**Target:** Neon Production project purple-base-63944903 / branch br-damp-shape-b3xlh4nr / database neondb. Seluruh backtest role-context dijalankan langsung pada Production. Tidak membuat atau memakai branch UAT baru. Fixture bisnis yang sudah ada tidak di-reset, tidak diganti, dan tidak dihapus.
+
+### P53.1 Baseline Production yang diverifikasi
+
+- PostgreSQL 18.7; koneksi database terkonfirmasi.
+- 24 akun aplikasi aktif, 2 project, 1 Buyer, 1 contract Alpha, 2 contract programs (Alpha dan Beta), 1 shipment, 1 truck trip, 1 warehouse receipt, 1 inventory lot, 2 tracking events, 1 loading operation, dan 1 loading ticket.
+- Hanya Admin yang mempunyai neon_auth_user_id; 23 akun fixture lain tidak memiliki tautan Neon Auth.
+- Alpha Contract Program terhubung ke Alpha Overseas Buyer dan Alpha PKC Export Contract. Beta Contract Program belum memiliki Buyer maupun Contract.
+- Active PM appointment = 0; project_pm_ownership = 0. Akun PM sudah ada sebagai fixture dan memiliki project-role assignments, tetapi belum memiliki appointment-first ownership record.
+- Active Buyer Auth mapping = 0; Buyer visibility grant = 0; export document = 0.
+- Project work items = 0; Field Capture submission/review = 0. Tabel Field Capture sudah tersedia di Production, tetapi positive lifecycle belum memiliki work item maupun receipt untuk diuji.
+
+### P53.2 Backtest RLS seluruh 24 persona Production
+
+Semua probe menggunakan role app_runtime_secure dan transaction-local app.current_user_id/app.current_project_id. Query bersifat read-only. Hasil pasca koreksi Migration 121:
+
+- Admin: 2 Projects dan 1 Buyer terlihat; Shipment/receipt/lot tidak terlihat melalui kebijakan runtime saat ini.
+- PM Alpha: 1 Project Alpha, 1 Shipment, 1 Receipt, 1 Lot, dan 1 Buyer Alpha terlihat.
+- PM Beta: 1 Project Beta terlihat; Buyer Alpha tidak terlihat.
+- Viewer Beta: hanya 1 Project Beta terlihat; tidak memiliki project.update.
+- Buyer Alpha tanpa Neon Auth mapping/grant: 0 Project, Buyer, Shipment, Receipt, Lot, dan Document terlihat (fail-closed).
+- Warehouse Alpha: 1 Receipt dan 1 Lot terlihat; Finance/Accounting tidak terlihat.
+- Loading Manager Alpha: 1 Shipment dan 1 Lot terlihat sesuai role scope yang terpasang.
+- Field Manager Alpha: Project Alpha terlihat; shipment/receipt/lot tidak terbuka tanpa permission yang sesuai.
+- Finance/Cashier/Procurement/Project Admin hanya melihat Buyer melalui permission yang berlaku; Buyer Beta tidak ada.
+- Inactive PM Beta dan expired PM Beta: 0 Project terlihat.
+- Seluruh 24 persona diuji ulang setelah Migration 121; tidak ada PM Beta yang masih dapat membaca Buyer Alpha.
+
+### P53.3 Defect keamanan ditemukan dan diperbaiki di Production
+
+**Temuan awal:** policy buyers_project_visibility_manager_read hanya memeriksa buyer.visibility.manage pada current_project_id, tetapi tidak menghubungkan baris Buyer dengan Contract Program pada Project tersebut. Akibatnya PM Beta yang belum memiliki Buyer di Project Beta dapat membaca Buyer Alpha. Ini merupakan scope leak antar-Project.
+
+**Perbaikan:** Migration 121 mempersempit policy PM agar Buyer harus terhubung ke Contract Program aktif pada Project yang sedang dipilih dan PM harus memiliki buyer.visibility.manage pada Project itu. Ditambahkan policy SELECT khusus Platform Admin agar Admin Control Center dapat membaca canonical Buyer master. Mutasi Buyer tetap memakai workflow dan guard yang sudah ada. Buyer catalog untuk negosiasi sebelum Project tetap melalui pke_pm_buyer_catalog(), yang mensyaratkan active global PM appointment.
+
+- Source: migrations/121_buyer_project_scope_rls_fix.sql
+- GitHub commit: 7bf2e579105ed08eee140c2fb673859109e07fcc
+- SHA-256: b2e0776d5397f95fca1a7deecb5065fe969f5474faf734e9080c0e014ca522ca
+- Production migration_history: ID 82, status applied, applied_at 2026-12-04T05:31:01.027Z.
+- Post-apply role matrix: PM Alpha sees Buyer Alpha = 1; PM Beta sees Buyer Alpha = 0; Admin sees Buyer master = 1.
+- No user, project, Buyer, shipment, receipt, inventory, Auth, mapping, grant, or document fixture rows were modified by Migration 121.
+- Exact-head CI/status for the migration source commit returned no workflow run/status record at verification time. Do not claim CI PASS for commit 7bf2e57. No Vercel deployment was initiated.
+
+### P53.4 Production write-permission probes — rollback only
+
+Production write checks used SAVEPOINT and ROLLBACK TO SAVEPOINT within one database transaction. The probes did not persist changes:
+
+| Probe | Affected rows | Result |
+|---|---:|---|
+| PM Alpha update Project Alpha | 1 | PASS — permitted |
+| Viewer Beta update Project Beta | 0 | PASS — denied by RLS |
+| Platform Admin update Project Alpha | 1 | PASS — Admin policy applies |
+| Platform Admin update Alpha Shipment | 0 | DENIED — no matching Admin shipment update policy in current runtime context |
+
+The Admin shipment result is recorded as a scope/UX question for the Admin Control Center, not automatically broadened in this migration. If Admin must inspect or update operational child records globally, that must be designed as an explicit read/action matrix rather than bypassing RLS broadly.
+
+### P53.5 Relational and operational chain checks
+
+**PASS — 7/7 foreign-key linkage checks:** shipment→project, shipment→PKS, shipment→port, trip→project, receipt→trip, receipt→lot, and tracking event→trip each returned zero orphan rows.
+
+**PASS — existing field evidence:** two tracking events (departure/arrival) are verified, QR-scanned and contain GPS coordinates. Warehouse receipt is 400 MT, verified and accepted. The linked inventory lot is 400 MT, available, quality passed, with no held/reserved quantity.
+
+**BLOCKED — Alpha quantity/lifecycle reconciliation:**
+- Shipment SHP-FIX-ALPHA-001 = 400 MT, status pending.
+- Truck Trip = completed.
+- Warehouse Receipt = 400 MT, verified/accepted.
+- Inventory Lot = 400 MT, available/quality passed.
+- Loading Operation = 350 MT, planned.
+- Loading Ticket = 350 MT, pending.
+- Shipment allocations = 0.
+- Active verified PKS→Port route for the shipment's exact PKS and Port = 0.
+- Loading acceptances = 0.
+
+There is a 50 MT difference between shipment/receipt/lot (400 MT) and loading plan/ticket (350 MT). Do not auto-allocate, complete the shipment, verify the ticket, or fabricate a route. The discrepancy must be reconciled by authorized roles with source evidence and audit trail.
+
+**BLOCKED — Beta commercial setup:** Beta Project has a Contract Program but Buyer and Contract references are NULL. The intended sequence remains Admin appointment → PM negotiation → PM Project creation; do not attach Alpha Buyer to Beta merely to make the test pass.
+
+**BLOCKED — PM appointment-first positive path:** active PM appointment and project_pm_ownership are both zero. pke_admin_appoint_pm requires an active PM user with a linked Neon Auth identity. Existing PM fixture users are not linked; therefore the positive appointment/create-project API path cannot be completed using current live identities without secure identity onboarding.
+
+**BLOCKED — Buyer live path:** Buyer fixture has no Neon Auth UUID; mappings and grants are zero. Mapping activation also requires independent review. There is only one Platform Admin account currently, so the current Production identity set cannot demonstrate the complete independent maker-checker lifecycle. No fake Auth UUID or Buyer grant was inserted.
+
+**BLOCKED — documents and Field Capture positive path:** three Alpha document requirements exist but no uploaded export document exists. Field Capture tables exist, but work items, submissions and reviews are zero. No object upload or fake evidence was created.
+
+### P53.6 Remaining Production acceptance blockers
+
+1. Securely link approved Neon Auth identities to the existing PM and Buyer fixtures; do not create replacement demo personas or paste credentials into chat.
+2. Provide an independent authorized reviewer for Buyer mapping, then exercise mapping → grant → Buyer shipment summary through authenticated API.
+3. Exercise Admin appointment → PM buyer catalog → PM project creation with an Auth-linked PM, using a rollback-only scenario or a namespaced test project with explicit cleanup authorization.
+4. Reconcile Alpha 400 MT versus 350 MT loading quantity, missing allocation, pending ticket and absent verified PKS→Port route through governed workflows.
+5. Complete Beta Buyer/contract setup only after appointment-first PM flow is usable.
+6. Exercise approved export document upload, verification, Buyer projection and download; real private-object PUT/HEAD/GET/checksum/DELETE remains unproven.
+7. Create and exercise a legitimate Field Capture work item → submission → independent review lifecycle against Production without fabricating GPS/photo evidence.
+8. Review whether Admin should have global read/action access to shipment, warehouse, inventory and other operational child tables; keep least-privilege RLS until the approved matrix is explicit.
+9. Reconcile loading_manager versus master_of_loading governance role code; no role assignment was silently renamed.
+10. Obtain exact-head CI evidence for commit 7bf2e57 and continue to skip Vercel deployments.
+
+### P53.7 Change boundary and conclusion
+
+- Production schema change: Migration 121 only (Buyer SELECT policy scoping + Platform Admin Buyer read).
+- Production ledger: Migration 121 recorded as applied with exact SHA-256 above.
+- Existing business fixture rows: preserved; no permanent fixture DML, reset, delete, Auth mutation, mapping/grant creation, allocation, route creation, document upload, or Field Capture submission occurred.
+- Rollback-only write probes were rolled back; read-only 24-persona matrix and 7 relational checks completed.
+- No UAT branch was created or used. No Vercel deployment was invoked.
+
+**Conclusion:** Production backtest has produced a verified security correction and a full 24-persona SQL/RLS visibility matrix. Database integrity checks pass, but the operational export chain is not yet complete: Alpha has a 50 MT loading discrepancy and no allocation/verified route; Beta lacks Buyer/Contract; PM and Buyer live Auth workflows are blocked by identity linkage; documents and Field Capture have no positive Production evidence. Do not report full product acceptance until these specific blockers are closed.

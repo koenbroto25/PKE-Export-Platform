@@ -1273,17 +1273,38 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(trip.status).toBe(201); expect(trip.body.truckTrip.source).toBe("manual_trial_synthetic");
   });
 
-  it("keeps real payment execution, binary storage and privileged auth actions fail-closed", async () => {
+  it("enforces owner policy: payment execution is prohibited while payment reporting remains readable", async () => {
+    const admin=await login("admin");
+    const beforeEvents=getDemoState().events.length;
+    const beforeState=JSON.stringify(getDemoState());
+    const readable=await request("/api/v1/payment-instructions",auth(admin));
+    expect(readable.status).toBe(200);
+    expect(readable.body.demo).toBe(true);
+    expect(Array.isArray(readable.body.paymentInstructions)).toBe(true);
+
+    const denied=await request("/api/v1/payment-instructions",auth(admin,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",amount:100})}));
+    expect(denied.status).toBe(503);
+    expect(denied.body.code).toBe("PAYMENT_UNAVAILABLE");
+    expect(getDemoState().events).toHaveLength(beforeEvents);
+    expect(JSON.stringify(getDemoState())).toBe(beforeState);
+
+    const amendment=await request("/api/v1/payment-instructions/DEMO-PAYMENT-0001",auth(admin,{method:"PATCH",body:JSON.stringify({status:"settled"})}));
+    expect(amendment.status).toBe(503);
+    expect(amendment.body.code).toBe("PAYMENT_UNAVAILABLE");
+    expect(JSON.stringify(getDemoState())).toBe(beforeState);
+  });
+
+  it("keeps binary storage transfer and external identity-provider reset explicitly unavailable in Manual Trial", async () => {
     const admin=await login("admin");
     const blocked=[
-      ["/api/v1/payment-instructions","POST",{projectId:"DEMO-PROJECT-0001",amount:100}],
       ["/api/v1/storage/presigned-upload","POST",{projectId:"DEMO-PROJECT-0001",filename:"SIM.pdf"}],
       ["/api/v1/storage/presigned-download/SIM-file.pdf","GET",null],
       ["/api/v1/admin/users/DEMO-USER-0001/password-reset","POST",{}],
     ] as const;
     for(const [path,method,body] of blocked) {
       const result=await request(path,auth(admin,{method,body:body?JSON.stringify(body):undefined}));
-      expect([501,503].includes(result.status),path).toBe(true);
+      expect(result.status).toBe(501,path);
+      expect(result.body.code).toBe("DEMO_NOT_AVAILABLE");
     }
   });
 

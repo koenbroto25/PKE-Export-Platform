@@ -462,9 +462,6 @@ export function registerDemoApiRoutes(app: Express) {
   });
   app.post("/api/v1/projects/:id/activate", (req, res) => { if (!demoRequireProjectPermission(req, res, "project.configuration.manage")) return; const p = projectById(req.params.id); if (!p) return res.status(404).json({ error: "Project not found", demo: true }); const previousStatus=p.status;p.status = "active"; p.updated_at = new Date().toISOString(); getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_status_changed",project_id:p.id,actor_user_id:(req as any).user?.id||null,from_status:previousStatus,to_status:p.status,action:"activate",server_timestamp:p.updated_at,demo:true});touchDemoState(); ok(res, { project: p, demo: true }); });
   app.post("/api/v1/projects/:id/deactivate", (req, res) => { if (!demoRequireProjectPermission(req, res, "project.configuration.manage")) return; const p = projectById(req.params.id); if (!p) return res.status(404).json({ error: "Project not found", demo: true }); const previousStatus=p.status;p.status = "inactive"; p.updated_at = new Date().toISOString(); getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_status_changed",project_id:p.id,actor_user_id:(req as any).user?.id||null,from_status:previousStatus,to_status:p.status,action:"deactivate",server_timestamp:p.updated_at,demo:true});touchDemoState(); ok(res, { project: p, demo: true }); });
-  app.get("/api/v1/projects/:projectId/operating-profile", (_req, res) => res.status(404).json({ error: "Operating profile not found", demo: true, note: "NOT AVAILABLE IN DEMO" }));
-  app.put("/api/v1/projects/:projectId/operating-profile", (_req, res) => notInDemo(res, "project operating profile persistence"));
-  app.patch("/api/v1/projects/:projectId/operating-profile", (_req, res) => notInDemo(res, "project operating profile persistence"));
   app.get("/api/v1/projects/:projectId/work-items", (req, res) => {
     const projectId=String(req.params.projectId||"");
     if(!demoRequireProjectPermission(req,res,"project.view")) return;
@@ -540,16 +537,6 @@ export function registerDemoApiRoutes(app: Express) {
   });
 
   app.get("/api/v1/projects/:id/module-readiness", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.view")) return; ok(res, { readiness: { demo: true, status: "simulated" } }); });
-  app.get("/api/v1/projects/:id/roles", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.roles.manage")) return; notInDemo(res,"project role assignment read model"); });
-  app.post("/api/v1/projects/:id/roles", (_req, res) => notInDemo(res, "project role management"));
-  app.patch("/api/v1/projects/:id/roles/:roleId", (_req, res) => notInDemo(res, "project role management"));
-  app.delete("/api/v1/projects/:id/roles/:roleId", (_req, res) => notInDemo(res, "project role management"));
-  app.get("/api/v1/projects/:id/roles/:roleId/permissions", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.roles.manage")) return; notInDemo(res,"project role permission assignment read model"); });
-  app.put("/api/v1/projects/:id/roles/:roleId/permissions", (_req, res) => notInDemo(res, "project permissions"));
-  app.get("/api/v1/projects/:id/members", (req, res) => { if(!demoRequireProjectPermission(req,res,"project.members.view")) return; notInDemo(res,"project membership read model"); });
-  app.post("/api/v1/projects/:id/members/invite", (_req, res) => notInDemo(res, "project member management"));
-  app.patch("/api/v1/projects/:id/members/:memberId", (_req, res) => notInDemo(res, "project member management"));
-  app.post("/api/v1/projects/:id/members/:memberId/revoke", (_req, res) => notInDemo(res, "project member management"));
 
   // Commercial
   app.get("/api/v1/contract-programs", (req, res) => {
@@ -685,7 +672,6 @@ export function registerDemoApiRoutes(app: Express) {
     if(!x)return res.status(404).json({error:"Contract not found",demo:true});
     ok(res,{contract:x,demo:true});
   });
-  app.patch("/api/v1/contracts/:id", (_req,res)=>notInDemo(res,"contract update"));
   app.get("/api/v1/buyer-projects", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["buyer.requirement.view","buyer.shipment.view"])) return; const user=(req as any).user;const state=getDemoState();const buyerId=String(user?.buyerId||"");const projects=buyerId?state.projects.filter((p:any)=>{const program=state.contractPrograms.find((x:any)=>x.id===p.contract_program_id);const contract=state.contracts.find((x:any)=>x.id===p.contract_id||x.id===program?.contract_id);return p.buyer_id===buyerId||program?.buyer_id===buyerId||contract?.buyer_id===buyerId;}):[]; ok(res,{identityMapped:!!buyerId,buyerProjects:projects.map((p:any)=>({id:p.id,name:p.name,status:p.status,settlement_unit:p.settlement_unit,target_quantity:p.target_quantity,created_at:p.created_at}))}); });
   app.get("/api/v1/supplier-projects", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["supplier.view"])) return; const user=(req as any).user;const supplierId=String(user?.supplierId||"");const projects=supplierId?getDemoState().projects.filter((p:any)=>(Array.isArray(p.supplier_ids)&&p.supplier_ids.includes(supplierId))||(p.supplier_id===supplierId)):[]; ok(res,{identityMapped:!!supplierId,supplierProjects:projects.map((p:any)=>({id:p.id,name:p.name,status:p.status,settlement_unit:p.settlement_unit,target_quantity:p.target_quantity,created_at:p.created_at}))}); });
 
@@ -708,23 +694,15 @@ export function registerDemoApiRoutes(app: Express) {
     const s=getDemoState();const run={id:nextDemoId("REPORT"),project_id:project?.id||null,created_by_user_id:(req as any).user?.id||null,template:req.body?.template||req.body?.templateId||"demo",status:"unavailable_in_demo",note:"NOT AVAILABLE IN DEMO: report file generation/storage is disabled in manual trial mode.",created_at:new Date().toISOString()};
     s.reportRuns.unshift(run);touchDemoState();created(res,{run,demo:true});
   });
-  app.get("/api/v1/reports/export/projects", (_req,res)=>notInDemo(res,"report export"));
   app.get("/api/v1/reports/kpis/operational", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["operations.view","logistics.view","inventory.view","warehouse.view","shipping.view"])) return; ok(res,{kpis:{demo:true}, message:"Simulated demo KPI data", demo:true}); });
   app.get("/api/v1/reports/kpis/financial", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["finance.view","accounting.view"])) return; ok(res,{kpis:{demo:true}, message:"Simulated demo KPI data", demo:true}); });
   app.get("/api/v1/reports/historical", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","report.view"])) return; ok(res,{historical:[], demo:true}); });
-  app.get("/api/v1/reports/schedules", (_req,res)=>notInDemo(res,"report schedule read model"));
-  app.post("/api/v1/reports/schedules", (_req,res)=>notInDemo(res,"report scheduling"));
-  app.post("/api/v1/reports/scheduler/run-due", (_req,res)=>notInDemo(res,"report scheduler"));
-  app.get("/api/v1/reports/scheduler/runs", (_req,res)=>notInDemo(res,"report scheduler run read model"));
-  app.post("/api/v1/reports/export/audit", (_req,res)=>notInDemo(res,"report audit export"));
 
   // Notifications / workflows
   app.get("/api/v1/notifications", (req,res)=>{ const user=(req as any).user; const visible=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id)); const rows=getDemoState().notifications.filter((n:any)=>!n.target_user_id||n.target_user_id===user.id).filter((n:any)=>!n.project_id||visible.has(n.project_id)); const notifications=rows.map((n:any)=>demoNotificationProjection(n,user.id,user?.role==="buyer"||user?.role==="supplier")); ok(res,{notifications,unreadCount:notifications.filter((n:any)=>!n.readAt).length,demo:true}); });
   app.post("/api/v1/notifications", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"notifications.manage")) return; const s=getDemoState(); const n={id:nextDemoId("NOTIF"), type:req.body?.type||"info", title:req.body?.title||"Demo notification", message:req.body?.message||"", target_user_id:req.body?.targetUserId||req.body?.recipient||null, project_id:req.body?.projectId||null, read_by:[],read_at_by:{},priority:req.body?.priority||"normal",category:req.body?.category||"info",created_by:(req as any).user?.id,created_at:new Date().toISOString(),demo:true}; if(n.project_id&&!s.projects.some((p:any)=>p.id===n.project_id)) return res.status(404).json({error:"Project not found",demo:true}); s.notifications.unshift(n); touchDemoState(); created(res,{notification:n,demo:true}); });
   app.patch("/api/v1/notifications/:id/read", (req,res)=>{ const s=getDemoState(); const n=s.notifications.find((x:any)=>x.id===req.params.id); const user=(req as any).user; const visible=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id)); if(!n|| (n.target_user_id&&n.target_user_id!==user?.id) || (n.project_id&&!visible.has(n.project_id)) ) return res.status(404).json({error:"Notification not found",demo:true}); n.read_by=Array.isArray(n.read_by)?n.read_by:[]; n.read_at_by=n.read_at_by&&typeof n.read_at_by==="object"?n.read_at_by:{}; if(user?.id&&!n.read_by.includes(user.id)) n.read_by.push(user.id); if(user?.id)n.read_at_by[user.id]=new Date().toISOString(); touchDemoState(); ok(res,{notification:demoNotificationProjection(n,user.id),demo:true}); });
   app.get("/api/v1/workflows/project/:projectId", (req,res)=>{ if(!demoRequireProjectPermission(req,res,"project.view")||!demoRequireAnyPermission(req,res,["workflow.view"])) return; ok(res,{workflows:getDemoState().workflowDefinitions, demo:true}); });
-  app.post("/api/v1/workflows", (_req,res)=>notInDemo(res,"workflow creation persistence"));
-  app.get("/api/v1/notifications/providers", (_req,res)=>notInDemo(res,"external notification provider read model"));
   app.get("/api/v1/kpis", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","operations.view","logistics.view","finance.view","inventory.view","warehouse.view"])) return; ok(res,{kpis:[],demo:true,note:"No synthetic KPI records seeded."}); });
 
   // Simulation & Training Center — isolated, synthetic, evidence-backed progress
@@ -821,9 +799,6 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/storage/presigned-download/*objectKey", (_req,res)=>notInDemo(res,"storage presigned download"));
 
   // Compliance/admin-ish reads
-  app.get("/api/v1/regulatory-knowledge", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["regulatory.source.view","compliance.view"])) return; ok(res,{regulatoryKnowledge:[],demo:true,note:"NOT AVAILABLE IN DEMO: verified regulatory sources not loaded"}); });
-  app.post("/api/v1/compliance-check", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"documents.view")) return; ok(res,{complianceResult:{compliant:null,status:"requires_human_review",issues:[],message:"NOT AVAILABLE IN DEMO: compliance engine requires verified rules and human review.",demo:true}}); });
-  app.get("/api/v1/country-packs", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["documents.view","compliance.view"])) return; ok(res,{countryPacks:[],demo:true,note:"No verified country packs loaded in the simulator."}); });
 
   // Generic demo-safe fallbacks for common lists used by UI
   const emptyList = (key: string, permissions: string[] = []) => (req: Request, res: Response) => { if(permissions.length&&!demoRequireAnyPermission(req,res,permissions)) return; ok(res, { [key]: [], demo: true, note: "No synthetic records seeded for this feature." }); };
@@ -847,7 +822,6 @@ export function registerDemoApiRoutes(app: Express) {
     const truckTrips=visibleTripsFor(req).map((trip:any)=>({...trip,trackingEvents:getDemoState().trackingEvents.filter((event:any)=>event.trip_id===trip.id)}));
     ok(res,{truckTrips,count:truckTrips.length,scope:"assigned-trip-only-for-external-personas",demo:true});
   });
-  app.post("/api/v1/truck-trips", (_req,res)=>notInDemo(res,"trip creation is reserved for dispatcher/transport manager workflow"));
   app.get("/api/v1/truck-trips/:id", (req,res)=>{
     const trip=getDemoState().truckTrips.find((row:any)=>row.id===req.params.id);
     if(!trip||!tripActorAllowed((req as any).user,trip))return res.status(404).json({error:"Trip not found",code:"DEMO_TRIP_NOT_FOUND",demo:true});
@@ -928,51 +902,16 @@ export function registerDemoApiRoutes(app: Express) {
     trip.status=status==="received"?"received":"receipt_exception";trip.updated_at=new Date().toISOString();touchDemoState();
     return created(res,{warehouseReceipt:receipt,trackingEvent:event,truckTrip:trip,demo:true});
   });
-  app.patch("/api/v1/warehouse-receipts/:id", (_req,res)=>notInDemo(res,"warehouse receipt amendment/reversal workflow"));
-  app.get("/api/v1/inventory-lots", emptyList("inventoryLots",["inventory.view"]));
-  app.post("/api/v1/inventory-lots", (_req,res)=>notInDemo(res,"inventory lots"));
-  app.post("/api/v1/inventory-movements", (_req,res)=>notInDemo(res,"inventory movements"));
-  app.get("/api/v1/inventory-reservations", emptyList("inventoryReservations",["inventory.view"]));
-  app.post("/api/v1/inventory-reservations", (_req,res)=>notInDemo(res,"inventory reservations"));
-  app.get("/api/v1/inventory-holds", emptyList("inventoryHolds",["inventory.view"]));
-  app.post("/api/v1/inventory-holds", (_req,res)=>notInDemo(res,"inventory holds"));
-  app.get("/api/v1/shipment-allocations", emptyList("shipmentAllocations",["shipping.view","shipment.view"]));
-  app.post("/api/v1/shipment-allocations", (_req,res)=>notInDemo(res,"shipment allocations"));
-  app.patch("/api/v1/shipment-allocations/:id", (_req,res)=>notInDemo(res,"shipment allocations"));
-  app.get("/api/v1/fx-rates", emptyList("fxRates",["finance.view"]));
-  app.post("/api/v1/fx-rates", (_req,res)=>notInDemo(res,"fx rates"));
-  app.get("/api/v1/fx-exposure", emptyList("fxExposure",["finance.view"]));
-  app.post("/api/v1/fx-exposure", (_req,res)=>notInDemo(res,"fx exposure"));
-  app.get("/api/v1/journal-entries", emptyList("journalEntries",["accounting.view"]));
-  app.post("/api/v1/journal-entries", (_req,res)=>notInDemo(res,"journal entries"));
-  app.post("/api/v1/journal-entries/:id/post", (_req,res)=>notInDemo(res,"journal posting"));
-  app.post("/api/v1/journal-lines", (_req,res)=>notInDemo(res,"journal lines"));
-  app.get("/api/v1/rab", emptyList("rab",["view_rab","finance.view"]));
-  app.post("/api/v1/rab", (_req,res)=>notInDemo(res,"RAB"));
-  app.get("/api/v1/chart-of-accounts", emptyList("accounts",["accounting.view"]));
-  app.post("/api/v1/chart-of-accounts", (_req,res)=>notInDemo(res,"chart of accounts"));
   app.get("/api/v1/payment-instructions", emptyList("paymentInstructions",["payment.view"]));
   app.post("/api/v1/payment-instructions", (_req,res)=>res.status(503).json({ error: "Payment execution unavailable in demo (and production fail-closed)", code: "PAYMENT_UNAVAILABLE", demo: true }));
   app.patch("/api/v1/payment-instructions/:id", (_req,res)=>res.status(503).json({ error: "Payment execution unavailable in demo (and production fail-closed)", code: "PAYMENT_UNAVAILABLE", demo: true }));
-  app.get("/api/v1/export-document-types", emptyList("exportDocumentTypes",["documents.view"]));
-  app.post("/api/v1/export-document-types", (_req,res)=>notInDemo(res,"export document types"));
-  app.get("/api/v1/country-export-document-requirements", emptyList("countryExportDocumentRequirements",["documents.view","compliance.view"]));
-  app.post("/api/v1/country-export-document-requirements", (_req,res)=>notInDemo(res,"country export requirements"));
   app.get("/api/v1/project-export-document-requirements", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"documents.view")) return; const user=(req as any).user;const pid=req.query.projectId as string|undefined; const allowed=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id)); const rows=getDemoState().documentRequirements.filter((d:any)=>allowed.has(d.project_id)&&(!pid||d.project_id===pid)); ok(res,{projectExportDocumentRequirements:user?.role==="buyer"||user?.role==="supplier"?rows.map(demoExternalRequirementProjection):rows,demo:true}); });
-  app.post("/api/v1/project-export-document-requirements", (_req,res)=>notInDemo(res,"project export requirements"));
   app.get("/api/v1/project-export-documents", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"documents.view")) return; const user=(req as any).user;const pid=req.query.projectId as string|undefined; const allowed=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id)); const rows=getDemoState().exportDocuments.filter((d:any)=>allowed.has(d.project_id)&&(!pid||d.project_id===pid)); ok(res,{projectExportDocuments:user?.role==="buyer"||user?.role==="supplier"?rows.map(demoExternalDocumentProjection):rows,demo:true}); });
-  app.post("/api/v1/project-export-documents", (_req,res)=>notInDemo(res,"project export documents"));
-  app.patch("/api/v1/project-export-documents/:id", (_req,res)=>notInDemo(res,"project export documents"));
-  app.get("/api/v1/regulatory-sources", emptyList("regulatorySources",["regulatory.source.view","compliance.view"]));
-  app.post("/api/v1/regulatory-sources", (_req,res)=>notInDemo(res,"regulatory sources"));
   app.get("/api/v1/users", (req,res)=>{ if((req as any).user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true}); ok(res,{users:listDemoUsers().map((u:any)=>({id:u.id,email:u.email,name:u.name,role:u.role,is_active:u.isActive,neon_auth_user_id:`SIM-${u.id}`})),demo:true,syntheticAuthIds:true}); });
   app.post("/api/v1/admin/users/:id/password-reset", (_req,res)=>notInDemo(res,"admin password reset (Neon Auth disabled in demo)"));
   app.get("/api/v1/roles", (_req,res)=>ok(res,{roles:CANONICAL_ROLE_TEMPLATES.map(r=>({id:`DEMO-ROLE-${r.code}`,code:r.code,label:r.label,name:r.label,domain:r.domain,scope:r.scope,classification:r.classification,permissionCodes:[...r.permissionCodes],restrictions:[...r.restrictions],description:r.restrictions.join(" "),is_active:true})),demo:true,readOnly:true}));
   app.get("/api/v1/role-templates", (_req,res)=>ok(res,{version:1,templates:listProjectRoleTemplates(),note:"Read-only canonical role templates; Manual Trial does not persist activation or custom role changes.",demo:true,readOnly:true}));
   app.get("/api/v1/permissions", (_req,res)=>ok(res,{permissions:getUnknownRolePermissionCodes().map(code=>({id:`DEMO-PERM-${code}`,code,name:code,description:"Synthetic canonical permission code; authorization remains role-template and route enforced.",is_active:true})),demo:true,readOnly:true}));
-  app.post("/api/v1/auth/revoke-session", (_req,res)=>notInDemo(res,"Neon Auth session revocation"));
-  app.get("/api/v1/audit/privileged-actions", emptyList("auditEvents",["audit.view"]));
-  app.post("/api/v1/audit/privileged-actions", (_req,res)=>notInDemo(res,"privileged audit actions"));
 
   // Catch-all for unimplemented demo endpoints
   app.use("/api/v1", (req: Request, res: Response) => {

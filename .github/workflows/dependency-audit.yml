@@ -3,6 +3,7 @@ name: Dependency Audit Evidence
 on:
   push:
     branches:
+      - main
       - phase0/reconcile-source-20261117
       - p20/platform-continuation-20261123
       - p49/finalization-marathon-20261202

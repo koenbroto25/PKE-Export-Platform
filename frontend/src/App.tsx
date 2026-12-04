@@ -2331,6 +2331,10 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
 
   const updateGlobalStatus = async (user: AnyRecord) => {
     if (!canPlatformAdmin) return;
+    if (manualTrialRequested) {
+      onNotice('info', 'Perubahan status identitas Neon Auth tidak dijalankan dalam Manual Trial. Gunakan persona simulasi; pengelolaan akun global dilakukan pada environment live setelah provisioning diaktifkan.');
+      return;
+    }
     const id = String(user.id || '');
     const authUserId = String(user.neon_auth_user_id || '');
     if (!id || !authUserId) {
@@ -2444,6 +2448,10 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
 
   const requestReset = async (user: AnyRecord) => {
     if (!canPlatformAdmin) return;
+    if (manualTrialRequested) {
+      onNotice('info', 'Password reset Neon Auth tidak dijalankan dalam Manual Trial. Uji reset hanya setelah akun Neon Auth live berhasil diprovisioning.');
+      return;
+    }
     const id = String(user.id || '');
     if (!id) return;
     const label = String(user.email || user.id || 'pengguna ini');

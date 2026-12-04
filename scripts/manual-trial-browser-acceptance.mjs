@@ -68,6 +68,21 @@ try{
 
  // Verify the compact login directory before starting the shared simulation.
  await login(trainerPage,"admin",true);
+ // API login/read/logout smoke for every seeded persona, not just the UI walkthrough roles.
+ const personaDirectory=await fetch(apiUrl+"/api/v1/demo/users").then(r=>r.json());
+ if(!Array.isArray(personaDirectory.users)||personaDirectory.users.length<20)fail("complete synthetic persona directory is not available");
+ for(const persona of personaDirectory.users){
+   const authResponse=await fetch(apiUrl+"/api/v1/demo/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:persona.personaKey})});
+   const authPayload=await authResponse.json().catch(()=>({}));
+   if(!authResponse.ok||!authPayload.token||authPayload.user?.id!==persona.id)fail("synthetic login failed for persona "+persona.personaKey);
+   const headers={Authorization:"Bearer "+authPayload.token};
+   const [meResponse,projectsResponse]=await Promise.all([fetch(apiUrl+"/api/v1/me",{headers}),fetch(apiUrl+"/api/v1/projects",{headers})]);
+   const mePayload=await meResponse.json().catch(()=>({})),projectsPayload=await projectsResponse.json().catch(()=>({}));
+   if(!meResponse.ok||mePayload.user?.id!==persona.id)fail("identity context failed for persona "+persona.personaKey);
+   if(!projectsResponse.ok||!Array.isArray(projectsPayload.projects))fail("Project scope read failed for persona "+persona.personaKey);
+   const logoutResponse=await fetch(apiUrl+"/api/v1/demo/logout",{method:"POST",headers});
+   if(!logoutResponse.ok)fail("synthetic logout failed for persona "+persona.personaKey);
+ }
  await selectProject(trainerPage);
 
  // Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.

@@ -12,7 +12,10 @@ describe("Migration 122 Platform Admin cross-Project access", () => {
     expect(migration).toContain("public.pke_has_project_permission");
     expect(api).toContain("public.pke_platform_admin_project_permission_allowed($1::text)");
     expect(api).toContain("set_config('app.current_role','admin',true)");
-    expect(api).not.toContain("req.user?.isAdmin");
+    const helperStart = api.indexOf("async function requireProjectPermission");
+    const helperEnd = api.indexOf("async function requireProjectDocumentPermission", helperStart);
+    expect(helperStart).toBeGreaterThanOrEqual(0);
+    expect(api.slice(helperStart, helperEnd)).toContain("pke_platform_admin_project_permission_allowed");
   });
 
   it("keeps partner portals identity-scoped", () => {

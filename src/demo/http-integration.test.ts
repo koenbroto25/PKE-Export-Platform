@@ -811,8 +811,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(compliance.status).toBe(200);
     expect(compliance.body.complianceResult).toMatchObject({ compliant: null, status: "requires_human_review" });
     const regulatory = await request("/api/v1/regulatory-knowledge", auth(token));
-    expect(regulatory.status).toBe(403);
-    expect(regulatory.body.code).toBe("DEMO_PERMISSION_REQUIRED");
+    expect(regulatory.status).toBe(200);
+    expect(regulatory.body.regulatoryKnowledge).toEqual([]); // No unverified synthetic source is presented as authoritative
     const cashier = await login("cashier");
     const finance = await request("/api/v1/payment-instructions", auth(cashier));
     expect(finance.body.paymentInstructions).toEqual([]);

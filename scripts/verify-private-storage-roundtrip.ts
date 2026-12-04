@@ -4,6 +4,20 @@ import { privateStorage } from "../src/storage.ts";
 // Real provider round-trip using a uniquely namespaced synthetic object only.
 // Requires PKE_STORAGE_ENDPOINT, PKE_STORAGE_ACCESS_KEY_ID and
 // PKE_STORAGE_SECRET_ACCESS_KEY (plus optional PKE_STORAGE_REGION).
+const requiredEnvironment = [
+  "PKE_STORAGE_ENDPOINT/AWS_ENDPOINT_URL_S3",
+  "PKE_STORAGE_REGION/AWS_REGION",
+  "PKE_STORAGE_ACCESS_KEY_ID/AWS_ACCESS_KEY_ID",
+  "PKE_STORAGE_SECRET_ACCESS_KEY/AWS_SECRET_ACCESS_KEY",
+] as const;
+const missingEnvironment = requiredEnvironment.filter((name) => {
+  const aliases = name.split("/");
+  return !aliases.some((key) => Boolean(process.env[key]?.trim()));
+});
+if (missingEnvironment.length) {
+  throw new Error(`Storage acceptance requires all four server-side settings; missing: ${missingEnvironment.join(", ")}.`);
+}
+
 const status = privateStorage.status();
 if (!status.available || status.bucket !== "pke-private-documents") {
   throw new Error(status.reason || "Private storage is unavailable or the configured bucket is incorrect.");

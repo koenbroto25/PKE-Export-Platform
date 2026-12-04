@@ -29,10 +29,11 @@ function canonicalDemoRole(user: any) {
   return user.role;
 }
 function projectRoleAssignment(p: any, user: any) {
-  const roleCode = canonicalDemoRole(user);
   const list = rows("projectRoleAssignments");
-  const existing = list.find((x: any) => x.project_id === p.id && x.user_id === user.id && x.role_code === roleCode);
+  const existing = list.find((x: any) => x.project_id === p.id && x.user_id === user.id);
   if (existing) return existing;
+  if (user.role === "pm_secondary" && user.id !== p.pm_user_id) return null;
+  const roleCode = user.id === p.pm_user_id ? "pm" : canonicalDemoRole(user);
   const assignment = {
     id: roleCode === "pm" ? `DEMO-PM-ASSIGNMENT-${p.id}-${user.id}` : `DEMO-ROLE-ASSIGNMENT-${p.id}-${user.id}-${roleCode}`,
     project_id: p.id, user_id: user.id, project_role_id: `DEMO-ROLE-${roleCode.toUpperCase()}`,
@@ -115,7 +116,7 @@ export function registerDemoWorkflowRoutes(app: Express) {
     const ids = new Set([...(p.assigned_user_ids || []), ...(p.pm_user_id ? [p.pm_user_id] : [])]);
     const members = listDemoUsers().filter((u: any) => ids.has(u.id)).map((u: any) => {
       const assignment = projectRoleAssignment(p, u);
-      return { id: `DEMO-MEMBER-${p.id}-${u.id}`, user_id: u.id, name: u.name, email: u.email, role_code: assignment.role_code, is_active: u.isActive, joined_at: p.created_at, role_assignments: [{ id: assignment.id, projectRoleId: assignment.project_role_id, roleCode: assignment.role_code, roleName: assignment.role_name, isActive: assignment.is_active, expiresAt: assignment.expires_at, revokedAt: assignment.revoked_at }], demo: true };
+      return { id: `DEMO-MEMBER-${p.id}-${u.id}`, user_id: u.id, name: u.name, email: u.email, role_code: assignment?.role_code || null, is_active: u.isActive, joined_at: p.created_at, role_assignments: assignment ? [{ id: assignment.id, projectRoleId: assignment.project_role_id, roleCode: assignment.role_code, roleName: assignment.role_name, isActive: assignment.is_active, expiresAt: assignment.expires_at, revokedAt: assignment.revoked_at }] : [], demo: true };
     });
     return send(res, { members, demo: true });
   });

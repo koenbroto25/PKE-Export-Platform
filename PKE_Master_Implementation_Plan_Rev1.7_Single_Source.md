@@ -12630,3 +12630,28 @@ All probes used `app_runtime_secure` inside `READ ONLY` transactions:
 
 **Production schema/migration integrity and sampled runtime RLS checks: PASS.** Production is materially ahead of the retained pre-consolidation recovery snapshot for migrations 111–120 and field-capture capability. **Full product backtest / UAT / release acceptance: BLOCKED** by demo-auth linkage, buyer mapping/grants, empty PM appointment and field-capture fixtures, stale UAT target identity, and missing fresh CI evidence. No speculative Production data seeding, privilege broadening, RLS weakening, or migration was applied. Keep the recovery branch as a recovery artifact only; do not present it as a current UAT branch.
 
+
+
+---
+
+## P52 — Koreksi klasifikasi identitas demo dan batas UAT/Production (4 December 2026)
+
+### Koreksi atas P51
+- P51 menyebut 23/24 akun belum terhubung Neon Auth sebagai blocker demo secara umum. Itu terlalu luas dan harus dibaca lebih tepat: 24 akun fixture aplikasi memang sudah tersedia di Production untuk backtest SQL/RLS, dan deterministic demo personas telah tersedia pada Manual Trial in-memory (termasuk `buyer@demo.pke.local`, Buyer `DEMO-BUYER-0001`, Project `DEMO-PROJECT-0001`). Manual Trial browser acceptance menggunakan persona Admin, Buyer, Supplier, Funder, Field Manager, QC, PM, dan role terkait tanpa Neon Auth/Production writes.
+- Pemeriksaan Neon Production saat koreksi ini menemukan tepat 1 baris pada `neon_auth.user` (Platform Admin) dan 1 dari 24 `public.users` yang memiliki `neon_auth_user_id`. Ini adalah fakta tentang **Neon Auth live identities**, bukan bukti bahwa persona Manual Trial atau fixture role tidak ada.
+- Buyer Auth mapping dan Buyer visibility grants pada Production tetap 0. Itu hanya blocker untuk **authenticated Production Buyer API/live identity acceptance**, bukan blocker untuk deterministic Manual Trial Buyer simulation. Jangan meminta owner membuat ulang persona demo yang sudah ada.
+- PM appointment Production = 0; ini menunjukkan belum ada positive live appointment record pada fixture Production. Hal tersebut tidak menghapus keberadaan persona PM di Manual Trial. Untuk uji alur PM live di Production, gunakan fixture PM yang sudah ada dan prosedur governed; jangan seed akun baru.
+
+### Keputusan UAT
+- Branch `br-ancient-sun-b34xn9ko` (`pre-consolidation-production-recovery-20261204`) adalah **database clone terpisah**, bukan bagian dari database Production dan bukan alias/replica live. Ia memiliki snapshot timestamp 2026-12-03 20:07:59 UTC dan tertinggal dari Production pasca migrasi 111–117.
+- Tidak membuat UAT branch/snapshot baru untuk backtest berikutnya. Tidak menjalankan kembali backtest paralel di branch tersebut sebagai pengganti Production.
+- Backtest lanjutan yang diminta owner dilakukan terhadap fixture yang sudah ada di Neon Production `br-damp-shape-b3xlh4nr`, memakai role-context/read-only SQL dan transaksi rollback untuk skenario database yang dapat dibuktikan aman. Jangan melakukan DML/DDL permanen atau mengubah fixture lifecycle tanpa persetujuan eksplisit; authenticated HTTP write-path yang tidak dapat dijamin rollback tidak boleh disamarkan sebagai test read-only.
+- Manual Trial in-memory tetap berguna hanya untuk browser UX/persona simulation; ia bukan Production DB/API test. Jangan menyatukan klaim hasil Manual Trial dengan hasil live Production.
+
+### Koreksi status blocker
+- **Demo persona availability:** PASS — persona deterministic Manual Trial dan 24 Production role fixtures telah tersedia; reuse, jangan recreate.
+- **Production Neon Auth identity breadth:** BLOCKED hanya untuk login langsung melalui Neon Auth bagi seluruh role; hanya Admin live-linked.
+- **Production Buyer API visibility:** BLOCKED untuk live authenticated Buyer API karena mapping/grant 0; Manual Trial Buyer simulation tidak terblokir.
+- **New isolated UAT branch:** NOT REQUIRED for current owner-directed Production backtest; no new branch created.
+
+No Production data or schema was changed while making this correction.

@@ -1209,11 +1209,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(shipment.status).toBe(201);
     const alloc=await postInventory("/api/v1/shipment-allocations",{projectId,lotId:lot.body.inventoryLot.id,shipmentId:shipment.body.shipment.id,quantityMt:30});
     expect(alloc.status).toBe(201);
-    const hold=await postInventory("/api/v1/inventory-holds",{projectId,lotId:lot.body.inventoryLot.id,reason:"Synthetic QC hold pending review"});
-    expect(hold.status).toBe(201);
     const invalidAlloc=await postInventory("/api/v1/shipment-allocations",{projectId,lotId:lot.body.inventoryLot.id,shipmentId:shipment.body.shipment.id,quantityMt:11});
     expect(invalidAlloc.status).toBe(409);
     expect(invalidAlloc.body.code).toBe("DEMO_ALLOCATION_EXCEEDS_SHIPMENT");
+    const hold=await postInventory("/api/v1/inventory-holds",{projectId,lotId:lot.body.inventoryLot.id,reason:"Synthetic QC hold pending review"});
+    expect(hold.status).toBe(201);
 
     expect((await post("/api/v1/fx-rates",{currencyCode:"USD",rate:15800})).status).toBe(201);
     expect((await post("/api/v1/fx-exposure",{projectId,currencyCode:"USD",amount:25000})).status).toBe(201);

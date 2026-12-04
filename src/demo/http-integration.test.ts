@@ -405,12 +405,14 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(roles.body.roles).toHaveLength(39);
     expect(roles.body.readOnly).toBe(true);
     const projectRoleRead=await request("/api/v1/projects/DEMO-PROJECT-0001/roles",auth(pm));
-    expect(projectRoleRead.status).toBe(501);
-    expect(projectRoleRead.body.code).toBe("DEMO_NOT_AVAILABLE");
+    expect(projectRoleRead.status).toBe(200);
+    expect(Array.isArray(projectRoleRead.body.roles)).toBe(true);
     const projectMembers=await request("/api/v1/projects/DEMO-PROJECT-0001/members",auth(pm));
-    expect(projectMembers.status).toBe(501);
+    expect(projectMembers.status).toBe(200);
+    expect(Array.isArray(projectMembers.body.members)).toBe(true);
     const rolePermRead=await request("/api/v1/projects/DEMO-PROJECT-0001/roles/DEMO-ROLE/permissions",auth(pm));
-    expect(rolePermRead.status).toBe(501);
+    expect(rolePermRead.status).toBe(200);
+    expect(rolePermRead.body.readOnly).toBe(true);
     const adminUsers=await request("/api/v1/users",auth(pm));
     expect(adminUsers.status).toBe(403);
     const trainer=await login("admin");

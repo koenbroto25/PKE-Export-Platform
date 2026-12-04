@@ -12539,3 +12539,41 @@ All probes used `app_runtime_secure` inside `READ ONLY` transactions:
 - If the optional runner step fails, inspect its sanitized logs and correct the runner/workflow without exposing connection credentials. If it is skipped again, verify the repository secret name and branch/workflow scope in GitHub Settings; never ask the user to paste its value into chat.
 
 **Disposition:** secret handoff confirmed by user; secret-backed runner execution remains pending manual workflow re-run. A successful offline test suite alone is not a substitute for that execution.
+
+---
+
+## P50 — Konsolidasi GitHub dan Neon Production (4 Desember 2026)
+
+### Keputusan sumber tunggal
+- GitHub `main` menjadi satu-satunya branch aktif pengembangan/release dan sudah disamakan dengan baseline P49 (`46adf129715958ac9e343a5a41ce660a326d19f1`), lalu menerima aset unik P17/P18 melalui fast-forward konsolidasi.
+- Neon `production` (`br-damp-shape-b3xlh4nr`) tetap satu-satunya database runtime/default.
+- Branch pemulihan `pre-consolidation-production-recovery-20261204` (`br-ancient-sun-b34xn9ko`) disimpan sebagai clone kondisi Production sebelum migrasi 111–117.
+- Branch uji Neon yang usang telah dihapus setelah rekonsiliasi schema/ledger. Saat ini hanya Production dan satu recovery clone yang tersisa.
+- Snapshot baru tidak dapat dibuat karena batas snapshot paket Neon tercapai; recovery clone terkini disimpan sebagai pengaman sebelum perubahan.
+
+### Rekonsiliasi migration Production
+- Migration 111–117 diterapkan berurutan ke Production dalam transaksi terpisah setelah SHA-256 tiap file cocok persis dengan ledger UAT P18 dan sumber Git.
+- Migration 118 dan 120 sudah ada sebelumnya dan dipertahankan.
+- Migration 119 tidak dijalankan ulang karena preflight read-only membuktikan constraint `tracking_events_event_type_check` sudah tervalidasi dan mencakup enam event yang didukung. Catatan ledger 119 direkonsiliasi dengan SHA-256 sumber.
+- Ledger akhir mencatat migration 111–120, termasuk 119, dengan status applied.
+- Verifikasi pasca-migrasi: tabel `project_field_capture_submissions` dan `project_field_capture_review_events` tersedia; fungsi `pke_review_field_capture_submission(uuid,text,text)` tersedia sebagai SECURITY DEFINER; constraint tracking tervalidasi.
+- Inventaris data Production saat pemeriksaan: 2 projects, 24 users, 1 buyer, dan 2 tracking events. Tidak ada data transaksi real yang dinyatakan oleh owner; data harus tetap diperlakukan sebagai data uji/demo sampai diverifikasi.
+
+### Aset branch GitHub yang direkonsiliasi
+- Baseline P49 menjadi isi utama `main`; perbedaan tiga commit lama `main` dipertahankan pada `archive/main-pre-consolidation-20261204`.
+- Aset unik P18 regulatory RAG/source register dan P17 AIS review panel, runtime test, migration 110a beserta verifier/manifest disalin ke main tanpa menimpa implementasi P49 yang lebih baru.
+- Aset P20/P26 yang dibutuhkan (migration 113–120, verifier, test, manual-trial dan readiness files) sudah tersedia pada baseline P49.
+- Master plan ini tetap satu-satunya dokumen status aktif.
+- Migration 110a tetap PREPARED ONLY. Manifest awalnya merujuk ledger 71/72 dan harus diperbarui serta dipreflight ulang sebelum dapat dipertimbangkan; migration ini tidak diterapkan.
+- Vercel otomatis dinonaktifkan untuk branch `main` dan branch konsolidasi melalui `vercel.json`. Push pertama ke main sempat memicu deployment Production READY sebelum pengaturan ini masuk; tidak ada deployment lanjutan yang diminta.
+
+### Status cleanup GitHub
+- PR konsolidasi #24 dan #25 telah ditutup setelah perubahan masing-masing sudah tercermin pada main.
+- GitHub connector yang tersedia tidak menyediakan operasi penghapusan branch/ref. Branch uji GitHub selain main masih perlu dihapus dari GitHub UI setelah pemeriksaan terakhir; jangan menghapus `archive/main-pre-consolidation-20261204` sebelum owner menyatakan arsip lama tidak diperlukan.
+- Branch eksperimen tidak boleh dipakai lagi untuk pengembangan. Semua perubahan baru hanya melalui `main`.
+
+### Acceptance
+- Neon: satu branch Production aktif + satu recovery clone.
+- GitHub: main adalah sumber kerja tunggal; arsip dan branch lama hanya untuk preservasi/cleanup, bukan pengembangan.
+- Tidak ada data sintetis dari branch preview lama yang diimpor secara massal: branch preview tersebut memuat schema backup historis dan estimasi data lama yang tidak boleh dicampur ke tabel aktif tanpa rekonsiliasi per tabel.
+

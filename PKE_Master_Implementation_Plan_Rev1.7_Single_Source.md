@@ -12928,3 +12928,33 @@ Main head: `04bd34aa2048ae9d37fe4e0e1ced321517e299f5`.
 - **PASS:** Admin appointment → PM buyer catalog → PM Project creation → idempotency → Buyer visibility pada Manual Trial browser acceptance.
 - **PASS:** CI Unit Tests dan Dependency Audit pada exact head `04bd34aa2048ae9d37fe4e0e1ced321517e299f5`.
 - **Belum dinyatakan 100% go-live:** gap simulator lain dan object-storage transfer yang tercantum pada P55.4–P55.5 masih harus ditutup atau secara eksplisit dikeluarkan dari skenario acceptance dengan persetujuan owner.
+
+
+---
+
+## P57 — Field Capture: server receipt dan independent maker-checker review (4 Desember 2026)
+
+### P57.1 Perluasan browser acceptance
+File: `scripts/manual-trial-browser-acceptance.mjs`.
+
+Setelah Field Manager membuat draft dan melakukan sync, acceptance kini:
+1. Memastikan submission diterima server dengan state `submitted`.
+2. PM yang berbeda dari submitter mengambil daftar submission.
+3. PM melakukan keputusan `accepted` melalui endpoint review.
+4. Memastikan reviewerUserId adalah identitas PM yang sedang login.
+5. Membaca ulang submission dan memverifikasi state `accepted` serta `actorUserId !== reviewerUserId`.
+
+Pengujian ini membuktikan lifecycle sintetis sampai independent review, bukan hanya penyimpanan draft lokal atau receipt server. Tidak menggunakan GPS, foto, atau klaim bukti lapangan riil.
+
+### P57.2 Hasil CI exact-head
+Commit kode: `7477079c74c7631eba70612aa97136a2f263b0d0`.
+
+- Unit Tests run 4344: [GitHub Actions run 47297267651](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47297267651) — `completed / success`; seluruh langkah sukses termasuk loopback Manual Trial browser acceptance.
+- Dependency Audit run 2692: [GitHub Actions run 47297267548](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47297267548) — `completed / success`; root dan frontend production dependency audit lulus.
+
+### P57.3 Status
+- **PASS:** Field Capture synthetic sync → server submission → PM independent review → accepted state.
+- **PASS:** Maker-checker enforced: submitter dan reviewer berbeda.
+- **PASS:** Unit Tests dan Dependency Audit pada commit kode P57.
+- Tidak ada perubahan data Neon Production dan tidak ada Vercel deployment.
+- Status object-storage round-trip tetap mengikuti P55.5 (NOT VERIFIED); Field Capture simulator tidak menggantikan pengujian transfer private object storage yang sesungguhnya.

@@ -13287,8 +13287,8 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 
 
 ### P64.10 Migration integrity pins
-- Migration 122 SHA-256: `486ee7a0dc33cdbfd3a45c5ba1ae39e241f7ad42ac53ff214ef6ce1fd38940fa`.
-- Migration 123 SHA-256: `884aa7caf4334b12147b15333d41be32d3f0df601cab389672a6ba0ce587e6e3`.
+- Migration 122 SHA-256: `06a7434663601d3d0b4f9795db26e05dcda3a4e3a3495a6729a94aaf6fb3934b`.
+- Migration 123 SHA-256: `d6dd14cd71a2091d6ed96160881b564b7c45a516115344c548e20f632ffe3b35`.
 - Added `scripts/verify-platform-admin-migrations.mjs` and included it in the main test chain so any migration content drift fails CI before release.
 - These hashes are source integrity pins only; Production application still requires owner authorization and a fresh pre-apply ledger/backup check.
 

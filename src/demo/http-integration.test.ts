@@ -1370,7 +1370,16 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const advances=await request("/api/v1/cash-advances?projectId=DEMO-PROJECT-0001",auth(finance));
     expect(advances.status).toBe(200);
     expect(advances.body).toMatchObject({canApprove:true,canViewAll:true,canRequest:false});
+    expect(advances.body.cashAdvances).toHaveLength(1);
+    expect(advances.body.cashAdvances[0]).toMatchObject({id:"DEMO-CASH-ADVANCE-0001",approval_status:"pending",training_seed:true});
     const pm=await login("pm");
+    const deniedDecision=await request("/api/v1/cash-advances/DEMO-CASH-ADVANCE-0001/decision",auth(pm,{method:"PATCH",body:JSON.stringify({decision:"approved"})}));
+    expect(deniedDecision.status).toBe(403);
+    const approved=await request("/api/v1/cash-advances/DEMO-CASH-ADVANCE-0001/decision",auth(finance,{method:"PATCH",body:JSON.stringify({decision:"approved"})}));
+    expect(approved.status).toBe(200);
+    expect(approved.body.cashAdvance.approval_status).toBe("approved");
+    expect(getDemoState().events.some((x:any)=>x.event_type==="cash_advance_decided")).toBe(true);
+    expect(getDemoState().events.some((x:any)=>/payment.*execut/i.test(x.event_type))).toBe(false);
     const movements=await request("/api/v1/inventory-movements?projectId=DEMO-PROJECT-0001",auth(pm));
     expect(movements.status).toBe(200);
   });

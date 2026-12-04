@@ -1197,6 +1197,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const postInventory=(path:string,body:any)=>request(path,auth(inventoryController,{method:"POST",body:JSON.stringify(body)}));
     const profile=await request(`/api/v1/projects/${projectId}/operating-profile`,auth(admin,{method:"PUT",body:JSON.stringify({originPksId:"SIM-PKS-01",destinationPortId:"SIM-PORT-01",productCode:"PKE",targetQuantityMt:80})}));
     expect(profile.status).toBe(200);
+    const pm=await login("pm");
+    const contractUpdate=await request("/api/v1/contracts/DEMO-CONTRACT-0001",auth(pm,{method:"PATCH",body:JSON.stringify({name:"Demo Export Contract — reviewed"})}));
+    expect(contractUpdate.status).toBe(200);
     const deniedLot=await request("/api/v1/inventory-lots",auth(await login("pm"),{method:"POST",body:JSON.stringify({projectId,lotCode:"SIM-LOT-DENIED",quantityMt:10})}));
     expect(deniedLot.status).toBe(403);
     const lot=await postInventory("/api/v1/inventory-lots",{projectId,lotCode:"SIM-LOT-UT-01",quantityMt:100});
@@ -1205,7 +1208,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(movement.status).toBe(201);
     const reserve=await postInventory("/api/v1/inventory-reservations",{projectId,lotId:lot.body.inventoryLot.id,quantityMt:20});
     expect(reserve.status).toBe(201);
-    const shipment=await post("/api/v1/shipments",{projectId,shipmentCode:"SIM-SHIP-UT-001",quantityMt:40,unit:"MT"});
+    const shippingAgent=await login("shipping_agent");
+    const shipment=await request("/api/v1/shipments",auth(shippingAgent,{method:"POST",body:JSON.stringify({projectId,shipmentCode:"SIM-SHIP-UT-001",quantityMt:40,unit:"MT"})}));
     expect(shipment.status).toBe(201);
     const alloc=await postInventory("/api/v1/shipment-allocations",{projectId,lotId:lot.body.inventoryLot.id,shipmentId:shipment.body.shipment.id,quantityMt:30});
     expect(alloc.status).toBe(201);
@@ -1264,6 +1268,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const checker=await login("checker");
     const review=await request(`/api/v1/warehouse-receipts/${receipt.body.warehouseReceipt.id}`,auth(checker,{method:"PATCH",body:JSON.stringify({action:"confirm",reason:"Independent synthetic receipt review"})}));
     expect(review.status).toBe(200); expect(review.body.warehouseReceipt.reviewed_by).toBe(getDemoState().users.checker.id);
+    const dispatcher=await login("dispatcher");
+    const trip=await request("/api/v1/truck-trips",auth(dispatcher,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",driverUserId:getDemoState().users.driver.id,transporterUserId:getDemoState().users.transporter.id,plannedQuantity:12,unit:"MT",origin:"SIM-PKS",destination:"SIM-Warehouse"})}));
+    expect(trip.status).toBe(201); expect(trip.body.truckTrip.source).toBe("manual_trial_synthetic");
   });
 
   it("keeps real payment execution, binary storage and privileged auth actions fail-closed", async () => {

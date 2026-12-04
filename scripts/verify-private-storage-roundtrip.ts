@@ -2,8 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { privateStorage } from "../src/storage.ts";
 
 // Real provider round-trip using a uniquely namespaced synthetic object only.
-// Requires PKE_STORAGE_ENDPOINT, PKE_STORAGE_ACCESS_KEY_ID and
-// PKE_STORAGE_SECRET_ACCESS_KEY (plus optional PKE_STORAGE_REGION).
+// Requires endpoint, region, access key, and secret key (PKE_STORAGE_* or AWS_* aliases).
 const requiredEnvironment = [
   "PKE_STORAGE_ENDPOINT/AWS_ENDPOINT_URL_S3",
   "PKE_STORAGE_REGION/AWS_REGION",

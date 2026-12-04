@@ -13227,3 +13227,41 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 - Required verification: run frontend/unit CI on the exact latest commit; sign in as the Platform Admin in Production; select at least two different synthetic/test Projects, including one where the admin has no Project membership; verify Ringkasan, Project list, and permitted read/write workflows. Confirm that restricted payment actions remain unavailable.
 - If any API returns 403 or empty data solely because the Platform Admin lacks Project membership, treat it as a backend/RLS gap and correct the relevant resource policy with explicit Platform Admin governance access. Do not solve it by inserting fake Project memberships or by granting payment execution.
 - Current status: **frontend fix committed; automated CI and Production browser verification pending; backend/RLS cross-Project data acceptance not yet verified**.
+
+
+## P64.4 Cross-layer Admin access correction and Production audit (2026-12-04)
+
+### Verified Production root cause
+- Read-only inspection was performed against Neon project `purple-base-63944903`, default branch `br-damp-shape-b3xlh4nr` (Production), database `neondb`.
+- Active Platform Admin principal exists and `pke_is_platform_admin() = true`.
+- Production contains two synthetic Project fixtures: Alpha (`a1000000-0000-4000-8000-000000000001`) and Beta (`b2000000-0000-4000-8000-000000000002`).
+- With the Admin principal set as the request context, `pke_has_project_permission(..., 'project.view')` returned false for both Projects; `pke_has_any_project_permission('project.view')` and `pke_has_any_project_access()` also returned false. This confirms the database authorization layer independently reproduced the screenshot denial.
+- Production is also missing `pke_resolve_project_permission_context(uuid,text[])` and `pke_project_document_project_id(uuid)`, although backend code calls the first resolver and the P16 release gate requires both. This is a separate backend/database contract gap: role-scoped API calls can fail, and P16 document endpoints remain fail-closed.
+
+### P64.5 Code changes prepared in PR #27
+- Branch: `fix/platform-admin-cross-project-20261204`; PR: https://github.com/koenbroto25/PKE-Export-Platform/pull/27.
+- Backend `requireProjectPermission` now establishes a Platform Admin request context without manufacturing Project membership; the explicit permission resolver can return a platform-scoped context only for allowed permissions.
+- Frontend Platform Admin access covers internal workspace pages across selected Projects; Finance and Accounting remain read-only, and payment actions remain unavailable.
+- Migration 122 restores cross-Project internal workspace authorization through central project permission helpers. It excludes Buyer, Supplier, Funder, Transporter, payment execution/approval/reconciliation/request, Finance mutations, and Accounting mutations.
+- Migration 123 restores the P16 permission-context and document-project resolver contracts missing from Production, including least-privilege EXECUTE grants to `app_runtime_secure`.
+- Regression contracts cover Admin access, finance read-only behavior, partner portal isolation, and both resolver migrations.
+- Neither Migration 122 nor Migration 123 has been applied to Neon Production. They remain source-controlled proposals pending exact-hash validation, isolated database acceptance, and explicit Production release authorization. No Production deployment was performed by this audit.
+
+### P64.6 Production schema / RLS audit snapshot
+- Public schema inventory: 183 base tables; 181 have RLS enabled; 2 metadata tables have RLS disabled but no table privileges for `app_runtime_secure`. 541 policies cover 179 tables.
+- `migration_history` and `notification_deliveries` are RLS-enabled with no policies. The runtime role has SELECT on the migration ledger and DML grants on notification deliveries, but RLS still denies access because no policies exist. `notification_deliveries` currently contains zero rows and has no table triggers. Confirm the intended worker/security-definer path before treating it as an active delivery queue.
+- P18 regulatory schema gate: all 45 required table/function/trigger/policy objects are present in Production.
+- P16 document gate: required document tables and policy names are present, but the two required resolver functions are absent. The API intentionally returns fail-closed schema errors for these endpoints until Migration 123 is released.
+- P1 workflow gate: its required tables and functions are absent in Production. This matches the existing P1 UAT-only release boundary; do not expose the Production workflow page as available until a separate release is approved.
+- P2A candidate/change-request/quality gates: required tables, functions, triggers and policies are absent. Production has only the previously applied P2A/P2B subset (including Migration 072 and Migration 083); the full P2A candidate/change/quality feature set is not released.
+- Funder report sharing: table, guard function, trigger and policies are absent. The API gate is correctly fail-closed; this capability is not Production-ready.
+- Not every module shown in workspace navigation is backed by released Production schema. UX must hide or clearly label UAT-only/unreleased modules instead of presenting them as available Production workflows.
+
+### P64.7 Acceptance criteria / remaining work
+1. Complete PR #27 CI on the final head commit; no merge or Production deployment while any test, build, security, or browser acceptance check is failing.
+2. Validate Migration 122 and 123 against an isolated Neon branch using `app_runtime_secure`. Verify Alpha and Beta cross-Project reads for Platform Admin, normal PM role-scoped access, partner-portal denial, and payment/Finance/Accounting mutation denial.
+3. Add an explicit runtime capability/UX gate for P1, P2A, P16 documents, and Funder report sharing so unreleased Production modules are not represented as available.
+4. Apply the exact hash-verified resolver/access migrations to Production only after isolated acceptance and explicit owner release authorization; then rerun live RLS checks and browser tests on Alpha and Beta.
+5. Preserve the owner policy: no payment execution in PKE; no real business data until full acceptance, manual trial, and staff training.
+
+**Current status:** root cause confirmed; cross-layer code and migrations prepared in PR #27; Production remains unchanged; final acceptance is not yet achieved.

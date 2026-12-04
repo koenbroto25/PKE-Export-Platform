@@ -12958,3 +12958,33 @@ Commit kode: `7477079c74c7631eba70612aa97136a2f263b0d0`.
 - **PASS:** Unit Tests dan Dependency Audit pada commit kode P57.
 - Tidak ada perubahan data Neon Production dan tidak ada Vercel deployment.
 - Status object-storage round-trip tetap mengikuti P55.5 (NOT VERIFIED); Field Capture simulator tidak menggantikan pengujian transfer private object storage yang sesungguhnya.
+
+
+---
+
+## P58 — Seluruh persona simulasi: login, identity context, project scope (4 Desember 2026)
+
+### P58.1 Perluasan acceptance
+File: `scripts/manual-trial-browser-acceptance.mjs`.
+
+Sebelum walkthrough UI lintas-role, acceptance kini membaca direktori persona sintetis dan menjalankan login → `GET /api/v1/me` → `GET /api/v1/projects` → logout untuk **setiap persona yang di-seed**. Pemeriksaan gagal bila:
+- jumlah persona kurang dari 20 (mencegah direktori kosong/parsial dianggap lulus);
+- login tidak menghasilkan token dan identitas persona yang sama;
+- identity context `/me` tidak mengembalikan user ID yang sesuai;
+- daftar Project tidak dapat dibaca sebagai array sesuai scope;
+- logout persona gagal.
+
+Pengujian API semua persona ini melengkapi walkthrough browser khusus untuk Admin/Platform Admin, PM, Buyer, Supplier, Funder, Field Manager, QC Officer, Transporter, Driver, Checker, dan Warehouse Officer. Tidak menggunakan identitas asli.
+
+### P58.2 Bukti exact-head
+Commit kode: `9232350c6ae094f4811eb76bbdd0c9e3f3e10e8b`.
+
+- Unit Tests run 4346: [GitHub Actions run 47298031037](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47298031037) — `completed / success`; 39 langkah sukses, termasuk loopback Manual Trial browser acceptance.
+- Dependency Audit run 2694: [GitHub Actions run 47298031031](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47298031031) — `completed / success`; seluruh 12 langkah sukses.
+
+### P58.3 Status
+- **PASS:** semua persona sintetis yang di-seed dapat login, memperoleh identity context, membaca project list sesuai scope, dan logout.
+- **PASS:** walkthrough UI lintas-role dan alur PM appointment-first/Buyer visibility.
+- **PASS:** Field Capture server receipt dan independent maker-checker review.
+- **PASS:** Unit Tests dan Dependency Audit pada commit kode P58.
+- Batas P55.4–P55.5 tetap berlaku; PASS ini tidak mengklaim route simulator yang eksplisit 501 telah diimplementasikan atau private object-storage round-trip telah terverifikasi.

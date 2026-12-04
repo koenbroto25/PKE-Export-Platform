@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getDemoState, nextDemoId, touchDemoState, listDemoUsers, canDemoUserAccessProject } from "./store.ts";
+import { getDemoState, nextDemoId, touchDemoState, listDemoUsers, canDemoUserAccessProject, revokeDemoSession } from "./store.ts";
 import { demoRequireProjectPermission, demoRequireAnyPermission } from "./auth.ts";
 
 const state = () => getDemoState() as any;
@@ -213,4 +213,69 @@ export function registerDemoWorkflowRoutes(app: Express) {
 
   // Truck trip creation uses existing assigned synthetic personas only.
   app.post("/api/v1/truck-trips", (req,res)=>{const p=project(req,res,"dispatch.create");if(!p)return;const b=req.body||{};const quantity=qty(b.plannedQuantity??b.planned_quantity);const driver=listDemoUsers().find((u:any)=>u.id===b.driverUserId&&u.role==="driver"),transporter=listDemoUsers().find((u:any)=>u.id===b.transporterUserId&&u.role==="transporter");if(quantity===null||!driver||!transporter)return send(res,{error:"Positive planned quantity and synthetic driver/transporter are required",code:"DEMO_TRIP_INVALID",demo:true},400);const trip={id:nextDemoId("TRIP"),project_id:p.id,trip_code:"SIM-TRIP-"+String(rows("truckTrips").length+1).padStart(3,"0"),transporter_user_id:transporter.id,driver_user_id:driver.id,warehouse_user_id:b.warehouseUserId||null,warehouse_officer_user_id:b.warehouseOfficerUserId||null,status:"assigned",vehicle_registration:String(b.vehicleRegistration||"SIM-VEHICLE"),origin_label:String(b.origin||"Synthetic origin"),destination_label:String(b.destination||"Synthetic warehouse"),planned_quantity:quantity,quantity_unit:String(b.unit||"MT").toUpperCase(),created_by:(req as any).user.id,created_at:now(),updated_at:now(),source:"manual_trial_synthetic",demo:true};rows("truckTrips").unshift(trip);audit("truck_trip_created",req,p.id,trip);touchDemoState();return send(res,{truckTrip:trip,demo:true},201);});
+  // Contract amendment is versioned and scoped to the Project's Buyer/PM context.
+  app.patch("/api/v1/contracts/:id", (req,res)=>{
+    const contract=state().contracts.find((x:any)=>x.id===req.params.id);
+    if(!contract)return send(res,{error:"Contract not found",demo:true},404);
+    const p=state().projects.find((x:any)=>x.contract_id===contract.id||state().contractPrograms.some((cp:any)=>cp.id===x.contract_program_id&&cp.contract_id===contract.id));
+    if(!p)return send(res,{error:"Contract has no linked Project scope",demo:true},409);
+    if(!project(req,res,"contract.manage",p.id))return;
+    const b=req.body||{},before={code:contract.code,name:contract.name,start_date:contract.start_date,end_date:contract.end_date,is_active:contract.is_active};
+    const name=b.name===undefined?contract.name:String(b.name).trim(),start=b.startDate===undefined?contract.start_date:String(b.startDate),end=b.endDate===undefined?contract.end_date:(String(b.endDate||"").trim()||null);
+    if(!validText(name,2,200)||!Number.isFinite(Date.parse(start))||(end&&(!Number.isFinite(Date.parse(end))||Date.parse(end)<Date.parse(start))))return send(res,{error:"Invalid contract name or date range",code:"DEMO_CONTRACT_INVALID",demo:true},400);
+    contract.name=name;contract.start_date=start;contract.end_date=end;if(typeof b.isActive==="boolean")contract.is_active=b.isActive;contract.updated_at=now();
+    audit("contract_updated",req,p.id,contract,{before,after:{name,start_date:start,end_date:end,is_active:contract.is_active}});touchDemoState();
+    return send(res,{contract,demo:true});
+  });
+
+  // Report audit export is a JSON evidence response; no binary file is fabricated.
+  app.post("/api/v1/reports/export/audit", (req,res)=>{
+    if(!demoRequireAnyPermission(req,res,["audit.view","reports.view"]))return;
+    const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));
+    const events=state().events.filter((e:any)=>!e.project_id||allowed.has(e.project_id));
+    const exportRecord={id:nextDemoId("AUDIT-EXPORT"),format:"application/json",record_count:events.length,created_by:(req as any).user.id,created_at:now(),binary_file_created:false,demo:true};
+    rows("auditExports").unshift(exportRecord);audit("audit_export_generated",req,null,exportRecord,{recordCount:events.length});touchDemoState();
+    return send(res,{export:exportRecord,events,demo:true,note:"Structured JSON evidence only; no downloadable binary file was created."},200);
+  });
+
+  // Workflow definitions are drafts only. Running external side effects is deliberately excluded.
+  app.post("/api/v1/workflows", (req,res)=>{
+    if(!demoRequireAnyPermission(req,res,["workflow.manage","workflows.manage"]))return;
+    const b=req.body||{},projectId=String(b.projectId||b.project_id||"");
+    if(projectId&&!project(req,res,"workflow.manage",projectId))return;
+    if(!validText(b.name,3,160))return send(res,{error:"Workflow name is required",demo:true},400);
+    const steps=Array.isArray(b.steps)?b.steps:[];
+    if(steps.length>50||steps.some((x:any)=>!validText(x?.name,2,100)))return send(res,{error:"Workflow steps must be a list of named steps (maximum 50)",demo:true},400);
+    const workflow={id:nextDemoId("WORKFLOW"),project_id:projectId||null,name:b.name.trim(),description:String(b.description||""),status:"draft",steps:steps.map((x:any,i:number)=>({id:`SIM-STEP-${i+1}`,name:x.name.trim(),status:"pending"})),created_by:(req as any).user.id,created_at:now(),updated_at:now(),source:"manual_trial_synthetic",demo:true};
+    rows("workflowDefinitions").unshift(workflow);audit("workflow_definition_created",req,projectId||null,workflow);touchDemoState();
+    return send(res,{workflow,demo:true},201);
+  });
+
+  // Receipt correction/reversal is an independent review action, never self-approved.
+  app.patch("/api/v1/warehouse-receipts/:id", (req,res)=>{
+    const receipt=state().warehouseReceipts.find((x:any)=>x.id===req.params.id);
+    if(!receipt)return send(res,{error:"Warehouse receipt not found",demo:true},404);
+    if(!project(req,res,"warehouse.receipt.review",receipt.project_id))return;
+    const user=(req as any).user,action=String(req.body?.action||""),reason=String(req.body?.reason||"").trim();
+    if(user?.role!=="checker"&&user?.role!=="platform_admin"&&user?.isAdmin!==true)return send(res,{error:"Independent Checker review required",code:"DEMO_RECEIPT_REVIEWER_REQUIRED",demo:true},403);
+    if(user.id===receipt.received_by)return send(res,{error:"Receipt creator cannot review or reverse own receipt",code:"DEMO_MAKER_CHECKER_VIOLATION",demo:true},409);
+    if(!["confirm","reverse"].includes(action)||reason.length<5)return send(res,{error:"Confirm/reverse action and reason are required",demo:true},400);
+    if(!["requires_review","received"].includes(receipt.status))return send(res,{error:"Receipt is not eligible for review",demo:true},409);
+    const before=receipt.status;receipt.status=action==="confirm"?"received":"reversed";receipt.reviewed_by=user.id;receipt.reviewed_at=now();receipt.review_reason=reason;
+    const trip=state().truckTrips.find((x:any)=>x.id===receipt.trip_id);if(trip){trip.status=action==="confirm"?"received":"receipt_reversed";trip.updated_at=now();}
+    audit("warehouse_receipt_"+action,req,receipt.project_id,receipt,{before,after:receipt.status,reason});touchDemoState();
+    return send(res,{warehouseReceipt:receipt,truckTrip:trip,demo:true});
+  });
+
+  // Session revocation is limited to Platform Admin and known in-memory demo tokens.
+  app.post("/api/v1/auth/revoke-session", (req,res)=>{
+    if((req as any).user?.role!=="platform_admin")return send(res,{error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true},403);
+    const token=String(req.body?.sessionToken||"").trim();
+    if(!token)return send(res,{error:"A target demo session token is required",code:"DEMO_SESSION_TOKEN_REQUIRED",demo:true},400);
+    const revoked=revokeDemoSession(token);
+    if(!revoked)return send(res,{error:"Demo session not found or already revoked",code:"DEMO_SESSION_NOT_FOUND",demo:true},404);
+    audit("demo_session_revoked",req,null,{id:"redacted"},{target:"synthetic_session"});touchDemoState();
+    return send(res,{revoked:true,demo:true});
+  });
+
 }

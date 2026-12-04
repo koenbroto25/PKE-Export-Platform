@@ -58,7 +58,13 @@ export function hasProjectPermission(permission: string, user?: WorkspaceAccessU
   // access must not depend on selected-project membership or project permission
   // loading. Explicitly prohibited financial actions remain denied.
   if (user.platformAdmin === true || user.isAdmin === true) {
-    return !PLATFORM_ADMIN_FORBIDDEN_PERMISSIONS.has(permission);
+    if (PLATFORM_ADMIN_FORBIDDEN_PERMISSIONS.has(permission)) return false;
+    // Platform Admin may inspect Finance/Accounting data, but these modules are
+    // reporting-only; operational financial mutations remain role-scoped.
+    if (permission.startsWith('finance.') && permission !== 'finance.view') return false;
+    if (permission.startsWith('accounting.') && permission !== 'accounting.view') return false;
+    if (permission.startsWith('payment.') && permission !== 'payment.view') return false;
+    return true;
   }
   if (!user.selectedProjectId || user.projectPermissionsLoading || user.projectPermissionsError) return false;
   return (user.projectPermissions || []).includes(permission);

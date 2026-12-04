@@ -13068,4 +13068,35 @@ Main head: `57f85193b536e48035d1a101785bffecbcba063c`.
 - **PASS:** exact-head CI, dependency audit, browser Manual Trial, and isolated Neon UAT read-only integration acceptance.
 - **NOT VERIFIED:** real private object-storage transfer round-trip.
 - **NOT APPLICABLE in Manual Trial:** Neon Auth password reset and payment execution remain unavailable by design; external notification delivery is disabled.
-- This closes the previously listed simulator route gaps for the covered workflows. It does not claim 100% live go-live readiness while binary storage transfer and external identity/payment integrations remain gated.
+- This closes the previously listed simulator route gaps for the covered workflows. It does not claim 100% live go-live readiness while binary storage transfer and external identity integration remain gated. Payment execution is excluded by explicit owner policy and is not a release, CI, UAT, Manual Trial, or go-live blocker.
+
+
+## P61 — Payment execution explicitly excluded by owner policy (4 Desember 2026)
+
+### P61.1 Product policy — binding scope decision
+- **Payment execution must never be performed by the PKE application.** This is an explicit product-owner policy, not a temporary technical limitation.
+- The application is limited to payment-related information management and reporting: payment obligations, cash planning, AP/AR status, payment evidence/reference recording where applicable, reconciliation status, and audit/reporting views. The exact permitted read/write actions remain governed by the canonical role catalogue and maker-checker controls.
+- The application must not initiate, submit, authorize, transmit, or execute a bank transfer, payment instruction, disbursement, or settlement through a bank, payment gateway, wallet, or other external payment rail.
+- No UI, API, background job, scheduler, webhook, integration adapter, or demo simulator may present an executed/settled payment state unless it is a separately recorded external confirmation/evidence and the application is only recording that externally completed fact under authorized controls. Recording evidence is not executing payment.
+- The existing fail-closed payment-execution endpoint behavior (HTTP 503 / unavailable) is the expected policy-compliant behavior. It must not be replaced by a payment gateway integration or a fake successful execution flow.
+
+### P61.2 Acceptance and blocker classification
+- **NOT APPLICABLE / OUT OF SCOPE:** in-app payment execution, bank/payment-rail integration, and payment settlement initiation.
+- **PASS by policy:** payment execution remains disabled/fail-closed and cannot be triggered from the application.
+- **Not a blocker:** the absence of payment execution is not a blocker for CI, regression, backtest, UAT, Manual Trial, employee training, release acceptance, or application readiness.
+- **In scope:** payment obligations, cash planning, finance reporting, AP/AR visibility, auditability, and recording/reconciling externally supplied payment status/evidence where authorized.
+- Any test that expects the PKE application to initiate or execute a payment is invalid and must be removed or rewritten as a negative security test asserting that execution is denied.
+- Readiness dashboards, gap registers, audit summaries, and release reports must classify this policy as OUT_OF_SCOPE_BY_OWNER_POLICY (or an equivalent non-blocking status), never as OPEN, BLOCKED, NOT_VERIFIED, or a pending integration.
+- If the payment execution endpoint is retained for compatibility, its contract must explicitly state that execution is prohibited by policy and return a deterministic non-success response; it must not create a payment, mutate settlement balances, or emit a success event.
+
+### P61.3 Required regression assertions
+1. Any attempt to initiate/execute a payment through the application is denied and produces no payment-rail side effect.
+2. No payment execution success/settled event can be emitted by the simulator or application workflow.
+3. Finance reporting and payment-obligation visibility remain testable without payment execution.
+4. External payment evidence/status recording, if enabled, is clearly distinguished from payment execution and remains subject to authorization, audit, and independent review where required.
+5. All readiness calculations exclude OUT_OF_SCOPE_BY_OWNER_POLICY items from blocker counts while retaining the policy in scope documentation.
+
+### P61.4 Acceptance decision
+- The PKE application's intended scope is **payment management and reporting, not payment execution**.
+- The fail-closed execution endpoint is a deliberate safeguard and an accepted final state.
+- Payment execution must not be raised again as a readiness blocker unless the product owner explicitly changes this policy.

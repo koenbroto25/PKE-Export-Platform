@@ -309,7 +309,7 @@ export function registerDemoWorkflowRoutes(app: Express) {
 
   // Synthetic review stamps never certify regulatory validity or customs clearance.
   app.patch("/api/v1/regulatory-sources/:id", (req,res)=>{
-    if(!demoRequireAnyPermission(req,res,["compliance.assess"]))return;
+    if((req as any).user?.role!=="platform_admin"&&!demoRequireAnyPermission(req,res,["compliance.assess"]))return;
     const source=rows("regulatorySources").find((x:any)=>x.id===req.params.id);
     if(!source)return send(res,{error:"Regulatory source not found",demo:true},404);
     const user=(req as any).user,decision=String(req.body?.decision||""),reason=String(req.body?.reason||"").trim();
@@ -320,7 +320,7 @@ export function registerDemoWorkflowRoutes(app: Express) {
     return send(res,{regulatorySource:source,note:"Synthetic review only. This source remains non-authoritative and is excluded from verified regulatory knowledge.",demo:true});
   });
   app.post("/api/v1/compliance-check/:id/review", (req,res)=>{
-    if(!demoRequireAnyPermission(req,res,["compliance.assess"]))return;
+    if((req as any).user?.role!=="platform_admin"&&!demoRequireAnyPermission(req,res,["compliance.assess"]))return;
     const result=rows("complianceChecks").find((x:any)=>x.id===req.params.id);
     if(!result)return send(res,{error:"Compliance check not found",demo:true},404);
     const user=(req as any).user,decision=String(req.body?.decision||""),reason=String(req.body?.reason||"").trim();

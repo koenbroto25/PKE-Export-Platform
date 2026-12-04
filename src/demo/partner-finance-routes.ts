@@ -175,11 +175,6 @@ export function registerDemoPartnerFinanceRoutes(app: Express) {
     const ids = new Set(p.supplier_ids || []);
     return send(res, { vendors: state().suppliers.filter((x: any) => ids.has(x.id)).map((x: any) => ({ ...x, supplier_id: x.id })), demo: true });
   });
-  app.get("/api/v1/buyers", (req, res) => {
-    const p = project(req, res, "finance.view"); if (!p) return;
-    const buyer = state().buyers.find((x: any) => x.id === p.buyer_id);
-    return send(res, { buyers: buyer ? [buyer] : [], demo: true });
-  });
   app.get("/api/v1/ap-invoices", (req, res) => {
     const p = project(req, res, "finance.view"); if (!p) return;
     return send(res, { apInvoices: rows("apInvoices").filter((x: any) => x.project_id === p.id), demo: true });

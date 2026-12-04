@@ -45,8 +45,21 @@ const PAGE_PERMISSION_REQUIREMENTS: Record<string, readonly string[]> = {
   'p1-workflows': ['procurement.po.view','procurement.commitment.view','procurement.commitment.manage','procurement.po.manage','procurement.match.view','operations.view','quality.sample.view','quality.result.view','quality.release.view','hse.inspection.view','hse.action.view','dispatch.view','shipping.view','shipping.survey.view','shipping.ack.view','shipping.laytime.view','lc.view','audit.finding.view','audit.finding.respond'],
 };
 
+const PLATFORM_ADMIN_FORBIDDEN_PERMISSIONS = new Set([
+  // Owner policy: payment execution and payment workflow actions stay outside PKE.
+  'payment.approve', 'payment.execute', 'payment.request', 'payment.reconcile',
+  // Preserve independent Accounting maker-checker controls.
+  'accounting.post', 'accounting.reverse',
+]);
+
 export function hasProjectPermission(permission: string, user?: WorkspaceAccessUser): boolean {
   if (!user) return false;
+  // Platform Admin is a platform principal, not a Project member. Its workspace
+  // access must not depend on selected-project membership or project permission
+  // loading. Explicitly prohibited financial actions remain denied.
+  if (user.platformAdmin === true || user.isAdmin === true) {
+    return !PLATFORM_ADMIN_FORBIDDEN_PERMISSIONS.has(permission);
+  }
   if (!user.selectedProjectId || user.projectPermissionsLoading || user.projectPermissionsError) return false;
   return (user.projectPermissions || []).includes(permission);
 }
@@ -91,6 +104,13 @@ function hasAuthorizedRoleForPage(user: WorkspaceAccessUser, allowedRoles: Set<s
 
 export function hasPageAccess(pageKey: WorkspacePageKey | string, user: WorkspaceAccessUser): boolean {
   if (pageKey === 'notifications') return true;
+  // Platform Admin can enter every internal workspace/project page without
+  // being assigned a role in each Project. Partner portals remain identity-
+  // scoped and Training remains restricted to the isolated Manual Trial.
+  if ((user.platformAdmin === true || user.isAdmin === true) &&
+      !['buyer', 'supplier', 'transporter', 'warehouse', 'warehouse_manager', 'funder', 'training'].includes(pageKey)) {
+    return true;
+  }
   if (pageKey === 'training') return user.manualTrialMode === true && (user.isAdmin === true || user.platformAdmin === true || hasActiveProjectMembership(user));
   if (pageKey === 'port-network') return user.platformAdmin === true || hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['port-network'], user);
   if (pageKey === 'maritime-operations') return Boolean(user.selectedProjectId) && (user.platformAdmin === true || hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['maritime-operations'], user));

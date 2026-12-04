@@ -1,0 +1,216 @@
+import type { Express, Request, Response } from "express";
+import { getDemoState, nextDemoId, touchDemoState, listDemoUsers, canDemoUserAccessProject } from "./store.ts";
+import { demoRequireProjectPermission, demoRequireAnyPermission } from "./auth.ts";
+
+const state = () => getDemoState() as any;
+const now = () => new Date().toISOString();
+const send = (res: Response, body: any, status = 200) => res.status(status).json(body);
+const rows = (key: string): any[] => (state()[key] ||= []);
+function project(req: Request, res: Response, permission: string, projectId?: string) {
+  if (!demoRequireProjectPermission(req, res, permission)) return null;
+  const id = projectId || String(req.params.projectId || req.params.id || req.body?.projectId || req.body?.project_id || req.query.projectId || req.query.project_id || "");
+  const p = state().projects.find((x: any) => x.id === id);
+  if (!p || !canDemoUserAccessProject((req as any).demo.session, p)) { send(res, { error: "Project not found", code: "DEMO_PROJECT_NOT_FOUND", demo: true }, 404); return null; }
+  return p;
+}
+function audit(type: string, req: Request, projectId: string | null, entity: any, details: any = {}) {
+  const event = { id: nextDemoId("EVENT"), event_type: type, project_id: projectId, entity_id: entity?.id || null, actor_user_id: (req as any).user?.id || null, details, server_timestamp: now(), source: "manual_trial_synthetic", demo: true };
+  state().events.unshift(event); return event;
+}
+function validText(v: any, min = 2, max = 200) { return typeof v === "string" && v.trim().length >= min && v.trim().length <= max; }
+function qty(v: any) { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; }
+function listForProject(key: string, projectId: string) { return rows(key).filter((x: any) => x.project_id === projectId); }
+
+export function registerDemoWorkflowRoutes(app: Express) {
+  // Project operating profile
+  app.get("/api/v1/projects/:projectId/operating-profile", (req, res) => {
+    const p = project(req, res, "project.view"); if (!p) return;
+    const profile = rows("operatingProfiles").find((x: any) => x.project_id === p.id) || null;
+    return send(res, { operatingProfile: profile, projectId: p.id, demo: true });
+  });
+  const saveOperatingProfile = (req: Request, res: Response) => {
+    const p = project(req, res, "project.configuration.manage"); if (!p) return;
+    const body = req.body || {};
+    const allowed = ["originPksId","destinationPortId","productCode","targetQuantityMt","loadingWindowStart","loadingWindowEnd","incoterm","currencyCode","notes"];
+    if (Object.keys(body).some(k => !allowed.includes(k))) return send(res, { error: "Unsupported operating profile field", code: "DEMO_PROFILE_FIELD_INVALID", demo: true }, 400);
+    if (body.targetQuantityMt !== undefined && qty(body.targetQuantityMt) === null) return send(res, { error: "Target quantity must be positive", code: "DEMO_PROFILE_QUANTITY_INVALID", demo: true }, 400);
+    if (body.loadingWindowStart && !Number.isFinite(Date.parse(body.loadingWindowStart))) return send(res, { error: "Invalid loading window start", demo: true }, 400);
+    if (body.loadingWindowEnd && (!Number.isFinite(Date.parse(body.loadingWindowEnd)) || (body.loadingWindowStart && Date.parse(body.loadingWindowEnd) < Date.parse(body.loadingWindowStart)))) return send(res, { error: "Invalid loading window end", demo: true }, 400);
+    const list = rows("operatingProfiles"); let record = list.find((x: any) => x.project_id === p.id);
+    const before = record ? { ...record } : null;
+    if (!record) { record = { id: nextDemoId("PROFILE"), project_id: p.id, created_at: now(), created_by: (req as any).user.id, demo: true }; list.unshift(record); }
+    Object.assign(record, body, { updated_at: now(), updated_by: (req as any).user.id });
+    audit("project_operating_profile_saved", req, p.id, record, { before, after: { ...record } }); touchDemoState();
+    return send(res, { operatingProfile: record, demo: true });
+  };
+  app.put("/api/v1/projects/:projectId/operating-profile", saveOperatingProfile);
+  app.patch("/api/v1/projects/:projectId/operating-profile", saveOperatingProfile);
+
+  // Project roles and membership. Only canonical roles can be assigned; no arbitrary permission escalation.
+  app.get("/api/v1/projects/:id/roles", (req, res) => {
+    const p = project(req, res, "project.roles.manage"); if (!p) return;
+    return send(res, { roles: rows("projectRoles").filter((x: any) => x.project_id === p.id), demo: true });
+  });
+  app.post("/api/v1/projects/:id/roles", (req, res) => {
+    const p = project(req, res, "project.roles.manage"); if (!p) return;
+    const code = String(req.body?.roleCode || req.body?.role_code || "");
+    if (!validText(code, 2, 80) || !["pm","field_manager","qc_officer","document_officer","warehouse_manager","warehouse_officer","transport_manager","dispatcher","transporter","driver","checker","finance","buyer","supplier","funder"].includes(code)) return send(res, { error: "Only supported canonical demo roles may be assigned", code: "DEMO_ROLE_INVALID", demo: true }, 400);
+    const existing = rows("projectRoles").find((x: any) => x.project_id === p.id && x.role_code === code && x.is_active);
+    if (existing) return send(res, { error: "Role already active on Project", code: "DEMO_ROLE_EXISTS", demo: true }, 409);
+    const role = { id: nextDemoId("PROJECT-ROLE"), project_id: p.id, role_code: code, name: String(req.body?.name || code), is_active: true, created_at: now(), created_by: (req as any).user.id, demo: true };
+    rows("projectRoles").unshift(role); audit("project_role_created", req, p.id, role); touchDemoState();
+    return send(res, { role, demo: true }, 201);
+  });
+  app.patch("/api/v1/projects/:id/roles/:roleId", (req, res) => {
+    const p = project(req, res, "project.roles.manage"); if (!p) return;
+    const role = rows("projectRoles").find((x: any) => x.id === req.params.roleId && x.project_id === p.id);
+    if (!role) return send(res, { error: "Project role not found", demo: true }, 404);
+    if (req.body?.isActive !== undefined && typeof req.body.isActive !== "boolean") return send(res, { error: "isActive must be boolean", demo: true }, 400);
+    role.is_active = req.body?.isActive ?? role.is_active; role.updated_at = now();
+    audit("project_role_updated", req, p.id, role, { is_active: role.is_active }); touchDemoState();
+    return send(res, { role, demo: true });
+  });
+  app.delete("/api/v1/projects/:id/roles/:roleId", (req, res) => {
+    const p = project(req, res, "project.roles.manage"); if (!p) return;
+    const role = rows("projectRoles").find((x: any) => x.id === req.params.roleId && x.project_id === p.id);
+    if (!role) return send(res, { error: "Project role not found", demo: true }, 404);
+    role.is_active = false; role.revoked_at = now(); audit("project_role_revoked", req, p.id, role); touchDemoState();
+    return send(res, { role, revoked: true, demo: true });
+  });
+  app.get("/api/v1/projects/:id/roles/:roleId/permissions", (req, res) => {
+    const p = project(req, res, "project.roles.manage"); if (!p) return;
+    const role = rows("projectRoles").find((x: any) => x.id === req.params.roleId && x.project_id === p.id);
+    if (!role) return send(res, { error: "Project role not found", demo: true }, 404);
+    return send(res, { roleId: role.id, permissionCodes: role.permission_codes || [], readOnly: true, note: "Manual Trial uses canonical role permissions; custom permission grants are prohibited.", demo: true });
+  });
+  app.put("/api/v1/projects/:id/roles/:roleId/permissions", (req, res) => {
+    const p = project(req, res, "project.roles.manage"); if (!p) return;
+    const role = rows("projectRoles").find((x: any) => x.id === req.params.roleId && x.project_id === p.id);
+    if (!role) return send(res, { error: "Project role not found", demo: true }, 404);
+    return send(res, { error: "Custom permission grants are disabled; canonical role templates are enforced", code: "DEMO_CANONICAL_PERMISSIONS_LOCKED", demo: true }, 409);
+  });
+
+  app.get("/api/v1/projects/:id/members", (req, res) => {
+    const p = project(req, res, "project.members.view"); if (!p) return;
+    const ids = new Set([...(p.assigned_user_ids || []), ...(p.pm_user_id ? [p.pm_user_id] : [])]);
+    const members = listDemoUsers().filter((u: any) => ids.has(u.id)).map((u: any) => ({ id: u.id, user_id: u.id, name: u.name, email: u.email, role_code: u.role, is_active: u.isActive, joined_at: p.created_at, demo: true }));
+    return send(res, { members, demo: true });
+  });
+  app.post("/api/v1/projects/:id/members/invite", (req, res) => {
+    const p = project(req, res, "project.members.manage"); if (!p) return;
+    const user = listDemoUsers().find((u: any) => u.id === req.body?.userId && u.isActive);
+    if (!user) return send(res, { error: "Only active synthetic personas may be added", code: "DEMO_USER_NOT_FOUND", demo: true }, 404);
+    p.assigned_user_ids = [...new Set([...(p.assigned_user_ids || []), user.id])];
+    const membership = { id: nextDemoId("MEMBER"), project_id: p.id, user_id: user.id, role_code: user.role, is_active: true, joined_at: now(), invited_by: (req as any).user.id, demo: true };
+    rows("projectMembers").unshift(membership); audit("project_member_invited", req, p.id, membership); touchDemoState();
+    return send(res, { member: membership, demo: true }, 201);
+  });
+  app.patch("/api/v1/projects/:id/members/:memberId", (req, res) => {
+    const p = project(req, res, "project.members.manage"); if (!p) return;
+    const m = rows("projectMembers").find((x: any) => x.id === req.params.memberId && x.project_id === p.id);
+    if (!m) return send(res, { error: "Project member not found", demo: true }, 404);
+    if (req.body?.isActive !== undefined && typeof req.body.isActive !== "boolean") return send(res, { error: "isActive must be boolean", demo: true }, 400);
+    m.is_active = req.body?.isActive ?? m.is_active; m.updated_at = now(); audit("project_member_updated", req, p.id, m); touchDemoState();
+    return send(res, { member: m, demo: true });
+  });
+  app.post("/api/v1/projects/:id/members/:memberId/revoke", (req, res) => {
+    const p = project(req, res, "project.members.manage"); if (!p) return;
+    const m = rows("projectMembers").find((x: any) => x.id === req.params.memberId && x.project_id === p.id);
+    if (!m) return send(res, { error: "Project member not found", demo: true }, 404);
+    if (m.user_id === p.pm_user_id) return send(res, { error: "Project PM must be reassigned through PM governance before revocation", code: "DEMO_PM_REASSIGN_REQUIRED", demo: true }, 409);
+    m.is_active = false; m.revoked_at = now(); p.assigned_user_ids = (p.assigned_user_ids || []).filter((id: string) => id !== m.user_id);
+    audit("project_member_revoked", req, p.id, m); touchDemoState(); return send(res, { member: m, demo: true });
+  });
+
+  // Inventory and shipment allocation lifecycle
+  app.get("/api/v1/inventory-lots", (req, res) => {
+    if (!demoRequireAnyPermission(req, res, ["inventory.view","inventory.create","inventory.manage"])) return;
+    const pid = String(req.query.projectId || ""); const allowed = new Set(((req as any).demo.session && state().projects.filter((p: any) => canDemoUserAccessProject((req as any).demo.session,p)).map((p: any)=>p.id)) || []);
+    return send(res, { inventoryLots: rows("inventoryLots").filter((x: any) => allowed.has(x.project_id) && (!pid || x.project_id === pid)), demo: true });
+  });
+  app.post("/api/v1/inventory-lots", (req, res) => {
+    const p = project(req, res, "inventory.create"); if (!p) return;
+    const b = req.body || {}, quantity = qty(b.quantityMt ?? b.quantity);
+    if (!validText(b.lotCode || b.code, 2, 80) || quantity === null) return send(res, { error: "Lot code and positive quantity are required", code: "DEMO_LOT_INVALID", demo: true }, 400);
+    const code = String(b.lotCode || b.code).trim();
+    if (rows("inventoryLots").some((x: any) => x.project_id === p.id && x.lot_code === code)) return send(res, { error: "Lot code already exists in Project", code: "DEMO_LOT_CONFLICT", demo: true }, 409);
+    const lot = { id: nextDemoId("LOT"), project_id: p.id, lot_code: code, pks_id: b.pksId || null, product_code: b.productCode || "PKE", quantity_mt: quantity, available_quantity_mt: quantity, status: "available", source: "manual_trial_synthetic", created_by: (req as any).user.id, created_at: now(), updated_at: now(), demo: true };
+    rows("inventoryLots").unshift(lot); audit("inventory_lot_created", req, p.id, lot); touchDemoState(); return send(res, { inventoryLot: lot, demo: true }, 201);
+  });
+  app.post("/api/v1/inventory-movements", (req, res) => {
+    const p = project(req, res, "inventory.manage"); if (!p) return;
+    const b=req.body||{}, lot=rows("inventoryLots").find((x:any)=>x.id===String(b.lotId||b.lot_id||"")&&x.project_id===p.id), quantity=qty(b.quantityMt??b.quantity);
+    const type=String(b.movementType||b.type||"");
+    if(!lot||quantity===null||!["receipt","transfer_in","transfer_out","adjustment_in","adjustment_out"].includes(type))return send(res,{error:"Valid lot, positive quantity and movement type are required",code:"DEMO_MOVEMENT_INVALID",demo:true},400);
+    if(["transfer_out","adjustment_out"].includes(type)&&Number(lot.available_quantity_mt)<quantity)return send(res,{error:"Insufficient available lot quantity",code:"DEMO_INVENTORY_INSUFFICIENT",demo:true},409);
+    if(["transfer_out","adjustment_out"].includes(type)){lot.available_quantity_mt-=quantity;lot.quantity_mt-=quantity;} else {lot.available_quantity_mt+=quantity;lot.quantity_mt+=quantity;}
+    const movement={id:nextDemoId("MOVEMENT"),project_id:p.id,lot_id:lot.id,movement_type:type,quantity_mt:quantity,reference:String(b.reference||""),reason:String(b.reason||""),actor_user_id:(req as any).user.id,occurred_at:now(),source:"manual_trial_synthetic",demo:true};
+    rows("inventoryMovements").unshift(movement);audit("inventory_movement_recorded",req,p.id,movement);touchDemoState();return send(res,{inventoryMovement:movement,inventoryLot:lot,demo:true},201);
+  });
+  app.get("/api/v1/inventory-reservations", (req,res)=>{if(!demoRequireAnyPermission(req,res,["inventory.view","inventory.manage"]))return;const pid=String(req.query.projectId||"");const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));return send(res,{inventoryReservations:rows("inventoryReservations").filter((x:any)=>allowed.has(x.project_id)&&(!pid||x.project_id===pid)),demo:true});});
+  app.post("/api/v1/inventory-reservations", (req,res)=>{
+    const p=project(req,res,"inventory.manage");if(!p)return;const b=req.body||{},lot=rows("inventoryLots").find((x:any)=>x.id===b.lotId&&x.project_id===p.id),quantity=qty(b.quantityMt??b.quantity);
+    if(!lot||quantity===null||quantity>Number(lot.available_quantity_mt))return send(res,{error:"Reservation requires a matching lot and sufficient available quantity",code:"DEMO_RESERVATION_INVALID",demo:true},409);
+    lot.available_quantity_mt-=quantity;const r={id:nextDemoId("RESERVATION"),project_id:p.id,lot_id:lot.id,quantity_mt:quantity,status:"reserved",reserved_by:(req as any).user.id,created_at:now(),demo:true};rows("inventoryReservations").unshift(r);audit("inventory_reserved",req,p.id,r);touchDemoState();return send(res,{inventoryReservation:r,inventoryLot:lot,demo:true},201);
+  });
+  app.get("/api/v1/inventory-holds", (req,res)=>{if(!demoRequireAnyPermission(req,res,["inventory.view","inventory.manage"]))return;const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));return send(res,{inventoryHolds:rows("inventoryHolds").filter((x:any)=>allowed.has(x.project_id)),demo:true});});
+  app.post("/api/v1/inventory-holds", (req,res)=>{
+    const p=project(req,res,"inventory.manage");if(!p)return;const b=req.body||{},lot=rows("inventoryLots").find((x:any)=>x.id===b.lotId&&x.project_id===p.id),reason=String(b.reason||"").trim();
+    if(!lot||reason.length<5)return send(res,{error:"A valid lot and hold reason are required",code:"DEMO_HOLD_INVALID",demo:true},400);
+    if(lot.status==="held")return send(res,{error:"Lot already held",code:"DEMO_LOT_ALREADY_HELD",demo:true},409);
+    lot.status="held";const h={id:nextDemoId("HOLD"),project_id:p.id,lot_id:lot.id,reason,status:"active",created_by:(req as any).user.id,created_at:now(),demo:true};rows("inventoryHolds").unshift(h);audit("inventory_hold_created",req,p.id,h);touchDemoState();return send(res,{inventoryHold:h,inventoryLot:lot,demo:true},201);
+  });
+  app.get("/api/v1/shipment-allocations", (req,res)=>{if(!demoRequireAnyPermission(req,res,["shipping.view","shipment.view","inventory.view"]))return;const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));const pid=String(req.query.projectId||"");return send(res,{shipmentAllocations:rows("shipmentAllocations").filter((x:any)=>allowed.has(x.project_id)&&(!pid||x.project_id===pid)),demo:true});});
+  app.post("/api/v1/shipment-allocations", (req,res)=>{
+    const p=project(req,res,"shipment.allocate");if(!p)return;const b=req.body||{},lot=rows("inventoryLots").find((x:any)=>x.id===b.lotId&&x.project_id===p.id),shipmentId=String(b.shipmentId||b.shipment_id||""),quantity=qty(b.quantityMt??b.quantity);
+    if(!lot||lot.status==="held"||!shipmentId||quantity===null||quantity>Number(lot.available_quantity_mt))return send(res,{error:"Allocation requires an available same-Project lot, shipment and sufficient quantity",code:"DEMO_ALLOCATION_INVALID",demo:true},409);
+    const existing=rows("shipmentAllocations").filter((x:any)=>x.shipment_id===shipmentId).reduce((n:number,x:any)=>n+Number(x.quantity_mt),0);
+    const allocation={id:nextDemoId("ALLOCATION"),project_id:p.id,lot_id:lot.id,shipment_id:shipmentId,quantity_mt:quantity,status:"allocated",created_by:(req as any).user.id,created_at:now(),demo:true};
+    lot.available_quantity_mt-=quantity;rows("shipmentAllocations").unshift(allocation);audit("shipment_allocation_created",req,p.id,allocation,{previousAllocated:existing});touchDemoState();return send(res,{shipmentAllocation:allocation,inventoryLot:lot,demo:true},201);
+  });
+  app.patch("/api/v1/shipment-allocations/:id", (req,res)=>{
+    const a=rows("shipmentAllocations").find((x:any)=>x.id===req.params.id);if(!a)return send(res,{error:"Allocation not found",demo:true},404);const p=project(req,res,"shipment.allocate",a.project_id);if(!p)return;
+    const status=String(req.body?.status||"");if(!["released","cancelled"].includes(status))return send(res,{error:"Only release or cancel is supported",demo:true},400);if(a.status!=="allocated")return send(res,{error:"Allocation is not active",demo:true},409);
+    const lot=rows("inventoryLots").find((x:any)=>x.id===a.lot_id);if(lot)lot.available_quantity_mt+=Number(a.quantity_mt);a.status=status;a.updated_at=now();audit("shipment_allocation_"+status,req,p.id,a);touchDemoState();return send(res,{shipmentAllocation:a,demo:true});
+  });
+
+  // Finance and accounting are synthetic ledgers only. Payment execution remains fail-closed.
+  app.get("/api/v1/fx-rates", (req,res)=>{if(!demoRequireAnyPermission(req,res,["finance.view","finance.manage"]))return;return send(res,{fxRates:rows("fxRates"),demo:true});});
+  app.post("/api/v1/fx-rates", (req,res)=>{if(!demoRequireAnyPermission(req,res,["finance.manage"]))return;const b=req.body||{},ccy=String(b.currencyCode||b.currency_code||"").toUpperCase(),rate=Number(b.rate);if(!/^[A-Z]{3}$/.test(ccy)||!Number.isFinite(rate)||rate<=0||!Number.isFinite(Date.parse(b.effectiveAt||b.effective_at||now())))return send(res,{error:"Currency, positive rate and effective date required",demo:true},400);const x={id:nextDemoId("FX-RATE"),currency_code:ccy,rate,effective_at:b.effectiveAt||b.effective_at||now(),source:"manual_trial_synthetic",created_by:(req as any).user.id,created_at:now(),demo:true};rows("fxRates").unshift(x);audit("fx_rate_created",req,null,x);touchDemoState();return send(res,{fxRate:x,demo:true},201);});
+  app.get("/api/v1/fx-exposure", (req,res)=>{if(!demoRequireAnyPermission(req,res,["finance.view"]))return;const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));return send(res,{fxExposure:rows("fxExposure").filter((x:any)=>allowed.has(x.project_id)),demo:true});});
+  app.post("/api/v1/fx-exposure", (req,res)=>{const p=project(req,res,"finance.manage");if(!p)return;const b=req.body||{},ccy=String(b.currencyCode||"").toUpperCase(),amount=Number(b.amount);if(!/^[A-Z]{3}$/.test(ccy)||!Number.isFinite(amount)||amount===0)return send(res,{error:"Currency and non-zero exposure amount required",demo:true},400);const x={id:nextDemoId("FX-EXPOSURE"),project_id:p.id,currency_code:ccy,amount,exposure_type:b.exposureType||"commercial",due_date:b.dueDate||null,created_by:(req as any).user.id,created_at:now(),demo:true};rows("fxExposure").unshift(x);audit("fx_exposure_created",req,p.id,x);touchDemoState();return send(res,{fxExposure:x,demo:true},201);});
+  app.get("/api/v1/journal-entries", (req,res)=>{if(!demoRequireAnyPermission(req,res,["accounting.view","finance.view"]))return;const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));return send(res,{journalEntries:rows("journalEntries").filter((x:any)=>!x.project_id||allowed.has(x.project_id)),demo:true});});
+  app.post("/api/v1/journal-entries", (req,res)=>{const p=project(req,res,"accounting.manage");if(!p)return;const b=req.body||{};if(!validText(b.description,3,500)||!validText(b.reference||"SIM",2,100))return send(res,{error:"Journal description and reference required",demo:true},400);const x={id:nextDemoId("JOURNAL"),project_id:p.id,reference:b.reference||"SIM",description:b.description.trim(),status:"draft",currency_code:String(b.currencyCode||"IDR").toUpperCase(),created_by:(req as any).user.id,created_at:now(),demo:true};rows("journalEntries").unshift(x);audit("journal_entry_created",req,p.id,x);touchDemoState();return send(res,{journalEntry:x,demo:true},201);});
+  app.post("/api/v1/journal-lines", (req,res)=>{if(!demoRequireAnyPermission(req,res,["accounting.manage"]))return;const b=req.body||{},entry=rows("journalEntries").find((x:any)=>x.id===b.journalEntryId);if(!entry)return send(res,{error:"Journal entry not found",demo:true},404);const debit=Number(b.debit||0),credit=Number(b.credit||0);if(!validText(b.accountCode,2,40)||!Number.isFinite(debit)||!Number.isFinite(credit)||debit<0||credit<0||((debit>0)===(credit>0)))return send(res,{error:"Journal line must have one positive debit or credit",demo:true},400);const line={id:nextDemoId("JOURNAL-LINE"),journal_entry_id:entry.id,account_code:b.accountCode,debit,credit,memo:b.memo||null,created_at:now(),demo:true};rows("journalLines").push(line);entry.updated_at=now();audit("journal_line_created",req,entry.project_id,line);touchDemoState();return send(res,{journalLine:line,demo:true},201);});
+  app.post("/api/v1/journal-entries/:id/post", (req,res)=>{if(!demoRequireAnyPermission(req,res,["accounting.manage"]))return;const entry=rows("journalEntries").find((x:any)=>x.id===req.params.id);if(!entry)return send(res,{error:"Journal entry not found",demo:true},404);if(entry.status!=="draft")return send(res,{error:"Only draft journal entries can be posted",demo:true},409);const lines=rows("journalLines").filter((x:any)=>x.journal_entry_id===entry.id),debit=lines.reduce((n:number,x:any)=>n+x.debit,0),credit=lines.reduce((n:number,x:any)=>n+x.credit,0);if(lines.length<2||Math.abs(debit-credit)>0.0001)return send(res,{error:"Journal must contain at least two balanced lines",code:"DEMO_JOURNAL_UNBALANCED",debit,credit,demo:true},409);entry.status="posted";entry.posted_by=(req as any).user.id;entry.posted_at=now();audit("journal_entry_posted",req,entry.project_id,entry,{debit,credit});touchDemoState();return send(res,{journalEntry:entry,debit,credit,demo:true});});
+  app.get("/api/v1/rab", (req,res)=>{if(!demoRequireAnyPermission(req,res,["view_rab","finance.view"]))return;const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));return send(res,{rab:rows("rab").filter((x:any)=>allowed.has(x.project_id)),demo:true});});
+  app.post("/api/v1/rab", (req,res)=>{const p=project(req,res,"finance.manage");if(!p)return;const b=req.body||{},amount=qty(b.amount);if(!validText(b.code,2,80)||!validText(b.description,3,300)||amount===null)return send(res,{error:"RAB code, description and positive amount required",demo:true},400);const x={id:nextDemoId("RAB"),project_id:p.id,code:b.code.trim(),description:b.description.trim(),amount,currency_code:String(b.currencyCode||"IDR").toUpperCase(),status:"draft",created_by:(req as any).user.id,created_at:now(),demo:true};rows("rab").unshift(x);audit("rab_created",req,p.id,x);touchDemoState();return send(res,{rab:x,demo:true},201);});
+  app.get("/api/v1/chart-of-accounts", (req,res)=>{if(!demoRequireAnyPermission(req,res,["accounting.view"]))return;return send(res,{accounts:rows("chartOfAccounts"),demo:true});});
+  app.post("/api/v1/chart-of-accounts", (req,res)=>{if(!demoRequireAnyPermission(req,res,["accounting.manage"]))return;const b=req.body||{};if(!validText(b.code,2,40)||!validText(b.name,2,160)||!["asset","liability","equity","revenue","expense"].includes(String(b.accountType)))return send(res,{error:"Account code, name and valid account type required",demo:true},400);if(rows("chartOfAccounts").some((x:any)=>x.code===b.code))return send(res,{error:"Account code exists",demo:true},409);const x={id:nextDemoId("ACCOUNT"),code:b.code,name:b.name,account_type:b.accountType,is_active:true,created_at:now(),demo:true};rows("chartOfAccounts").push(x);audit("chart_of_accounts_created",req,null,x);touchDemoState();return send(res,{account:x,demo:true},201);});
+
+  // Report scheduling records jobs only; actual file generation remains explicitly unavailable.
+  app.get("/api/v1/reports/export/projects", (req,res)=>{if(!demoRequireAnyPermission(req,res,["reports.view","report.view"]))return;const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));return send(res,{projects:state().projects.filter((p:any)=>allowed.has(p.id)).map((p:any)=>({id:p.id,name:p.name,status:p.status})),demo:true});});
+  app.get("/api/v1/reports/schedules", (req,res)=>{if(!demoRequireAnyPermission(req,res,["reports.view","reports.generate"]))return;return send(res,{schedules:rows("reportSchedules").filter((x:any)=>x.created_by_user_id===(req as any).user.id||(req as any).user.isAdmin),demo:true});});
+  app.post("/api/v1/reports/schedules", (req,res)=>{if(!demoRequireAnyPermission(req,res,["reports.generate"]))return;const b=req.body||{};if(!validText(b.template||b.templateId,2,100)||!validText(b.cron,5,100))return send(res,{error:"Report template and cron expression required",demo:true},400);const x={id:nextDemoId("REPORT-SCHEDULE"),template:b.template||b.templateId,cron:b.cron,project_id:b.projectId||null,created_by_user_id:(req as any).user.id,is_active:true,created_at:now(),demo:true};if(x.project_id&&!state().projects.some((p:any)=>p.id===x.project_id&&canDemoUserAccessProject((req as any).demo.session,p)))return send(res,{error:"Project not found",demo:true},404);rows("reportSchedules").unshift(x);audit("report_schedule_created",req,x.project_id,x);touchDemoState();return send(res,{schedule:x,demo:true},201);});
+  app.post("/api/v1/reports/scheduler/run-due", (req,res)=>{if(!demoRequireAnyPermission(req,res,["reports.generate"]))return;const due=rows("reportSchedules").filter((x:any)=>x.is_active);const created=due.map((s:any)=>{const r={id:nextDemoId("REPORT-RUN"),schedule_id:s.id,project_id:s.project_id,template:s.template,status:"queued",note:"Synthetic scheduler execution record; no file generated.",created_at:now(),demo:true};rows("schedulerRuns").unshift(r);return r;});touchDemoState();return send(res,{runs:created,count:created.length,demo:true},202);});
+  app.get("/api/v1/reports/scheduler/runs", (req,res)=>{if(!demoRequireAnyPermission(req,res,["reports.view","reports.generate"]))return;return send(res,{runs:rows("schedulerRuns").filter((x:any)=>x.created_by_user_id===(req as any).user.id||(req as any).user.isAdmin),demo:true});});
+
+  // Regulatory catalog is editable only as clearly unverified simulation data.
+  app.get("/api/v1/regulatory-knowledge", (req,res)=>{if(!demoRequireAnyPermission(req,res,["regulatory.source.view","compliance.view"]))return;return send(res,{regulatoryKnowledge:rows("regulatorySources").filter((x:any)=>x.verification_status==="verified"),demo:true,note:"Only verified synthetic rule packs are returned."});});
+  app.get("/api/v1/regulatory-sources", (req,res)=>{if(!demoRequireAnyPermission(req,res,["regulatory.source.view","compliance.view"]))return;return send(res,{regulatorySources:rows("regulatorySources"),demo:true});});
+  app.post("/api/v1/regulatory-sources", (req,res)=>{if(!demoRequireAnyPermission(req,res,["regulatory.source.manage"]))return;const b=req.body||{};if(!validText(b.title,3,200)||!validText(b.countryCode,2,2)||!validText(b.sourceUrl,10,1000)||!/^https:\/\//.test(b.sourceUrl))return send(res,{error:"Title, country code and HTTPS source URL required",demo:true},400);const x={id:nextDemoId("REG-SOURCE"),title:b.title.trim(),country_code:b.countryCode.toUpperCase(),source_url:b.sourceUrl,summary:String(b.summary||""),verification_status:"pending_review",verified_by:null,created_by:(req as any).user.id,created_at:now(),demo:true};rows("regulatorySources").unshift(x);audit("regulatory_source_submitted",req,null,x);touchDemoState();return send(res,{regulatorySource:x,demo:true},201);});
+  app.post("/api/v1/compliance-check", (req,res)=>{const p=project(req,res,"documents.view");if(!p)return;const requirements=state().documentRequirements.filter((x:any)=>x.project_id===p.id);const docs=state().exportDocuments.filter((x:any)=>x.project_id===p.id);const issues=requirements.filter((r:any)=>r.is_required&&!docs.some((d:any)=>d.project_requirement_id===r.id&&d.status==="approved")).map((r:any)=>({requirementId:r.id,documentCode:r.document_code,issue:"Required document has no approved evidence"}));const result={id:nextDemoId("COMPLIANCE"),project_id:p.id,compliant:issues.length===0,status:issues.length?"requires_human_review":"ready_for_human_signoff",issues,checked_at:now(),checked_by:(req as any).user.id,disclaimer:"Synthetic checklist evaluation only; not legal advice or official customs clearance.",demo:true};rows("complianceChecks").unshift(result);audit("compliance_check_run",req,p.id,result);touchDemoState();return send(res,{complianceResult:result,demo:true});});
+  app.get("/api/v1/country-packs", (req,res)=>{if(!demoRequireAnyPermission(req,res,["documents.view","compliance.view"]))return;return send(res,{countryPacks:rows("countryPacks").map((x:any)=>({...x,verification_status:"unverified_demo"})),demo:true,note:"Synthetic reference packs only; never treat as authoritative rules."});});
+
+  // Document metadata lifecycle. Binary upload/download remains separate from metadata.
+  app.get("/api/v1/export-document-types", (req,res)=>{if(!demoRequireAnyPermission(req,res,["documents.view","documents.manage"]))return;return send(res,{exportDocumentTypes:rows("exportDocumentTypes"),demo:true});});
+  app.post("/api/v1/export-document-types", (req,res)=>{if(!demoRequireAnyPermission(req,res,["documents.manage"]))return;const b=req.body||{};if(!validText(b.code,2,50)||!validText(b.name,2,200))return send(res,{error:"Document type code and name required",demo:true},400);if(rows("exportDocumentTypes").some((x:any)=>x.code===b.code))return send(res,{error:"Document type code exists",demo:true},409);const x={id:nextDemoId("DOC-TYPE"),code:b.code,name:b.name,category:b.category||"export",created_at:now(),demo:true};rows("exportDocumentTypes").push(x);audit("export_document_type_created",req,null,x);touchDemoState();return send(res,{exportDocumentType:x,demo:true},201);});
+  app.get("/api/v1/country-export-document-requirements", (req,res)=>{if(!demoRequireAnyPermission(req,res,["documents.view","compliance.view"]))return;return send(res,{countryExportDocumentRequirements:rows("countryExportDocumentRequirements"),demo:true});});
+  app.post("/api/v1/country-export-document-requirements", (req,res)=>{if(!demoRequireAnyPermission(req,res,["documents.manage"]))return;const b=req.body||{};if(!validText(b.countryCode,2,2)||!validText(b.documentTypeId,2,100))return send(res,{error:"Country code and document type required",demo:true},400);const x={id:nextDemoId("COUNTRY-REQ"),country_code:b.countryCode.toUpperCase(),document_type_id:b.documentTypeId,is_required:b.isRequired!==false,verification_status:"unverified_demo",created_at:now(),demo:true};rows("countryExportDocumentRequirements").unshift(x);audit("country_document_requirement_created",req,null,x);touchDemoState();return send(res,{countryExportDocumentRequirement:x,demo:true},201);});
+  app.post("/api/v1/project-export-document-requirements", (req,res)=>{const p=project(req,res,"documents.manage");if(!p)return;const b=req.body||{};if(!validText(b.documentCode,2,50)||!validText(b.documentName,2,200))return send(res,{error:"Document code and name required",demo:true},400);const x={id:nextDemoId("PROJECT-DOC-REQ"),project_id:p.id,country_code:p.export_country_code||null,document_code:b.documentCode,document_name:b.documentName,description:b.description||null,is_required:b.isRequired!==false,status:"pending",country_status:"unverified_demo",created_at:now(),demo:true};rows("documentRequirements").unshift(x);audit("project_document_requirement_created",req,p.id,x);touchDemoState();return send(res,{projectExportDocumentRequirement:x,demo:true},201);});
+  app.post("/api/v1/project-export-documents", (req,res)=>{const p=project(req,res,"documents.create");if(!p)return;const b=req.body||{};const reqId=String(b.projectRequirementId||b.project_requirement_id||"");const requirement=state().documentRequirements.find((x:any)=>x.id===reqId&&x.project_id===p.id);if(!requirement||!validText(b.fileName||b.originalFilename,3,255)||!/^SIM-[A-Z0-9._-]+$/i.test(String(b.fileName||b.originalFilename)))return send(res,{error:"A matching requirement and SIM-prefixed synthetic filename are required",code:"DEMO_DOCUMENT_METADATA_INVALID",demo:true},400);const x={id:nextDemoId("EXPORT-DOC"),project_id:p.id,project_requirement_id:reqId,document_code:requirement.document_code,document_name:requirement.document_name,original_filename:b.fileName||b.originalFilename,mime_type:b.mimeType||"application/octet-stream",sha256_checksum:null,version_no:1,status:"uploaded",uploaded_by:(req as any).user.id,uploaded_at:now(),created_at:now(),updated_at:now(),binary_transfer_status:"not_uploaded_demo",demo:true};rows("exportDocuments").unshift(x);audit("project_document_metadata_created",req,p.id,x);touchDemoState();return send(res,{projectExportDocument:x,note:"Metadata only. No binary object has been uploaded.",demo:true},201);});
+  app.patch("/api/v1/project-export-documents/:id", (req,res)=>{const d=rows("exportDocuments").find((x:any)=>x.id===req.params.id);if(!d)return send(res,{error:"Document not found",demo:true},404);const p=project(req,res,"documents.review",d.project_id);if(!p)return;const status=String(req.body?.status||"");const transitions:Record<string,string[]>={uploaded:["in_review","rejected"],in_review:["approved","rejected","needs_correction"],needs_correction:["uploaded","in_review"],rejected:["uploaded"],approved:["expired"]};if(status&&!transitions[d.status]?.includes(status))return send(res,{error:"Invalid document state transition",code:"DEMO_DOCUMENT_TRANSITION_INVALID",demo:true},409);if(status==="rejected"&&!validText(req.body?.notes,3,1000))return send(res,{error:"Rejection reason required",demo:true},400);if(status){d.status=status;d.reviewed_by=(req as any).user.id;d.reviewed_at=now();}if(req.body?.notes!==undefined)d.notes=req.body.notes;d.updated_at=now();audit("project_document_status_changed",req,p.id,d,{status});touchDemoState();return send(res,{projectExportDocument:d,demo:true});});
+
+  // Truck trip creation uses existing assigned synthetic personas only.
+  app.post("/api/v1/truck-trips", (req,res)=>{const p=project(req,res,"dispatch.create");if(!p)return;const b=req.body||{};const quantity=qty(b.plannedQuantity??b.planned_quantity);const driver=listDemoUsers().find((u:any)=>u.id===b.driverUserId&&u.role==="driver"),transporter=listDemoUsers().find((u:any)=>u.id===b.transporterUserId&&u.role==="transporter");if(quantity===null||!driver||!transporter)return send(res,{error:"Positive planned quantity and synthetic driver/transporter are required",code:"DEMO_TRIP_INVALID",demo:true},400);const trip={id:nextDemoId("TRIP"),project_id:p.id,trip_code:"SIM-TRIP-"+String(rows("truckTrips").length+1).padStart(3,"0"),transporter_user_id:transporter.id,driver_user_id:driver.id,warehouse_user_id:b.warehouseUserId||null,warehouse_officer_user_id:b.warehouseOfficerUserId||null,status:"assigned",vehicle_registration:String(b.vehicleRegistration||"SIM-VEHICLE"),origin_label:String(b.origin||"Synthetic origin"),destination_label:String(b.destination||"Synthetic warehouse"),planned_quantity:quantity,quantity_unit:String(b.unit||"MT").toUpperCase(),created_by:(req as any).user.id,created_at:now(),updated_at:now(),source:"manual_trial_synthetic",demo:true};rows("truckTrips").unshift(trip);audit("truck_trip_created",req,p.id,trip);touchDemoState();return send(res,{truckTrip:trip,demo:true},201);});
+}

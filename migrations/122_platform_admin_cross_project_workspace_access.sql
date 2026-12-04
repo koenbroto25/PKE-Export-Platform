@@ -124,16 +124,6 @@ AS $function$
          AND pr.is_active = true AND proj.is_active = true
          AND u.is_active = true AND perm.is_active = true
          AND perm.code = p_permission_code
-         AND NOT (
-           pr.role_code = 'funder'
-           AND (
-             p_permission_code LIKE 'finance.%'
-             OR p_permission_code LIKE 'accounting.%'
-             OR p_permission_code LIKE 'reports.%'
-             OR p_permission_code LIKE 'payment.%'
-             OR p_permission_code IN ('report.view', 'view_financial', 'view_rab')
-           )
-         )
     )
 $function$;
 

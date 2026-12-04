@@ -141,8 +141,8 @@ try{
    if(partner.role==="buyer"){
      await participantPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});
      await participantPage.getByRole("heading",{name:"Demo PKE Export Project"}).waitFor({timeout:15000});
-     await participantPage.getByText("Buyer access verified",{exact:true}).waitFor({timeout:15000});
-     await participantPage.getByText("Project details are read-only",{exact:true}).waitFor({timeout:15000});
+     await participantPage.getByText("Buyer access verified",{exact:true}).first().waitFor({timeout:15000});
+     await participantPage.getByText("Project details are read-only",{exact:true}).first().waitFor({timeout:15000});
    }else if(partner.role==="supplier"){
      await participantPage.getByRole("heading",{name:"Workspace Supplier / PKS"}).waitFor({timeout:15000});
      await participantPage.locator(".list-row").filter({hasText:"Demo PKE Export Project"}).first().waitFor({state:"visible",timeout:15000});

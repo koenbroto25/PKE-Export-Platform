@@ -1296,6 +1296,33 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(JSON.stringify(getDemoState())).toBe(beforeState);
   });
 
+  it("supports Platform Admin canonical membership assignment and non-PM role revocation", async () => {
+    const platformAdmin=await login("platform_admin");
+    const governance=await request("/api/v1/admin/projects/DEMO-PROJECT-0001/pm-governance",auth(platformAdmin));
+    expect(governance.status).toBe(200);
+    expect(governance.body.roles.some((x:any)=>x.role_code==="checker")).toBe(true);
+    const pmAssignment=governance.body.members.find((x:any)=>x.role_code==="pm");
+    expect(pmAssignment.role_assignments[0].roleCode).toBe("pm");
+    const assigned=await request("/api/v1/admin/projects/DEMO-PROJECT-0001/members",auth(platformAdmin,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",projectRoleId:"DEMO-ROLE-CHECKER",reason:"Synthetic role assignment test"})}));
+    expect(assigned.status).toBe(201);
+    expect(assigned.body.member.roleAssignment).toMatchObject({role_code:"checker",is_active:true});
+    const forbiddenPm=await request("/api/v1/admin/projects/DEMO-PROJECT-0001/members",auth(platformAdmin,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",projectRoleId:"DEMO-ROLE-PM",reason:"Must use PM appointment"})}));
+    expect(forbiddenPm.status).toBe(409);
+    expect(forbiddenPm.body.code).toBe("DEMO_PM_APPOINTMENT_REQUIRED");
+    const revoked=await request("/api/v1/projects/DEMO-PROJECT-0001/role-assignments/"+assigned.body.member.roleAssignment.id+"/revoke",auth(platformAdmin,{method:"POST",body:JSON.stringify({reason:"Synthetic role removal"})}));
+    expect(revoked.status).toBe(200);
+    expect(revoked.body.membershipPreserved).toBe(true);
+  });
+
+  it("supports the UI journal-entry line route and preserves accounting project scope", async () => {
+    const accounting=await login("accounting");
+    const entry=await request("/api/v1/journal-entries",auth(accounting,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",description:"Synthetic journal entry",reference:"SIM-JE-001",currencyCode:"IDR"})}));
+    expect(entry.status).toBe(201);
+    const line=await request("/api/v1/journal-entries/"+entry.body.journalEntry.id+"/lines",auth(accounting,{method:"POST",body:JSON.stringify({accountCode:"1000",debit:1000,credit:0,memo:"Synthetic debit"})}));
+    expect(line.status).toBe(201);
+    expect(line.body.journalLine.journal_entry_id).toBe(entry.body.journalEntry.id);
+  });
+
   it("supports Project PKS participation, candidate and product requirement workflows with review separation", async () => {
     const pm=await login("pm");
     const catalog=await request("/api/v1/projects/DEMO-PROJECT-0001/pks-sites/catalog",auth(pm));

@@ -222,8 +222,15 @@ export function registerDemoApiRoutes(app: Express) {
     const projectId=String(Array.isArray(req.params.projectId)?req.params.projectId[0]:req.params.projectId||"");
     const p=projectById(projectId);if(!p) return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
     const assigned=new Set([...(Array.isArray(p.assigned_user_ids)?p.assigned_user_ids:[]),...(p.pm_user_id?[p.pm_user_id]:[])]);
-    const members=listDemoUsers().filter((u:any)=>assigned.has(u.id)).map((u:any)=>({id:`DEMO-MEMBER-${projectId}-${u.id}`,user_id:u.id,email:u.email,name:u.name,is_active:true,joined_at:p.created_at||getDemoState().seededAt,expires_at:null,deactivated_at:null,role_assignments:u.id===p.pm_user_id?[{id:`DEMO-PM-ASSIGNMENT-${projectId}-${u.id}`,projectRoleId:"DEMO-ROLE-PM",roleCode:"pm",roleName:"Project Manager",isActive:true,expiresAt:null,revokedAt:null}]:[],demo:true}));
-    const roles=p.pm_user_id?[{id:"DEMO-ROLE-PM",role_code:"pm",name:"Project Manager",description:"Current Project owner",is_active:true,demo:true}]:[];
+    const s=getDemoState() as any;s.projectRoleAssignments ||= [];
+    const members=listDemoUsers().filter((u:any)=>assigned.has(u.id)).map((u:any)=>{
+      const roleCode=u.id===p.pm_user_id?"pm":u.role==="admin"?"project_admin":u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?"pm":u.role;
+      let assignment=s.projectRoleAssignments.find((x:any)=>x.project_id===p.id&&x.user_id===u.id&&x.role_code===roleCode);
+      if(!assignment){assignment={id:roleCode==="pm"?`DEMO-PM-ASSIGNMENT-${projectId}-${u.id}`:`DEMO-ROLE-ASSIGNMENT-${projectId}-${u.id}-${roleCode}`,project_id:p.id,user_id:u.id,project_role_id:`DEMO-ROLE-${roleCode.toUpperCase()}`,role_code:roleCode,role_name:CANONICAL_ROLE_TEMPLATES.find((x:any)=>x.code===roleCode)?.label||roleCode,is_active:true,expires_at:null,revoked_at:null,created_at:p.created_at||getDemoState().seededAt,demo:true};s.projectRoleAssignments.unshift(assignment);}
+      return {id:`DEMO-MEMBER-${projectId}-${u.id}`,user_id:u.id,email:u.email,name:u.name,is_active:true,joined_at:p.created_at||getDemoState().seededAt,expires_at:null,deactivated_at:null,role_assignments:[{id:assignment.id,projectRoleId:assignment.project_role_id,roleCode:assignment.role_code,roleName:assignment.role_name,isActive:assignment.is_active,expiresAt:assignment.expires_at,revokedAt:assignment.revoked_at}],demo:true};
+    });
+    const roles=CANONICAL_ROLE_TEMPLATES.filter((x:any)=>x.scope==="project"&&x.code!=="pm").map((x:any)=>({id:`DEMO-ROLE-${x.code.toUpperCase()}`,role_code:x.code,name:x.label,description:x.restrictions?.join(" ")||"",is_active:true,demo:true}));
+    roles.unshift({id:"DEMO-ROLE-PM",role_code:"pm",name:"Project Manager",description:"PM is assigned through Admin appointment governance.",is_active:!!p.pm_user_id,demo:true});
     ok(res,{project:{id:p.id,name:p.name,is_active:p.is_active!==false,pm_user_id:p.pm_user_id||null},members,roles,demo:true});
   });
 

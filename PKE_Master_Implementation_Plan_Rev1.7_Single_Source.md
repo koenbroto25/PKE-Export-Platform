@@ -12996,7 +12996,7 @@ Commit kode: `9232350c6ae094f4811eb76bbdd0c9e3f3e10e8b`.
 - Added synthetic, project-scoped shipment allocation records linked to inventory lots in the Phase E operational fixture set.
 - Added validation for allocation project/lot linkage, positive finite quantities, and allocated quantity coverage whenever inventory is marked ready.
 - Added regression assertion for false inventory readiness when allocation is below shipment demand.
-- CI initially exposed a missing validator branch (test run: 928 passed, 1 failed); validator correction is included in the follow-up commit and must be re-run through the complete CI workflow before acceptance.
+- CI initially exposed a missing validator branch (test run: 928 passed, 1 failed). The follow-up commit adds the missing allocation-readiness assertion to the validator; full CI rerun is required before acceptance.
 - Neon private object storage is enabled and the private `pke-private-documents` bucket is present. A real upload/read-back checksum round-trip remains an acceptance requirement; presigning and simulated fetch tests alone are not production proof.
 
 ### Remaining acceptance gates

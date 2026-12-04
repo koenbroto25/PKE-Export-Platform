@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { getDemoState, nextDemoId, touchDemoState, listDemoUsers, canDemoUserAccessProject, revokeDemoSession } from "./store.ts";
 import { demoRequireProjectPermission, demoRequireAnyPermission } from "./auth.ts";
+import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
 
 const state = () => getDemoState() as any;
 const now = () => new Date().toISOString();
@@ -49,7 +50,7 @@ export function registerDemoWorkflowRoutes(app: Express) {
   // Project roles and membership. Only canonical roles can be assigned; no arbitrary permission escalation.
   app.get("/api/v1/projects/:id/roles", (req, res) => {
     const p = project(req, res, "project.roles.manage"); if (!p) return;
-    return send(res, { roles: rows("projectRoles").filter((x: any) => x.project_id === p.id), demo: true });
+    const explicit=rows("projectRoles").filter((x: any) => x.project_id === p.id); const assigned=new Set([...(p.assigned_user_ids||[]),...(p.pm_user_id?[p.pm_user_id]:[])]); const implicit=listDemoUsers().filter((u:any)=>assigned.has(u.id)).map((u:any)=>({id:"DEMO-ROLE-"+String(u.role).toUpperCase(),project_id:p.id,role_code:u.role,name:u.role,is_active:true,source:"canonical_assignment",demo:true})); const merged=[...explicit,...implicit.filter((x:any)=>!explicit.some((e:any)=>e.role_code===x.role_code))]; return send(res, { roles: merged, demo: true });
   });
   app.post("/api/v1/projects/:id/roles", (req, res) => {
     const p = project(req, res, "project.roles.manage"); if (!p) return;
@@ -79,9 +80,7 @@ export function registerDemoWorkflowRoutes(app: Express) {
   });
   app.get("/api/v1/projects/:id/roles/:roleId/permissions", (req, res) => {
     const p = project(req, res, "project.roles.manage"); if (!p) return;
-    const role = rows("projectRoles").find((x: any) => x.id === req.params.roleId && x.project_id === p.id);
-    if (!role) return send(res, { error: "Project role not found", demo: true }, 404);
-    return send(res, { roleId: role.id, permissionCodes: role.permission_codes || [], readOnly: true, note: "Manual Trial uses canonical role permissions; custom permission grants are prohibited.", demo: true });
+    const explicit=rows("projectRoles").find((x: any) => x.id === req.params.roleId && x.project_id === p.id); const roleCode=explicit?.role_code || String(req.params.roleId).replace(/^DEMO-ROLE-/,"").toLowerCase(); const canonical=CANONICAL_ROLE_TEMPLATES.find((x:any)=>x.code===roleCode); if(!canonical||(!explicit&&!((p.assigned_user_ids||[]).some((id:string)=>listDemoUsers().some((u:any)=>u.id===id&&u.role===roleCode))))) return send(res,{error:"Project role not found",demo:true},404); return send(res, { roleId: explicit?.id || req.params.roleId, permissionCodes: [...canonical.permissionCodes], readOnly: true, note: "Manual Trial uses canonical role permissions; custom permission grants are prohibited.", demo: true });
   });
   app.put("/api/v1/projects/:id/roles/:roleId/permissions", (req, res) => {
     const p = project(req, res, "project.roles.manage"); if (!p) return;

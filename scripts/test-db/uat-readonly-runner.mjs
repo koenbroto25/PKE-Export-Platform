@@ -8,7 +8,7 @@ import path from "node:path";
 export const UAT_TARGET = Object.freeze({
   projectId: "purple-base-63944903",
   branchId: "br-ancient-sun-b34xn9ko",
-  branchName: "p49-uat-current-20261204",
+  branchName: "pre-consolidation-production-recovery-20261204",
   host: "ep-flat-cell-b38z0q95.c-4.ap-southeast-1.aws.neon.tech",
   database: "neondb",
   port: 5432,

@@ -13309,3 +13309,17 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 - All listed checks passed: offline security/unit tests, P22 lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, P27 operational vertical slice, Production migration ledger/release gates, prepared migration verifiers, migration dry-run, backend build and API typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and isolated Neon UAT read-only integration acceptance.
 - Private storage provider PUT/HEAD/GET checksum round-trip was SKIPPED because GitHub Actions storage secrets are not configured. Do not count real external storage transfer as verified.
 - Final tested PR is still a draft and has not been merged. Production remains on commit `46adf129715958ac9e343a5a41ce660a326d19f1`; no Vercel Production deployment or Production migration was performed.
+
+
+### P64.13 Production application — Migration 122 and 123 (2026-12-04 15:14 UTC)
+- Owner explicitly authorized applying Migration 122 and 123 to Neon Production.
+- Both SQL files from the PR source commit were applied atomically to project `purple-base-63944903`, default branch `br-damp-shape-b3xlh4nr`, database `neondb`; 15 statements completed without SQL error.
+- `migration_history` now records both files as `applied` with their CI-verified SHA-256 hashes:
+  - `122_platform_admin_cross_project_workspace_access.sql`: `06a7434663601d3d0b4f9795db26e05dcda3a4e3a3495a6729a94aaf6fb3934b`.
+  - `123_restore_project_permission_and_document_resolvers.sql`: `d6dd14cd71a2091d6ed96160881b564b7c45a516115344c548e20f632ffe3b35`.
+- Production runtime verification as `app_runtime_secure`:
+  - Platform Admin: Alpha and Beta `project.view=true`; payment execution=false; Buyer portal=false; Finance update=false; Accounting post=false.
+  - PM Alpha: Alpha `project.view=true`; Beta `project.view=false`; permission-context resolver returns one PM context.
+  - Document Project resolver returns NULL safely for a nonexistent document ID; runtime EXECUTE grant is present.
+- CI for tested source head `0d784b3c17375d3ab38d6fe5367546c13a770627`: Unit Tests SUCCESS; Dependency Audit SUCCESS; loopback Manual Trial browser acceptance SUCCESS; isolated Neon UAT read-only acceptance SUCCESS. Private storage provider round-trip remains SKIPPED because GitHub Actions storage secrets are absent.
+- **Production database migrations are applied. Application code is not yet merged/deployed.** PR #27 remains the matching code release path; do not treat the Vercel Production UI as updated until that code is merged and the deployment is verified.

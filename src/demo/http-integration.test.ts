@@ -1234,7 +1234,15 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const reg=await post("/api/v1/regulatory-sources",{title:"Synthetic customs reference",countryCode:"CN",sourceUrl:"https://example.invalid/rule"});
     expect(reg.status).toBe(201);
     expect(reg.body.regulatorySource.verification_status).toBe("pending_review");
-    expect((await post("/api/v1/compliance-check",{projectId})).status).toBe(200);
+    const compliance=await post("/api/v1/compliance-check",{projectId});
+    expect(compliance.status).toBe(200);
+    const platformAdmin=await login("platform_admin");
+    const sourceReview=await request(`/api/v1/regulatory-sources/${reg.body.regulatorySource.id}`,auth(platformAdmin,{method:"PATCH",body:JSON.stringify({decision:"reviewed_unverified",reason:"Independent synthetic source review"})}));
+    expect(sourceReview.status).toBe(200);
+    expect(sourceReview.body.regulatorySource.verification_status).toBe("reviewed_unverified");
+    const complianceReview=await request(`/api/v1/compliance-check/${compliance.body.complianceResult.id}/review`,auth(platformAdmin,{method:"POST",body:JSON.stringify({decision:"accepted",reason:"Independent synthetic checklist review"})}));
+    expect(complianceReview.status).toBe(200);
+    expect(complianceReview.body.complianceResult.compliant).toBe(null);
     const schedule=await post("/api/v1/reports/schedules",{projectId,template:"portfolio-summary",cron:"0 8 * * 1"});
     expect(schedule.status).toBe(201);
     expect((await post("/api/v1/reports/scheduler/run-due",{})).status).toBe(202);
@@ -1244,7 +1252,6 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(workflow.status).toBe(201); expect(workflow.body.workflow.status).toBe("draft");
     const auditExport=await post("/api/v1/reports/export/audit",{});
     expect(auditExport.status).toBe(200); expect(auditExport.body.export.binary_file_created).toBe(false);
-    const platformAdmin=await login("platform_admin");
     const privileged=await request("/api/v1/audit/privileged-actions",auth(platformAdmin,{method:"POST",body:JSON.stringify({action:"uat.synthetic.review",reason:"Synthetic privileged action audit verification"})}));
     expect(privileged.status).toBe(201);
     const targetSession=await login("cashier");

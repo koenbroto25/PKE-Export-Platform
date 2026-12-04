@@ -12880,3 +12880,51 @@ Jangan mengubah route tersebut menjadi PASS palsu atau mengembalikan data kosong
 - Manual Trial deterministic personas dan browser acceptance sudah ada dan CI lulus sebagaimana P54.
 - Gap simulator pada P55.4 dan storage transfer pada P55.5 belum dinyatakan selesai.
 - P55 adalah koreksi klasifikasi dan baseline acceptance; bukan klaim bahwa seluruh aplikasi sudah 100% siap go-live.
+
+
+---
+
+## P56 — Manual Trial: PM appointment-first, Buyer negotiation, Project creation (4 Desember 2026)
+
+### P56.1 Implementasi acceptance browser
+File yang diperbarui: `scripts/manual-trial-browser-acceptance.mjs`.
+
+Browser acceptance sekarang menjalankan alur tambahan dengan persona sintetis terpisah:
+1. Platform Admin membuka daftar appointment PM.
+2. Platform Admin mencabut appointment PM sekunder yang sudah ada untuk menguji transisi, kemudian mengangkatnya kembali dengan alasan administratif.
+3. PM sekunder login dan memverifikasi appointment aktif.
+4. PM membuka katalog Buyer sintetis.
+5. PM membuat Project baru dengan basis buyer agreement dan data yang secara eksplisit diberi label SIMULATION.
+6. Permintaan ulang dengan idempotency key dan payload yang sama mengembalikan Project yang sama (replay, tanpa duplikasi).
+7. Payload berbeda dengan idempotency key yang sama ditolak dengan HTTP 409.
+8. Persona Buyer login dan memverifikasi Project yang baru dibuat tampil dalam daftar Buyer Project.
+9. Persona uji keluar dan seluruh state simulator kembali di-reset setelah sesi terakhir ditutup.
+
+### P56.2 Temuan saat pengujian dan koreksi
+- Percobaan pertama pada commit `9acee64af0344fcfa2a88e59b4da9e788ae89915` menemukan bahwa endpoint governance membutuhkan persona `platform_admin`, bukan alias persona `admin`. Script diperbaiki agar menggunakan persona Platform Admin yang benar.
+- Run berikutnya menemukan strict locator pada Buyer portal menganggap satu label hanya boleh muncul sekali, padahal setelah Project kedua dibuat label tersebut tampil untuk setiap kartu Project. Locator diubah menjadi `.first()` untuk assertion keberadaan label; tidak melonggarkan pemeriksaan data Project.
+- Pengujian akhir pada commit berikutnya lulus penuh.
+
+### P56.3 Bukti CI exact-head
+Main head: `04bd34aa2048ae9d37fe4e0e1ced321517e299f5`.
+
+**Unit Tests run 4342:** [GitHub Actions run 47296781497](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47296781497)
+- Status `completed`, conclusion `success`.
+- Seluruh 36 langkah substantive sukses.
+- Termasuk npm test, P22 lifecycle backtest, P23 UX matrix, P19 assurance, migration release gates, Field Capture contracts, P24/P25/P27, backend build/typecheck, Docker build, frontend typecheck/build, Playwright/Chromium, loopback Manual Trial browser acceptance, dan isolated Neon UAT read-only integration acceptance.
+- Browser acceptance berhasil setelah alur PM appointment-first, Buyer negotiation, Project create, idempotency replay/conflict, dan Buyer visibility ditambahkan.
+
+**Dependency Audit run 2690:** [GitHub Actions run 47296781270](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47296781270)
+- Status `completed`, conclusion `success`.
+- Root dan frontend production dependency audit lulus; upload evidence selesai.
+
+### P56.4 Batas pengujian
+- Alur tambahan berjalan di loopback Manual Trial dengan state in-memory sintetis. Tidak ada user, Buyer, Project, kontrak, atau fixture bisnis Neon Production yang dibuat atau diubah.
+- Tidak ada Vercel deployment.
+- Bukti ini menutup gap pengujian alur appointment-first pada simulator. Ini tidak mengubah status private object-storage round-trip yang masih NOT VERIFIED sebagaimana P55.5, dan tidak membuktikan semua route `NOT AVAILABLE IN DEMO` telah memiliki implementasi simulasi.
+- Run sebelumnya yang gagal karena persona/strict locator tetap dicatat sebagai percobaan koreksi; status final ditentukan oleh exact-head run 4342 dan audit 2690, keduanya PASS.
+
+### P56.5 Status
+- **PASS:** Admin appointment → PM buyer catalog → PM Project creation → idempotency → Buyer visibility pada Manual Trial browser acceptance.
+- **PASS:** CI Unit Tests dan Dependency Audit pada exact head `04bd34aa2048ae9d37fe4e0e1ced321517e299f5`.
+- **Belum dinyatakan 100% go-live:** gap simulator lain dan object-storage transfer yang tercantum pada P55.4–P55.5 masih harus ditutup atau secara eksplisit dikeluarkan dari skenario acceptance dengan persetujuan owner.

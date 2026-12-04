@@ -846,9 +846,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const adminBeforeRead = await login("admin");
     const adminNotifications = await request("/api/v1/notifications", auth(adminBeforeRead));
     expect(adminNotifications.body.notifications[0].is_read).toBe(false);
-    const fakeRevoke = await request("/api/v1/auth/revoke-session", auth(adminBeforeRead, { method: "POST", body: "{}" }));
-    expect(fakeRevoke.status).toBe(501);
-    expect(fakeRevoke.body.code).toBe("DEMO_NOT_AVAILABLE");
+    const fakeRevoke = await request("/api/v1/auth/revoke-session", auth(adminBeforeRead, { method: "POST", body: JSON.stringify({sessionToken:"unknown-synthetic-token"}) }));
+    expect(fakeRevoke.status).toBe(403);
+    expect(fakeRevoke.body.code).toBe("DEMO_PLATFORM_ADMIN_REQUIRED");
 
     const pm = await login("pm");
     const pmProjects=(await request("/api/v1/projects",auth(pm))).body.projects;

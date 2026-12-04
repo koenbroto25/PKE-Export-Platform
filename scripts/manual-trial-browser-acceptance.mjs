@@ -197,6 +197,14 @@ try{
  await pmTask.getByRole("button",{name:"Setujui penyelesaian"}).click();
  await pmTask.getByRole("button",{name:"Tutup tugas"}).click();
  await participantPage.getByText("Status tugas diperbarui.",{exact:true}).waitFor();
+ const pendingCaptures=await demoApi(participantPage,"/api/v1/projects/DEMO-PROJECT-0001/field-captures");
+ const pendingCapture=pendingCaptures.payload.submissions?.find(s=>s.status==="submitted"&&!s.reviewDecision);
+ if(pendingCaptures.status!==200||!pendingCapture)fail("PM could not retrieve the Field Capture submission for independent review");
+ const fieldReview=await demoApi(participantPage,`/api/v1/projects/DEMO-PROJECT-0001/field-captures/${pendingCapture.id}/review`,"POST",{decision:"accepted"});
+ const reviewer=await participantPage.evaluate(()=>JSON.parse(sessionStorage.getItem("pke.manual-trial.session")||"null"));
+ if(fieldReview.status!==200||fieldReview.payload.submission?.reviewerUserId!==reviewer.user.id)fail("PM independent Field Capture review did not complete");
+ const reviewedCaptures=await demoApi(participantPage,"/api/v1/projects/DEMO-PROJECT-0001/field-captures");
+ if(!reviewedCaptures.payload.submissions?.some(s=>s.id===pendingCapture.id&&s.status==="accepted"&&s.actorUserId!==s.reviewerUserId))fail("Field Capture maker-checker evidence is incomplete");
  await signOut(participantPage);
 
  // Exercise assigned logistics personas end-to-end in the synthetic trip workspace.

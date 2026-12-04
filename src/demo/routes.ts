@@ -2,6 +2,7 @@
 import { getDemoState, resetDemoState, nextDemoId, touchDemoState, demoPermissionsForRole, visibleDemoProjects, canDemoUserAccessProject, isDemoPmAppointed, listDemoUsers } from "./store.ts";
 import { CANONICAL_ROLE_TEMPLATES, listProjectRoleTemplates, getUnknownRolePermissionCodes } from "../role-catalogue.ts";
 import { demoRequireAuth, demoRequireAdmin, demoRequireProjectPermission, demoRequireAnyPermission, registerDemoAuthRoutes } from "./auth.ts";
+import { registerDemoWorkflowRoutes } from "./workflow-routes.ts";
 
 function ok(res: Response, body: any) { return res.json(body); }
 function created(res: Response, body: any) { return res.status(201).json(body); }
@@ -100,6 +101,9 @@ export function registerDemoApiRoutes(app: Express) {
   });
 
   app.use("/api/v1", (req: Request, res: Response, next) => demoRequireAuth(req, res, next));
+
+  // Stateful synthetic lifecycle routes override legacy NOT AVAILABLE placeholders.
+  registerDemoWorkflowRoutes(app);
 
   app.get("/api/v1/pm/appointment/me", (req: Request, res: Response) => {
     const user=(req as any).user;

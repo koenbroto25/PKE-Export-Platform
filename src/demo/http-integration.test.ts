@@ -1233,6 +1233,17 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect((await post("/api/v1/reports/scheduler/run-due",{})).status).toBe(202);
     for(const type of ["inventory_lot_created","inventory_movement_recorded","inventory_reserved","shipment_allocation_created","inventory_hold_created","journal_entry_posted","project_document_metadata_created","compliance_check_run","report_schedule_created"])
       expect(getDemoState().events.some((e:any)=>e.event_type===type),type).toBe(true);
+    const workflow=await post("/api/v1/workflows",{projectId,name:"Synthetic export approval",steps:[{name:"PM review"},{name:"Independent checker"}]});
+    expect(workflow.status).toBe(201); expect(workflow.body.workflow.status).toBe("draft");
+    const auditExport=await post("/api/v1/reports/export/audit",{});
+    expect(auditExport.status).toBe(200); expect(auditExport.body.export.binary_file_created).toBe(false);
+    const platformAdmin=await login("platform_admin");
+    const privileged=await request("/api/v1/audit/privileged-actions",auth(platformAdmin,{method:"POST",body:JSON.stringify({action:"uat.synthetic.review",reason:"Synthetic privileged action audit verification"})}));
+    expect(privileged.status).toBe(201);
+    const targetSession=await login("cashier");
+    const revoke=await request("/api/v1/auth/revoke-session",auth(platformAdmin,{method:"POST",body:JSON.stringify({sessionToken:targetSession})}));
+    expect(revoke.status).toBe(200);
+    expect((await request("/api/v1/me",auth(targetSession))).status).toBe(401);
   });
 
   it("keeps real payment execution, binary storage and privileged auth actions fail-closed", async () => {
@@ -1242,8 +1253,6 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       ["/api/v1/storage/presigned-upload","POST",{projectId:"DEMO-PROJECT-0001",filename:"SIM.pdf"}],
       ["/api/v1/storage/presigned-download/SIM-file.pdf","GET",null],
       ["/api/v1/admin/users/DEMO-USER-0001/password-reset","POST",{}],
-      ["/api/v1/auth/revoke-session","POST",{}],
-      ["/api/v1/audit/privileged-actions","POST",{}],
     ] as const;
     for(const [path,method,body] of blocked) {
       const result=await request(path,auth(admin,{method,body:body?JSON.stringify(body):undefined}));

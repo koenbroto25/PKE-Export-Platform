@@ -277,4 +277,19 @@ export function registerDemoWorkflowRoutes(app: Express) {
     return send(res,{revoked:true,demo:true});
   });
 
+  app.get("/api/v1/audit/privileged-actions", (req,res)=>{
+    if(!demoRequireAnyPermission(req,res,["audit.view"]))return;
+    const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));
+    return send(res,{auditEvents:rows("events").filter((e:any)=>!e.project_id||allowed.has(e.project_id)),demo:true,readOnly:true});
+  });
+  app.post("/api/v1/audit/privileged-actions", (req,res)=>{
+    if((req as any).user?.role!=="platform_admin")return send(res,{error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true},403);
+    const b=req.body||{},action=String(b.action||""),reason=String(b.reason||"").trim();
+    if(!validText(action,3,100)||reason.length<5)return send(res,{error:"Action code and administrative reason are required",code:"DEMO_AUDIT_EVENT_INVALID",demo:true},400);
+    const projectId=String(b.projectId||"")||null;
+    if(projectId&&!project(req,res,"audit.view",projectId))return;
+    const event={id:nextDemoId("PRIV-AUDIT"),event_type:"privileged_action",project_id:projectId,action,reason,actor_user_id:(req as any).user.id,entity_type:String(b.entityType||"platform"),entity_id:b.entityId||null,occurred_at:now(),source:"manual_trial_synthetic",demo:true};
+    rows("events").unshift(event);touchDemoState();return send(res,{auditEvent:event,demo:true},201);
+  });
+
 }

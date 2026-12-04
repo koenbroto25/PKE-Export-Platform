@@ -29,10 +29,10 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PKE_UAT_DATABASE_URL: ${{ secrets.PKE_UAT_DATABASE_URL }}
-      PKE_STORAGE_ENDPOINT: ${{ secrets.PKE_STORAGE_ENDPOINT }}
-      PKE_STORAGE_REGION: ${{ secrets.PKE_STORAGE_REGION }}
-      PKE_STORAGE_ACCESS_KEY_ID: ${{ secrets.PKE_STORAGE_ACCESS_KEY_ID }}
-      PKE_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.PKE_STORAGE_SECRET_ACCESS_KEY }}
+      PKE_STORAGE_ENDPOINT: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+      PKE_STORAGE_REGION: ${{ secrets.AWS_REGION }}
+      PKE_STORAGE_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      PKE_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
     timeout-minutes: 25
     steps:
       - name: Checkout

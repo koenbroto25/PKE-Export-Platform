@@ -13284,3 +13284,10 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 - Production remains unchanged: Migration 122/123 are not applied; Vercel Production has not been promoted by this work.
 - Remaining release gate: exact SHA-256 verification, explicit owner authorization for applying Migration 122 and 123 to Neon Production, then deploy the matching application commit and verify Admin Alpha/Beta in browser.
 - The P1, full P2A candidate/change/quality, and Funder report-sharing capabilities remain unreleased Production features; they must not be counted as completed live functionality.
+
+
+### P64.10 Migration integrity pins
+- Migration 122 SHA-256: `1a7d61ac30480e361f35504f923d7ed290c441020385ab9fab2e8823ba9aaad5`.
+- Migration 123 SHA-256: `d6dd14cd71a2091d6ed96160881b564b7c45a516115344c548e20f632ffe3b35`.
+- Added `scripts/verify-platform-admin-migrations.mjs` and included it in the main test chain so any migration content drift fails CI before release.
+- These hashes are source integrity pins only; Production application still requires owner authorization and a fresh pre-apply ledger/backup check.

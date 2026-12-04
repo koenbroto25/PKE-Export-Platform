@@ -958,7 +958,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const finance = await login("finance");
     const generated = await request("/api/v1/reports/generate", auth(finance, { method: "POST", body: JSON.stringify({ template: "finance-demo", projectId:"DEMO-PROJECT-0001" }) }));
     expect(generated.status).toBe(201);
-    expect(generated.body.run).toMatchObject({project_id:"DEMO-PROJECT-0001",created_by_user_id:"DEMO-USER-0032",status:"unavailable_in_demo"});
+    expect(generated.body.run).toMatchObject({project_id:"DEMO-PROJECT-0001",created_by_user_id:"DEMO-USER-0032",status:"completed",artifactFormat:"application/json"});
+    expect(generated.body.run.fileReference).toMatch(/^demo-json:\/\/report-runs\//);
+    expect(generated.body.run.reportPayload.synthetic).toBe(true);
     const financeRuns=await request("/api/v1/reports/runs",auth(finance));
     expect(financeRuns.body.runs.some((x:any)=>x.id===generated.body.run.id)).toBe(true);
     const missingProjectReport=await request("/api/v1/reports/generate",auth(finance,{method:"POST",body:JSON.stringify({template:"finance-global"})}));

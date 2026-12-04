@@ -13068,7 +13068,7 @@ Main head: `57f85193b536e48035d1a101785bffecbcba063c`.
 - **PASS:** exact-head CI, dependency audit, browser Manual Trial, and isolated Neon UAT read-only integration acceptance.
 - **NOT VERIFIED:** real private object-storage transfer round-trip.
 - **NOT APPLICABLE in Manual Trial:** Neon Auth password reset and payment execution remain unavailable by design; external notification delivery is disabled.
-- This closes the previously listed simulator route gaps for the covered workflows. It does not claim 100% live go-live readiness while binary storage transfer and external identity integration remain gated. Payment execution is excluded by explicit owner policy and is not a release, CI, UAT, Manual Trial, or go-live blocker.
+- This closes the previously listed simulator route gaps for the covered workflows. Real private object-storage transfer remains NOT VERIFIED. Production Neon Auth email/password is configured, but Admin provisioning and signed identity webhook synchronization remain disabled until the environment flags and provider webhook are configured. Payment execution is excluded by explicit owner policy and is not a release, CI, UAT, Manual Trial, or go-live blocker.
 
 
 ## P61 — Payment execution explicitly excluded by owner policy (4 Desember 2026)
@@ -13100,3 +13100,65 @@ Main head: `57f85193b536e48035d1a101785bffecbcba063c`.
 - The PKE application's intended scope is **payment management and reporting, not payment execution**.
 - The fail-closed execution endpoint is a deliberate safeguard and an accepted final state.
 - Payment execution must not be raised again as a readiness blocker unless the product owner explicitly changes this policy.
+
+
+## P62 — Cross-layer Manual Trial route closure, Admin governance correction, and final handoff (4 Desember 2026)
+
+### P62.1 Implemented since P61
+The following code changes are on main at code head `ad2ff0db7ab7fc54e97b951583d9efb4168690e1`:
+- Added `src/demo/partner-finance-routes.ts` and registered it in the Manual Trial API.
+- Implemented synthetic Project PKS/KCP facility catalogue and Project participation list/link/update; candidate register create/update with source traceability and Admin-only verification; product catalogue and Project product-requirement create/update with draft-by-default and Admin review boundary.
+- Implemented Finance subledger read models for vendors, buyers, currencies, AP invoices and AR invoices. AP/AR draft creation validates Project supplier/Buyer assignment, currency, invoice amount, and quantities. These workflows do not execute or settle payments.
+- Implemented Cash Advance read/request/decision contracts using canonical permission checks and maker-checker separation. A pending synthetic training fixture is available for Finance review; approval records only an approval state and creates no disbursement/payment event.
+- Implemented Project-scoped inventory-movement read model.
+- Implemented PM-to-Funder report sharing and revocation. Report generation now creates a synthetic in-memory JSON artifact marked `demo-json://`; this is not a binary file and does not claim external storage success. Funder visibility is limited to explicit active shares.
+- Added the UI-used Project role-template activation endpoint. Added Platform Admin membership/role assignment and non-PM role revocation routes, and exposed canonical role assignments in Admin Project governance.
+- Corrected PM appointment/deactivation/transfer simulation: existing Project memberships are preserved when PM changes; previous PM assignment is marked inactive; PM assignment remains separate from generic role assignment and cannot be created through the generic membership route.
+- Added the UI-used journal-entry line route with Project-scoped accounting permission enforcement.
+- Manual Trial UI now blocks real Neon Auth account-status and password-reset actions with an explanatory notice; account provisioning was already gated as unavailable in Manual Trial.
+- Strengthened payment policy regression: payment instructions remain readable as reporting data, while POST/PATCH execution attempts return deterministic `503 PAYMENT_UNAVAILABLE` in the simulator and leave demo state/audit events unchanged.
+- Added `scripts/verify-private-storage-roundtrip.ts` and `npm run verify:storage-roundtrip`. The script writes a unique synthetic object, executes provider PUT → HEAD → GET SHA-256 verification, and attempts cleanup. The Unit Tests workflow now runs it automatically when the GitHub Actions storage secrets are present.
+- Corrected the isolated Neon UAT branch-name allowlist to the actual Neon branch `pre-consolidation-production-recovery-20261204`; branch ID remains `br-ancient-sun-b34xn9ko`.
+
+### P62.2 Exact-head automated evidence
+Code head: `ad2ff0db7ab7fc54e97b951583d9efb4168690e1`.
+- Unit Tests run 4412: [GitHub Actions](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47309429007) — `completed / success`; 102 test files and 936 tests passed.
+- All required workflow checks completed successfully, including P22 export lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, production migration release gates, Field Capture contracts, P24/P25/P27 matrices, backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and isolated Neon UAT read-only integration acceptance.
+- Dependency Audit run 2760: [GitHub Actions](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47309429019) — `completed / success`.
+- The private object-storage PUT/HEAD/GET step was **SKIPPED**, not passed, because the corresponding GitHub Actions secrets were not configured. This remains a genuine external acceptance item.
+- No production business records were seeded or modified by these simulator tests. The isolated Neon UAT integration is read-only.
+
+### P62.3 Manual Trial route parity audit
+- Static cross-check of the main application UI API calls against registered Manual Trial routes identified the missing PKS, Finance, Funder-sharing, Admin membership, journal-line, and role-assignment routes; those implementable flows are now covered by the simulator module and integration tests.
+- Remaining intentionally disabled Manual Trial identity operations are Admin provisioning status, identity provisioning, global identity status mutation, and real password reset. These must not call Neon Auth from an in-memory demo session. The UI now guards the real status/reset actions; the provisioning panel remains explicitly unavailable in Manual Trial.
+- The demo's private binary upload/download remains intentionally unavailable; metadata workflows and synthetic JSON reports are distinct from real object storage.
+- External email/SMS/WhatsApp delivery remains disabled; in-app synthetic notifications are available.
+
+### P62.4 Production Neon Auth audit
+Read-only configuration check on Neon project `purple-base-63944903`, branch `production` (`br-damp-shape-b3xlh4nr`):
+- Neon Auth is enabled with email/password authentication.
+- Self-service sign-up is disabled; email verification is required.
+- Trusted origin currently contains `https://pke-export-platform.vercel.app`.
+- Neon Auth webhook is currently **disabled** and has no enabled events.
+- Vercel Production environment already contains `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL`, but does **not** contain `NEON_AUTH_ADMIN_PROVISIONING_READY` or `NEON_AUTH_WEBHOOK_ENABLED`.
+- Live application code already exposes the signed webhook endpoint `/api/v1/webhooks/neon-auth` and Admin provisioning flow. The endpoint accepts only signed `user.before_create` and `user.created` events; Admin provisioning status remains false until both environment flags are true.
+- Therefore, live employee account provisioning and identity synchronization are **NOT READY** until the owner configures both environment flags and enables the Neon Auth webhook. This does not block in-memory Manual Trial using synthetic personas.
+
+### P62.5 Private storage audit
+- Neon Object Storage private bucket `pke-private-documents` exists on both Production and the isolated UAT branch.
+- Vercel Production already has `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` configured. Secret values are not copied into this document or chat.
+- The bucket listing returned no retained objects on either branch at the time of inspection.
+- The actual provider round-trip could not be executed from the current assistant network environment. The new CI acceptance step is configured to use GitHub repository Actions secrets with the same names as the existing Vercel variables: `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. Until those secrets exist and run 4412's skipped step is rerun successfully, storage transfer remains **NOT VERIFIED**.
+
+### P62.6 Owner actions required — only the items that cannot be completed from repository access
+1. **Storage verification:** add the four GitHub Actions repository secrets listed in P62.5 using the existing Vercel Production values (do not paste secret values into chat). Then rerun the Unit Tests workflow. The optional step will perform the synthetic PUT/HEAD/GET checksum check and cleanup. A successful step closes the storage transfer gate.
+2. **Live employee identity provisioning:** when ready to enable real accounts, set Vercel Production environment variables `NEON_AUTH_ADMIN_PROVISIONING_READY=true` and `NEON_AUTH_WEBHOOK_ENABLED=true`; configure Neon Auth Production webhook URL `https://pke-export-platform.vercel.app/api/v1/webhooks/neon-auth` with events `user.before_create` and `user.created`; then deploy/redeploy so the environment flags are active. After that, create one synthetic test identity through Platform Admin and confirm the signed webhook links it to the PKE user. Do not use real employee accounts until this test passes.
+3. **Manual employee trial/training:** after confirming the running Vercel deployment contains the latest main code, perform the actual browser walkthrough with the 42 synthetic personas. Focus on Admin membership/PM appointment, PM PKS/product requirements, warehouse and inventory, field capture, Buyer visibility, Funder sharing, and Finance/AP/AR/Cash Advance reporting. This human walkthrough and employee training cannot be replaced by CI.
+4. **External notifications:** only if email/SMS/WhatsApp delivery is a required launch capability, choose a provider and configure credentials. This is not a blocker for in-app notifications or the current Manual Trial scope.
+
+### P62.7 Readiness decision
+- **PASS:** exact-head automated tests, 936 tests, dependency audit, backend/frontend builds, browser Manual Trial acceptance, isolated Neon UAT read-only acceptance, and the implemented synthetic route workflows.
+- **PASS by owner policy:** payment execution is prohibited, fail-closed, and excluded from blocker calculations as defined in P61.
+- **NOT VERIFIED:** real private object-storage transfer; GitHub Actions secrets and a successful provider round-trip are still required.
+- **NOT READY for real employee onboarding:** Production Neon Auth Admin provisioning and signed webhook synchronization are disabled pending the owner configuration in P62.6.
+- **READY FOR CONTROLLED SYNTHETIC MANUAL TRIAL** on the latest deployed code, subject to the explicit demo limitations above. **NOT YET FINAL LIVE GO-LIVE ACCEPTANCE** until the storage and identity actions in P62.6 are completed and the owner finishes manual employee training.

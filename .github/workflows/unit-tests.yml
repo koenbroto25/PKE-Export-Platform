@@ -29,6 +29,10 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PKE_UAT_DATABASE_URL: ${{ secrets.PKE_UAT_DATABASE_URL }}
+      PKE_STORAGE_ENDPOINT: ${{ secrets.PKE_STORAGE_ENDPOINT }}
+      PKE_STORAGE_REGION: ${{ secrets.PKE_STORAGE_REGION }}
+      PKE_STORAGE_ACCESS_KEY_ID: ${{ secrets.PKE_STORAGE_ACCESS_KEY_ID }}
+      PKE_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.PKE_STORAGE_SECRET_ACCESS_KEY }}
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -111,3 +115,8 @@ jobs:
           PKE_UAT_BRANCH_ID: br-ancient-sun-b34xn9ko
           PKE_UAT_BRANCH_NAME: p49-uat-current-20261204
         run: npm run test:integration:uat:readonly
+      - name: Verify Neon private object storage real PUT HEAD GET checksum round-trip
+        if: ${{ env.PKE_STORAGE_ENDPOINT != '' && env.PKE_STORAGE_ACCESS_KEY_ID != '' && env.PKE_STORAGE_SECRET_ACCESS_KEY != '' }}
+        env:
+          PKE_PRIVATE_BUCKET: pke-private-documents
+        run: npm run verify:storage-roundtrip

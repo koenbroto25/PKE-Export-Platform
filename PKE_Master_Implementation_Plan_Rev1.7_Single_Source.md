@@ -13005,3 +13005,34 @@ Commit kode: `9232350c6ae094f4811eb76bbdd0c9e3f3e10e8b`.
 - Complete end-to-end Manual Trial across all canonical roles and verify role isolation, maker-checker, buyer visibility, PM appointment-first flow, operational exceptions, finance and regulatory reporting.
 - Reconcile all readiness dashboards against source records; no UI-only or contract-only claims count as operational proof.
 - Keep Vercel deployment and production business-data seeding out of scope until trial acceptance is complete.
+
+
+## P59 — Allocation readiness regression closure and final evidence reconciliation (4 Desember 2026)
+
+### P59.1 Perbaikan kode
+- Commit kode: `85d6aa56775062a981f736184acca28303ba0e93`.
+- Phase E synthetic operational fixtures now create shipment allocations linked to the matching project and inventory lot.
+- Readiness validation now rejects allocations linked to another project/lot, non-finite or non-positive allocation quantities, and inventory marked ready when allocated quantity is below shipment demand.
+- Regression coverage includes the false-ready allocation-quantity contradiction that failed in the preceding run.
+
+### P59.2 Exact-head CI evidence
+- Unit Tests run 4350: [GitHub Actions run 47300450841](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47300450841) — `completed / success` on main commit `0576517599272c5f33903ad4a9d3526f09928aff`, which includes the code fix above.
+- The run completed all substantive workflow steps successfully: offline tests, P22 lifecycle backtest, P23 UX matrix, P19 assurance, migration release gates, Field Capture contracts, P24/P25/P27 matrices, backend build/typecheck, Docker build, frontend typecheck/build, Playwright browser acceptance, and isolated Neon UAT read-only integration acceptance.
+- Dependency Audit run 2698: [GitHub Actions run 47300450623](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47300450623) — `completed / success` on the same main commit.
+
+### P59.3 Neon and storage verification
+- Project `purple-base-63944903`, default branch `production` (`br-damp-shape-b3xlh4nr`), is reachable through Neon management APIs; branch state is `ready`.
+- Neon Object Storage is enabled and private bucket `pke-private-documents` exists.
+- A presigned PUT URL was issued for a synthetic-only UAT object. The execution environment could not resolve the storage endpoint hostname, so the PUT/HEAD/GET checksum round-trip could not be executed. The object transfer remains **NOT VERIFIED**; do not mark this gate PASS. No object probe was successfully written or deleted.
+- GitHub Actions reports the isolated Neon UAT read-only integration acceptance step as successful on run 4350. This is distinct from object-storage transfer and does not prove that transfer path.
+
+### P59.4 Remaining product-scope gaps (not masked by green CI)
+The Manual Trial adapter in `src/demo/routes.ts` intentionally returns `501 DEMO_NOT_AVAILABLE` for multiple workflows. Examples include project operating-profile persistence, project role/membership management, report exports/scheduling, private storage transfer, inventory lot/movement/reservation/hold creation, shipment allocation writes, FX and journal workflows, RAB, export-document and regulatory-source writes, and selected transport/warehouse amendment paths. These routes are not covered by the current browser acceptance as successful business workflows. They must either be implemented with synthetic state transitions, role authorization, audit events, and positive/negative tests, or be explicitly excluded from the employee training acceptance scope by the product owner. A 501 response is never a PASS.
+
+### P59.5 Release decision
+- **PASS:** main CI and dependency audit at the recorded exact head; allocation-readiness regression; current isolated Neon read-only integration acceptance; current loopback Manual Trial browser acceptance.
+- **PASS:** Neon private bucket provisioned and private access level confirmed.
+- **NOT VERIFIED:** private object transfer PUT/HEAD/GET checksum round-trip because the execution environment cannot resolve the storage endpoint.
+- **OPEN:** simulator workflows listed in P59.4; the existing browser suite proves the covered persona and workflow slices only, not every business workflow for every role.
+- No Vercel deployment and no real business data seeding were performed.
+- Therefore, this checkpoint is a verified CI/UAT milestone, **not a claim of 100% go-live readiness**. Keep the release gated until the open simulator scope is implemented or formally excluded and storage transfer is verified in a network-enabled acceptance runner.

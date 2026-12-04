@@ -12765,3 +12765,57 @@ There is a 50 MT difference between shipment/receipt/lot (400 MT) and loading pl
 - No UAT branch was created or used. No Vercel deployment was invoked.
 
 **Conclusion:** Production backtest has produced a verified security correction and a full 24-persona SQL/RLS visibility matrix. Database integrity checks pass, but the operational export chain is not yet complete: Alpha has a 50 MT loading discrepancy and no allocation/verified route; Beta lacks Buyer/Contract; PM and Buyer live Auth workflows are blocked by identity linkage; documents and Field Capture have no positive Production evidence. Do not report full product acceptance until these specific blockers are closed.
+
+---
+
+## P54 — CI main branch activation and full acceptance run (4 December 2026)
+
+### P54.1 CI trigger correction
+
+- Root cause: `.github/workflows/unit-tests.yml` and `.github/workflows/dependency-audit.yml` included `main` under pull_request but not under push. Commits pushed directly to main therefore received no automatic CI run.
+- Corrected both workflows to include `main` in their push branch filters. Existing PR triggers and workflow steps were preserved.
+- Unit Tests workflow commit: `3e4e72ed2567ec97c400d416312db1c491df0158`.
+- Dependency Audit workflow commit / resulting main head at verification: `b51632c5aad7185985bfa158cf333dcb407fa74e`.
+- Vercel deployment remains disabled for `main` in `vercel.json`; no Vercel deployment was requested or initiated.
+
+### P54.2 GitHub Actions evidence — exact head
+
+**Unit Tests run 4336:** [GitHub Actions run 47290177188](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47290177188)  
+- Head SHA: `b51632c5aad7185985bfa158cf333dcb407fa74e`
+- Final workflow status: `completed`
+- Conclusion: `success`
+- Job `unit`: `completed / success`
+- All 36 substantive steps completed successfully, including dependency install, full `npm test`, P22 lifecycle backtest, P23 operational UX regression, P19 assurance, migration release gates, migration package verification 052/054/055/113–120, Field Capture contracts, P24/P25/P27 readiness suites, backend build, backend API typecheck, Docker build, frontend dependency install, frontend typecheck, frontend build, Playwright/Chromium installation, loopback Manual Trial browser acceptance, and isolated Neon UAT read-only integration acceptance.
+- No failed or skipped substantive acceptance step was reported by the job.
+
+**Dependency Audit run 2684:** [GitHub Actions run 47290177231](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47290177231)  
+- Head SHA: `b51632c5aad7185985bfa158cf333dcb407fa74e`
+- Final workflow status: `completed`
+- Conclusion: `success`
+- Root and frontend production dependency audits both passed at the configured high-severity threshold; audit evidence artifact upload step completed successfully.
+
+**First Unit Tests run 4335:** [GitHub Actions run 47290166057](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47290166057)  
+- Head SHA: `3e4e72ed2567ec97c400d416312db1c491df0158`
+- Final conclusion: `success`. This run was started by the first workflow commit; the subsequent run 4336 is the exact final main head and is the authoritative full CI evidence.
+
+### P54.3 Scope and evidence classification
+
+- **PASS — CI automation on main:** direct pushes to main now trigger Unit Tests and Dependency Audit.
+- **PASS — repository tests and named regression suites:** verified by successful GitHub Actions steps, not inferred from local reports.
+- **PASS — backend/frontend build and typecheck:** both sides completed successfully.
+- **PASS — Docker image build:** completed successfully in CI; image was built for validation and not deployed.
+- **PASS — loopback Manual Trial browser acceptance:** completed successfully using synthetic in-memory personas/data; this is UX/manual-trial evidence, not Production business-record evidence.
+- **PASS — isolated Neon UAT read-only integration acceptance:** completed successfully as configured by the existing workflow. This is explicitly read-only UAT evidence and does not replace the owner-directed Neon Production role-context backtest in P53.
+- **PASS — dependency audit:** root and frontend production dependency audit completed successfully.
+- No Production schema/data migration, fixture mutation, or business write was performed by these CI runs. The migration dry-run step is explicitly offline; the UAT integration step is read-only.
+- No Vercel deployment was initiated.
+
+### P54.4 Remaining governance note
+
+At the time of this verification, GitHub reports branch `main` as unprotected, with no required status checks configured. This does not invalidate the completed successful CI runs, but it means GitHub does not yet enforce these checks as a merge/push gate. The connected GitHub actions available to this execution can read branch protection but do not expose the write operation to enable protection/required checks. Treat this as a repository-admin configuration follow-up, not as a failed build or test.
+
+### P54.5 Acceptance conclusion
+
+**CI pipeline on main: PASS. Full configured test/build/typecheck/regression/browser acceptance: PASS. Dependency Audit: PASS.** Exact-head evidence is run 47290177188 and 47290177231 on `b51632c5aad7185985bfa158cf333dcb407fa74e`.
+
+This conclusion is limited to the checks actually executed. It does not erase the independent Production operational blockers recorded in P53 (PM/Buyer live Auth mapping, buyer grant/maker-checker, Alpha 400 MT versus 350 MT loading reconciliation and missing verified route/allocation, Beta commercial linkage, private object-storage positive transfer, and Field Capture positive Production lifecycle). Do not describe those Production workflows as accepted merely because CI is green.

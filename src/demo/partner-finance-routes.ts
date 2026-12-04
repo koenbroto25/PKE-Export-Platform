@@ -102,7 +102,7 @@ export function registerDemoPartnerFinanceRoutes(app: Express) {
   // Candidate register: candidate records are not verified counterparties or facilities.
   app.get("/api/v1/projects/:projectId/pks-candidates", (req, res) => {
     const p = project(req, res, ["pks.master_data.change_request.view", "pks.master_data.change_request.manage"]); if (!p) return;
-    return send(res, { candidates: rows("pksCandidates").filter((x: any) => x.project_id === p.id), canManage: (req as any).demo.permissions.includes("pks.master_data.change_request.manage") || (req as any).user.role === "admin", canVerify: (req as any).user.role === "platform_admin", demo: true });
+    return send(res, { candidates: rows("pksCandidates").filter((x: any) => x.project_id === p.id), canManage: (req as any).demo.permissions.includes("pks.master_data.change_request.manage") || (req as any).user.role === "admin", canVerify: ["admin","platform_admin"].includes((req as any).user.role), demo: true });
   });
   app.post("/api/v1/projects/:projectId/pks-candidates", (req, res) => {
     const p = project(req, res, "pks.master_data.change_request.manage"); if (!p) return;
@@ -119,7 +119,7 @@ export function registerDemoPartnerFinanceRoutes(app: Express) {
     if (!record) return send(res, { error: "Candidate not found", demo: true }, 404);
     const b = req.body || {};
     if (b.verificationStatus !== undefined) {
-      if ((req as any).user.role !== "platform_admin") return send(res, { error: "Only Platform Admin may record candidate verification", code: "DEMO_CANDIDATE_REVIEW_FORBIDDEN", demo: true }, 403);
+      if (!["admin","platform_admin"].includes((req as any).user.role)) return send(res, { error: "Only Admin may record candidate verification", code: "DEMO_CANDIDATE_REVIEW_FORBIDDEN", demo: true }, 403);
       if (!["unverified","submitted","under_review","verified","rejected","expired"].includes(b.verificationStatus)) return send(res, { error: "Invalid candidate verification state", demo: true }, 400);
       record.verification_status = b.verificationStatus;
     }
@@ -136,7 +136,7 @@ export function registerDemoPartnerFinanceRoutes(app: Express) {
     seedReferenceData();
     const user = (req as any).user;
     const canCreate = (req as any).demo.permissions.includes("product.requirement.manage") || user.role === "admin";
-    return send(res, { requirements: rows("productRequirements").filter((x: any) => x.project_id === p.id), products: rows("demoProducts"), canManage: canCreate, canCreate, canUpdate: canCreate, canApprove: user.role === "platform_admin", demo: true });
+    return send(res, { requirements: rows("productRequirements").filter((x: any) => x.project_id === p.id), products: rows("demoProducts"), canManage: canCreate, canCreate, canUpdate: canCreate, canApprove: ["admin","platform_admin"].includes(user.role), demo: true });
   });
   app.post("/api/v1/projects/:projectId/product-requirements", (req, res) => {
     const p = project(req, res, "product.requirement.manage"); if (!p) return;
@@ -153,7 +153,7 @@ export function registerDemoPartnerFinanceRoutes(app: Express) {
     if (!record) return send(res, { error: "Product requirement not found", demo: true }, 404);
     const b = req.body || {};
     if (b.approvalStatus !== undefined) {
-      if ((req as any).user.role !== "platform_admin") return send(res, { error: "Only Platform Admin may approve product requirements", code: "DEMO_PRODUCT_REQUIREMENT_REVIEW_FORBIDDEN", demo: true }, 403);
+      if (!["admin","platform_admin"].includes((req as any).user.role)) return send(res, { error: "Only Admin may approve product requirements", code: "DEMO_PRODUCT_REQUIREMENT_REVIEW_FORBIDDEN", demo: true }, 403);
       if (!["draft","submitted","approved","rejected"].includes(b.approvalStatus)) return send(res, { error: "Invalid approval status", demo: true }, 400);
       record.approval_status = b.approvalStatus;
     }

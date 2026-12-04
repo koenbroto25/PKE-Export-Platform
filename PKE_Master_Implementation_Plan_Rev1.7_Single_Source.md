@@ -13295,3 +13295,8 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 
 - Follow-up parity review compared the pre-change Production definitions of all four central permission helpers. Migration 122 preserves the original non-Admin membership/permission predicates; only the Admin allowlist branch is added. The existing Funder exclusion remains in `pke_has_project_permission`; the unrelated `pke_has_any_project_permission` predicate is not broadened or tightened for non-Admin users.
 - Re-applied the corrected Migration 122 and Migration 123 to the isolated Neon validation branch. Admin Alpha/Beta access and payment/Buyer denials remained PASS.
+
+
+### P64.11 P16 dashboard UX gate
+- The project dashboard now distinguishes the P16 document-schema release blocker from ordinary missing data. It states that the document module is not released to Production and that the resolver awaits migration/UAT, instead of showing a generic unverifiable-source message.
+- Regression test `production-feature-gate-ux.contract.test.ts` now covers P1, P2A candidate, P2A change request, and P16 document messaging.

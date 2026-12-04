@@ -36,6 +36,13 @@ async function login(page,role,verifyDirectory=false){
  await page.waitForURL(url=>!url.pathname.includes("/login"),{timeout:30000});
  await page.locator(".manual-trial-banner").waitFor({state:"visible",timeout:30000});
 }
+async function demoApi(page,path,method="GET",body){
+ const session=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("pke.manual-trial.session")||"null"));
+ if(!session?.token)fail("missing Manual Trial session token for API acceptance");
+ const response=await fetch(apiUrl+path,{method,headers:{Authorization:`Bearer ${session.token}`,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const payload=await response.json().catch(()=>({}));
+ return {status:response.status,payload};
+}
 async function selectProject(page){
  const picker=page.locator(".project-picker select");
  await picker.waitFor({state:"visible",timeout:30000});
@@ -76,6 +83,37 @@ try{
  await buyerTrialPage.getByRole("button",{name:"Tutup Buyer Trial"}).click();
  await buyerTrialClosed;
  await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
+ // Verify Admin appointment -> PM buyer negotiation -> PM Project creation.
+ const appointmentList=await demoApi(trainerPage,"/api/v1/admin/pm-appointments");
+ if(appointmentList.status!==200)fail("Admin PM appointment list unavailable");
+ const secondaryAppointment=appointmentList.payload.appointments?.find(a=>a.user_id==="DEMO-USER-0041");
+ if(!secondaryAppointment)fail("secondary synthetic PM appointment missing");
+ const revoked=await demoApi(trainerPage,`/api/v1/admin/pm-appointments/${secondaryAppointment.id}`,"PATCH",{status:"revoked",reason:"P55 appointment-first acceptance reset"});
+ if(revoked.status!==200)fail("Admin could not revoke secondary PM appointment for controlled acceptance");
+ const appointed=await demoApi(trainerPage,"/api/v1/admin/pm-appointments","POST",{userId:"DEMO-USER-0041",reason:"P55 Admin appointment-first acceptance"});
+ if(appointed.status!==201&&appointed.status!==200)fail("Admin could not appoint secondary synthetic PM");
+ const pmAppointmentPage=await browser.newPage();
+ await login(pmAppointmentPage,"pm_secondary");
+ const appointmentState=await demoApi(pmAppointmentPage,"/api/v1/pm/appointment/me");
+ if(appointmentState.status!==200||appointmentState.payload.canCreateProject!==true)fail("PM appointment did not unlock project creation");
+ const buyerCatalog=await demoApi(pmAppointmentPage,"/api/v1/pm/buyers");
+ if(buyerCatalog.status!==200||!buyerCatalog.payload.buyers?.some(b=>b.id==="DEMO-BUYER-0001"))fail("PM buyer negotiation catalog is unavailable");
+ const projectPayload={idempotencyKey:"p55-manual-trial-pm-create-0001",name:"P55 SIMULATION — PM Appointment Acceptance",buyerId:"DEMO-BUYER-0001",basisType:"buyer_agreement",basisReference:"P55-SIMULATED-BUYER-AGREEMENT",settlementUnit:"MT",targetQuantity:125,exportCountryCode:"CN",description:"SIMULATION ONLY — deterministic Manual Trial acceptance project."};
+ const createdProject=await demoApi(pmAppointmentPage,"/api/v1/pm/projects","POST",projectPayload);
+ if(createdProject.status!==201||!createdProject.payload.project?.id)fail("PM appointment-first Project creation failed");
+ const replayedProject=await demoApi(pmAppointmentPage,"/api/v1/pm/projects","POST",projectPayload);
+ if(replayedProject.status!==200||replayedProject.payload.idempotentReplay!==true||replayedProject.payload.project?.id!==createdProject.payload.project.id)fail("PM Project idempotency replay failed");
+ const conflictProject=await demoApi(pmAppointmentPage,"/api/v1/pm/projects","POST",{...projectPayload,targetQuantity:126});
+ if(conflictProject.status!==409)fail("PM Project idempotency payload conflict was not rejected");
+ await signOut(pmAppointmentPage);
+ await pmAppointmentPage.close();
+ const buyerProbePage=await browser.newPage();
+ await login(buyerProbePage,"buyer");
+ const buyerProjects=await demoApi(buyerProbePage,"/api/v1/buyer-projects");
+ if(buyerProjects.status!==200||!buyerProjects.payload.buyerProjects?.some(p=>p.name==="P55 SIMULATION — PM Appointment Acceptance"))fail("Buyer visibility did not include the PM-created simulated Project");
+ await signOut(buyerProbePage);
+ await buyerProbePage.close();
+
  await trainerPage.getByRole("link",{name:/Simulation & Training Center/}).click();
  await trainerPage.getByRole("heading",{name:"Simulation & Training Center"}).waitFor();
  await trainerPage.getByLabel("Scenario").selectOption("canonical-role-task-handoff");

@@ -1294,6 +1294,77 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(JSON.stringify(getDemoState())).toBe(beforeState);
   });
 
+  it("supports Project PKS participation, candidate and product requirement workflows with review separation", async () => {
+    const pm=await login("pm");
+    const catalog=await request("/api/v1/projects/DEMO-PROJECT-0001/pks-sites/catalog",auth(pm));
+    expect(catalog.status).toBe(200);
+    expect(catalog.body.facilities[0]).toMatchObject({id:"DEMO-FACILITY-0001",is_seed_data:true});
+    const linked=await request("/api/v1/projects/DEMO-PROJECT-0001/pks-sites",auth(pm,{method:"POST",body:JSON.stringify({pksSiteId:"DEMO-FACILITY-0001",status:"proposed"})}));
+    expect(linked.status).toBe(201);
+    const edited=await request("/api/v1/projects/DEMO-PROJECT-0001/pks-sites/"+linked.body.participation.id,auth(pm,{method:"PATCH",body:JSON.stringify({contractedCapacityMtMonth:1200,allocatedCapacityMtMonth:800,projectFacilityLabel:"Synthetic Project PKS"})}));
+    expect(edited.status).toBe(200);
+    expect(edited.body.participation).toMatchObject({contracted_capacity_mt_month:1200,allocated_capacity_mt_month:800,project_facility_label:"Synthetic Project PKS"});
+
+    const candidate=await request("/api/v1/projects/DEMO-PROJECT-0001/pks-candidates",auth(pm,{method:"POST",body:JSON.stringify({candidateType:"organization",candidateName:"Synthetic Candidate",sourceName:"Training Fixture",sourceReference:"SIM-CANDIDATE-001"})}));
+    expect(candidate.status).toBe(201);
+    expect(candidate.body.candidate.verification_status).toBe("unverified");
+    const forbiddenReview=await request("/api/v1/projects/DEMO-PROJECT-0001/pks-candidates/"+candidate.body.candidate.id,auth(pm,{method:"PATCH",body:JSON.stringify({verificationStatus:"verified"})}));
+    expect(forbiddenReview.status).toBe(403);
+    const admin=await login("admin");
+    const reviewed=await request("/api/v1/projects/DEMO-PROJECT-0001/pks-candidates/"+candidate.body.candidate.id,auth(admin,{method:"PATCH",body:JSON.stringify({verificationStatus:"verified"})}));
+    expect(reviewed.status).toBe(200);
+    expect(reviewed.body.candidate.verification_status).toBe("verified");
+
+    const requirements=await request("/api/v1/projects/DEMO-PROJECT-0001/product-requirements",auth(pm));
+    expect(requirements.status).toBe(200);
+    const requirement=await request("/api/v1/projects/DEMO-PROJECT-0001/product-requirements",auth(pm,{method:"POST",body:JSON.stringify({productId:"DEMO-PRODUCT-0001",requirementCode:"PKE-SIM-001",specificationLabel:"Synthetic PKE specification",sourceReference:"SIM-SPEC-001",measurementBasis:"as_received",specificationData:{numeric_limits:null},testMethods:{identity:"visual inspection"}})}));
+    expect(requirement.status).toBe(201);
+    expect(requirement.body.requirement.approval_status).toBe("draft");
+    const update=await request("/api/v1/projects/DEMO-PROJECT-0001/product-requirements/"+requirement.body.requirement.id,auth(pm,{method:"PATCH",body:JSON.stringify({specificationLabel:"Revised synthetic PKE specification"})}));
+    expect(update.status).toBe(200);
+    expect(update.body.requirement.approval_status).toBe("draft");
+  });
+
+  it("supports finance subledger reads, AP/AR draft capture and cash-advance reporting without payment execution", async () => {
+    const finance=await login("finance");
+    expect((await request("/api/v1/currencies",auth(finance))).body.currencies.length).toBeGreaterThan(0);
+    expect((await request("/api/v1/vendors?projectId=DEMO-PROJECT-0001",auth(finance))).body.vendors).toHaveLength(1);
+    expect((await request("/api/v1/buyers?projectId=DEMO-PROJECT-0001",auth(finance))).body.buyers).toHaveLength(1);
+    const ap=await request("/api/v1/ap-invoices",auth(finance,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",supplierId:"DEMO-SUPPLIER-0001",invoiceNumber:"SIM-AP-001",invoiceDate:"2026-12-04",currencyCode:"USD",invoiceAmount:1000,taxAmount:110})}));
+    expect(ap.status).toBe(201);
+    expect(ap.body.apInvoice).toMatchObject({verification_status:"pending",three_way_match:false,paid_amount:0,outstanding_amount:1110});
+    const ar=await request("/api/v1/ar-invoices",auth(finance,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",buyerMasterId:"DEMO-BUYER-0001",invoiceNumber:"SIM-AR-001",invoiceDate:"2026-12-04",currencyCode:"USD",invoiceAmount:2500,acceptedQuantity:25,unit:"MT",sellingPrice:100})}));
+    expect(ar.status).toBe(201);
+    expect(ar.body.arInvoice).toMatchObject({approval_status:"pending",settlement_status:"open",total_amount:2500});
+    expect((await request("/api/v1/ap-invoices?projectId=DEMO-PROJECT-0001",auth(finance))).body.apInvoices).toHaveLength(1);
+    expect((await request("/api/v1/ar-invoices?projectId=DEMO-PROJECT-0001",auth(finance))).body.arInvoices).toHaveLength(1);
+    const advances=await request("/api/v1/cash-advances?projectId=DEMO-PROJECT-0001",auth(finance));
+    expect(advances.status).toBe(200);
+    expect(advances.body).toMatchObject({canApprove:true,canViewAll:true,canRequest:false});
+    const movements=await request("/api/v1/inventory-movements?projectId=DEMO-PROJECT-0001",auth(finance));
+    expect(movements.status).toBe(200);
+  });
+
+  it("generates synthetic JSON reports and enforces PM-to-Funder share/revoke visibility", async () => {
+    const finance=await login("finance");
+    const generated=await request("/api/v1/reports/generate",auth(finance,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",templateId:"DEMO-TPL-001"})}));
+    expect(generated.status).toBe(201);
+    expect(generated.body.run).toMatchObject({status:"completed",artifactFormat:"application/json"});
+    expect(String(generated.body.run.fileReference)).toMatch(/^demo-json:\/\/report-runs\//);
+    const funderUser=getDemoState().users.funder;
+    const pm=await login("pm");
+    const shared=await request("/api/v1/projects/DEMO-PROJECT-0001/funder/report-shares",auth(pm,{method:"POST",body:JSON.stringify({reportRunId:generated.body.run.id,funderUserId:funderUser.id})}));
+    expect(shared.status).toBe(201);
+    const funder=await login("funder");
+    const visible=await request("/api/v1/funder/shared-reports?projectId=DEMO-PROJECT-0001",auth(funder));
+    expect(visible.status).toBe(200);
+    expect(visible.body.reports).toHaveLength(1);
+    expect(visible.body.reports[0].reportPayload.synthetic).toBe(true);
+    const revoked=await request("/api/v1/projects/DEMO-PROJECT-0001/funder/report-shares/"+shared.body.share.id+"/revoke",auth(pm,{method:"PATCH",body:JSON.stringify({reason:"Training share ended"})}));
+    expect(revoked.status).toBe(200);
+    expect((await request("/api/v1/funder/shared-reports?projectId=DEMO-PROJECT-0001",auth(funder))).body.reports).toHaveLength(0);
+  });
+
   it("keeps binary storage transfer and external identity-provider reset explicitly unavailable in Manual Trial", async () => {
     const admin=await login("admin");
     const blocked=[

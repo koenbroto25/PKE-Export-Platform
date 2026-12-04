@@ -1301,7 +1301,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const governance=await request("/api/v1/admin/projects/DEMO-PROJECT-0001/pm-governance",auth(platformAdmin));
     expect(governance.status).toBe(200);
     expect(governance.body.roles.some((x:any)=>x.role_code==="checker")).toBe(true);
-    const pmAssignment=governance.body.members.find((x:any)=>x.role_code==="pm");
+    const pmAssignment=governance.body.members.find((x:any)=>(x.role_assignments||[]).some((a:any)=>a.roleCode==="pm"));
     expect(pmAssignment.role_assignments[0].roleCode).toBe("pm");
     const assigned=await request("/api/v1/admin/projects/DEMO-PROJECT-0001/members",auth(platformAdmin,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",projectRoleId:"DEMO-ROLE-CHECKER",reason:"Synthetic role assignment test"})}));
     expect(assigned.status).toBe(201);

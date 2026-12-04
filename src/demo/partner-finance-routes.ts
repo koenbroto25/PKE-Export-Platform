@@ -261,7 +261,11 @@ export function registerDemoPartnerFinanceRoutes(app: Express) {
     const allowed = state().projects.filter((p: any) => canDemoUserAccessProject((req as any).demo.session, p) && (!projectId || p.id === projectId));
     const ids = new Set(allowed.map((p: any) => p.id));
     const shares = rows("funderReportShares").filter((x: any) => ids.has(x.project_id) && x.funder_user_id === user.id && !x.revoked_at);
-    return send(res, { sharedReports: shares, demo: true, readOnly: true });
+    const reports = shares.map((share: any) => {
+      const run = rows("reportRuns").find((x: any) => x.id === share.report_run_id && x.status === "completed");
+      return run ? { ...run, sharedAt: share.shared_at, shareId: share.id } : null;
+    }).filter(Boolean);
+    return send(res, { reports, demo: true, readOnly: true });
   });
   app.post("/api/v1/projects/:projectId/funder/report-shares", (req, res) => {
     const p = project(req, res, "buyer.visibility.manage"); if (!p) return;
@@ -269,7 +273,7 @@ export function registerDemoPartnerFinanceRoutes(app: Express) {
     const report = rows("reportRuns").find((x: any) => x.id === b.reportRunId && x.project_id === p.id && x.status === "completed" && x.fileReference);
     if (!report) return send(res, { error: "Only completed reports with an artifact may be shared", code: "DEMO_REPORT_NOT_SHAREABLE", demo: true }, 409);
     const funder = listDemoUsers().find((x: any) => x.id === b.funderUserId && x.role === "funder" && x.isActive);
-    if (!funder || !canDemoUserAccessProject((req as any).demo.session, p)) return send(res, { error: "Active Project Funder assignment required", code: "DEMO_FUNDER_ASSIGNMENT_REQUIRED", demo: true }, 400);
+    if (!funder || !(p.assigned_user_ids || []).includes(funder.id) || !canDemoUserAccessProject((req as any).demo.session, p)) return send(res, { error: "Active Project Funder assignment required", code: "DEMO_FUNDER_ASSIGNMENT_REQUIRED", demo: true }, 400);
     const prior = rows("funderReportShares").find((x: any) => x.project_id === p.id && x.report_run_id === report.id && x.funder_user_id === funder.id && !x.revoked_at);
     if (prior) return send(res, { share: prior, replay: true, demo: true });
     const share = { id: nextDemoId("FUNDER-SHARE"), project_id: p.id, report_run_id: report.id, funder_user_id: funder.id, shared_by: (req as any).user.id, shared_at: now(), revoked_at: null, demo: true };

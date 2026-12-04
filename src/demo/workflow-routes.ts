@@ -122,6 +122,29 @@ export function registerDemoWorkflowRoutes(app: Express) {
     audit("project_member_revoked", req, p.id, m); touchDemoState(); return send(res, { member: m, demo: true });
   });
 
+  // Shipment planning precedes lot allocation; allocations must reference a real same-Project shipment.
+  app.get("/api/v1/shipments", (req,res)=>{
+    if(!demoRequireAnyPermission(req,res,["shipping.view","shipment.view"]))return;
+    const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));
+    const pid=String(req.query.projectId||"");
+    return send(res,{shipments:rows("shipments").filter((x:any)=>allowed.has(x.project_id)&&(!pid||x.project_id===pid)),demo:true});
+  });
+  app.post("/api/v1/shipments", (req,res)=>{
+    const b=req.body||{},p=project(req,res,["shipping.create","shipping.update"]);if(!p)return;
+    const code=String(b.shipmentCode||b.code||"").trim(),quantity=qty(b.quantityMt??b.quantity);
+    if(!validText(code,3,80)||quantity===null||!["MT","KG"].includes(String(b.unit||"MT").toUpperCase()))return send(res,{error:"Shipment code, positive quantity and supported unit are required",code:"DEMO_SHIPMENT_INVALID",demo:true},400);
+    if(rows("shipments").some((x:any)=>x.project_id===p.id&&x.shipment_code===code))return send(res,{error:"Shipment code already exists in Project",code:"DEMO_SHIPMENT_CONFLICT",demo:true},409);
+    const shipment={id:nextDemoId("SHIPMENT"),project_id:p.id,shipment_code:code,quantity_mt:quantity,quantity_unit:String(b.unit||"MT").toUpperCase(),allocated_quantity_mt:0,status:"draft",planned_date:b.plannedDate||null,created_by:(req as any).user.id,created_at:now(),updated_at:now(),source:"manual_trial_synthetic",demo:true};
+    rows("shipments").unshift(shipment);audit("shipment_created",req,p.id,shipment);touchDemoState();return send(res,{shipment,demo:true},201);
+  });
+  app.patch("/api/v1/shipments/:id", (req,res)=>{
+    const shipment=rows("shipments").find((x:any)=>x.id===req.params.id);if(!shipment)return send(res,{error:"Shipment not found",demo:true},404);
+    const p=project(req,res,"shipping.update",shipment.project_id);if(!p)return;
+    const next=String(req.body?.status||"");const allowed:Record<string,string[]>={draft:["planned","cancelled"],planned:["cancelled"],cancelled:[]};
+    if(!allowed[shipment.status]?.includes(next))return send(res,{error:"Invalid shipment state transition",code:"DEMO_SHIPMENT_TRANSITION_INVALID",demo:true},409);
+    shipment.status=next;shipment.updated_at=now();audit("shipment_status_changed",req,p.id,shipment);touchDemoState();return send(res,{shipment,demo:true});
+  });
+
   // Inventory and shipment allocation lifecycle
   app.get("/api/v1/inventory-lots", (req, res) => {
     if (!demoRequireAnyPermission(req, res, ["inventory.view","inventory.create","inventory.manage"])) return;
@@ -162,16 +185,17 @@ export function registerDemoWorkflowRoutes(app: Express) {
   });
   app.get("/api/v1/shipment-allocations", (req,res)=>{if(!demoRequireAnyPermission(req,res,["shipping.view","shipment.view","inventory.view"]))return;const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));const pid=String(req.query.projectId||"");return send(res,{shipmentAllocations:rows("shipmentAllocations").filter((x:any)=>allowed.has(x.project_id)&&(!pid||x.project_id===pid)),demo:true});});
   app.post("/api/v1/shipment-allocations", (req,res)=>{
-    const p=project(req,res,["shipping.update","inventory.reserve"]);if(!p)return;const b=req.body||{},lot=rows("inventoryLots").find((x:any)=>x.id===b.lotId&&x.project_id===p.id),shipmentId=String(b.shipmentId||b.shipment_id||""),quantity=qty(b.quantityMt??b.quantity);
-    if(!lot||lot.status==="held"||!shipmentId||quantity===null||quantity>Number(lot.available_quantity_mt))return send(res,{error:"Allocation requires an available same-Project lot, shipment and sufficient quantity",code:"DEMO_ALLOCATION_INVALID",demo:true},409);
-    const existing=rows("shipmentAllocations").filter((x:any)=>x.shipment_id===shipmentId).reduce((n:number,x:any)=>n+Number(x.quantity_mt),0);
+    const p=project(req,res,["shipping.update","inventory.reserve"]);if(!p)return;const b=req.body||{},lot=rows("inventoryLots").find((x:any)=>x.id===b.lotId&&x.project_id===p.id),shipmentId=String(b.shipmentId||b.shipment_id||""),shipment=rows("shipments").find((x:any)=>x.id===shipmentId&&x.project_id===p.id),quantity=qty(b.quantityMt??b.quantity);
+    if(!lot||lot.status==="held"||!shipment||shipment.status==="cancelled"||quantity===null||quantity>Number(lot.available_quantity_mt))return send(res,{error:"Allocation requires an available same-Project lot, active shipment and sufficient quantity",code:"DEMO_ALLOCATION_INVALID",demo:true},409);
+    const existing=rows("shipmentAllocations").filter((x:any)=>x.shipment_id===shipmentId&&x.status==="allocated").reduce((n:number,x:any)=>n+Number(x.quantity_mt),0);
+    if(existing+quantity>Number(shipment.quantity_mt))return send(res,{error:"Allocation exceeds shipment quantity",code:"DEMO_ALLOCATION_EXCEEDS_SHIPMENT",demo:true},409);
     const allocation={id:nextDemoId("ALLOCATION"),project_id:p.id,lot_id:lot.id,shipment_id:shipmentId,quantity_mt:quantity,status:"allocated",created_by:(req as any).user.id,created_at:now(),demo:true};
-    lot.available_quantity_mt-=quantity;rows("shipmentAllocations").unshift(allocation);audit("shipment_allocation_created",req,p.id,allocation,{previousAllocated:existing});touchDemoState();return send(res,{shipmentAllocation:allocation,inventoryLot:lot,demo:true},201);
+    lot.available_quantity_mt-=quantity;rows("shipmentAllocations").unshift(allocation);shipment.allocated_quantity_mt=existing+quantity;shipment.status=shipment.allocated_quantity_mt>=shipment.quantity_mt?"allocated":"partially_allocated";audit("shipment_allocation_created",req,p.id,allocation,{previousAllocated:existing});touchDemoState();return send(res,{shipmentAllocation:allocation,inventoryLot:lot,demo:true},201);
   });
   app.patch("/api/v1/shipment-allocations/:id", (req,res)=>{
     const a=rows("shipmentAllocations").find((x:any)=>x.id===req.params.id);if(!a)return send(res,{error:"Allocation not found",demo:true},404);const p=project(req,res,["shipping.update","inventory.reserve"],a.project_id);if(!p)return;
     const status=String(req.body?.status||"");if(!["released","cancelled"].includes(status))return send(res,{error:"Only release or cancel is supported",demo:true},400);if(a.status!=="allocated")return send(res,{error:"Allocation is not active",demo:true},409);
-    const lot=rows("inventoryLots").find((x:any)=>x.id===a.lot_id);if(lot)lot.available_quantity_mt+=Number(a.quantity_mt);a.status=status;a.updated_at=now();audit("shipment_allocation_"+status,req,p.id,a);touchDemoState();return send(res,{shipmentAllocation:a,demo:true});
+    const lot=rows("inventoryLots").find((x:any)=>x.id===a.lot_id);if(lot)lot.available_quantity_mt+=Number(a.quantity_mt);const shipment=rows("shipments").find((x:any)=>x.id===a.shipment_id);if(shipment){shipment.allocated_quantity_mt=Math.max(0,Number(shipment.allocated_quantity_mt||0)-Number(a.quantity_mt));shipment.status=shipment.allocated_quantity_mt===0?"draft":"partially_allocated";}a.status=status;a.updated_at=now();audit("shipment_allocation_"+status,req,p.id,a);touchDemoState();return send(res,{shipmentAllocation:a,demo:true});
   });
 
   // Finance and accounting are synthetic ledgers only. Payment execution remains fail-closed.

@@ -302,6 +302,35 @@ export function registerDemoWorkflowRoutes(app: Express) {
     return send(res,{revoked:true,demo:true});
   });
 
+  app.get("/api/v1/notifications/providers", (req,res)=>{
+    if(!demoRequireAnyPermission(req,res,["notifications.view","project.view"]))return;
+    return send(res,{providers:[],deliveryAvailable:false,status:"disabled_in_demo",note:"External notification delivery is not connected in Manual Trial; in-app synthetic notifications remain available."});
+  });
+
+  // Synthetic review stamps never certify regulatory validity or customs clearance.
+  app.patch("/api/v1/regulatory-sources/:id", (req,res)=>{
+    if(!demoRequireAnyPermission(req,res,["compliance.assess"]))return;
+    const source=rows("regulatorySources").find((x:any)=>x.id===req.params.id);
+    if(!source)return send(res,{error:"Regulatory source not found",demo:true},404);
+    const user=(req as any).user,decision=String(req.body?.decision||""),reason=String(req.body?.reason||"").trim();
+    if(user.id===source.created_by)return send(res,{error:"Source submitter cannot review own source",code:"DEMO_MAKER_CHECKER_VIOLATION",demo:true},409);
+    if(!["reviewed_unverified","rejected"].includes(decision)||reason.length<5)return send(res,{error:"Independent review decision and reason are required; Manual Trial cannot mark a source authoritative",code:"DEMO_REGULATORY_REVIEW_INVALID",demo:true},400);
+    source.verification_status=decision;source.reviewed_by=user.id;source.reviewed_at=now();source.review_reason=reason;
+    audit("regulatory_source_"+decision,req,null,source);touchDemoState();
+    return send(res,{regulatorySource:source,note:"Synthetic review only. This source remains non-authoritative and is excluded from verified regulatory knowledge.",demo:true});
+  });
+  app.post("/api/v1/compliance-check/:id/review", (req,res)=>{
+    if(!demoRequireAnyPermission(req,res,["compliance.assess"]))return;
+    const result=rows("complianceChecks").find((x:any)=>x.id===req.params.id);
+    if(!result)return send(res,{error:"Compliance check not found",demo:true},404);
+    const user=(req as any).user,decision=String(req.body?.decision||""),reason=String(req.body?.reason||"").trim();
+    if(user.id===result.checked_by)return send(res,{error:"Compliance assessor cannot review own check",code:"DEMO_MAKER_CHECKER_VIOLATION",demo:true},409);
+    if(!["accepted","rejected"].includes(decision)||reason.length<5)return send(res,{error:"Independent review decision and reason are required",demo:true},400);
+    result.review_status="reviewed_synthetic";result.review_decision=decision;result.reviewed_by=user.id;result.reviewed_at=now();result.review_reason=reason;
+    audit("compliance_check_reviewed",req,result.project_id,result);touchDemoState();
+    return send(res,{complianceResult:result,note:"Synthetic review evidence only; this does not constitute regulatory clearance.",demo:true});
+  });
+
   app.get("/api/v1/audit/privileged-actions", (req,res)=>{
     if(!demoRequireAnyPermission(req,res,["audit.view"]))return;
     const allowed=new Set(state().projects.filter((p:any)=>canDemoUserAccessProject((req as any).demo.session,p)).map((p:any)=>p.id));

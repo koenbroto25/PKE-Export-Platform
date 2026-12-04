@@ -42,7 +42,8 @@
     "migration:p17:apply": "node scripts/apply-p17-migrations.mjs apply",
     "migration:p17:verify": "node scripts/apply-p17-migrations.mjs verify",
     "verify:p19-assurance": "vitest run src/p19-operational-assurance.contract.test.ts",
-    "test:integration:uat:readonly": "node scripts/test-db/uat-readonly-runner.mjs"
+    "test:integration:uat:readonly": "node scripts/test-db/uat-readonly-runner.mjs",
+    "verify:storage-roundtrip": "tsx scripts/verify-private-storage-roundtrip.ts"
   },
   "keywords": [],
   "author": "",

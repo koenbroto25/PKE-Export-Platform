@@ -327,7 +327,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(deactivated.body.project.pm_user_id).toBe(null);
     const governanceAfter=await request(`/api/v1/admin/projects/${projectId}/pm-governance`,auth(platform));
     expect(governanceAfter.body.project.pm_user_id).toBe(null);
-    expect(governanceAfter.body.roles).toHaveLength(0);
+    expect(governanceAfter.body.roles.find((r:any)=>r.role_code==="pm").is_active).toBe(false);
     expect(governanceAfter.body.members.some((m:any)=>m.user_id===pmUserId)).toBe(true); // membership preserved
     expect((await request("/api/v1/pm/appointment/me",auth(pm))).body.canCreateProject).toBe(true);
     expect((await request(`/api/v1/projects/${projectId}`,auth(pm))).status).toBe(404);

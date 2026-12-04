@@ -13265,3 +13265,22 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 5. Preserve the owner policy: no payment execution in PKE; no real business data until full acceptance, manual trial, and staff training.
 
 **Current status:** root cause confirmed; cross-layer code and migrations prepared in PR #27; Production remains unchanged; final acceptance is not yet achieved.
+
+
+### P64.8 Isolated database validation and UX correction
+- Created isolated Neon validation branch `br-holy-glitter-b3qtpqjy` from Production `br-damp-shape-b3xlh4nr`; applied the Migration 122 and 123 SQL to that branch only.
+- Executed the authorization tests as `app_runtime_secure` (not as the database owner):
+  - Platform Admin: Alpha `project.view=true`; Beta `project.view=true`; global project access=true.
+  - Platform Admin: `payment.view=true`; `payment.execute=false`; Buyer portal permission=false; `finance.view=true`; `finance.update=false`; `accounting.post=false`.
+  - PM Alpha: Alpha `project.view=true`; Beta `project.view=false`; permission-context resolver returns the explicit `pm` role.
+  - RLS table reads: Admin sees both synthetic Projects; PM Alpha sees only one Project. Document resolver is executable and returns NULL safely for a missing document ID.
+- These tests passed on the isolated branch. They do not constitute Production application or Production browser acceptance.
+- UX updates in PR #27: P1 Workflow Workbench now explains that P1 schema is UAT-only/not released to Production; P2A candidate register and master-data change-request panels now explain that their schema/guard packages are not released and keep input disabled. This replaces misleading raw API error presentation.
+- Added a dedicated `production-feature-gate-ux.contract.test.ts` and included it in the main test script.
+
+### P64.9 Current release status
+- PR #27 contains 20 commits and 14 changed files at the time of this revision.
+- Latest required CI on the final PR head must complete before merge.
+- Production remains unchanged: Migration 122/123 are not applied; Vercel Production has not been promoted by this work.
+- Remaining release gate: exact SHA-256 verification, explicit owner authorization for applying Migration 122 and 123 to Neon Production, then deploy the matching application commit and verify Admin Alpha/Beta in browser.
+- The P1, full P2A candidate/change/quality, and Funder report-sharing capabilities remain unreleased Production features; they must not be counted as completed live functionality.

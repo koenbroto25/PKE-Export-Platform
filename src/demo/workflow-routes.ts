@@ -22,6 +22,26 @@ function audit(type: string, req: Request, projectId: string | null, entity: any
 function validText(v: any, min = 2, max = 200) { return typeof v === "string" && v.trim().length >= min && v.trim().length <= max; }
 function qty(v: any) { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; }
 function listForProject(key: string, projectId: string) { return rows(key).filter((x: any) => x.project_id === projectId); }
+function canonicalDemoRole(user: any) {
+  if (user.role === "admin") return "project_admin";
+  if (user.role === "warehouse") return "warehouse_manager";
+  if (user.role === "pm_secondary") return "pm";
+  return user.role;
+}
+function projectRoleAssignment(p: any, user: any) {
+  const roleCode = canonicalDemoRole(user);
+  const list = rows("projectRoleAssignments");
+  const existing = list.find((x: any) => x.project_id === p.id && x.user_id === user.id && x.role_code === roleCode);
+  if (existing) return existing;
+  const assignment = {
+    id: roleCode === "pm" ? `DEMO-PM-ASSIGNMENT-${p.id}-${user.id}` : `DEMO-ROLE-ASSIGNMENT-${p.id}-${user.id}-${roleCode}`,
+    project_id: p.id, user_id: user.id, project_role_id: `DEMO-ROLE-${roleCode.toUpperCase()}`,
+    role_code: roleCode, role_name: CANONICAL_ROLE_TEMPLATES.find((x: any) => x.code === roleCode)?.label || roleCode,
+    is_active: true, expires_at: null, revoked_at: null, created_at: p.created_at || now(), demo: true,
+  };
+  list.unshift(assignment);
+  return assignment;
+}
 
 export function registerDemoWorkflowRoutes(app: Express) {
   // Project operating profile
@@ -93,7 +113,10 @@ export function registerDemoWorkflowRoutes(app: Express) {
   app.get("/api/v1/projects/:id/members", (req, res) => {
     const p = project(req, res, "project.members.view"); if (!p) return;
     const ids = new Set([...(p.assigned_user_ids || []), ...(p.pm_user_id ? [p.pm_user_id] : [])]);
-    const members = listDemoUsers().filter((u: any) => ids.has(u.id)).map((u: any) => ({ id: u.id, user_id: u.id, name: u.name, email: u.email, role_code: u.role, is_active: u.isActive, joined_at: p.created_at, demo: true }));
+    const members = listDemoUsers().filter((u: any) => ids.has(u.id)).map((u: any) => {
+      const assignment = projectRoleAssignment(p, u);
+      return { id: `DEMO-MEMBER-${p.id}-${u.id}`, user_id: u.id, name: u.name, email: u.email, role_code: assignment.role_code, is_active: u.isActive, joined_at: p.created_at, role_assignments: [{ id: assignment.id, projectRoleId: assignment.project_role_id, roleCode: assignment.role_code, roleName: assignment.role_name, isActive: assignment.is_active, expiresAt: assignment.expires_at, revokedAt: assignment.revoked_at }], demo: true };
+    });
     return send(res, { members, demo: true });
   });
   app.post("/api/v1/projects/:id/members/invite", (req, res) => {
@@ -120,6 +143,44 @@ export function registerDemoWorkflowRoutes(app: Express) {
     if (m.user_id === p.pm_user_id) return send(res, { error: "Project PM must be reassigned through PM governance before revocation", code: "DEMO_PM_REASSIGN_REQUIRED", demo: true }, 409);
     m.is_active = false; m.revoked_at = now(); p.assigned_user_ids = (p.assigned_user_ids || []).filter((id: string) => id !== m.user_id);
     audit("project_member_revoked", req, p.id, m); touchDemoState(); return send(res, { member: m, demo: true });
+  });
+
+  // Platform Admin may add a canonical Project role; PM assignment remains on the separate appointment path.
+  app.post("/api/v1/admin/projects/:projectId/members", (req, res) => {
+    if ((req as any).user?.role !== "platform_admin") return send(res, { error: "Platform Admin role required", code: "DEMO_PLATFORM_ADMIN_REQUIRED", demo: true }, 403);
+    const p = state().projects.find((x: any) => x.id === req.params.projectId);
+    if (!p) return send(res, { error: "Project not found", code: "DEMO_PROJECT_NOT_FOUND", demo: true }, 404);
+    const user = listDemoUsers().find((x: any) => x.id === req.body?.userId && x.isActive);
+    const roleId = String(req.body?.projectRoleId || "");
+    const roleCode = roleId.replace(/^DEMO-ROLE-/, "").toLowerCase();
+    const canonical = CANONICAL_ROLE_TEMPLATES.find((x: any) => x.code === roleCode && x.scope === "project");
+    const reason = String(req.body?.reason || "").trim();
+    if (!user || !canonical) return send(res, { error: "Active synthetic user and canonical Project role are required", code: "DEMO_MEMBER_ROLE_INVALID", demo: true }, 400);
+    if (roleCode === "pm") return send(res, { error: "PM must be assigned through Admin PM appointment governance", code: "DEMO_PM_APPOINTMENT_REQUIRED", demo: true }, 409);
+    if (reason.length < 5) return send(res, { error: "Reason must be at least 5 characters", code: "DEMO_REASON_REQUIRED", demo: true }, 400);
+    const existing = rows("projectRoleAssignments").find((x: any) => x.project_id === p.id && x.user_id === user.id && x.role_code === roleCode && x.is_active);
+    if (existing) return send(res, { error: "User already has this active Project role", code: "DEMO_ROLE_ASSIGNMENT_EXISTS", demo: true }, 409);
+    const assignment = { id: `DEMO-ROLE-ASSIGNMENT-${p.id}-${user.id}-${roleCode}-${nextDemoId("A")}`, project_id: p.id, user_id: user.id, project_role_id: roleId, role_code: roleCode, role_name: canonical.label, is_active: true, expires_at: req.body?.expiresAt || null, revoked_at: null, reason, created_by: (req as any).user.id, created_at: now(), demo: true };
+    rows("projectRoleAssignments").unshift(assignment);
+    p.assigned_user_ids = [...new Set([...(p.assigned_user_ids || []), user.id])];
+    audit("admin_project_role_assigned", req, p.id, assignment, { reason }); touchDemoState();
+    return send(res, { member: { userId: user.id, roleAssignment: assignment }, demo: true }, 201);
+  });
+
+  app.post("/api/v1/projects/:id/role-assignments/:assignmentId/revoke", (req, res) => {
+    const user = (req as any).user;
+    const p = user?.role === "platform_admin"
+      ? state().projects.find((x: any) => x.id === req.params.id)
+      : project(req, res, ["project.members.manage", "project.roles.manage"]);
+    if (!p) { if (user?.role === "platform_admin") send(res, { error: "Project not found", code: "DEMO_PROJECT_NOT_FOUND", demo: true }, 404); return; }
+    const assignment = rows("projectRoleAssignments").find((x: any) => x.id === req.params.assignmentId && x.project_id === p.id);
+    if (!assignment || assignment.is_active === false) return send(res, { error: "Active role assignment not found", code: "DEMO_ROLE_ASSIGNMENT_NOT_FOUND", demo: true }, 404);
+    if (assignment.role_code === "pm") return send(res, { error: "PM must be reassigned through Admin PM appointment governance", code: "DEMO_PM_APPOINTMENT_REQUIRED", demo: true }, 409);
+    const reason = String(req.body?.reason || "").trim();
+    if (reason.length < 5) return send(res, { error: "Revocation reason must be at least 5 characters", code: "DEMO_REASON_REQUIRED", demo: true }, 400);
+    assignment.is_active = false; assignment.revoked_at = now(); assignment.revoked_by = user.id; assignment.revocation_reason = reason;
+    audit("project_role_assignment_revoked", req, p.id, assignment, { reason }); touchDemoState();
+    return send(res, { roleAssignment: assignment, membershipPreserved: true, demo: true });
   });
 
   // Shipment planning precedes lot allocation; allocations must reference a real same-Project shipment.

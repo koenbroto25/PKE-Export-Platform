@@ -13036,3 +13036,36 @@ The Manual Trial adapter in `src/demo/routes.ts` intentionally returns `501 DEMO
 - **OPEN:** simulator workflows listed in P59.4; the existing browser suite proves the covered persona and workflow slices only, not every business workflow for every role.
 - No Vercel deployment and no real business data seeding were performed.
 - Therefore, this checkpoint is a verified CI/UAT milestone, **not a claim of 100% go-live readiness**. Keep the release gated until the open simulator scope is implemented or formally excluded and storage transfer is verified in a network-enabled acceptance runner.
+
+
+## P60 — Manual Trial simulator route implementation and exact-head acceptance (4 Desember 2026)
+
+### P60.1 Route implementation
+- Added `src/demo/workflow-routes.ts` and registered it before legacy route declarations. Removed 61 shadowed placeholder route declarations from `src/demo/routes.ts` so active behavior is explicit rather than depending on Express registration order.
+- Project operating profile persistence; canonical project-role read/assignment/revocation; project membership read/invite/update/revoke; canonical permission read-only projection; and PM-scoped contract amendment are implemented with synthetic state and audit events.
+- Shipment lifecycle now includes shipment creation, project scoping, MT/KG normalization to MT, allocation quantity ceiling, allocation release/cancel, and inventory-lot linkage. Inventory lot, movement, reservation, hold, and shipment allocation workflows enforce available quantity and held-stock restrictions.
+- Transport trip creation validates synthetic Driver, Transporter, and optional Warehouse personas. Warehouse receipt correction/reversal is an independent Checker review and rejects self-review.
+- Finance simulator routes cover FX rates/exposure, RAB, chart of accounts, and journal draft/line/posting logic. Journal posting requires balanced debit/credit lines. Canonical Finance and Accounting roles remain read-only for the workflows not explicitly granted by the role catalogue; the simulation trainer can run synthetic training scenarios without granting new production permissions.
+- Export document types, country/project requirements, document metadata lifecycle, compliance checklist review, and regulatory source submission/review are implemented. Regulatory sources stay unverified unless a separate independent review records `reviewed_unverified`; the simulator cannot mark a source authoritative. Compliance result remains `compliant: null` and `requires_human_review` because verified rule packs/official clearance evidence are not loaded.
+- Report schedules and scheduler run records, structured JSON audit export (no fake binary file), workflow draft creation, privileged-action audit, and Platform Admin demo-session revocation are implemented.
+- Role permission checks were aligned with `src/role-catalogue.ts`. Added integration tests for inventory-controller permission boundaries, PM contract update, Shipping Agent shipment creation, Dispatcher trip creation, Checker independent receipt review, Platform Admin compliance/audit/session actions, and allocation quantity limits.
+
+### P60.2 Intentionally unavailable integrations
+Only the following capabilities remain explicitly unavailable in Manual Trial rather than being represented as successful workflows:
+- Private object binary upload/download: storage metadata can be exercised, but no fake upload receipt is generated. Real Neon Object Storage PUT/HEAD/GET checksum transfer remains NOT VERIFIED in the current network environment.
+- Neon Auth password reset: external identity-provider integration is not enabled in the simulator.
+- Payment instruction execution remains fail-closed with HTTP 503; no payment is initiated or simulated as settled.
+- External notification delivery is disabled; the provider read model returns a clear disabled state while in-app synthetic notifications remain available.
+
+### P60.3 Exact-head CI evidence
+Main head: `57f85193b536e48035d1a101785bffecbcba063c`.
+- Unit Tests run 47303621856: [GitHub Actions](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47303621856) — `completed / success`; 102 test files and 930 tests passed. All 39 workflow steps completed successfully, including P22 lifecycle backtest, P23 operational UX matrix, P19 assurance, migration release gates, P24/P25/P27, backend build/typecheck, Docker build, frontend typecheck/build, Playwright loopback Manual Trial browser acceptance, and isolated Neon UAT read-only integration acceptance.
+- Dependency Audit run 47303621920: [GitHub Actions](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/47303621920) — `completed / success`.
+- CI uses synthetic simulator fixtures and the isolated Neon UAT read-only branch. No production business records were seeded or changed; no Vercel deployment was performed.
+
+### P60.4 Acceptance status
+- **PASS:** simulator route coverage for the workflows listed in P60.1; canonical permission boundaries and independent review checks are exercised by integration tests.
+- **PASS:** exact-head CI, dependency audit, browser Manual Trial, and isolated Neon UAT read-only integration acceptance.
+- **NOT VERIFIED:** real private object-storage transfer round-trip.
+- **NOT APPLICABLE in Manual Trial:** Neon Auth password reset and payment execution remain unavailable by design; external notification delivery is disabled.
+- This closes the previously listed simulator route gaps for the covered workflows. It does not claim 100% live go-live readiness while binary storage transfer and external identity/payment integrations remain gated.

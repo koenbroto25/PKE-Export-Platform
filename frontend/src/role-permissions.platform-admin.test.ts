@@ -29,7 +29,7 @@ describe("Platform Admin cross-project workspace access", () => {
     expect(hasProjectPermission("project.view", platformAdmin)).toBe(true);
     expect(hasProjectPermission("finance.view", platformAdmin)).toBe(true);
     expect(hasProjectPermission("payment.view", platformAdmin)).toBe(true);
-    for (const permission of ["payment.approve", "payment.execute", "payment.request", "payment.reconcile", "accounting.post", "accounting.reverse"]) {
+    for (const permission of ["finance.create", "finance.update", "finance.delete", "finance.cash_advance.request", "accounting.create", "accounting.update", "accounting.delete", "payment.approve", "payment.execute", "payment.request", "payment.reconcile", "accounting.post", "accounting.reverse"]) {
       expect(hasProjectPermission(permission, platformAdmin), permission).toBe(false);
     }
   });

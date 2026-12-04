@@ -12,6 +12,11 @@ describe("Production schema release gate UX", () => {
     expect(p1).toContain("Database Production belum memiliki paket schema");
   });
 
+  it("explains why P16 export documents are unavailable in Production", () => {
+    expect(app).toContain("P16 document project-context");
+    expect(app).toContain("Modul dokumen belum dirilis ke Production");
+  });
+
   it("explains why P2A candidate register is unavailable in Production", () => {
     expect(app).toContain("P2A candidate register schema");
     expect(app).toContain("Register kandidat P2A belum dirilis ke Production");

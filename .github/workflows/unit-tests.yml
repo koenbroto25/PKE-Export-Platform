@@ -116,7 +116,7 @@ jobs:
           PKE_UAT_BRANCH_NAME: pre-consolidation-production-recovery-20261204
         run: npm run test:integration:uat:readonly
       - name: Verify Neon private object storage real PUT HEAD GET checksum round-trip
-        if: ${{ env.PKE_STORAGE_ENDPOINT != '' && env.PKE_STORAGE_ACCESS_KEY_ID != '' && env.PKE_STORAGE_SECRET_ACCESS_KEY != '' }}
+        if: ${{ env.PKE_STORAGE_ENDPOINT != '' && env.PKE_STORAGE_REGION != '' && env.PKE_STORAGE_ACCESS_KEY_ID != '' && env.PKE_STORAGE_SECRET_ACCESS_KEY != '' }}
         env:
           PKE_PRIVATE_BUCKET: pke-private-documents
         run: npm run verify:storage-roundtrip

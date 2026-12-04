@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { get, post, patch } from './api';
+import { ApiError, get, post, patch } from './api';
 import QualityProvenancePanel from './QualityProvenancePanel';
 
 type AnyRecord = Record<string, any>;
@@ -22,6 +22,7 @@ export default function MasterDataChangeRequests({ projectId, activeUser, onNoti
   const [data, setData] = useState<AnyRecord>({ requests: [], organizations: [], facilities: [], products: [], evidenceDocuments: [], facilityProducts: [], capacityRecords: [], certifications: [], canManage: false, canReview: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [featureBlocked, setFeatureBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState('');
@@ -35,25 +36,27 @@ export default function MasterDataChangeRequests({ projectId, activeUser, onNoti
 
   const refresh = async () => {
     if (!projectId) return;
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setFeatureBlocked(false);
     try {
       const result = await get('/projects/' + encodeURIComponent(projectId) + '/master-data-change-requests');
       setData(result || { requests: [], organizations: [], facilities: [], canManage: false, canReview: false });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Master-data change requests tidak dapat dimuat.');
+      if (e instanceof ApiError && e.code === 'P2A_CHANGE_REQUEST_SCHEMA_BLOCKED') { setFeatureBlocked(true); setError(''); }
+      else setError(e instanceof Error ? e.message : 'Master-data change requests tidak dapat dimuat.');
     } finally { setLoading(false); }
   };
 
   useEffect(() => {
     let alive = true;
     if (!projectId) {
+      setFeatureBlocked(false);
       setData({ requests: [], organizations: [], facilities: [], canManage: false, canReview: false });
       return () => { alive = false; };
     }
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setFeatureBlocked(false);
     get('/projects/' + encodeURIComponent(projectId) + '/master-data-change-requests')
       .then(result => { if (alive) setData(result || {}); })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Master-data change requests tidak dapat dimuat.'); })
+      .catch(e => { if (alive) { if (e instanceof ApiError && e.code === 'P2A_CHANGE_REQUEST_SCHEMA_BLOCKED') setFeatureBlocked(true); else setError(e instanceof Error ? e.message : 'Master-data change requests tidak dapat dimuat.'); } })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [projectId]);
@@ -266,7 +269,7 @@ export default function MasterDataChangeRequests({ projectId, activeUser, onNoti
         </> : <FormField label="Proposal perubahan (JSON)" wide><textarea required rows={9} spellCheck={false} value={form.proposedData} onChange={e => setForm(v => ({ ...v, proposedData: e.target.value }))} /></FormField>}
         <div className="form-actions"><button type="button" className="secondary-button" onClick={reset}>Batal</button><button className="primary-button" disabled={busy || !form.requestReason.trim() || !form.sourceReference.trim() || (form.operation === 'update' && !form.targetId) || (['facility_product','capacity_record','certification'].includes(form.entityType) && (!form.evidenceDocumentId || !form.facilityId || (form.entityType === 'facility_product' && !form.productId)))}>{busy ? 'Menyimpan…' : editingId ? 'Simpan draft' : 'Simpan draft permintaan'}</button></div>
       </form>}
-      {loading ? <div className="loading-state">Memuat permintaan…</div> : error ? <div className="error-state">{error}</div> : !(data.requests || []).length ? <div className="empty-state"><strong>Belum ada permintaan perubahan</strong><span>Pengajuan perubahan legal name, nomor registrasi, alamat, atau identitas fasilitas akan tercatat di sini.</span></div> :
+      {loading ? <div className="loading-state">Memuat permintaan…</div> : featureBlocked ? <div className="empty-state"><strong>Modul perubahan master data belum dirilis ke Production</strong><span>Schema, trigger audit, dan kebijakan akses P2A belum tersedia di database Production. Modul ini ditutup sampai paket migrasi lulus UAT dan disetujui untuk rilis.</span></div> : error ? <div className="error-state">{error}</div> : !(data.requests || []).length ? <div className="empty-state"><strong>Belum ada permintaan perubahan</strong><span>Pengajuan perubahan legal name, nomor registrasi, alamat, atau identitas fasilitas akan tercatat di sini.</span></div> :
         <div className="table-wrap"><table><thead><tr><th>Entitas / Operasi</th><th>Alasan & Sumber</th><th>Status</th><th>Jejak persetujuan</th><th>Aksi</th></tr></thead><tbody>
           {(data.requests || []).map((row: AnyRecord) => <tr key={row.id}>
             <td><div className="primary-cell"><strong>{({ organization: 'Organisasi', facility: 'Fasilitas', facility_product: 'Kapabilitas produk fasilitas', capacity_record: 'Catatan kapasitas fasilitas', certification: 'Sertifikasi fasilitas' } as Record<string,string>)[row.entity_type] || 'Master data'} · {row.operation === 'create' ? 'Buat' : 'Perbarui'}</strong><small>{row.target_id || 'Record baru saat disetujui'}</small></div></td>

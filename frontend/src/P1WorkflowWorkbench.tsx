@@ -1,6 +1,6 @@
 import { Fragment, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, Workflow } from "lucide-react";
-import { get, patch, post } from "./api";
+import { ApiError, get, patch, post } from "./api";
 import { hasProjectPermission } from "./role-permissions";
 
 type AnyRecord = Record<string, any>;
@@ -49,7 +49,7 @@ export default function P1WorkflowWorkbench({projectId,activeUser,onNotice}:{pro
  const selected=available.find(t=>t.code===type)||available[0];
  const [records,setRecords]=useState<AnyRecord[]>([]);
  const [kpis,setKpis]=useState<AnyRecord[]>([]);
- const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
+ const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[featureBlocked,setFeatureBlocked]=useState(false);
  const [title,setTitle]=useState(""),[payloadText,setPayloadText]=useState("{}"),[parentId,setParentId]=useState("");
  const [ownerRole,setOwnerRole]=useState(""),[assignee,setAssignee]=useState(""),[externalUser,setExternalUser]=useState(""),[dueAt,setDueAt]=useState("");
  const [idempotencyKey,setIdempotencyKey]=useState(()=>crypto.randomUUID());
@@ -61,7 +61,7 @@ export default function P1WorkflowWorkbench({projectId,activeUser,onNotice}:{pro
   if(!projectId||!selected){setRecords([]);return;}
   setLoading(true);
   try{const data=await get<{records?:AnyRecord[]}>(`/projects/${encodeURIComponent(projectId)}/p1-workflows?recordType=${encodeURIComponent(selected.code)}`);setRecords(data.records||[]);}
-  catch(e){setRecords([]);onNotice("error",e instanceof Error?e.message:"Gagal memuat workflow.");}
+  catch(e){setRecords([]);if(e instanceof ApiError&&e.code==="P1_SCHEMA_RELEASE_BLOCKED"){setFeatureBlocked(true);}else{onNotice("error",e instanceof Error?e.message:"Gagal memuat workflow.");}}
   finally{setLoading(false);}
  },[projectId,selected?.code,onNotice]);
  const loadKpis=useCallback(async()=>{
@@ -69,7 +69,7 @@ export default function P1WorkflowWorkbench({projectId,activeUser,onNotice}:{pro
   try{const data=await get<{kpis?:AnyRecord[]}>(`/projects/${encodeURIComponent(projectId)}/p1-kpis`);setKpis(data.kpis||[]);}catch{setKpis([]);}
  },[projectId,activeUser?.projectPermissions]);
  useEffect(()=>{if(!available.some(x=>x.code===type))setType(available[0]?.code||"");},[available,type]);
- useEffect(()=>{void loadRecords();},[loadRecords]);
+ useEffect(()=>{setFeatureBlocked(false);void loadRecords();},[loadRecords]);
  useEffect(()=>{void loadKpis();},[loadKpis]);
  useEffect(()=>{if(selected)setPayloadText(JSON.stringify(selected.example,null,2));},[selected?.code]);
 
@@ -107,6 +107,7 @@ export default function P1WorkflowWorkbench({projectId,activeUser,onNotice}:{pro
   try{await post(`/projects/${encodeURIComponent(projectId)}/p1-workflows/${encodeURIComponent(evidenceRecord)}/evidence`,{objectKey:objectKey.trim(),sha256Checksum:sha.trim(),fileSizeBytes:Number(fileSize),storageBucket:"pke-private-documents",evidenceType:"supporting"});onNotice("success","Referensi evidence dicatat.");setEvidenceRecord("");setObjectKey("");setSha("");setFileSize("");}
   catch(err){onNotice("error",err instanceof Error?err.message:"Gagal mencatat evidence.");}finally{setBusy(false);}
  };
+ if(featureBlocked)return <section className="page"><div className="panel"><div className="panel-heading"><div><div className="eyebrow">BELUM DIRILIS KE PRODUCTION</div><h2>Workflow P1 belum tersedia</h2></div><Workflow size={20}/></div><p>Database Production belum memiliki paket schema dan kontrol keamanan P1. Modul ini tetap ditutup sampai migrasi P1 melalui UAT dan persetujuan rilis. Tidak ada data yang dapat dibuat atau diubah dari halaman ini.</p></div></section>;
  if(!projectId)return <section className="page"><div className="panel"><h2>Pilih Project</h2><p>Workflow P1 membutuhkan Project aktif.</p></div></section>;
  const canViewKpis=Boolean(hasProjectPermission("p1.kpi.view",activeUser)||hasProjectPermission("reports.view",activeUser));
  if(!available.length&&!canViewKpis)return <section className="page"><div className="panel"><h2>Workflow P1</h2><p>Role aktif belum memiliki izin untuk domain workflow P1.</p></div></section>;

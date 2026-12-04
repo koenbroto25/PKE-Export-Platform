@@ -13227,3 +13227,99 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 - Required verification: run frontend/unit CI on the exact latest commit; sign in as the Platform Admin in Production; select at least two different synthetic/test Projects, including one where the admin has no Project membership; verify Ringkasan, Project list, and permitted read/write workflows. Confirm that restricted payment actions remain unavailable.
 - If any API returns 403 or empty data solely because the Platform Admin lacks Project membership, treat it as a backend/RLS gap and correct the relevant resource policy with explicit Platform Admin governance access. Do not solve it by inserting fake Project memberships or by granting payment execution.
 - Current status: **frontend fix committed; automated CI and Production browser verification pending; backend/RLS cross-Project data acceptance not yet verified**.
+
+
+## P64.4 Cross-layer Admin access correction and Production audit (2026-12-04)
+
+### Verified Production root cause
+- Read-only inspection was performed against Neon project `purple-base-63944903`, default branch `br-damp-shape-b3xlh4nr` (Production), database `neondb`.
+- Active Platform Admin principal exists and `pke_is_platform_admin() = true`.
+- Production contains two synthetic Project fixtures: Alpha (`a1000000-0000-4000-8000-000000000001`) and Beta (`b2000000-0000-4000-8000-000000000002`).
+- With the Admin principal set as the request context, `pke_has_project_permission(..., 'project.view')` returned false for both Projects; `pke_has_any_project_permission('project.view')` and `pke_has_any_project_access()` also returned false. This confirms the database authorization layer independently reproduced the screenshot denial.
+- Production is also missing `pke_resolve_project_permission_context(uuid,text[])` and `pke_project_document_project_id(uuid)`, although backend code calls the first resolver and the P16 release gate requires both. This is a separate backend/database contract gap: role-scoped API calls can fail, and P16 document endpoints remain fail-closed.
+
+### P64.5 Code changes prepared in PR #27
+- Branch: `fix/platform-admin-cross-project-20261204`; PR: https://github.com/koenbroto25/PKE-Export-Platform/pull/27.
+- Backend `requireProjectPermission` now establishes a Platform Admin request context without manufacturing Project membership; the explicit permission resolver can return a platform-scoped context only for allowed permissions.
+- Frontend Platform Admin access covers internal workspace pages across selected Projects; Finance and Accounting remain read-only, and payment actions remain unavailable.
+- Migration 122 restores cross-Project internal workspace authorization through central project permission helpers. It excludes Buyer, Supplier, Funder, Transporter, payment execution/approval/reconciliation/request, Finance mutations, and Accounting mutations.
+- Migration 123 restores the P16 permission-context and document-project resolver contracts missing from Production, including least-privilege EXECUTE grants to `app_runtime_secure`.
+- Regression contracts cover Admin access, finance read-only behavior, partner portal isolation, and both resolver migrations.
+- Neither Migration 122 nor Migration 123 has been applied to Neon Production. They remain source-controlled proposals pending exact-hash validation, isolated database acceptance, and explicit Production release authorization. No Production deployment was performed by this audit.
+
+### P64.6 Production schema / RLS audit snapshot
+- Public schema inventory: 183 base tables; 181 have RLS enabled; 2 metadata tables have RLS disabled but no table privileges for `app_runtime_secure`. 541 policies cover 179 tables.
+- `migration_history` and `notification_deliveries` are RLS-enabled with no policies. The runtime role has SELECT on the migration ledger and DML grants on notification deliveries, but RLS still denies access because no policies exist. `notification_deliveries` currently contains zero rows and has no table triggers. Confirm the intended worker/security-definer path before treating it as an active delivery queue.
+- P18 regulatory schema gate: all 45 required table/function/trigger/policy objects are present in Production.
+- P16 document gate: required document tables and policy names are present, but the two required resolver functions are absent. The API intentionally returns fail-closed schema errors for these endpoints until Migration 123 is released.
+- P1 workflow gate: its required tables and functions are absent in Production. This matches the existing P1 UAT-only release boundary; do not expose the Production workflow page as available until a separate release is approved.
+- P2A candidate/change-request/quality gates: required tables, functions, triggers and policies are absent. Production has only the previously applied P2A/P2B subset (including Migration 072 and Migration 083); the full P2A candidate/change/quality feature set is not released.
+- Funder report sharing: table, guard function, trigger and policies are absent. The API gate is correctly fail-closed; this capability is not Production-ready.
+- Not every module shown in workspace navigation is backed by released Production schema. UX must hide or clearly label UAT-only/unreleased modules instead of presenting them as available Production workflows.
+
+### P64.7 Acceptance criteria / remaining work
+1. Complete PR #27 CI on the final head commit; no merge or Production deployment while any test, build, security, or browser acceptance check is failing.
+2. Validate Migration 122 and 123 against an isolated Neon branch using `app_runtime_secure`. Verify Alpha and Beta cross-Project reads for Platform Admin, normal PM role-scoped access, partner-portal denial, and payment/Finance/Accounting mutation denial.
+3. Add an explicit runtime capability/UX gate for P1, P2A, P16 documents, and Funder report sharing so unreleased Production modules are not represented as available.
+4. Apply the exact hash-verified resolver/access migrations to Production only after isolated acceptance and explicit owner release authorization; then rerun live RLS checks and browser tests on Alpha and Beta.
+5. Preserve the owner policy: no payment execution in PKE; no real business data until full acceptance, manual trial, and staff training.
+
+**Current status:** root cause confirmed; cross-layer code and migrations prepared in PR #27; Production remains unchanged; final acceptance is not yet achieved.
+
+
+### P64.8 Isolated database validation and UX correction
+- Created isolated Neon validation branch `br-holy-glitter-b3qtpqjy` from Production `br-damp-shape-b3xlh4nr`; applied the Migration 122 and 123 SQL to that branch only.
+- Executed the authorization tests as `app_runtime_secure` (not as the database owner):
+  - Platform Admin: Alpha `project.view=true`; Beta `project.view=true`; global project access=true.
+  - Platform Admin: `payment.view=true`; `payment.execute=false`; Buyer portal permission=false; `finance.view=true`; `finance.update=false`; `accounting.post=false`.
+  - PM Alpha: Alpha `project.view=true`; Beta `project.view=false`; permission-context resolver returns the explicit `pm` role.
+  - RLS table reads: Admin sees both synthetic Projects; PM Alpha sees only one Project. Document resolver is executable and returns NULL safely for a missing document ID.
+- These tests passed on the isolated branch. They do not constitute Production application or Production browser acceptance.
+- UX updates in PR #27: P1 Workflow Workbench now explains that P1 schema is UAT-only/not released to Production; P2A candidate register and master-data change-request panels now explain that their schema/guard packages are not released and keep input disabled. This replaces misleading raw API error presentation.
+- Added a dedicated `production-feature-gate-ux.contract.test.ts` and included it in the main test script.
+
+### P64.9 Current release status
+- PR #27 contains 20 commits and 14 changed files at the time of this revision.
+- Latest required CI on the final PR head must complete before merge.
+- Production remains unchanged: Migration 122/123 are not applied; Vercel Production has not been promoted by this work.
+- Remaining release gate: exact SHA-256 verification, explicit owner authorization for applying Migration 122 and 123 to Neon Production, then deploy the matching application commit and verify Admin Alpha/Beta in browser.
+- The P1, full P2A candidate/change/quality, and Funder report-sharing capabilities remain unreleased Production features; they must not be counted as completed live functionality.
+
+
+### P64.10 Migration integrity pins
+- Migration 122 SHA-256: `06a7434663601d3d0b4f9795db26e05dcda3a4e3a3495a6729a94aaf6fb3934b`.
+- Migration 123 SHA-256: `d6dd14cd71a2091d6ed96160881b564b7c45a516115344c548e20f632ffe3b35`.
+- Added `scripts/verify-platform-admin-migrations.mjs` and included it in the main test chain so any migration content drift fails CI before release.
+- These hashes are source integrity pins only; Production application still requires owner authorization and a fresh pre-apply ledger/backup check.
+
+
+- Follow-up parity review compared the pre-change Production definitions of all four central permission helpers. Migration 122 preserves the original non-Admin membership/permission predicates; only the Admin allowlist branch is added. The existing Funder exclusion remains in `pke_has_project_permission`; the unrelated `pke_has_any_project_permission` predicate is not broadened or tightened for non-Admin users.
+- Re-applied the corrected Migration 122 and Migration 123 to the isolated Neon validation branch. Admin Alpha/Beta access and payment/Buyer denials remained PASS.
+
+
+### P64.11 P16 dashboard UX gate
+- The project dashboard now distinguishes the P16 document-schema release blocker from ordinary missing data. It states that the document module is not released to Production and that the resolver awaits migration/UAT, instead of showing a generic unverifiable-source message.
+- Regression test `production-feature-gate-ux.contract.test.ts` now covers P1, P2A candidate, P2A change request, and P16 document messaging.
+
+
+### P64.12 Final CI evidence for the tested PR head
+- Tested source head: `04a733990ab9d2006d5fe9d50f71a8b3ddfbeacc`.
+- Unit Tests run `47358069147`: completed SUCCESS.
+- Dependency Audit run `47358069247`: completed SUCCESS.
+- All listed checks passed: offline security/unit tests, P22 lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, P27 operational vertical slice, Production migration ledger/release gates, prepared migration verifiers, migration dry-run, backend build and API typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and isolated Neon UAT read-only integration acceptance.
+- Private storage provider PUT/HEAD/GET checksum round-trip was SKIPPED because GitHub Actions storage secrets are not configured. Do not count real external storage transfer as verified.
+- Final tested PR is still a draft and has not been merged. Production remains on commit `46adf129715958ac9e343a5a41ce660a326d19f1`; no Vercel Production deployment or Production migration was performed.
+
+
+### P64.13 Production application — Migration 122 and 123 (2026-12-04 15:14 UTC)
+- Owner explicitly authorized applying Migration 122 and 123 to Neon Production.
+- Both SQL files from the PR source commit were applied atomically to project `purple-base-63944903`, default branch `br-damp-shape-b3xlh4nr`, database `neondb`; 15 statements completed without SQL error.
+- `migration_history` now records both files as `applied` with their CI-verified SHA-256 hashes:
+  - `122_platform_admin_cross_project_workspace_access.sql`: `06a7434663601d3d0b4f9795db26e05dcda3a4e3a3495a6729a94aaf6fb3934b`.
+  - `123_restore_project_permission_and_document_resolvers.sql`: `d6dd14cd71a2091d6ed96160881b564b7c45a516115344c548e20f632ffe3b35`.
+- Production runtime verification as `app_runtime_secure`:
+  - Platform Admin: Alpha and Beta `project.view=true`; payment execution=false; Buyer portal=false; Finance update=false; Accounting post=false.
+  - PM Alpha: Alpha `project.view=true`; Beta `project.view=false`; permission-context resolver returns one PM context.
+  - Document Project resolver returns NULL safely for a nonexistent document ID; runtime EXECUTE grant is present.
+- CI for tested source head `0d784b3c17375d3ab38d6fe5367546c13a770627`: Unit Tests SUCCESS; Dependency Audit SUCCESS; loopback Manual Trial browser acceptance SUCCESS; isolated Neon UAT read-only acceptance SUCCESS. Private storage provider round-trip remains SKIPPED because GitHub Actions storage secrets are absent.
+- **Production database migrations are applied. Application code is not yet merged/deployed.** PR #27 remains the matching code release path; do not treat the Vercel Production UI as updated until that code is merged and the deployment is verified.

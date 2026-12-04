@@ -2208,6 +2208,27 @@ async function requireProjectPermission(
   permissionCode: string
 ): Promise<boolean> {
   const pid = Array.isArray(projectId) ? projectId[0] : projectId;
+  const principalId = req.user?.id;
+  if (!principalId) {
+    res.status(401).json({ error: "Authenticated principal required", code: "AUTHENTICATION_REQUIRED" });
+    return false;
+  }
+
+  // Platform Admin is a platform-scoped principal: do not require a fabricated
+  // Project membership/role assignment. The database helper enforces the
+  // explicit partner-portal and financial-action exclusions.
+  const { rows: adminRows } = await req.db.query(
+    "SELECT public.pke_is_platform_admin() AND public.pke_platform_admin_project_permission_allowed($1::text) AS allowed",
+    [permissionCode],
+  );
+  if (adminRows[0]?.allowed === true) {
+    await req.db.query(
+      "SELECT set_config('app.current_role','admin',true), set_config('app.current_project_role_id','',true), set_config('app.current_project_id',$1::text,true), set_config('app.current_permission_code',$2::text,true)",
+      [pid, permissionCode],
+    );
+    return true;
+  }
+
   const { rows } = await req.db.query(
     "SELECT public.pke_has_project_permission($1::uuid, $2::text) AS has_perm",
     [pid, permissionCode]
@@ -2219,11 +2240,6 @@ async function requireProjectPermission(
 
   // Attribute subsequent DB audit events to the exact active Project role that
   // supplied this permission, never to the user's global account role.
-  const principalId = req.user?.id;
-  if (!principalId) {
-    res.status(401).json({ error: "Authenticated principal required", code: "AUTHENTICATION_REQUIRED" });
-    return false;
-  }
   const { rows: assignmentRows } = await req.db.query(
     "SELECT project_role_assignment_id, project_role_id, role_code FROM public.pke_resolve_project_permission_context($1::uuid, ARRAY[$2::text])",
     [pid, permissionCode],
@@ -2288,6 +2304,19 @@ async function requireAnyProjectPermission(req: express.Request,res: express.Res
 
 async function findExplicitProjectPermission(req: express.Request, projectId: string, permissionCodes: string[]): Promise<any | null> {
   const principalId=req.user?.id; if(!principalId) return null;
+  const {rows:adminRows}=await req.db.query("SELECT public.pke_is_platform_admin() AS is_admin");
+  if(adminRows[0]?.is_admin===true){
+    for(const permissionCode of permissionCodes){
+      const {rows}=await req.db.query(
+        "SELECT public.pke_platform_admin_project_permission_allowed($1::text) AS allowed",
+        [permissionCode],
+      );
+      if(rows[0]?.allowed===true){
+        return {project_role_assignment_id:null,project_role_id:null,role_code:"platform_admin",permission_code:permissionCode};
+      }
+    }
+    return null;
+  }
   const {rows}=await req.db.query(
     "SELECT project_role_assignment_id, project_role_id, role_code, permission_code FROM public.pke_resolve_project_permission_context($1::uuid,$2::text[])",
     [projectId,permissionCodes],
@@ -2296,7 +2325,7 @@ async function findExplicitProjectPermission(req: express.Request, projectId: st
 }
 async function applyExplicitProjectPermissionContext(req: express.Request,projectId: string,permission:any):Promise<void>{
   await req.db.query("SELECT set_config('app.current_role',$1::text,true),set_config('app.current_project_role_id',$2::text,true),set_config('app.current_project_id',$3::text,true),set_config('app.current_permission_code',$4::text,true)",
-    [permission.role_code,permission.project_role_id,projectId,permission.permission_code]);
+    [permission.role_code,permission.project_role_id??"",projectId,permission.permission_code]);
 }
 
 async function getProjectOr404(

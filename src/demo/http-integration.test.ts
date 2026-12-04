@@ -1274,21 +1274,21 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
 
   it("enforces owner policy: payment execution is prohibited while payment reporting remains readable", async () => {
-    const admin=await login("admin");
+    const financeViewer=await login("cashier");
     const beforeEvents=getDemoState().events.length;
     const beforeState=JSON.stringify(getDemoState());
-    const readable=await request("/api/v1/payment-instructions",auth(admin));
+    const readable=await request("/api/v1/payment-instructions",auth(financeViewer));
     expect(readable.status).toBe(200);
     expect(readable.body.demo).toBe(true);
     expect(Array.isArray(readable.body.paymentInstructions)).toBe(true);
 
-    const denied=await request("/api/v1/payment-instructions",auth(admin,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",amount:100})}));
+    const denied=await request("/api/v1/payment-instructions",auth(financeViewer,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",amount:100})}));
     expect(denied.status).toBe(503);
     expect(denied.body.code).toBe("PAYMENT_UNAVAILABLE");
     expect(getDemoState().events).toHaveLength(beforeEvents);
     expect(JSON.stringify(getDemoState())).toBe(beforeState);
 
-    const amendment=await request("/api/v1/payment-instructions/DEMO-PAYMENT-0001",auth(admin,{method:"PATCH",body:JSON.stringify({status:"settled"})}));
+    const amendment=await request("/api/v1/payment-instructions/DEMO-PAYMENT-0001",auth(financeViewer,{method:"PATCH",body:JSON.stringify({status:"settled"})}));
     expect(amendment.status).toBe(503);
     expect(amendment.body.code).toBe("PAYMENT_UNAVAILABLE");
     expect(JSON.stringify(getDemoState())).toBe(beforeState);

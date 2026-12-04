@@ -51,6 +51,11 @@ function seedReferenceData() {
   if (!Array.isArray(s.apInvoices)) s.apInvoices = [];
   if (!Array.isArray(s.arInvoices)) s.arInvoices = [];
   if (!Array.isArray(s.cashAdvances)) s.cashAdvances = [];
+  if (s.cashAdvances.length === 0 && s.projects?.[0]) {
+    const project = s.projects[0];
+    const requestor = listDemoUsers().find((x: any) => x.id === project.pm_user_id && x.role === "pm");
+    if (requestor) s.cashAdvances.push({ id: "DEMO-CASH-ADVANCE-0001", project_id: project.id, requestor_id: requestor.id, amount: 2500000, currency_id: "DEMO-CURRENCY-IDR", purpose: "Synthetic project operating advance — training scenario only", advance_date: "2026-12-04", approval_status: "pending", created_at: "2026-12-04T00:00:00.000Z", updated_at: "2026-12-04T00:00:00.000Z", demo: true, training_seed: true });
+  }
   if (!Array.isArray(s.funderReportShares)) s.funderReportShares = [];
 }
 
@@ -215,6 +220,7 @@ export function registerDemoPartnerFinanceRoutes(app: Express) {
     return send(res, { inventoryMovements: rows("inventoryMovements").filter((x: any) => x.project_id === p.id), demo: true });
   });
   app.get("/api/v1/cash-advances", (req, res) => {
+    seedReferenceData();
     const p = project(req, res, ["finance.view","finance.cash_advance.request"]); if (!p) return;
     const user = (req as any).user;
     const visible = rows("cashAdvances").filter((x: any) => x.project_id === p.id && (user.role === "finance" || x.requestor_id === user.id));

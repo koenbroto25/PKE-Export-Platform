@@ -12577,3 +12577,9 @@ All probes used `app_runtime_secure` inside `READ ONLY` transactions:
 - GitHub: main adalah sumber kerja tunggal; arsip dan branch lama hanya untuk preservasi/cleanup, bukan pengembangan.
 - Tidak ada data sintetis dari branch preview lama yang diimpor secara massal: branch preview tersebut memuat schema backup historis dan estimasi data lama yang tidak boleh dicampur ke tabel aktif tanpa rekonsiliasi per tabel.
 
+
+### P50 CI acceptance gate
+- The final consolidation commit must receive fresh Unit Tests and Dependency Audit checks on the consolidated source tree; previous green runs predate the P17/P18 asset preservation and are not sufficient evidence for this final tree.
+- Keep Vercel automatic deployment disabled for `main` and this consolidation branch while CI is being validated.
+- After successful checks, merge the consolidation PR into `main`; no further feature branch is to be created.
+- GitHub legacy refs that still have divergent history are frozen as historical references. Their source files have been reconciled where required; delete those refs from GitHub UI when owner performs final repository housekeeping, because the connected GitHub actions do not expose ref deletion.

@@ -84,15 +84,15 @@ try{
  await buyerTrialClosed;
  await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
  // Verify Admin appointment -> PM buyer negotiation -> PM Project creation.
- const appointmentList=await demoApi(trainerPage,"/api/v1/admin/pm-appointments");
+ const platformAdminPage=await browser.newPage();\n await login(platformAdminPage,"platform_admin");\n const appointmentList=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments");
  if(appointmentList.status!==200)fail("Admin PM appointment list unavailable");
  const secondaryAppointment=appointmentList.payload.appointments?.find(a=>a.user_id==="DEMO-USER-0041");
  if(!secondaryAppointment)fail("secondary synthetic PM appointment missing");
- const revoked=await demoApi(trainerPage,`/api/v1/admin/pm-appointments/${secondaryAppointment.id}`,"PATCH",{status:"revoked",reason:"P55 appointment-first acceptance reset"});
+ const revoked=await demoApi(platformAdminPage,`/api/v1/admin/pm-appointments/${secondaryAppointment.id}`,"PATCH",{status:"revoked",reason:"P55 appointment-first acceptance reset"});
  if(revoked.status!==200)fail("Admin could not revoke secondary PM appointment for controlled acceptance");
- const appointed=await demoApi(trainerPage,"/api/v1/admin/pm-appointments","POST",{userId:"DEMO-USER-0041",reason:"P55 Admin appointment-first acceptance"});
+ const appointed=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments","POST",{userId:"DEMO-USER-0041",reason:"P55 Admin appointment-first acceptance"});
  if(appointed.status!==201&&appointed.status!==200)fail("Admin could not appoint secondary synthetic PM");
- const pmAppointmentPage=await browser.newPage();
+ await signOut(platformAdminPage);\n await platformAdminPage.close();\n const pmAppointmentPage=await browser.newPage();
  await login(pmAppointmentPage,"pm_secondary");
  const appointmentState=await demoApi(pmAppointmentPage,"/api/v1/pm/appointment/me");
  if(appointmentState.status!==200||appointmentState.payload.canCreateProject!==true)fail("PM appointment did not unlock project creation");

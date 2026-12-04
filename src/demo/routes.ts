@@ -624,7 +624,7 @@ export function registerDemoApiRoutes(app: Express) {
     const x={id:nextDemoId("CYCLE"),project_id:project.id,contract_program_id:program.id,cadence,target_quantity:quantity,generation_mode:generationMode,is_active:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),demo:true};
     s.cyclePolicies.unshift(x);touchDemoState();created(res,{cyclePolicy:x,demo:true});
   });
-  app.get("/api/v1/buyers", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["buyer.manage","buyer.requirement.view"])) return; const user=(req as any).user; const buyers=getDemoState().buyers.filter((b:any)=>user?.role!=="buyer"||b.id===user?.buyerId); ok(res,{buyers,demo:true}); });
+  app.get("/api/v1/buyers", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["buyer.manage","buyer.requirement.view","finance.view"])) return; const user=(req as any).user; const projectId=String(req.query.projectId||""); const project=projectId?projectById(projectId):null; const buyers=user?.role==="buyer"?getDemoState().buyers.filter((b:any)=>b.id===user?.buyerId):user?.role==="finance"?(project?getDemoState().buyers.filter((b:any)=>b.id===project.buyer_id):[]):getDemoState().buyers; ok(res,{buyers,demo:true}); });
   app.post("/api/v1/buyers", (req,res)=>{
     if(!demoRequireProjectPermission(req,res,"buyer.manage"))return;
     const s=getDemoState();const b=req.body||{};

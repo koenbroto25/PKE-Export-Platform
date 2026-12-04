@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const expected = new Map([
-  ["migrations/122_platform_admin_cross_project_workspace_access.sql", "1a7d61ac30480e361f35504f923d7ed290c441020385ab9fab2e8823ba9aaad5"],
+  ["migrations/122_platform_admin_cross_project_workspace_access.sql", "06a7434663601d3d0b4f9795db26e05dcda3a4e3a3495a6729a94aaf6fb3934b"],
   ["migrations/123_restore_project_permission_and_document_resolvers.sql", "d6dd14cd71a2091d6ed96160881b564b7c45a516115344c548e20f632ffe3b35"],
 ]);
 

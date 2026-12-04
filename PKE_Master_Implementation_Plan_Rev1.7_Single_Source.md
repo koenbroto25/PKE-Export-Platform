@@ -13287,7 +13287,11 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
 
 
 ### P64.10 Migration integrity pins
-- Migration 122 SHA-256: `1a7d61ac30480e361f35504f923d7ed290c441020385ab9fab2e8823ba9aaad5`.
+- Migration 122 SHA-256: `06a7434663601d3d0b4f9795db26e05dcda3a4e3a3495a6729a94aaf6fb3934b`.
 - Migration 123 SHA-256: `d6dd14cd71a2091d6ed96160881b564b7c45a516115344c548e20f632ffe3b35`.
 - Added `scripts/verify-platform-admin-migrations.mjs` and included it in the main test chain so any migration content drift fails CI before release.
 - These hashes are source integrity pins only; Production application still requires owner authorization and a fresh pre-apply ledger/backup check.
+
+
+- Follow-up parity review compared the pre-change Production definitions of all four central permission helpers. Migration 122 preserves the original non-Admin membership/permission predicates; only the Admin allowlist branch is added. The existing Funder exclusion remains in `pke_has_project_permission`; the unrelated `pke_has_any_project_permission` predicate is not broadened or tightened for non-Admin users.
+- Re-applied the corrected Migration 122 and Migration 123 to the isolated Neon validation branch. Admin Alpha/Beta access and payment/Buyer denials remained PASS.

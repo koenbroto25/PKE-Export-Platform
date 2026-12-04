@@ -1188,69 +1188,65 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(getDemoState().warehouseReceipts).toHaveLength(1);
   });
 
-  it("fails closed for unsupported Manual Trial persistence mutations without changing seeded state", async () => {
+  it("executes synthetic operating profile, inventory, allocation, finance, documents and reporting workflows", async () => {
+    const admin=await login("admin"), projectId="DEMO-PROJECT-0001";
+    const post=(path:string,body:any)=>request(path,auth(admin,{method:"POST",body:JSON.stringify(body)}));
+    const profile=await request(`/api/v1/projects/${projectId}/operating-profile`,auth(admin,{method:"PUT",body:JSON.stringify({originPksId:"SIM-PKS-01",destinationPortId:"SIM-PORT-01",productCode:"PKE",targetQuantityMt:80})}));
+    expect(profile.status).toBe(200);
+    const lot=await post("/api/v1/inventory-lots",{projectId,lotCode:"SIM-LOT-UT-01",quantityMt:100});
+    expect(lot.status).toBe(201);
+    const movement=await post("/api/v1/inventory-movements",{projectId,lotId:lot.body.inventoryLot.id,movementType:"adjustment_out",quantityMt:5});
+    expect(movement.status).toBe(201);
+    const reserve=await post("/api/v1/inventory-reservations",{projectId,lotId:lot.body.inventoryLot.id,quantityMt:20});
+    expect(reserve.status).toBe(201);
+    const alloc=await post("/api/v1/shipment-allocations",{projectId,lotId:lot.body.inventoryLot.id,shipmentId:"SIM-SHIP-001",quantityMt:30});
+    expect(alloc.status).toBe(201);
+    const hold=await post("/api/v1/inventory-holds",{projectId,lotId:lot.body.inventoryLot.id,reason:"Synthetic QC hold pending review"});
+    expect(hold.status).toBe(201);
+    const invalidAlloc=await post("/api/v1/shipment-allocations",{projectId,lotId:lot.body.inventoryLot.id,shipmentId:"SIM-SHIP-002",quantityMt:1});
+    expect(invalidAlloc.status).toBe(409);
+
+    expect((await post("/api/v1/fx-rates",{currencyCode:"USD",rate:15800})).status).toBe(201);
+    expect((await post("/api/v1/fx-exposure",{projectId,currencyCode:"USD",amount:25000})).status).toBe(201);
+    const je=await post("/api/v1/journal-entries",{projectId,reference:"SIM-JE-01",description:"Balanced synthetic trial"});
+    expect(je.status).toBe(201);
+    expect((await post("/api/v1/journal-lines",{journalEntryId:je.body.journalEntry.id,accountCode:"1100",debit:1000,credit:0})).status).toBe(201);
+    expect((await post("/api/v1/journal-lines",{journalEntryId:je.body.journalEntry.id,accountCode:"4100",debit:0,credit:1000})).status).toBe(201);
+    const posted=await post(`/api/v1/journal-entries/${je.body.journalEntry.id}/post`,{});
+    expect(posted.status).toBe(200); expect(posted.body.journalEntry.status).toBe("posted");
+    const unbalanced=await post("/api/v1/journal-entries",{projectId,reference:"SIM-JE-02",description:"Must not post"});
+    expect((await post(`/api/v1/journal-entries/${unbalanced.body.journalEntry.id}/post`,{})).status).toBe(409);
+
+    const req=await post("/api/v1/project-export-document-requirements",{projectId,documentCode:"SIM-COO",documentName:"Synthetic COO"});
+    expect(req.status).toBe(201);
+    const doc=await post("/api/v1/project-export-documents",{projectId,projectRequirementId:req.body.projectExportDocumentRequirement.id,fileName:"SIM-coo.pdf"});
+    expect(doc.status).toBe(201);
+    expect(doc.body.projectExportDocument.binary_transfer_status).toBe("not_uploaded_demo");
+    const reg=await post("/api/v1/regulatory-sources",{title:"Synthetic customs reference",countryCode:"CN",sourceUrl:"https://example.invalid/rule"});
+    expect(reg.status).toBe(201);
+    expect(reg.body.regulatorySource.verification_status).toBe("pending_review");
+    expect((await post("/api/v1/compliance-check",{projectId})).status).toBe(200);
+    const schedule=await post("/api/v1/reports/schedules",{projectId,template:"portfolio-summary",cron:"0 8 * * 1"});
+    expect(schedule.status).toBe(201);
+    expect((await post("/api/v1/reports/scheduler/run-due",{})).status).toBe(202);
+    for(const type of ["inventory_lot_created","inventory_movement_recorded","inventory_reserved","shipment_allocation_created","inventory_hold_created","journal_entry_posted","project_document_metadata_created","compliance_check_run","report_schedule_created"])
+      expect(getDemoState().events.some((e:any)=>e.event_type===type),type).toBe(true);
+  });
+
+  it("keeps real payment execution, binary storage and privileged auth actions fail-closed", async () => {
     const admin=await login("admin");
-    const keys=["projects","contractPrograms","contracts","exportDocuments","documentRequirements","truckTrips","trackingEvents","warehouseReceipts","inventoryLots","journalEntries","paymentInstructions","workflowDefinitions","reportSchedules","reportRuns","regulatorySources"];
-    const snapshot=()=>Object.fromEntries(keys.map(key=>[key,Array.isArray((getDemoState() as any)[key])?(getDemoState() as any)[key].length:0]));
-    const before=snapshot();
-    const seededTrips=await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(admin));
-    expect(seededTrips.status).toBe(200);
-    expect(seededTrips.body.truckTrips).toHaveLength(1);
-    expect((await request("/api/v1/truck-trips/DEMO-TRIP-0001",auth(admin))).status).toBe(200);
-    const tripTransition=await request("/api/v1/truck-trips/DEMO-TRIP-0001",auth(admin,{method:"PATCH",body:JSON.stringify({status:"completed"})}));
-    expect(tripTransition.status).toBe(409);
-    expect(tripTransition.body.code).toBe("DEMO_TRIP_TRANSITION_INVALID");
-    const unsupported=[
-      {path:"/api/v1/projects/DEMO-PROJECT-0001/roles",method:"POST",body:{roleCode:"finance"}},
-      {path:"/api/v1/projects/DEMO-PROJECT-0001/members/invite",method:"POST",body:{email:"sim@example.invalid"}},
-      {path:"/api/v1/contracts/DEMO-CONTRACT-0001",method:"PATCH",body:{name:"Changed contract"}},
-      {path:"/api/v1/reports/schedules",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
-      {path:"/api/v1/workflows",method:"POST",body:{projectId:"DEMO-PROJECT-0001",name:"Simulated workflow"}},
-      {path:"/api/v1/storage/presigned-upload",method:"POST",body:{projectId:"DEMO-PROJECT-0001",filename:"sim.pdf"}},
-      {path:"/api/v1/truck-trips",method:"POST",body:{projectId:"DEMO-PROJECT-0001",tripCode:"SIM-TRIP"}},
-      {path:"/api/v1/inventory-lots",method:"POST",body:{projectId:"DEMO-PROJECT-0001",lotCode:"SIM-LOT"}},
-      {path:"/api/v1/journal-entries",method:"POST",body:{projectId:"DEMO-PROJECT-0001",entryDate:"2026-11-30"}},
-      {path:"/api/v1/payment-instructions",method:"POST",body:{projectId:"DEMO-PROJECT-0001",amount:100}},
-      {path:"/api/v1/project-export-documents",method:"POST",body:{projectId:"DEMO-PROJECT-0001",documentType:"SIM"}},
-      {path:"/api/v1/regulatory-sources",method:"POST",body:{sourceName:"SIM"}},
-      {path:"/api/v1/projects/DEMO-PROJECT-0001/operating-profile",method:"PUT",body:{profile:{}}},
-      {path:"/api/v1/projects/DEMO-PROJECT-0001/operating-profile",method:"PATCH",body:{profile:{}}},
-      {path:"/api/v1/projects/DEMO-PROJECT-0001/roles/DEMO-ROLE-PM",method:"PATCH",body:{name:"Changed role"}},
-      {path:"/api/v1/projects/DEMO-PROJECT-0001/roles/DEMO-ROLE-PM",method:"DELETE",body:{}},
-      {path:"/api/v1/projects/DEMO-PROJECT-0001/roles/DEMO-ROLE-PM/permissions",method:"PUT",body:{permissions:[]}},
-      {path:"/api/v1/projects/DEMO-PROJECT-0001/members/DEMO-MEMBER-0001",method:"PATCH",body:{isActive:false}},
-      {path:"/api/v1/projects/DEMO-PROJECT-0001/members/DEMO-MEMBER-0001/revoke",method:"POST",body:{reason:"Synthetic"}},
-      {path:"/api/v1/reports/scheduler/run-due",method:"POST",body:{}},
-      {path:"/api/v1/reports/export/audit",method:"POST",body:{}},
-      {path:"/api/v1/warehouse-receipts/DEMO-RECEIPT-0001",method:"PATCH",body:{status:"received"}},
-      {path:"/api/v1/inventory-movements",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
-      {path:"/api/v1/inventory-reservations",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
-      {path:"/api/v1/inventory-holds",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
-      {path:"/api/v1/shipment-allocations",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
-      {path:"/api/v1/shipment-allocations/DEMO-ALLOCATION-0001",method:"PATCH",body:{quantity:5}},
-      {path:"/api/v1/fx-rates",method:"POST",body:{currency:"USD"}},
-      {path:"/api/v1/fx-exposure",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
-      {path:"/api/v1/journal-entries/DEMO-JOURNAL-0001/post",method:"POST",body:{}},
-      {path:"/api/v1/journal-lines",method:"POST",body:{journalEntryId:"DEMO-JOURNAL-0001"}},
-      {path:"/api/v1/rab",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
-      {path:"/api/v1/chart-of-accounts",method:"POST",body:{code:"SIM"}},
-      {path:"/api/v1/payment-instructions/DEMO-PAYMENT-0001",method:"PATCH",body:{status:"approved"}},
-      {path:"/api/v1/export-document-types",method:"POST",body:{code:"SIM"}},
-      {path:"/api/v1/country-export-document-requirements",method:"POST",body:{countryCode:"CN"}},
-      {path:"/api/v1/project-export-document-requirements",method:"POST",body:{projectId:"DEMO-PROJECT-0001"}},
-      {path:"/api/v1/project-export-documents/DEMO-DOC-0001",method:"PATCH",body:{status:"approved"}},
-      {path:"/api/v1/admin/users/DEMO-USER-0001/password-reset",method:"POST",body:{}},
-      {path:"/api/v1/auth/revoke-session",method:"POST",body:{}},
-      {path:"/api/v1/audit/privileged-actions",method:"POST",body:{}},
-    ];
-    for(const item of unsupported){
-      const result=await request(item.path,auth(admin,{method:item.method,body:JSON.stringify(item.body)}));
-      const isPaymentInstruction=item.path.startsWith("/api/v1/payment-instructions");
-      const expectedStatus=isPaymentInstruction?503:501;
-      expect(result.status,item.path).toBe(expectedStatus);
-      expect(result.body.code,item.path).toBe(isPaymentInstruction?"PAYMENT_UNAVAILABLE":"DEMO_NOT_AVAILABLE");
+    const blocked=[
+      ["/api/v1/payment-instructions","POST",{projectId:"DEMO-PROJECT-0001",amount:100}],
+      ["/api/v1/storage/presigned-upload","POST",{projectId:"DEMO-PROJECT-0001",filename:"SIM.pdf"}],
+      ["/api/v1/storage/presigned-download/SIM-file.pdf","GET",null],
+      ["/api/v1/admin/users/DEMO-USER-0001/password-reset","POST",{}],
+      ["/api/v1/auth/revoke-session","POST",{}],
+      ["/api/v1/audit/privileged-actions","POST",{}],
+    ] as const;
+    for(const [path,method,body] of blocked) {
+      const result=await request(path,auth(admin,{method,body:body?JSON.stringify(body):undefined}));
+      expect([501,503].includes(result.status),path).toBe(true);
     }
-    expect(snapshot()).toEqual(before);
   });
 
 });

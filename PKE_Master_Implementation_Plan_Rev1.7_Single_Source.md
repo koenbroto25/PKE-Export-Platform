@@ -12988,3 +12988,20 @@ Commit kode: `9232350c6ae094f4811eb76bbdd0c9e3f3e10e8b`.
 - **PASS:** Field Capture server receipt dan independent maker-checker review.
 - **PASS:** Unit Tests dan Dependency Audit pada commit kode P58.
 - Batas P55.4–P55.5 tetap berlaku; PASS ini tidak mengklaim route simulator yang eksplisit 501 telah diimplementasikan atau private object-storage round-trip telah terverifikasi.
+
+
+## PKE continuation — 4 December 2026
+
+### Allocation integrity closure
+- Added synthetic, project-scoped shipment allocation records linked to inventory lots in the Phase E operational fixture set.
+- Added validation for allocation project/lot linkage, positive finite quantities, and allocated quantity coverage whenever inventory is marked ready.
+- Added regression assertion for false inventory readiness when allocation is below shipment demand.
+- CI initially exposed a missing validator branch (test run: 928 passed, 1 failed); validator correction is included in the follow-up commit and must be re-run through the complete CI workflow before acceptance.
+- Neon private object storage is enabled and the private `pke-private-documents` bucket is present. A real upload/read-back checksum round-trip remains an acceptance requirement; presigning and simulated fetch tests alone are not production proof.
+
+### Remaining acceptance gates
+- Full GitHub Actions workflow green on the same commit (unit/security, integration, build/typecheck, browser Manual Trial, isolated Neon UAT).
+- Execute a real private object-storage PUT → HEAD → GET checksum verification with synthetic-only payload and verify cleanup on failure.
+- Complete end-to-end Manual Trial across all canonical roles and verify role isolation, maker-checker, buyer visibility, PM appointment-first flow, operational exceptions, finance and regulatory reporting.
+- Reconcile all readiness dashboards against source records; no UI-only or contract-only claims count as operational proof.
+- Keep Vercel deployment and production business-data seeding out of scope until trial acceptance is complete.

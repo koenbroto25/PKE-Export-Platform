@@ -12819,3 +12819,64 @@ At the time of this verification, GitHub reports branch `main` as unprotected, w
 **CI pipeline on main: PASS. Full configured test/build/typecheck/regression/browser acceptance: PASS. Dependency Audit: PASS.** Exact-head evidence is run 47290177188 and 47290177231 on `b51632c5aad7185985bfa158cf333dcb407fa74e`.
 
 This conclusion is limited to the checks actually executed. It does not erase the independent Production operational blockers recorded in P53 (PM/Buyer live Auth mapping, buyer grant/maker-checker, Alpha 400 MT versus 350 MT loading reconciliation and missing verified route/allocation, Beta commercial linkage, private object-storage positive transfer, and Field Capture positive Production lifecycle). Do not describe those Production workflows as accepted merely because CI is green.
+
+
+---
+
+## P55 — Re-baseline kesiapan berdasarkan identitas dan data simulasi (4 Desember 2026)
+
+### P55.1 Keputusan owner yang mengikat
+- Seluruh identitas, akun, Buyer, kontrak, proyek, shipment, dokumen, dan aktivitas yang digunakan sebelum go-live adalah data simulasi.
+- Data asli tidak akan dimasukkan sampai aplikasi lulus acceptance 100%, trial manual lintas-role, dan training.
+- Karena itu, tidak adanya identitas perusahaan asli, data Buyer asli, kontrak asli, atau dokumen ekspor asli **bukan blocker**.
+- Tidak boleh meminta owner menyediakan identitas atau data asli untuk menyelesaikan pengujian. Gunakan persona demo dan fixture sintetis yang sudah tersedia.
+- Tidak boleh mengubah data simulasi menjadi seolah-olah bukti lapangan nyata. Semua bukti buatan harus berlabel SIMULATION/DEMO dan hanya dipakai untuk pengujian.
+
+### P55.2 Koreksi atas klasifikasi P53
+P53 tetap menjadi catatan audit akurat atas keadaan Neon Production saat pemeriksaan, tetapi beberapa kondisi di P53 tidak boleh lagi disebut blocker go-live karena merupakan ketiadaan data asli atau identitas asli:
+- 23 user fixture belum mempunyai neon_auth_user_id: bukan blocker untuk Manual Trial yang memakai token/persona simulasi sendiri.
+- Buyer fixture belum mempunyai Neon Auth mapping/grant: bukan blocker untuk Buyer Trial in-memory yang sudah memetakan persona Buyer Alpha ke DEMO-BUYER-0001.
+- PM appointment/ownership di Neon Production = 0: bukan blocker untuk simulasi PM karena Manual Trial sudah mempunyai dua PM appointment sintetis aktif dan menguji alur PM.
+- Tidak adanya dokumen, work item, atau submission di Production: bukan blocker jika skenario tersebut dijalankan dengan data sintetis dalam simulator.
+- Kondisi ini tetap relevan sebagai catatan perbedaan antara Production DB dan Manual Trial, tetapi tidak boleh dijadikan alasan meminta data asli atau menahan training.
+
+### P55.3 Bukti Manual Trial yang sudah tersedia
+Source yang diverifikasi pada main:
+- `src/demo/store.ts`: deterministic in-memory data berisi Admin, seluruh canonical role persona, PM kedua, Buyer demo, Supplier demo, Contract Program, Contract, satu Project demo, document requirement, trip sintetis, work items per-role, dan dua PM appointment sintetis aktif.
+- `src/demo/auth.ts`: login/logout persona simulasi, session token, scope check, serta reset state setelah persona terakhir logout.
+- `scripts/manual-trial-browser-acceptance.mjs`: browser acceptance menjalankan Admin, Buyer, Supplier, Funder, Field Manager, QC Officer, PM, Transporter, Driver, Checker, dan Warehouse Officer; menguji Buyer Trial tab terpisah, task hand-off, Field Capture draft/sync receipt, tracking sintetis, warehouse receipt quantity tolerance, training evidence, dan reset setelah logout terakhir.
+- P54 mencatat browser acceptance ini lulus di GitHub Actions exact-head CI.
+
+### P55.4 Gap nyata yang ditemukan pada mode simulasi
+Pemeriksaan `src/demo/routes.ts` menemukan beberapa route simulator yang sengaja mengembalikan `501 NOT AVAILABLE IN DEMO` atau respons kosong. Ini adalah gap cakupan simulator/training jika fitur tersebut masuk acceptance lintas-role; bukan bukti bahwa Neon Auth identity asli harus disediakan.
+
+Contoh kelompok yang perlu diuji/diimplementasikan pada simulator bila masuk skenario acceptance:
+- Project operating profile, project roles/permissions, dan project membership.
+- Report export, report scheduling, dan scheduler runs.
+- Private object storage upload/download (simulator menyatakan storage disabled).
+- Inventory lot/movement/reservation/hold dan shipment allocation.
+- Finance/accounting write workflows (payment execution tetap harus fail-closed).
+- Regulatory source ingestion dan verified country packs.
+- Export document metadata simulation tersedia, tetapi file transfer/private storage nyata tidak dijalankan dalam Manual Trial.
+
+Jangan mengubah route tersebut menjadi PASS palsu atau mengembalikan data kosong yang seolah-olah workflow telah berhasil. Setiap fitur harus mempunyai state transition, permission check, audit evidence, dan test yang sesuai, atau dinyatakan out-of-scope untuk skenario trial yang disepakati.
+
+### P55.5 Hasil probe storage 4 Desember 2026
+- Neon Object Storage Production branch terkonfigurasi aktif dan bucket `pke-private-documents` tersedia dengan akses `private`.
+- Presigned PUT berhasil diminta dari Neon, tetapi round-trip PUT/GET/checksum tidak dapat dijalankan dari execution container karena DNS endpoint storage tidak dapat di-resolve (`curl: Could not resolve host`).
+- Tidak ada object probe yang berhasil ditulis; tidak ada data atau object existing yang diubah/dihapus.
+- Status yang benar: storage provisioned = PASS; private object transfer round-trip = NOT VERIFIED (environment network limitation), bukan PASS dan bukan alasan meminta data asli.
+
+### P55.6 Aturan acceptance berikutnya
+1. Fokus pada kemampuan produk memakai persona dan data simulasi end-to-end; jangan mensyaratkan identitas asli.
+2. Untuk alur yang memang membutuhkan DB/API, gunakan fixture sintetis dengan namespace jelas dan audit trail. Jangan memalsukan evidence yang tampak sebagai kejadian riil.
+3. Setiap test harus membuktikan state sebelum/sesudah, akses role yang diizinkan, akses role yang ditolak, serta audit/event record.
+4. Bedakan status PASS, FAIL, NOT VERIFIED, dan NOT APPLICABLE. Respons kosong atau HTTP 501 bukan PASS.
+5. Pertahankan satu dokumen master ini; jangan membuat dokumen status paralel.
+6. Tidak ada Vercel deployment.
+
+### P55.7 Status
+- Keputusan bahwa identitas/data asli bukan prasyarat telah ditetapkan.
+- Manual Trial deterministic personas dan browser acceptance sudah ada dan CI lulus sebagaimana P54.
+- Gap simulator pada P55.4 dan storage transfer pada P55.5 belum dinyatakan selesai.
+- P55 adalah koreksi klasifikasi dan baseline acceptance; bukan klaim bahwa seluruh aplikasi sudah 100% siap go-live.

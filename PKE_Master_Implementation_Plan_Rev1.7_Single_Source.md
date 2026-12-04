@@ -12583,3 +12583,50 @@ All probes used `app_runtime_secure` inside `READ ONLY` transactions:
 - Keep Vercel automatic deployment disabled for `main` and this consolidation branch while CI is being validated.
 - After successful checks, merge the consolidation PR into `main`; no further feature branch is to be created.
 - GitHub legacy refs that still have divergent history are frozen as historical references. Their source files have been reconciled where required; delete those refs from GitHub UI when owner performs final repository housekeeping, because the connected GitHub actions do not expose ref deletion.
+
+
+---
+
+## P51 — Production Backtest & Post-Consolidation Verification (4 December 2026)
+
+**Target:** Neon Production `purple-base-63944903 / br-damp-shape-b3xlh4nr / neondb`. **Git baseline:** `main` at `c71b2bb5b8cfeccc1f1416ba44b969f5c0173066`. This audit used read-only database operations only; no Production business rows or schema were changed during the backtest.
+
+### P51.1 Database baseline and comparison
+
+- Production is `ready`, PostgreSQL 18.7, and answered read-only SQL probes. No active locks or queries running longer than five minutes were found.
+- Compared with `pre-consolidation-production-recovery-20261204` (snapshot timestamp 2026-12-03 20:07:59 UTC), Production has 81 migration-history rows (65 applied, 16 baselined) versus 73 rows on the recovery snapshot (57 applied, 16 baselined).
+- Migrations 111–120 are present as `applied` in Production with the expected SHA-256 ledger values. The recovery snapshot does not contain the field-capture submissions table, review-events table, or review function introduced by the later migration set. Production does contain all three. The tracking-event type constraint is validated on both branches; migration 119 was reconciled against the existing validated constraint rather than re-applied.
+- The two existing projects are explicitly named `[TEST FIXTURE]`; do not treat the current fixture rows as real business data. Production currently has 2 projects, 24 users, 1 buyer, 2 tracking events, 0 field-capture submissions, and 0 field-capture review events.
+
+### P51.2 Integrity and security probes
+
+- 1,187 indexes checked: 0 invalid and 0 not-ready. Public schema constraints checked: 0 unvalidated constraints.
+- 555 foreign keys exist; 89 referencing-side foreign keys do not currently have a matching leading-column index. This is a performance-hardening backlog, not evidence of broken referential integrity; prioritize only after query-plan and workload evidence.
+- All 181 application/business tables have RLS enabled. The two RLS-disabled tables are the static project-role policy/permission allowlist catalogs. 91 tables do not use FORCE RLS; the runtime role is nevertheless non-superuser and has no BYPASSRLS.
+- `app_runtime_secure` exists and can log in, but is not SUPERUSER, BYPASSRLS, CREATEDB, or CREATEROLE. Runtime grants and RLS checks were exercised on Production.
+- Audited 115 SECURITY DEFINER functions: each has an explicit search_path; none is executable by PUBLIC.
+- Field-capture review function exists as SECURITY DEFINER with a restricted search_path. Submission/review tables are RLS-enabled and forced; no fixture rows exist to test the positive write/review path without seeding a dedicated UAT fixture.
+
+### P51.3 Runtime role/RLS matrix (read-only)
+
+- PM: project.view/update and expected project-scope visibility pass on the assigned project.
+- Field manager: project.view, logistics.view, operations.update pass; finance and project-update are denied.
+- Finance and cashier: finance.view passes; project.view/update and logistics.view are denied as expected by the project-role matrix.
+- True read-only viewer (project B): project.view passes, project.update and finance.view are denied; only one assigned project is visible.
+- Inactive PM assignment: project.view/update are denied and no project rows are visible.
+- Buyer/supplier/transporter/external-provider probes return only their role-granted surfaces. Buyer self-service cannot be declared end-to-end passed because there are no buyer-auth mappings or visibility grants.
+- A fixture user whose global user role is `viewer` is assigned the project-level `project_admin` role in project A; its elevated project permissions follow that explicit project assignment. The actual read-only viewer fixture in project B correctly has no project.update permission. This is not a viewer privilege escalation.
+
+### P51.4 Remaining blockers — do not mark full UAT/acceptance complete
+
+1. **Demo identity readiness:** only 1 of 24 `users` rows is linked to Neon Auth; the other 23 demo users have no `neon_auth_user_id`. Manual login and frontend end-to-end role trials for those accounts are therefore not proven.
+2. **Buyer portal readiness:** `buyer_auth_user_mappings` = 0 and `buyer_visibility_grants` = 0. Buyer portal login/visibility cannot be accepted until a mapping and approved project visibility grant are created through the intended maker-checker workflow and tested with the buyer account.
+3. **PM appointment-first positive path:** `pm_appointments` has 0 rows. The PM project-creation gate is intentionally fail-closed without an active appointment, but the positive Admin-appoints-PM → PM-creates-project path has not been exercised on a valid demo identity.
+4. **Field capture positive path:** submission/review tables are empty. Migration/schema/privilege checks pass, but offline submission, server sync, review, and buyer-visible status transitions remain untested end-to-end.
+5. **UAT target drift:** `scripts/test-db/uat-readonly-runner.mjs` labels branch `br-ancient-sun-b34xn9ko` as `p49-uat-current-20261204`, while Neon reports its actual name as `pre-consolidation-production-recovery-20261204`. That recovery snapshot predates migrations 111–117 and is not a current UAT baseline. Do not use it as proof of post-consolidation UAT. Provision a fresh isolated UAT clone from current Production, then update the runner's branch identity/host and UAT secret before running it.
+6. **Fresh CI evidence:** GitHub Actions returned no push workflow runs and no combined status checks for final `main` commit `c71b2bb5b8cfeccc1f1416ba44b969f5c0173066`. The full repository test command has not been executed in this audit; do not claim final CI green. Run the repository's unit/contract suite and frontend build/typecheck after the UAT target correction.
+
+### P51.5 Acceptance conclusion
+
+**Production schema/migration integrity and sampled runtime RLS checks: PASS.** Production is materially ahead of the retained pre-consolidation recovery snapshot for migrations 111–120 and field-capture capability. **Full product backtest / UAT / release acceptance: BLOCKED** by demo-auth linkage, buyer mapping/grants, empty PM appointment and field-capture fixtures, stale UAT target identity, and missing fresh CI evidence. No speculative Production data seeding, privilege broadening, RLS weakening, or migration was applied. Keep the recovery branch as a recovery artifact only; do not present it as a current UAT branch.
+

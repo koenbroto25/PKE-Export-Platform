@@ -36,7 +36,7 @@ export default function MasterDataChangeRequests({ projectId, activeUser, onNoti
 
   const refresh = async () => {
     if (!projectId) return;
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setFeatureBlocked(false);
     try {
       const result = await get('/projects/' + encodeURIComponent(projectId) + '/master-data-change-requests');
       setData(result || { requests: [], organizations: [], facilities: [], canManage: false, canReview: false });
@@ -49,6 +49,7 @@ export default function MasterDataChangeRequests({ projectId, activeUser, onNoti
   useEffect(() => {
     let alive = true;
     if (!projectId) {
+      setFeatureBlocked(false);
       setData({ requests: [], organizations: [], facilities: [], canManage: false, canReview: false });
       return () => { alive = false; };
     }

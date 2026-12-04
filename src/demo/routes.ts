@@ -225,7 +225,7 @@ export function registerDemoApiRoutes(app: Express) {
     const s=getDemoState() as any;s.projectRoleAssignments ||= [];
     const members=listDemoUsers().filter((u:any)=>assigned.has(u.id)).map((u:any)=>{
       const existing=s.projectRoleAssignments.find((x:any)=>x.project_id===p.id&&x.user_id===u.id);
-      const roleCode=u.id===p.pm_user_id?"pm":u.role==="admin"?"project_admin":u.role==="warehouse"?"warehouse_manager":u.role==="pm_secondary"?null:u.role;
+      const roleCode=u.id===p.pm_user_id?"pm":u.role==="admin"?"project_admin":u.role==="warehouse"?"warehouse_manager":(u.role==="pm"||u.role==="pm_secondary")?null:u.role;
       let assignment=existing||null;
       if(!assignment&&roleCode){assignment={id:roleCode==="pm"?`DEMO-PM-ASSIGNMENT-${projectId}-${u.id}`:`DEMO-ROLE-ASSIGNMENT-${projectId}-${u.id}-${roleCode}`,project_id:p.id,user_id:u.id,project_role_id:`DEMO-ROLE-${roleCode.toUpperCase()}`,role_code:roleCode,role_name:CANONICAL_ROLE_TEMPLATES.find((x:any)=>x.code===roleCode)?.label||roleCode,is_active:true,expires_at:null,revoked_at:null,created_at:p.created_at||getDemoState().seededAt,demo:true};s.projectRoleAssignments.unshift(assignment);}
       return {id:`DEMO-MEMBER-${projectId}-${u.id}`,user_id:u.id,email:u.email,name:u.name,is_active:true,joined_at:p.created_at||getDemoState().seededAt,expires_at:null,deactivated_at:null,role_assignments:assignment?[{id:assignment.id,projectRoleId:assignment.project_role_id,roleCode:assignment.role_code,roleName:assignment.role_name,isActive:assignment.is_active,expiresAt:assignment.expires_at,revokedAt:assignment.revoked_at}]:[],demo:true};
@@ -244,6 +244,9 @@ export function registerDemoApiRoutes(app: Express) {
     const p=projectById(projectId);if(!p) return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
     if(p.pm_user_id!==userId) return res.status(404).json({error:"No active PM assignment found for this Project and user",code:"DEMO_ACTIVE_PM_ASSIGNMENT_NOT_FOUND",demo:true});
     p.pm_user_id=null;p.updated_at=new Date().toISOString();
+    const s=getDemoState() as any;s.projectRoleAssignments ||= [];
+    const pmAssignment=s.projectRoleAssignments.find((x:any)=>x.project_id===projectId&&x.user_id===userId&&x.role_code==="pm"&&x.is_active!==false);
+    if(pmAssignment){pmAssignment.is_active=false;pmAssignment.revoked_at=new Date().toISOString();pmAssignment.revoked_by=(req as any).user.id;pmAssignment.revocation_reason=reason;}
     getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_pm_assignment_deactivated",project_id:projectId,actor_user_id:(req as any).user.id,target_user_id:userId,reason,server_timestamp:new Date().toISOString(),demo:true});
     touchDemoState();ok(res,{ok:true,deactivatedAssignments:1,membershipPreserved:true,project:p,demo:true});
   });
@@ -253,8 +256,11 @@ export function registerDemoApiRoutes(app: Express) {
     const projectId=Array.isArray(req.params.id)?req.params.id[0]:req.params.id;const p=projectById(projectId);if(!p)return res.status(404).json({error:"Project not found",demo:true});
     const target=listDemoUsers().find((u:any)=>u.id===req.body?.userId&&u.role==="pm");if(!target||!isDemoPmAppointed(target.id))return res.status(400).json({error:"Target must have active global PM appointment",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
     const reason=String(req.body?.reason||"").trim();if(reason.length<5)return res.status(400).json({error:"Project PM assignment reason must be at least 5 characters",code:"DEMO_REASON_REQUIRED",demo:true});
-    const previousPmUserId=p.pm_user_id||null;
-    p.pm_user_id=target.id;p.created_by_user_id=p.created_by_user_id||target.id;p.assigned_user_ids=[target.id];p.updated_at=new Date().toISOString();
+    const previousPmUserId=p.pm_user_id||null;const s=getDemoState() as any;s.projectRoleAssignments ||= [];
+    if(previousPmUserId&&previousPmUserId!==target.id){const prior=s.projectRoleAssignments.find((x:any)=>x.project_id===projectId&&x.user_id===previousPmUserId&&x.role_code==="pm"&&x.is_active!==false);if(prior){prior.is_active=false;prior.revoked_at=new Date().toISOString();prior.revoked_by=(req as any).user.id;prior.revocation_reason=reason;}}
+    p.pm_user_id=target.id;p.created_by_user_id=p.created_by_user_id||target.id;p.assigned_user_ids=[...new Set([...(p.assigned_user_ids||[]),target.id])];p.updated_at=new Date().toISOString();
+    let nextAssignment=s.projectRoleAssignments.find((x:any)=>x.project_id===projectId&&x.user_id===target.id&&x.role_code==="pm");
+    if(!nextAssignment){nextAssignment={id:`DEMO-PM-ASSIGNMENT-${projectId}-${target.id}`,project_id:projectId,user_id:target.id,project_role_id:"DEMO-ROLE-PM",role_code:"pm",role_name:"Project Manager",is_active:true,expires_at:null,revoked_at:null,created_at:new Date().toISOString(),demo:true};s.projectRoleAssignments.unshift(nextAssignment);}else{nextAssignment.is_active=true;nextAssignment.revoked_at=null;nextAssignment.revoked_by=null;nextAssignment.revocation_reason=null;}
     getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_pm_assigned",project_id:projectId,actor_user_id:(req as any).user.id,from_user_id:previousPmUserId,to_user_id:target.id,reason,server_timestamp:new Date().toISOString(),demo:true});
     touchDemoState();ok(res,{project:p,assignment:{fromUserId:previousPmUserId,toUserId:target.id,reason},demo:true});
   });
@@ -264,8 +270,11 @@ export function registerDemoApiRoutes(app: Express) {
     const target=listDemoUsers().find((u:any)=>u.id===req.body?.userId&&u.role==="pm");if(!target||!isDemoPmAppointed(target.id))return res.status(400).json({error:"Target must have active global PM appointment",code:"DEMO_PM_APPOINTMENT_REQUIRED",demo:true});
     const reason=String(req.body?.reason||"").trim();
     if(reason.length<5)return res.status(400).json({error:"Transfer reason must be at least 5 characters",code:"DEMO_REASON_REQUIRED",demo:true});
-    const previousPmUserId=p.pm_user_id||null;
-    p.pm_user_id=target.id;p.assigned_user_ids=[target.id];p.updated_at=new Date().toISOString();
+    const previousPmUserId=p.pm_user_id||null;const s=getDemoState() as any;s.projectRoleAssignments ||= [];
+    if(previousPmUserId&&previousPmUserId!==target.id){const prior=s.projectRoleAssignments.find((x:any)=>x.project_id===projectId&&x.user_id===previousPmUserId&&x.role_code==="pm"&&x.is_active!==false);if(prior){prior.is_active=false;prior.revoked_at=new Date().toISOString();prior.revoked_by=(req as any).user.id;prior.revocation_reason=reason;}}
+    p.pm_user_id=target.id;p.assigned_user_ids=[...new Set([...(p.assigned_user_ids||[]),target.id])];p.updated_at=new Date().toISOString();
+    let nextAssignment=s.projectRoleAssignments.find((x:any)=>x.project_id===projectId&&x.user_id===target.id&&x.role_code==="pm");
+    if(!nextAssignment){nextAssignment={id:`DEMO-PM-ASSIGNMENT-${projectId}-${target.id}`,project_id:projectId,user_id:target.id,project_role_id:"DEMO-ROLE-PM",role_code:"pm",role_name:"Project Manager",is_active:true,expires_at:null,revoked_at:null,created_at:new Date().toISOString(),demo:true};s.projectRoleAssignments.unshift(nextAssignment);}else{nextAssignment.is_active=true;nextAssignment.revoked_at=null;nextAssignment.revoked_by=null;nextAssignment.revocation_reason=null;}
     getDemoState().events.unshift({id:nextDemoId("EVENT"),event_type:"project_pm_transferred",project_id:projectId,actor_user_id:(req as any).user.id,from_user_id:previousPmUserId,to_user_id:target.id,reason,server_timestamp:new Date().toISOString(),demo:true});
     touchDemoState();ok(res,{project:p,transfer:{fromUserId:previousPmUserId,toUserId:target.id,reason},demo:true});
   });

@@ -13323,3 +13323,185 @@ Read-only configuration check on Neon project `purple-base-63944903`, branch `pr
   - Document Project resolver returns NULL safely for a nonexistent document ID; runtime EXECUTE grant is present.
 - CI for tested source head `0d784b3c17375d3ab38d6fe5367546c13a770627`: Unit Tests SUCCESS; Dependency Audit SUCCESS; loopback Manual Trial browser acceptance SUCCESS; isolated Neon UAT read-only acceptance SUCCESS. Private storage provider round-trip remains SKIPPED because GitHub Actions storage secrets are absent.
 - **Production database migrations are applied. Application code is not yet merged/deployed.** PR #27 remains the matching code release path; do not treat the Vercel Production UI as updated until that code is merged and the deployment is verified.
+
+
+---
+
+# REVISI 6 DESEMBER 2026 — P65 BLOCKER-DRIVEN PRODUCTION CLOSURE
+
+**Status:** Rencana revisi aktif dan acuan wajib setiap kali blocker ditemukan.  
+**Target Git:** repository `koenbroto25/PKE-Export-Platform`, branch `main` saja.  
+**Target Neon:** project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr` (`production`), database `neondb`.  
+**Target deployment:** Vercel Production domain `pke-export-platform.vercel.app`.  
+**Dokumen ini menggantikan instruksi historis yang menyebut branch Git/PR/branch validasi sebagai jalur kerja ke depan. Catatan historis tidak dihapus; status terkini ditentukan oleh revisi ini dan bukti terbaru.**
+
+## P65.1 — Keputusan owner dan aturan absolut
+
+1. **Git hanya branch `main` production. Dilarang membuat branch Git baru dalam kondisi apa pun**, termasuk feature, fix, hotfix, UAT, preview, backup, atau eksperimen. Jangan membuat PR sebagai prasyarat. Perubahan dilakukan langsung pada `main` melalui commit berurutan.
+2. Neon hanya memakai branch Production yang telah ditetapkan di atas. Dilarang membuat branch Neon baru, termasuk branch sementara otomatis untuk migration/testing. Dilarang memakai database lokal/Docker atau project Neon lama.
+3. Sebelum setiap write: periksa repository, branch, HEAD, working tree/remote state, Neon project/branch target, migration ledger, dan dampak perubahan. Jika target tidak persis sesuai, berhenti (fail-closed).
+4. Jangan force-push, reset, rewrite history, atau menghapus commit production. Hindari commit yang menimpa perubahan orang lain; refresh file SHA dan HEAD sebelum setiap update.
+5. Semua test yang memerlukan database menggunakan Production dengan metode read-only, atau transaksi terisolasi/rollback hanya jika telah ada mekanisme aman yang disetujui dan tidak meninggalkan fixture. Tidak boleh menulis data bisnis simulasi ke Production. Bila acceptance memerlukan write fixture dan tidak ada metode aman yang telah disetujui, catat `BLOCKED_OWNER`, jangan membuat branch pengganti.
+6. Data identitas dan transaksi tetap simulasi sampai application acceptance, manual trial, dan training selesai. Tidak ada payment execution di PKE. Finance/Accounting mengikuti permission yang sudah disetujui; `payment.execute`, Finance mutation, dan Accounting posting/reversal yang dilarang harus tetap fail-closed.
+7. Dokumen ini adalah satu-satunya master plan. Semua blocker, keputusan, perubahan kode/schema, bukti tes, dan rencana revisi lanjutan dicatat di sini; jangan membuat laporan Markdown status paralel.
+
+## P65.2 — Baseline yang telah terverifikasi pada 6 Desember 2026
+
+- Deployment Vercel `dpl_49WzzxJL6VZwxvTLtkJSXQb2vLZ7` berstatus **READY**, target Production, Git ref `main`, commit `97a947daaf2b28955f1f234c1fcf0fade91d1066`. Alias mencakup `pke-export-platform.vercel.app`.
+- GitHub Actions untuk commit tersebut: Unit Tests run `47363778401` SUCCESS; Dependency Audit run `47363778525` SUCCESS.
+- Ini membuktikan deployment dan dua workflow tersebut berhasil, **bukan** membuktikan semua integrasi, storage provider, seluruh role browser acceptance, atau seluruh workflow operasional telah lulus.
+- Screenshot/isi Workspace Admin yang disampaikan owner memperlihatkan UX-02 telah dirender, dua Project fixture terlihat, namun Control Tower tidak tersedia dari sumber database dan beberapa proses berstatus partial/not integrated.
+- Migration 122 dan 123 telah diterapkan dan diverifikasi di Production menurut ledger P64.13. Jangan mengulang migration tersebut.
+
+## P65.3 — Protokol blocker-driven (wajib setiap temuan)
+
+Setiap blocker yang ditemukan harus dicatat dengan:
+- ID dan tanggal/waktu;
+- severity: S0 critical security/data loss, S1 release blocker, S2 major workflow/UX, S3 minor;
+- klasifikasi: CODE, DATABASE/RLS, CONFIG/SECRET, EXTERNAL PROVIDER, OWNER DECISION, LEGAL/REGULATORY, atau ACCEPTANCE;
+- gejala dan reproduksi;
+- root cause yang dibuktikan (bukan dugaan);
+- file/API/table/function/policy/route yang terpengaruh;
+- perbaikan yang dilakukan pada sesi yang sama bila aman;
+- test sebelum/sesudah dan bukti;
+- commit SHA `main`;
+- status: OPEN, FIXED-UNVERIFIED, VERIFIED, BLOCKED_EXTERNAL, BLOCKED_OWNER;
+- tindakan berikutnya dan target tanggal.
+
+**Aturan:** investigasi tidak boleh berhenti sebagai laporan. Perbaiki semua gap CODE yang aman pada sesi yang sama. Untuk blocker yang memerlukan secret, lisensi/provider, persetujuan migration, tindakan manusia, atau keputusan owner, selesaikan bagian kode yang aman, buat fail-closed/disabled state yang jujur, lalu tulis instruksi spesifik. Jangan mengklaim selesai tanpa bukti.
+
+## P65.4 — Backlog revisi dan target penyelesaian
+
+Target durasi adalah estimasi kerja dan dapat bergeser jika ada dependency eksternal. Urutan tidak boleh dilompati untuk blocker keamanan.
+
+### P65-A — Baseline dan release integrity (target 0,5 hari)
+- Verifikasi `main` HEAD, working tree, commit terbaru, workflow runs, deployment READY, alias production, dan health/smoke endpoints.
+- Cocokkan source commit dengan deployed SHA.
+- Periksa error runtime dan API yang dipakai Workspace Admin.
+- Kriteria: source/deployment SHA cocok; tidak ada build/runtime blocker; hasil dicatat dengan bukti.
+
+### P65-B — Admin workspace context dan governance (target 1 hari)
+- Pisahkan Platform-wide workspace dari Project-scoped workspace secara visual dan state.
+- Ganti UUID sebagai nama utama Project dengan Project name; UUID hanya metadata sekunder.
+- Audit Project selector, role active context, refresh, empty/loading/error state.
+- Pastikan Platform Admin dapat melihat portfolio global dan masuk ke Project secara eksplisit; PM tetap hanya melihat Project assignment.
+- Audit shortcut Portfolio, User & Access, PM Appointment, Control Tower/Reports; semua route harus benar dan permission enforced server-side.
+- Tambahkan ringkasan governance: jumlah Project, PM belum ditetapkan, identity mapping outstanding, expired grants, dan exception yang memerlukan tindakan.
+- Kriteria: tidak ada context ambiguity, angka punya sumber API, tidak ada angka hardcoded/mock yang ditampilkan sebagai aktual.
+
+### P65-C — P17 AIS scope dan Control Tower (target 1–2 hari)
+- Telusuri seluruh legacy AIS position tables, views, resolver, service, API, dan policy.
+- Pastikan setiap posisi terkait ke vessel/voyage/port call dan Project scope yang sah; jangan menyimpulkan Project dari email atau data yang ambigu.
+- Audit runtime role dan RLS untuk Admin lintas Project serta PM Project-scoped.
+- Perbaiki query/resolver dan policy hanya berdasarkan schema aktual dan least privilege.
+- Control Tower Admin harus memakai API agregasi lintas Project yang terotorisasi, bukan query frontend langsung atau data statis.
+- Jika data AIS provider/license/freshness tidak tersedia, tampilkan status unavailable/stale/unknown dan jangan membuat posisi atau readiness palsu.
+- Kriteria: tidak ada cross-Project leakage; angka agregat dapat ditelusuri; Control Tower tidak menyatakan ready jika provider/evidence belum ada.
+
+### P65-D — Export process source coverage dan capability gates (target 1–2 hari)
+Audit satu per satu:
+1. Contract/program.
+2. Production, packing, QC, QA release.
+3. Warehouse/inventory.
+4. Inland logistics/truck trips.
+5. Port, vessel, loading, survey, laytime.
+6. Shipment allocation.
+7. Export documents/LC.
+8. Field capture/offline sync.
+9. Customs/permit official status.
+10. Quantity/document reconciliation.
+11. External cross-check.
+12. Finance & Accounting reporting.
+
+Untuk tiap area: petakan UI → API → service → table/function → RLS → evidence; verifikasi read/write action, source timestamp, quantity semantics, error state, dan feature gate. Sembunyikan/disable workflow yang belum dirilis; jangan hanya mengubah copy jika backend belum tersedia.
+- Kriteria: status Available/Partial/Read-only/Not integrated/Blocked akurat dan bersumber; tidak ada menu yang memberi kesan transaksi dapat dilakukan jika API/schema belum dirilis.
+
+### P65-E — Field sync dan object storage (target 1 hari kode + dependency eksternal)
+- Audit upload flow, signed URL, checksum, metadata, authorization, offline queue, retry, conflict handling, dan server-side persistence.
+- Tambahkan/benahi contract tests untuk upload, ownership, Project scope, dan error recovery.
+- Jalankan GitHub Actions storage round-trip PUT/HEAD/GET checksum dan cleanup setelah secret provider tersedia.
+- Status saat ini dari catatan P63: provider round-trip belum verified karena empat GitHub Actions secrets belum tersedia. Ini **BLOCKED_EXTERNAL/CONFIG**, bukan PASS.
+- Owner menyiapkan secret langsung di GitHub Actions/Vercel sesuai kebutuhan; jangan mengirim secret melalui chat.
+- Kriteria: test provider nyata lulus atau fitur tetap secara eksplisit disabled/limited.
+
+### P65-F — Capability gates P1/P2A/P16/Funder dan buyer visibility (target 1 hari)
+- Re-audit capability gates karena schema/objects tertentu historisnya belum released di Production.
+- Pastikan P1, full P2A candidate/change/quality, P16 document endpoints, dan Funder report sharing tidak muncul sebagai workflow aktif bila tabel/function/policy belum dirilis.
+- P16 resolver migration 123 sudah applied; tetap verifikasi endpoint dan UI terhadap schema aktual.
+- Buyer portal hanya menampilkan shipment yang diberikan visibility grant sah; identity mapping tetap eksplisit, bukan email matching.
+- Kriteria: no false-positive feature availability, no cross-buyer data visibility, semua denied actions tetap fail-closed.
+
+### P65-G — Backtest, regression, dan role acceptance (target 1–2 hari)
+- Jalankan seluruh automated tests pada `main`: unit, API contracts, security, RLS contract, workflow, frontend build/typecheck, backend build/typecheck, dependency audit.
+- Audit role matrix untuk Platform Admin, PM, Master of Loading, Warehouse, Field, Buyer, Finance, Accounting, dan role lain yang memang aktif.
+- Verifikasi Admin dapat mengelola platform; PM hanya Project assigned; buyer hanya granted scope; finance/accounting sesuai batas.
+- Manual browser walkthrough menggunakan akun demo yang tersedia, tanpa membuat data bisnis baru di Production.
+- Jika langkah manual memerlukan transaksi write dan tidak ada fixture/rollback aman yang disetujui, tandai BLOCKED_OWNER dan berikan langkah uji yang tidak merusak data.
+- Kriteria: semua automated tests PASS; semua manual acceptance yang dapat dilakukan selesai; sisanya dinyatakan eksplisit sebagai blocked, tidak disamarkan.
+
+### P65-H — Final release acceptance (target 0,5–1 hari)
+- Re-run CI pada commit final `main`.
+- Pastikan deployment Production READY dan SHA sama persis.
+- Smoke test login, Admin workspace, PM workspace, Projects, Access, reports, dan API health.
+- Periksa runtime errors dan regression setelah deploy.
+- Update seluruh status di Section 32 dan checklist domain.
+- Kriteria Application Complete: tidak ada S0/S1 code/security blocker; seluruh fitur dalam scope punya UI/API/database/evidence yang lulus; semua external/owner gates dipisahkan secara eksplisit.
+- Business Production Ready tetap membutuhkan trial/training, verifikasi mitra nyata, legal/accounting sign-off, dan keputusan owner.
+
+## P65.5 Blocker register awal per 6 Desember 2026
+
+Status berikut berasal dari isi Workspace Admin yang owner kirim serta catatan historis master plan. Item yang belum diperiksa ulang pada source/database hari ini diberi label **REPORTED / REVERIFY**, bukan dianggap temuan baru yang sudah terkonfirmasi.
+
+| ID | Severity | Area | Temuan/status awal | Rencana revisi |
+|---|---|---|---|---|
+| P65-B01 | S1 | P17 AIS scope | Workspace menampilkan warning legacy AIS positions belum sepenuhnya Project-scoped; status REPORTED/REVERIFY | Audit schema, API, resolver, RLS; perbaiki dan test |
+| P65-B02 | S1 | Admin Control Tower | Tidak tersedia dari sumber database | Trace endpoint → query → schema; implementasikan agregasi authorized atau fail-closed |
+| P65-B03 | S2 | Workspace context | Platform-wide dan Project-scoped label bercampur; UUID menjadi judul Project | Revisi UX context dan selector |
+| P65-B04 | S2 | Governance | Identity mapping/grants ditampilkan, tetapi record verifikasi tidak ada | Uji API dan empty state; jangan membuat identitas dummy |
+| P65-B05 | S2 | Warehouse/inventory | Workspace tidak termasuk permission aktif pada Project terpilih | Verifikasi role matrix dan capability; jangan memperluas permission tanpa dasar |
+| P65-B06 | S1 | Port/loading | UI menyatakan parsial/read-only; actual quantity/shift readiness belum reconciled | Audit API, evidence, survey, acknowledgement, laytime |
+| P65-B07 | S1 | Field sync | Draft lokal; server sync/upload/conflict resolution/barcode/signature belum terintegrasi/teruji | Selesaikan sync/upload yang in-scope; provider transfer tetap external gate |
+| P65-B08 | S1 | Customs/permit | Status otoritas resmi belum terintegrasi | Sediakan evidence-based manual verification dan source status; jangan klaim API resmi |
+| P65-B09 | S1 | Reconciliation | Advisory core belum terhubung ke transaction API/evidence chain | Hubungkan contract → receipt → lot → truck → loading/survey → B/L → PEB/NPE |
+| P65-B10 | S2 | External cross-check | BPS/UN Comtrade dan OSM context belum terhubung | Integrasi hanya jika sumber dan izin tersedia; label context, bukan transaction proof |
+| P65-B11 | S2 | Production/quality | Workflow ada, readiness metrics belum terintegrasi | Hubungkan batch/QC/lab/QA release dan audit source |
+| P65-B12 | S2 | Export documents/LC | Dokumen tercatat; LC checks dan field-level cross-check belum terintegrasi | Verifikasi P16 resolver/API/UI dan evidence validation |
+| P65-B13 | S2 | Finance/Accounting | Ringkasan record kosong; payment execution tetap out-of-scope | Verifikasi report source dan permission; payment execution bukan blocker |
+| P65-B14 | S1 | Object storage | Storage provider round-trip belum verified; Actions secrets belum tersedia menurut P63 | Owner configure secrets; run actual checksum round-trip |
+| P65-B15 | S1 | Identity onboarding | Live Neon Auth webhook/provisioning dan synthetic identity acceptance belum selesai menurut P63 | Selesaikan konfigurasi dan test sebelum employee account; jangan expose real onboarding |
+| P65-B16 | S2 | P1/P2A/Funder | Schema/capability historis belum released | Pertahankan gates atau release setelah audit/approval yang diperlukan |
+| P65-B17 | S1 | Manual trial/training | Local loopback trial tercatat; human staff walkthrough dan shared multi-device training belum complete | Jalankan trial manual dan training; dokumentasikan hasil di ledger |
+| P65-B18 | S0/S1 | Authorization regression | Perlu re-verifikasi setelah setiap perubahan | Uji Admin/PM/Buyer/Finance/Accounting positive & negative, no cross-scope leakage |
+
+**Catatan:** payment execution melalui aplikasi sengaja tidak disediakan dan tidak masuk blocker register. Ketiadaan provider AIS, Customs API, atau legal authority feed diklasifikasikan sebagai external dependency jika memang tidak tersedia, bukan bug yang boleh ditutup dengan data simulasi.
+
+## P65.6 Aturan prioritas saat blocker baru ditemukan
+
+- S0: hentikan release/deploy dan tindakan berisiko; perbaiki keamanan/data integrity terlebih dahulu.
+- S1: tidak boleh final acceptance; perbaiki pada sesi yang sama jika dalam kendali kode/schema dan sudah diotorisasi.
+- S2: selesaikan sebelum menyebut UX/workflow lengkap; boleh lanjut pekerjaan independen.
+- S3: masukkan backlog dan targetkan setelah seluruh S0–S2 tertutup.
+- External/Owner: implementasikan fail-closed, siapkan instruksi tepat untuk owner, dan jangan mengubah status menjadi PASS sebelum bukti masuk.
+
+Setiap revisi lanjutan diberi sub-ID P65.x atau P66+ di master plan ini, bukan file plan baru. Setiap sesi kerja harus mulai dengan membaca blocker register terbuka dan berakhir dengan memperbarui status serta bukti.
+
+## P65.7 Exit criteria
+
+P65 dinyatakan selesai hanya bila:
+1. Semua S0/S1 CODE dan DATABASE/RLS blocker tertutup dengan bukti.
+2. Semua S2 dalam scope diselesaikan atau secara eksplisit disetujui untuk ditunda owner.
+3. Semua UI capability state cocok dengan backend release state.
+4. Semua automated test dan CI pada final `main` PASS.
+5. Production deployment READY dengan SHA yang sama dengan `main`.
+6. Admin/PM/Buyer/Finance/Accounting security boundaries terverifikasi.
+7. Object storage/provider, Neon Auth, manual trial, dan training memiliki status acceptance nyata atau tetap ditandai external/owner blocked.
+8. Tidak ada payment execution dalam aplikasi.
+9. Master plan Section 32 dan blocker register diperbarui.
+
+**Target hasil:** Application Complete untuk controlled synthetic trial dan training. Business Production Ready hanya setelah owner memberi keputusan terpisah.
+
+## P65.8 Execution log — 6 Desember 2026
+- Verified Vercel deployment `dpl_49WzzxJL6VZwxvTLtkJSXQb2vLZ7`: READY, Production, ref `main`, SHA `97a947daaf2b28955f1f234c1fcf0fade91d1066`; production alias `pke-export-platform.vercel.app` terdaftar.
+- Verified GitHub Actions for SHA `97a947daaf2b28955f1f234c1fcf0fade91d1066`: Unit Tests SUCCESS (run `47363778401`), Dependency Audit SUCCESS (run `47363778525`).
+- Workspace Admin contents supplied by owner reviewed and translated into P65 blocker register; those screen observations are reported evidence, not independent browser/API verification.
+- This revision is the controlling plan for subsequent blocker remediation. No Git branch created. No Neon branch created. No schema change performed in this revision.

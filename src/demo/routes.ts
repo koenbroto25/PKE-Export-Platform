@@ -814,7 +814,7 @@ export function registerDemoApiRoutes(app: Express) {
   app.get("/api/v1/projects/:projectId/progress-summary", (req: Request, res: Response) => {
     if(!demoRequireProjectPermission(req,res,"project.tasks.view")) return;
     if(!demoRequireProjectPermission(req,res,"operations.view")) return;
-    const project=projectById(req.params.projectId);
+    const project=projectById(String(req.params.projectId||""));
     if(!project||!canDemoUserAccessProject((req as any).demo.session,project)) return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
     const s=getDemoState() as any;
     const workItems=s.workItems.filter((item:any)=>item.project_id===project.id).map((item:any)=>{

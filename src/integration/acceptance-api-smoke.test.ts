@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import express from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import app, { ensureRuntimeReady } from "../index.js";

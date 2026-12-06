@@ -13831,7 +13831,7 @@ The following changes were committed directly to the existing `main` branch:
 | P66 contract tests | Added static contracts for active Admin dashboard mount, Admin-only portfolio endpoint, visual semantics, PM evidence chart and single-branch runner policy | `a8f9ea687781e3928769f0ad7e501cd0313a128a` |
 | CI verifier alignment | Updated the Migration 054 release verifier to require `main` as the only active CI branch; updated the P20 UX contract to assert the active Admin component rather than the removed legacy panel | `7184d34a601ead081b9ab23af376dd530a73102f`, `96cb4881c97a156f10fe54937f10b1082b4a5a27`, `80a3c06a20420e75d45fa48eb233e2a23492d365` |
 
-**Code source HEAD immediately before this P67 documentation commit:** `a8f9ea687781e3928769f0ad7e501cd0313a128a`. This P67 documentation commit is recorded separately in GitHub history. Continue only on `main`.
+**Code source HEAD before the latest P67 documentation-only updates:** `80a3c06a20420e75d45fa48eb233e2a23492d365`. Later commits on `main` contain the P67 log corrections and CI workflow verification fixes. Continue only on `main`.
 
 ### P67.2 — Validation evidence obtained
 

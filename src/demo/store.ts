@@ -152,8 +152,8 @@ function deterministicSeed(): StoredState {
     trainingRuns,
     events,
     pmAppointments: [
-      { id: "DEMO-PM-APPOINTMENT-0001", user_id: users.pm.id, status: "active", is_active: true, appointed_by_user_id: users.platform_admin.id, reason: "Synthetic baseline PM appointment for Manual Trial", appointed_at: seededAt, updated_at: seededAt },
-      { id: "DEMO-PM-APPOINTMENT-0002", user_id: users.pm_secondary.id, status: "active", is_active: true, appointed_by_user_id: users.platform_admin.id, reason: "Synthetic secondary PM appointment for multi-Project backtest", appointed_at: seededAt, updated_at: seededAt },
+      { id: "SD-PM-APPOINTMENT-0001", user_id: users.pm.id, status: "active", is_active: true, appointed_by_user_id: users.platform_admin.id, reason: "Synthetic baseline PM appointment for Manual Trial", appointed_at: seededAt, updated_at: seededAt },
+      { id: "SD-PM-APPOINTMENT-0002", user_id: users.pm_secondary.id, status: "active", is_active: true, appointed_by_user_id: users.platform_admin.id, reason: "Synthetic secondary PM appointment for multi-Project backtest", appointed_at: seededAt, updated_at: seededAt },
     ],
     projectCreationIdempotency: {},
     nextSeq: 100,

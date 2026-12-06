@@ -8,7 +8,9 @@ const preflight = validateUatTarget(process.env);
 let client: pg.Client | null = null;
 let facts: any = null;
 
-describe("isolated UAT read-only database acceptance", () => {
+const uatDescribe = url ? describe : describe.skip;
+
+uatDescribe("isolated UAT read-only database acceptance (only when UAT target is explicitly supplied)", () => {
   beforeAll(async () => {
     if (!preflight.ok) return;
     client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15000, ssl: { rejectUnauthorized: true } });

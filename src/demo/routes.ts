@@ -724,6 +724,87 @@ export function registerDemoApiRoutes(app: Express) {
   app.post("/api/v1/notifications", (req,res)=>{ if (!demoRequireProjectPermission(req,res,"notifications.manage")) return; const s=getDemoState(); const n={id:nextDemoId("NOTIF"), type:req.body?.type||"info", title:req.body?.title||"Demo notification", message:req.body?.message||"", target_user_id:req.body?.targetUserId||req.body?.recipient||null, project_id:req.body?.projectId||null, read_by:[],read_at_by:{},priority:req.body?.priority||"normal",category:req.body?.category||"info",created_by:(req as any).user?.id,created_at:new Date().toISOString(),demo:true}; if(n.project_id&&!s.projects.some((p:any)=>p.id===n.project_id)) return res.status(404).json({error:"Project not found",demo:true}); s.notifications.unshift(n); touchDemoState(); created(res,{notification:n,demo:true}); });
   app.patch("/api/v1/notifications/:id/read", (req,res)=>{ const s=getDemoState(); const n=s.notifications.find((x:any)=>x.id===req.params.id); const user=(req as any).user; const visible=new Set(visibleDemoProjects((req as any).demo.session).map((p:any)=>p.id)); if(!n|| (n.target_user_id&&n.target_user_id!==user?.id) || (n.project_id&&!visible.has(n.project_id)) ) return res.status(404).json({error:"Notification not found",demo:true}); n.read_by=Array.isArray(n.read_by)?n.read_by:[]; n.read_at_by=n.read_at_by&&typeof n.read_at_by==="object"?n.read_at_by:{}; if(user?.id&&!n.read_by.includes(user.id)) n.read_by.push(user.id); if(user?.id)n.read_at_by[user.id]=new Date().toISOString(); touchDemoState(); ok(res,{notification:demoNotificationProjection(n,user.id),demo:true}); });
   app.get("/api/v1/workflows/project/:projectId", (req,res)=>{ if(!demoRequireProjectPermission(req,res,"project.view")||!demoRequireAnyPermission(req,res,["workflow.view"])) return; ok(res,{workflows:getDemoState().workflowDefinitions, demo:true}); });
+  app.get("/api/v1/admin/portfolio-summary", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    if(user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
+    const s=getDemoState() as any;
+    const projects=s.projects.map((p:any)=>({...p}));
+    const workItems=s.workItems.map((item:any)=>{
+      const due=Date.parse(item.due_at||"");
+      const terminal=["completed","closed","cancelled"].includes(String(item.status||"").toLowerCase());
+      return {...item,is_overdue:!terminal&&Number.isFinite(due)&&due<Date.now()};
+    });
+    const projectProgress=projects.map((p:any)=>{
+      const scoped=workItems.filter((item:any)=>item.project_id===p.id);
+      return {
+        projectId:p.id,
+        projectName:p.name,
+        target:{status:"no_accepted_evidence",targetQuantity:p.target_quantity??null,unit:p.settlement_unit||null,actualQuantity:null,remainingQuantity:null,progressPercent:null},
+        blockers:{
+          blocked:scoped.filter((item:any)=>item.status==="blocked").length,
+          overdue:scoped.filter((item:any)=>item.is_overdue===true).length,
+          unassigned:scoped.filter((item:any)=>!item.assignee_user_id&&["open","in_progress","blocked","submitted"].includes(item.status)).length,
+          workItems:scoped.length,
+        },
+        scheduleBaseline:{status:"unconfigured"},
+      };
+    });
+    const units=[...new Set(projects.map((p:any)=>String(p.settlement_unit||"").trim()).filter(Boolean))];
+    const portfolio={
+      activeProjects:projects.filter((p:any)=>p.status==="active").length,
+      contractVolume:projects.length>0&&units.length===1&&projects.every((p:any)=>Number.isFinite(Number(p.target_quantity)))?projects.reduce((sum:number,p:any)=>sum+Number(p.target_quantity),0):null,
+      contractVolumeUnit:units.length===1?units[0]:null,
+    };
+    return ok(res,{portfolio,projects,projectProgress,workItems,dataFreshness:s.updatedAt||s.seededAt||null,demo:true,simulationOnly:true});
+  });
+
+  app.get("/api/v1/admin/p17-control-tower", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    if(user?.role!=="platform_admin") return res.status(403).json({error:"Platform Admin role required",code:"DEMO_PLATFORM_ADMIN_REQUIRED",demo:true});
+    const s=getDemoState() as any;
+    const projects=s.projects.map((p:any)=>({
+      id:p.id,name:p.name,status:p.status,
+      shipments:{shipment_count:null,planned_quantity:null},
+      loading:{loading_operations:null},
+      voyages:{voyage_count:null},
+      nominations:{pending_nominations:null},
+      portCalls:{actual_port_calls:null},
+      documents:{approved_documents:null},
+      workItems:{
+        overdue_work_items:s.workItems.filter((item:any)=>item.project_id===p.id&&item.is_overdue===true).length,
+        open_exceptions:s.workItems.filter((item:any)=>item.project_id===p.id&&(item.status==="blocked"||item.status==="submitted")).length,
+      },
+      demo:true,
+    }));
+    return ok(res,{projects,dataFreshness:s.updatedAt||s.seededAt||null,demo:true,simulationOnly:true,unconfiguredDomains:["shipments","loading","voyages","nominations","portCalls","documents"]});
+  });
+
+  app.get("/api/v1/projects/:projectId/progress-summary", (req: Request, res: Response) => {
+    if(!demoRequireProjectPermission(req,res,"project.tasks.view")) return;
+    if(!demoRequireProjectPermission(req,res,"operations.view")) return;
+    const project=projectById(req.params.projectId);
+    if(!project||!canDemoUserAccessProject((req as any).demo.session,project)) return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
+    const s=getDemoState() as any;
+    const workItems=s.workItems.filter((item:any)=>item.project_id===project.id);
+    const overdue=workItems.filter((item:any)=>{
+      const due=Date.parse(item.due_at||"");
+      return !["completed","closed","cancelled"].includes(String(item.status||"").toLowerCase())&&Number.isFinite(due)&&due<Date.now();
+    });
+    return ok(res,{
+      projectId:project.id,
+      target:{status:"no_accepted_evidence",targetQuantity:project.target_quantity??null,unit:project.settlement_unit||null,actualQuantity:null,remainingQuantity:null,progressPercent:null},
+      blockers:{
+        blocked:workItems.filter((item:any)=>item.status==="blocked").length,
+        overdue:overdue.length,
+        unassigned:workItems.filter((item:any)=>!item.assignee_user_id&&["open","in_progress","blocked","submitted"].includes(item.status)).length,
+        workItems:workItems.length,
+      },
+      scheduleBaseline:{status:"unconfigured"},
+      demo:true,
+      simulationOnly:true,
+    });
+  });
+
   app.get("/api/v1/kpis", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","operations.view","logistics.view","finance.view","inventory.view","warehouse.view"])) return; ok(res,{kpis:[],demo:true,note:"No synthetic KPI records seeded."}); });
 
   // Simulation & Training Center — isolated, synthetic, evidence-backed progress

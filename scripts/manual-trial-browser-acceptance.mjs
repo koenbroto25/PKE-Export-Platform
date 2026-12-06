@@ -87,6 +87,11 @@ try{
  let renderedRoleDashboards = 0;
  for (const persona of personaDirectory.users) {
    await login(participantPage, persona.personaKey);
+   if (persona.personaKey === "pm_secondary") {
+     // PM secondary is intentionally unassigned until Admin completes the appointment-first flow below.
+     await signOut(participantPage);
+     continue;
+   }
    const projectPicker=participantPage.locator(".project-picker select");
    if (await projectPicker.count()) {
      const demoProjectOption=projectPicker.locator('option[value="DEMO-PROJECT-0001"]');
@@ -106,7 +111,7 @@ try{
    renderedRoleDashboards += 1;
    await signOut(participantPage);
  }
- if (renderedRoleDashboards !== personaDirectory.users.length) fail("not all seeded role dashboards rendered in browser");
+ if (renderedRoleDashboards !== personaDirectory.users.length-1) fail("not all currently assigned role dashboards rendered in browser");
  await selectProject(trainerPage);
 
  // Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.
@@ -268,6 +273,9 @@ try{
  // The appointment-first acceptance assigns DEMO-USER-0041 (pm_secondary) to this Project; use that same persona for PM task review.
  await login(participantPage,"pm_secondary");
  await selectProject(participantPage);
+ await participantPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+ renderedRoleDashboards += 1;
+ if (renderedRoleDashboards !== personaDirectory.users.length) fail("PM secondary dashboard did not render after Admin appointment and Project assignment");
  await participantPage.goto(frontUrl+"/projects/DEMO-PROJECT-0001");
  await participantPage.getByText("Verified quantity & delivery blockers",{exact:true}).waitFor({timeout:20000});
  await participantPage.getByText("50%",{exact:true}).first().waitFor({timeout:15000});

@@ -14979,3 +14979,9 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - `PKE_ACCEPTANCE_OWNER_DATABASE_URL`: same Production branch, database `pke_acceptance`, role `neondb_owner`, TLS required.
 - `PKE_ACCEPTANCE_RUNTIME_DATABASE_URL`: same Production branch, database `pke_acceptance`, role `app_runtime_secure`, TLS required.
 - CI sequence: `npm run provision:acceptance-schema` then `npm run test:acceptance`. Connection strings are consumed as protected environment variables and never printed. No Production migration, branch creation, Vercel deployment, payment execution, or canonical operational business-row write is part of this path.
+
+
+### Latest acceptance-harness CI checkpoint — 6 December 2026
+- Unit Tests run `47668120345`, commit `7a7cd728377952691de2354079067838c6b8f199`: **SUCCESS** — 111/111 test files, 987/987 tests; acceptance-script syntax verification passed; backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and private object storage checksum round-trip all passed.
+- Dependency Audit Evidence run `47668120308`, same commit: **SUCCESS**.
+- The optional Neon acceptance DB provisioning and real API integration steps were skipped because the three acceptance connection secrets remain unset in GitHub Actions. This is an execution-credential/configuration gap, not a missing real Production business-data requirement. The schema and test harness are implemented, but the database-backed P17-B API test has not run.

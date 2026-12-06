@@ -14616,3 +14616,10 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Unit run `47641775944` passed the source/contract checks and build stages but browser acceptance still failed before reaching the PM candidate: the revised helper attempted to use the global `.project-picker select` on the Platform Admin page and timed out waiting for that global control. The run's browser log also showed the Admin dashboard being loaded when the global context selector was used.
 - AccessPage already has a page-local `Pilih proyek` selector and automatically defaults to the first available Project. The browser acceptance now opens `/access`, waits for the `Role & permission` heading, and selects `DEMO-PROJECT-0001` through that local selector. It no longer calls the global `selectProject(platformAdminPage)` helper in the Access step, avoiding route-level context navigation entirely.
 - Added a contract assertion that the browser journey uses the Access-local selector and cannot regress to the global ProjectPicker for this step. Await fresh CI and the full browser flow; do not mark PM acceptance PASS until confirmed.
+
+
+## Execution update — latest test-contract synchronization (6 December 2026)
+
+- Unit run `47642101008` stopped in the offline test stage because it checked out the script commit before the subsequent contract-test commit. Its one failure was the now-obsolete source assertion expecting the previous global ProjectPicker sequence; 969/970 tests passed. It did not execute browser acceptance or the storage round-trip.
+- The current `main` state contains the Access-local selector contract and browser script. A fresh Unit Tests run is triggered from the subsequent script commit so it will test the synchronized source and contract together.
+- No production database writes were made. No Vercel deployment is permitted; cancel any Git-triggered deployment as usual.

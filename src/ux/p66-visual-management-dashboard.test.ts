@@ -27,10 +27,13 @@ describe("P66 visual management dashboard contract", () => {
     expect(route).toContain("public.projects");
     expect(route).toContain('status: "unconfigured"');
     expect(route).toContain('scope: "platform_admin"');
+    expect(route).toContain("COUNT(DISTINCT settlement_unit)=1");
   });
 
   it("distinguishes project target volume, task status, blockers and schedule baseline", () => {
     expect(adminDashboard).toContain("Target volume comparison by Project");
+    expect(adminDashboard).toContain("projectTargetGroups");
+    expect(adminDashboard).toContain("projectVolumeUnits");
     expect(adminDashboard).toContain("Task status distribution");
     expect(adminDashboard).toContain("Blocker concentration by responsible role");
     expect(adminDashboard).toContain("UNCONFIGURED");

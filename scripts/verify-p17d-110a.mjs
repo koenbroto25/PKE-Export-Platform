@@ -8,7 +8,7 @@ const sha=crypto.createHash("sha256").update(sql).digest("hex");
 const fail=(message)=>{console.error("P17-D 110a PREPARED FAIL: "+message);process.exit(1);};
 if(manifest.purpose!=="p17d_legacy_position_project_scope_correction_prepared")fail("Unexpected release manifest purpose.");
 if(manifest.project_id!=="purple-base-63944903"||manifest.branch_id!=="br-damp-shape-b3xlh4nr"||manifest.database!=="neondb")fail("Migration target mismatch.");
-if(manifest.expected_current_last_ledger_id!==71||manifest.expected_next_ledger_id!==72)fail("Expected Production ledger boundary mismatch.");
+if(manifest.expected_current_last_ledger_id!==84||manifest.expected_next_ledger_id!==85)fail("Expected Production ledger boundary mismatch.");
 if(manifest.owner_approval?.status!=="pending"||manifest.owner_approval?.exact_sha256!==sha)fail("Exact-hash owner approval must remain pending and match source.");
 if(manifest.migration?.status!=="prepared"||manifest.migration?.production_applied!==false||manifest.production_application?.status!=="not_applied")fail("Prepared migration must not be represented as applied.");
 if(sha!==manifest.migration.sha256)fail("Migration SQL SHA-256 mismatch.");
@@ -18,10 +18,11 @@ if((text.match(/^BEGIN;\s*$/gim)||[]).length!==1||(text.match(/^COMMIT;\s*$/gim)
 for(const policy of ["p17d_vessel_position_admin_pending_select","p17d_vessel_position_admin_review_update","p17d_vessel_position_project_review_select"])if(!text.includes(policy))fail("Missing policy: "+policy);
 if(!text.includes("app.current_project_id")||!text.includes("pke_has_project_permission")||!text.includes("pke_has_any_project_permission"))fail("Legacy policy verification markers are incomplete.");
 if(!/source_id IS NULL\s+AND EXISTS\s*\(/i.test(text))fail("Legacy SELECT policy must be limited to source_id IS NULL legacy positions.");
-if(!/source_id IS NOT NULL\s+AND review_status = 'pending'\s+AND created_by <> public\.pke_current_user_id\(\)/i.test(text))fail("Project reviewer queue must enforce pending state and maker-checker.");
+if(!/source_id IS NOT NULL\s+AND review_status = 'pending'\s+AND created_by IS DISTINCT FROM public\.pke_current_user_id\(\)/i.test(text))fail("Project reviewer queue must enforce pending state and maker-checker.");
 if(!/v\.project_id = NULLIF\(current_setting\('app\.current_project_id', true\), ''\)::uuid/i.test(text))fail("Project reviewer policy must bind to current Project context.");
 if(!/v\.project_id = NULLIF\(current_setting\('app\.current_project_id', true\), ''\)::uuid/i.test(text))fail("Legacy reads must bind to current Project context.");
+for(const policy of ["p17d_vessel_position_admin_pending_select","p17d_vessel_position_admin_review_update","p17d_vessel_position_independent_review_update"]) { const start=text.indexOf("CREATE POLICY "+policy); const end=text.indexOf(";",start); const block=text.slice(start,end); if(start<0||!block.includes("created_by IS DISTINCT FROM public.pke_current_user_id()"))fail(policy+" must enforce maker-checker."); }
 if(!/reviewed_by = public\.pke_current_user_id\(\)/i.test(text)||!/reviewed_at IS NOT NULL/i.test(text))fail("Review UPDATE policy must bind reviewer identity and timestamp.");
 if((text.match(/^DROP POLICY IF EXISTS pke_scope_select ON public\.vessel_tracking_positions;$/gim)||[]).length!==1)fail("Legacy global SELECT policy replacement statement is required exactly once.");
 if(/^\s*(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/im.test(text))fail("Unexpected destructive DDL.");
-console.log("P17-D 110a PREPARED PASS: SHA-256 "+sha+"; legacy Project-scope and three review-policy definitions verified; Production remains at ledger 001-071; no migration was applied.");
+console.log("P17-D 110a PREPARED PASS: SHA-256 "+sha+"; legacy Project-scope and three review-policy definitions verified; Production remains at ledger 84; no migration was applied.");

@@ -35,6 +35,8 @@ jobs:
           cache: npm
       - name: Install root dependencies (refreshed lockfiles)
         run: npm ci --include=dev --no-audit
+      - name: Validate isolated acceptance provisioning and runner scripts
+        run: npm run verify:acceptance-scripts
       - name: Install PostgreSQL 18 client for isolated acceptance schema provisioning
         if: ${{ env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL != '' && env.PKE_ACCEPTANCE_OWNER_DATABASE_URL != '' && env.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL != '' }}
         run: |

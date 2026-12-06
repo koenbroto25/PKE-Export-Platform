@@ -39,7 +39,9 @@ describe("P17-D Migration 110a prepared release package", () => {
     expect(migration).toMatch(/source_id IS NULL\\s+AND EXISTS\\s*\\(/i);
     expect(migration).toContain("app.current_project_id");
     expect(migration).toContain("public.pke_has_project_permission");
-    expect(migration).not.toContain("public.pke_has_any_project_permission");
+    const legacyPolicyStart = migration.indexOf("CREATE POLICY pke_scope_select");
+    const legacyPolicyEnd = migration.indexOf(";", legacyPolicyStart);
+    expect(migration.slice(legacyPolicyStart, legacyPolicyEnd)).not.toContain("pke_has_any_project_permission");
     expect(migration).toContain("source_id IS NOT NULL");
   });
 

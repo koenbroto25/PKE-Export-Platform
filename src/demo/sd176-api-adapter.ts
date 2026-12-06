@@ -189,7 +189,7 @@ export function mapSd176ScenarioToManualTrial(scenario: {
   }
   if (!Array.isArray(backtestCases) || backtestCases.length !== 20 ||
       new Set(backtestCases.map((item) => item?.id)).size !== 20 ||
-      backtestCases.some((item) => typeof item?.id !== "string" || !/^SD-CASE-\\d{3}$/.test(item.id) ||
+      backtestCases.some((item) => typeof item?.id !== "string" || !/^SD-CASE-\d{3}$/.test(item.id) ||
         !["complete", "blocked", "incomplete", "conflict", "review"].includes(item.expected))) {
     throw new Error("SD-176 payload rejected: 20 unique SD-CASE records with recognized expected outcomes are required.");
   }

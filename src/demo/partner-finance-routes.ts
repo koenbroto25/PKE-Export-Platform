@@ -277,7 +277,7 @@ export function registerDemoPartnerFinanceRoutes(app: Express) {
     if (!funder || !(p.assigned_user_ids || []).includes(funder.id) || !canDemoUserAccessProject((req as any).demo.session, p)) return send(res, { error: "Active Project Funder assignment required", code: "DEMO_FUNDER_ASSIGNMENT_REQUIRED", demo: true }, 400);
     const prior = rows("funderReportShares").find((x: any) => x.project_id === p.id && x.report_run_id === report.id && x.funder_user_id === funder.id && !x.revoked_at);
     if (prior) return send(res, { share: prior, replay: true, demo: true });
-    const share = { id: nextDemoId("FUNDER-SHARE"), project_id: p.id, report_run_id: report.id, funder_user_id: funder.id, shared_by: (req as any).user.id, shared_at: now(), revoked_at: null, demo: true };
+    const share = { id: "SD-FUNDER-SHARE-" + String(rows("funderReportShares").length + 1).padStart(3, "0"), project_id: p.id, report_run_id: report.id, funder_user_id: funder.id, shared_by: (req as any).user.id, shared_at: now(), revoked_at: null, simulation_only: true, demo: true };
     rows("funderReportShares").unshift(share); audit("funder_report_shared", req, p.id, share); touchDemoState();
     return send(res, { share, demo: true }, 201);
   });

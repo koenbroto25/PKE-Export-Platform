@@ -92,6 +92,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain("neon_auth_user_id");
     expect(block).toContain("/password-reset");
     expect(block).toContain("setInviteSentEmail(email)");
+    expect(block).toContain("`${window.location.origin}/reset-password`");
     expect(block).not.toMatch(/localStorage|sessionStorage|console\\.(log|info|debug)/);
     expect(block).not.toContain("setTemporaryCredential");
     expect(APP).not.toContain("Password sementara — tampil satu kali");

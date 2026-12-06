@@ -79,16 +79,22 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).not.toContain("isActive: false");
   });
 
-  it("does not persist or log the one-time temporary password in browser storage", () => {
+  it("sends a password-setup link after signed webhook identity linking without exposing the bootstrap password", () => {
     const factoryStart = APP.indexOf("const makeTemporaryPassword");
     const start = APP.indexOf("const createAccount");
     const end = APP.indexOf("const updateGlobalStatus", start);
     const factory = APP.slice(factoryStart, start);
     const block = APP.slice(start, end);
     expect(factory).toContain("window.crypto.getRandomValues");
-    expect(block).toContain("setTemporaryCredential({ email, password: temporaryPassword })");
-    expect(APP).toContain("Password sementara — tampil satu kali");
-    expect(block).not.toMatch(/localStorage|sessionStorage|console\.(log|info|debug)/);
+    expect(block).toContain("authClient.admin.createUser");
+    expect(block).toContain("const temporaryPassword = makeTemporaryPassword()");
+    expect(block).toContain("linkedUser");
+    expect(block).toContain("neon_auth_user_id");
+    expect(block).toContain("/password-reset");
+    expect(block).toContain("setInviteSentEmail(email)");
+    expect(block).not.toMatch(/localStorage|sessionStorage|console\\.(log|info|debug)/);
+    expect(block).not.toContain("setTemporaryCredential");
+    expect(APP).not.toContain("Password sementara — tampil satu kali");
   });
 
   it("keeps Admin password reset as a provider reset request, never a server-side password assignment", () => {

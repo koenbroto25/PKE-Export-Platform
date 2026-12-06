@@ -3,6 +3,7 @@ import { beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
 import { registerDemoApiRoutes } from "./routes.ts";
 import { getDemoState, resetDemoState } from "./store.ts";
 import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
+import { mapSd176ScenarioToManualTrial } from "./sd176-api-adapter.ts";
 
 let server: any;
 let baseUrl = "";
@@ -1422,20 +1423,45 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   it("maps SD-176 cross-module quantities and references through supported Manual Trial domain APIs", async () => {
     // Values below mirror the persisted SD-176-ALL-MODULES module_data payload.
     // Manual Trial remains isolated in-memory; this does not write to Neon.
-    const sd = {
-      projectId: "DEMO-PROJECT-0001",
-      supplier: { pksId: "SD-PKS-001", supplierId: "SD-SUPPLIER-001", capacityMt: 6500 },
-      port: { portId: "SD-PORT-001", terminalId: "SD-TERM-001" },
-      inventory: { lotId: "SD-LOT-001", availableMt: 4920, reservedMt: 4800 },
-      transport: { tripId: "SD-TRIP-001", plannedMt: 4785 },
-      shipment: { shipmentId: "SD-SHIP-001", allocatedMt: 4785, shippedMt: 4785 },
-      loading: { ticketId: "SD-LOAD-TICKET-001", acceptedMt: 4785 },
-      fx: { rate: 15800, exposureAmount: 478500 },
-      accounting: { debit: 75603000, credit: 75603000, reference: "SD-JE-001" },
-      documents: { requirementId: "SD-DOC-REQ-001", fileName: "SD-COA-001.pdf" },
-      regulatory: { sourceId: "SD-REG-SOURCE-001", assessmentId: "SD-REG-ASSESS-001" },
-      workflow: { id: "SD-WORKFLOW-001" },
-    } as const;
+    const sourceModuleData: Record<string, any> = Object.fromEntries([
+      "loading","shipment","transport","accounting","production","settlement","procurement","ai_knowledge",
+      "maritime_ais","fx_management","finance_budget","port_logistics","product_quality","buyer_commercial",
+      "export_documents","storage_evidence","supplier_facility","project_governance","identity_governance",
+      "inventory_warehouse","reporting_dashboard","regulatory_compliance","workflow_audit_notifications",
+    ].map((key) => [key, {}]));
+    Object.assign(sourceModuleData, {
+      supplier_facility: { pks_id:"SD-PKS-001", supplier_id:"SD-SUPPLIER-001", available_capacity_mt:6500 },
+      port_logistics: { port_id:"SD-PORT-001", terminal_id:"SD-TERM-001" },
+      inventory_warehouse: { lot_id:"SD-LOT-001", available_mt:4920, reserved_mt:4800 },
+      transport: { trip_id:"SD-TRIP-001" },
+      shipment: { shipment_id:"SD-SHIP-001", allocated_mt:4785, shipped_mt:4785 },
+      loading: { ticket_id:"SD-LOAD-TICKET-001", accepted_mt:4785 },
+      fx_management: { rate:15800, exposure_amount:478500 },
+      accounting: { debit_total:75603000, credit_total:75603000, journal_entry_id:"SD-JE-001" },
+      export_documents: { requirement_set_id:"SD-DOC-REQ-001" },
+      regulatory_compliance: { source_id:"SD-REG-SOURCE-001", assessment_id:"SD-REG-ASSESS-001" },
+      workflow_audit_notifications: { workflow_id:"SD-WORKFLOW-001" },
+      settlement: { payment_execution:false },
+      finance_budget: { payment_execution:"out_of_scope" },
+    });
+    const sd = mapSd176ScenarioToManualTrial({
+      scenario_code:"SD-176-ALL-MODULES",
+      project_id:"d0000000-0000-4000-8000-000000000002",
+      simulation_only:true,
+      scenario_status:"simulation",
+      assumptions:{
+        simulation_only:true,
+        operational_approval:false,
+        safety_guards:{
+          no_payment_execution:true,
+          no_real_auth_identity:true,
+          no_live_provider_claims:true,
+          no_operational_approval:true,
+          no_real_document_claims:true,
+        },
+        module_data:sourceModuleData,
+      },
+    });
     expect(sd.shipment.allocatedMt).toBe(sd.loading.acceptedMt);
     expect(sd.shipment.shippedMt).toBe(sd.loading.acceptedMt);
     expect(sd.accounting.debit).toBe(sd.accounting.credit);

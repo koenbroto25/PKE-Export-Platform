@@ -67,7 +67,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(routes).toContain("Only the assigned Warehouse persona may record receipt");
     expect(routes).toContain("DEMO_RECEIPT_IDEMPOTENCY_CONFLICT");
     expect(routes).toContain("variancePercent<=1");
-    expect(store).toContain("SIM-TRIP-001");
+    expect(store).toContain("SD-TRIP-001");
     expect(store).toContain("trackingEvents: any[]");
   });
   it("enables synthetic Field Capture in Manual Trial while disabling device and private-storage access",()=>{

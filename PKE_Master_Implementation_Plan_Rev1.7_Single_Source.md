@@ -13829,7 +13829,7 @@ The following changes were committed directly to the existing `main` branch:
 | Alternate Neon UAT retirement | Retired the hardcoded alternate-branch UAT runner; it fails closed without connecting to a database. Preflight/integration runners reject old PKE_UAT variables | `4139de64a8cadd357ff0067b83ea78b811e99b64`, `288418f5aa4f94db64311140a7b17833734d92f8`, `3e1eb7583e17b7a448149b1f856e61ddd4051d95` |
 | P66 contract tests | Added static contracts for active Admin dashboard mount, Admin-only portfolio endpoint, visual semantics, PM evidence chart and single-branch runner policy | `a8f9ea687781e3928769f0ad7e501cd0313a128a` |
 
-**Current source HEAD at the time of this revision:** `a8f9ea687781e3928769f0ad7e501cd0313a128a`. Continue only on `main`.
+**Code source HEAD immediately before this P67 documentation commit:** `a8f9ea687781e3928769f0ad7e501cd0313a128a`. This P67 documentation commit is recorded separately in GitHub history. Continue only on `main`.
 
 ### P67.2 — Validation evidence obtained
 
@@ -13847,6 +13847,7 @@ All queries in this subsection were read-only. No database row, schema, policy, 
 |---|---|---|
 | Production branch | `br-damp-shape-b3xlh4nr`, name `production`, default=true, state=ready | Correct designated branch |
 | Neon branch inventory | 3 branches: Production; `br-holy-glitter-b3qtpqjy` (`pke-admin-rls-validation-20261204`); `br-ancient-sun-b34xn9ko` (`pre-consolidation-production-recovery-20261204`) | Two non-Production branches still exist; no new branch was created in this pass |
+| GitHub branch inventory | 16 branches total: `main` plus 15 historical branches (`archive/main-pre-consolidation-20261204`, `consolidation/p17-p18-preserved-assets-20261204`, `deploy/vercel-esm-fix-20261116`, `f1/project-scoped-cob-20261119`, `fix/platform-admin-cross-project-20261204`, `p17b/operational-readiness-20261122`, `p17/re-audit-hardening-20261123`, `p18/regulatory-core-20261123`, `p18/regulatory-rag-corpus-20261123`, `p19/operational-readiness-plan-20261123`, `p20/platform-continuation-20261123`, `p20/pm-appointment-first-20261126`, `p26-ci-validation-20261127`, `p49/finalization-marathon-20261202`, `phase0/reconcile-source-20261117`) | All current work used `main`; no branch was created or deleted |
 | Neon branch protection | Production `protected=false` | Attempt to enable protection was rejected by Neon: current plan does not include protected branches |
 | Public table RLS snapshot | 183 tables; 181 with RLS enabled; 90 with FORCE RLS | Requires the exception review below; not a blanket RLS PASS |
 | RLS exceptions | `pke_project_role_permission_allowlist` and `pke_project_role_policy`: RLS disabled; `migration_history` and `notification_deliveries`: RLS enabled but no policy | Review intended access model and prove only privileged/approved paths can access them; do not assume all four are defects |
@@ -13856,6 +13857,7 @@ All queries in this subsection were read-only. No database row, schema, policy, 
 | Buyer visibility | `buyer_auth_user_mappings` = 0; `buyer_visibility_grants` = 0 | Buyer portal end-to-end acceptance remains blocked |
 | Identity | 24 application users; 1 Neon Auth-linked; 23 unlinked synthetic personas | As explicitly clarified by the owner, this is intentional simulation/training data, not an identity-provisioning defect |
 | PM governance | 2 active Projects; 4 active `pm` role assignments across 2 Projects; `pm_appointments` = 0 | Appointment-first PM flow is not evidenced by Production records; role assignment alone is not proof of appointment |
+| Role canonicalization | One active `project_roles.role_code='loading_manager'` remains; no `master_of_loading` project role exists | Frontend alias displays the canonical label, but database role code and grants remain legacy; verify/plan controlled migration |
 | Work queue / schedule | `project_work_items` = 0; tasks with due date = 0 | There is no task baseline from which to calculate task completion, overdue rate or On Track/At Risk/Behind Schedule |
 | Export evidence gaps | `project_export_documents` = 0; `shipment_allocations` = 0; field-capture submissions = 0; regulatory rules = 0 | End-to-end export documentation, allocation, server field sync and rules-based regulatory readiness cannot yet be accepted |
 
@@ -13869,6 +13871,8 @@ The current Production records are test fixtures/simulation, not real business d
 | S1 · Release governance | REL-02 | Neon Production branch protection is unavailable on current plan | Neon rejected `protected=true` with plan limitation | Owner decision: upgrade Neon plan or document an approved compensating release/backup control |
 | S1 · Release governance | REL-03 | Two extra Neon branches remain | Branches listed in P67.3; deleting a branch is destructive | Owner must explicitly authorize deletion of the two named non-Production branches. They were not deleted autonomously |
 | S1 · Release governance | REL-04 | Production deployment is behind current `main` | READY deployment still references commit `97a947...`; no deployment was triggered per owner constraint | After CI and UAT pass, owner must schedule one controlled deployment; no deployment quota was consumed in this pass |
+| S1 · Release governance | REL-05 | 15 historical GitHub branches remain beside `main` | Branch inventory is listed in P67.3; all work in this pass stayed on `main` | Owner must explicitly authorize deletion/archive cleanup if the requirement is exactly one Git branch; no destructive branch deletion was performed |
+| S2 · Role governance | ROLE-01 | Legacy `loading_manager` role code remains in Production | 1 active assignment; no `master_of_loading` project role record | Prepare and validate canonical role-code/grant migration, then apply only with owner-approved Production migration procedure |
 | S1 · Security / AIS | AIS-01 | Legacy AIS RLS policy set does not satisfy runtime gate | Three expected policies missing and legacy SELECT is not Project scoped | Review and explicitly approve prepared `migrations/110a_p17d_legacy_position_project_scope.sql`; do not bypass the fail-closed API gate |
 | S1 · External dependency | AIS-02 | No licensed AIS provider/source configured | 0 source records; 1 pending unlinked position | Owner must supply/approve provider rights, license, provenance and field-purpose scope before live AIS can be enabled |
 | S1 · Dashboard integrity | DASH-01 | No approved dated baseline and weighted accepted-progress model | 0 work items and 0 due dates; Project schema has target quantity but no verified task/milestone baseline | Define baseline, milestones, weights, acceptance states and tolerances; only then calculate actual progress and schedule health |

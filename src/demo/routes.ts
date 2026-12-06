@@ -82,6 +82,47 @@ function demoBuyerProjectProjection(p:any) {
 function demoSupplierProjectProjection(p:any) {
   return {id:p.id,project_id:p.id,name:p.name,project_name:p.name,status:p.status,project_status:p.status,target_quantity:p.target_quantity,settlement_unit:p.settlement_unit,export_country_code:p.export_country_code||null,created_at:p.created_at,updated_at:p.updated_at};
 }
+function demoProjectProgressSummary(project:any,workItems:any[],reconciliations:any[]) {
+  const targetQuantity=Number(project.target_quantity);
+  const rows=(Array.isArray(reconciliations)?reconciliations:[])
+    .filter((row:any)=>row.project_id===project.id&&row.simulation_only===true)
+    .sort((a:any,b:any)=>Date.parse(b.reviewed_at||b.created_at||"")-Date.parse(a.reviewed_at||a.created_at||""));
+  const latestByOperation=new Map<string,any>();
+  for(const row of rows){
+    const operation=String(row.loading_operation_id||row.id);
+    if(!latestByOperation.has(operation))latestByOperation.set(operation,row);
+  }
+  const latest=[...latestByOperation.values()];
+  const accepted=latest.filter((row:any)=>row.status==="accepted");
+  const unitMismatch=accepted.some((row:any)=>String(row.unit||"").trim()!==String(project.settlement_unit||"").trim());
+  const evidenceValid=latest.length>0&&accepted.length===latest.length&&!unitMismatch&&accepted.every((row:any)=>
+    Number.isFinite(Number(row.accepted_quantity_mt))&&Number(row.accepted_quantity_mt)>0&&
+    row.reviewer_is_independent===true&&!!row.evidence_ref
+  );
+  const status=latest.length===0?"no_accepted_evidence":unitMismatch?"unit_mismatch":evidenceValid?"verified":"pending_review";
+  const actualQuantity=evidenceValid?accepted.reduce((sum:number,row:any)=>sum+Number(row.accepted_quantity_mt),0):null;
+  const validTarget=Number.isFinite(targetQuantity)&&targetQuantity>0;
+  const target={
+    status:validTarget?status:"invalid_target",
+    targetQuantity:validTarget?targetQuantity:null,
+    unit:project.settlement_unit||null,
+    actualQuantity:validTarget?actualQuantity:null,
+    remainingQuantity:validTarget&&actualQuantity!==null?Math.max(0,targetQuantity-actualQuantity):null,
+    progressPercent:validTarget&&actualQuantity!==null?actualQuantity/targetQuantity*100:null,
+    acceptedEvidenceCount:evidenceValid?accepted.length:0,
+  };
+  const scoped=workItems.filter((item:any)=>item.project_id===project.id);
+  return {
+    target,
+    blockers:{
+      blocked:scoped.filter((item:any)=>item.status==="blocked").length,
+      overdue:scoped.filter((item:any)=>item.is_overdue===true).length,
+      unassigned:scoped.filter((item:any)=>!item.assignee_user_id&&["open","in_progress","blocked","submitted"].includes(item.status)).length,
+      workItems:scoped.length,
+    },
+  };
+}
+
 function demoExternalDocumentProjection(d:any) {
   return {id:d.id,project_id:d.project_id,project_requirement_id:d.project_requirement_id,document_code:d.document_code,document_name:d.document_name,original_filename:d.original_filename,mime_type:d.mime_type,sha256_checksum:d.sha256_checksum,version_no:d.version_no,status:d.status,expiry_date:d.expiry_date,notes:d.notes,uploaded_at:d.uploaded_at,reviewed_at:d.reviewed_at,created_at:d.created_at,updated_at:d.updated_at};
 }
@@ -734,21 +775,12 @@ export function registerDemoApiRoutes(app: Express) {
       const terminal=["completed","closed","cancelled"].includes(String(item.status||"").toLowerCase());
       return {...item,is_overdue:!terminal&&Number.isFinite(due)&&due<Date.now()};
     });
-    const projectProgress=projects.map((p:any)=>{
-      const scoped=workItems.filter((item:any)=>item.project_id===p.id);
-      return {
-        projectId:p.id,
-        projectName:p.name,
-        target:{status:"no_accepted_evidence",targetQuantity:p.target_quantity??null,unit:p.settlement_unit||null,actualQuantity:null,remainingQuantity:null,progressPercent:null},
-        blockers:{
-          blocked:scoped.filter((item:any)=>item.status==="blocked").length,
-          overdue:scoped.filter((item:any)=>item.is_overdue===true).length,
-          unassigned:scoped.filter((item:any)=>!item.assignee_user_id&&["open","in_progress","blocked","submitted"].includes(item.status)).length,
-          workItems:scoped.length,
-        },
-        scheduleBaseline:{status:"unconfigured"},
-      };
-    });
+    const projectProgress=projects.map((p:any)=>({
+      projectId:p.id,
+      projectName:p.name,
+      ...demoProjectProgressSummary(p,workItems,s.quantityReconciliations),
+      scheduleBaseline:{status:"unconfigured"},
+    }));
     const units=[...new Set(projects.map((p:any)=>String(p.settlement_unit||"").trim()).filter(Boolean))];
     const portfolio={
       activeProjects:projects.filter((p:any)=>p.status==="active").length,
@@ -785,20 +817,14 @@ export function registerDemoApiRoutes(app: Express) {
     const project=projectById(req.params.projectId);
     if(!project||!canDemoUserAccessProject((req as any).demo.session,project)) return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
     const s=getDemoState() as any;
-    const workItems=s.workItems.filter((item:any)=>item.project_id===project.id);
-    const overdue=workItems.filter((item:any)=>{
+    const workItems=s.workItems.filter((item:any)=>item.project_id===project.id).map((item:any)=>{
       const due=Date.parse(item.due_at||"");
-      return !["completed","closed","cancelled"].includes(String(item.status||"").toLowerCase())&&Number.isFinite(due)&&due<Date.now();
+      const terminal=["completed","closed","cancelled"].includes(String(item.status||"").toLowerCase());
+      return {...item,is_overdue:!terminal&&Number.isFinite(due)&&due<Date.now()};
     });
     return ok(res,{
       projectId:project.id,
-      target:{status:"no_accepted_evidence",targetQuantity:project.target_quantity??null,unit:project.settlement_unit||null,actualQuantity:null,remainingQuantity:null,progressPercent:null},
-      blockers:{
-        blocked:workItems.filter((item:any)=>item.status==="blocked").length,
-        overdue:overdue.length,
-        unassigned:workItems.filter((item:any)=>!item.assignee_user_id&&["open","in_progress","blocked","submitted"].includes(item.status)).length,
-        workItems:workItems.length,
-      },
+      ...demoProjectProgressSummary(project,workItems,s.quantityReconciliations),
       scheduleBaseline:{status:"unconfigured"},
       demo:true,
       simulationOnly:true,

@@ -14914,3 +14914,42 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - No real-world evidence requirement is to be added to HDO-23API. This is strictly a missing application integration-test capability.
 - Current handover disposition: **IN PROGRESS — not 100% PASS** until HDO-23API is implemented and passes, then the full CI/browser/security suite is rerun against the final main commit.
 - Latest passing candidate: Unit Tests #4703 `47660381653`; Dependency Audit #3050 `47660381608`. These are passing CI results for commit `ad87fe7`, before this documentation checkpoint commit.
+
+
+## Owner directive — single-phase customer handover and direct Production audit (6 December 2026, 23:14 WIB)
+
+### Owner's binding instruction
+- Owner requires this work to be completed as one continuous handover phase, not split into repeated branch-based experiments or historical-archive investigations.
+- Owner's latest instruction takes precedence over older restrictions in this document where they conflict. No new Git branch and no new Neon branch. Keep Git `main` and the existing Neon `production` branch.
+- Owner explicitly authorized creation of a separate acceptance database on the same existing Production branch. This is a database on the existing branch, not a Neon branch. The database is `pke_acceptance`; it must contain schema/code-required objects only and SD-prefixed synthetic acceptance fixtures, never copied Production business rows.
+- Historical missing migration source files are not, by themselves, an application blocker. Do not reconstruct or replay historical SQL merely to satisfy an archive sequence. Reconcile actual live schema, ledger, application behavior, and current source code.
+
+### Direct Neon Production facts verified in this session
+- Target: project `purple-base-63944903`, branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`.
+- `public.migration_history`: 86 unique records, IDs 1–86; 70 status `applied`, 16 status `baselined`; latest record is Migration 124 `124_sd176_simulation_catalog_read_scope.sql`, SHA-256 `e07e01328562799b5be4d24db4c1179465f29e8cf8871e93ee5620594cb93695`.
+- Production schema inventory: 183 public relations (182 base tables plus 1 view in the observed listing). 181 public base tables have RLS enabled; 90 have FORCE RLS. The only two public base tables without RLS are `pke_project_role_policy` and `pke_project_role_permission_allowlist`. Catalog grant inspection showed no table grants to `app_runtime_secure` for either table; runtime role sees 181 public base tables through information_schema. Treat these two as owner-only configuration tables unless code/privilege tracing proves otherwise; do not enable RLS blindly.
+- Direct structural checks: 0 invalid indexes; 0 unvalidated constraints.
+- Runtime identity check succeeded as `app_runtime_secure` on `neondb`, with transaction read-write setting `off` (the setting is not evidence of a write having occurred).
+- Latest verified CI evidence on commit `1566f24db08b9f3e91179fcfa275728c2bfb6b58`: Unit Tests run `47660723180` SUCCESS; Dependency Audit run `47660721933` SUCCESS. These results cover the configured CI suite but do not prove all 23 production domain APIs persist data end-to-end.
+- These are direct checks of current Production state. Do not infer readiness solely from the migration count or CI result.
+
+### Acceptance database created
+- Created `pke_acceptance` on the same existing Production branch at owner request. Owner: `neondb_owner`.
+- Database exists, PostgreSQL 18.7, runtime role `app_runtime_secure` has CONNECT and public-schema USAGE, but public-schema CREATE is false for runtime role.
+- The acceptance database is currently empty: no application tables, migrations, or synthetic records. It is NOT yet ready for API backtest.
+- Production `neondb` was not modified by the creation of this database. No new Git/Neon branch and no Vercel deployment were created.
+
+### Handover execution gate — one phase, no historical-branch detours
+1. Provision a schema-only copy of the current application structure into `pke_acceptance` (tables, sequences, enums/types, functions, views, triggers, indexes, constraints, RLS policies, grants and required extensions). Do not copy business rows, auth identities, secrets, or Production audit history. Do not use `CREATE DATABASE ... TEMPLATE neondb`, because that copies Production data.
+2. Extend the integration preflight/runner to explicitly allow this owner-approved database name on the same existing branch, while keeping Production's canonical `DATABASE_URL` fixed and rejecting every other project/branch/host/database. Use the least-privilege runtime role for API tests and a controlled schema-provisioning role only for schema DDL.
+3. Seed only `SD-` synthetic identities and records in `pke_acceptance`. Exercise real production route/service handlers, not Manual Trial in-memory handlers. Verify DB write/read-back, cross-module quantity and journal invariants, idempotency, authorization/RLS negative cases, rollback and zero residual fixtures after cleanup.
+4. Close all failing API, UI, security, role, and data-integrity cases in the same workstream. Re-run the complete CI, browser acceptance, dependency/security audit and DB-backed acceptance suite on final `main`.
+5. Keep real-world provider onboarding, legal sign-off and actual customer business data separate from application handover. They must not be used to mask incomplete application features, but also must not be fabricated.
+
+### Current honest disposition
+- Production migration/schema baseline: substantial and directly verified; no evidence supports re-running historical migrations.
+- Basic structural integrity checks: PASS (invalid indexes 0; unvalidated constraints 0).
+- Configured CI and dependency audit: PASS on the cited commit.
+- Full real-domain API persistence acceptance across the 23 module groups: OPEN.
+- `pke_acceptance` schema-only provisioning and SD fixture acceptance: OPEN; empty database is not a passing backtest.
+- Customer handover: NOT YET 100% VERIFIED. The remaining work is application acceptance/provisioning and any bugs exposed by it, not recovery of missing historical branch archives.

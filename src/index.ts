@@ -2204,6 +2204,7 @@ app.get("/api/v1/admin/portfolio-summary", requireAuth, requireAdmin, async (req
 app.get("/api/v1/projects/:projectId/progress-summary", requireAuth, async (req: express.Request, res: express.Response) => {
   const { projectId } = req.params;
   if (!(await requireProjectPermission(req, res, projectId, "project.tasks.view"))) return;
+  if (!(await requireProjectPermission(req, res, projectId, "operations.view"))) return;
   try {
     const { rows } = await req.db.query(
       `SELECT p.id,p.name,p.target_quantity,p.settlement_unit,

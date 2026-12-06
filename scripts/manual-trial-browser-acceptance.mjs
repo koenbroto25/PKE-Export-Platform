@@ -229,7 +229,8 @@ try{
  await participantPage.getByText("Bukti langkah training tercatat.",{exact:true}).waitFor();
  await signOut(participantPage);
 
- await login(participantPage,"pm");
+ // The appointment-first acceptance assigns DEMO-USER-0041 (pm_secondary) to this Project; use that same persona for PM task review.
+ await login(participantPage,"pm_secondary");
  await selectProject(participantPage);
  await participantPage.goto(frontUrl+"/my-work");
  await participantPage.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();

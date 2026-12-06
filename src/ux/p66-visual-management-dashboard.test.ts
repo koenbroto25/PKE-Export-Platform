@@ -66,6 +66,11 @@ describe("P66 visual management dashboard contract", () => {
     expect(pmProject360).toContain("progressSummary.target?.progressPercent");
     expect(pmProject360).toContain("Schedule health: UNCONFIGURED");
     expect(app).toContain("get('/projects/'+encodeURIComponent(id)+'/progress-summary')");
-    expect(app).toContain("progressAuthorized={canTasks}");
+    expect(app).toContain("progressAuthorized={canTasks && canOperations}");
+    const progressStart=api.indexOf('app.get("/api/v1/projects/:projectId/progress-summary"');
+    const progressEnd=api.indexOf("// Project operating profile",progressStart);
+    const progressRoute=api.slice(progressStart,progressEnd);
+    expect(progressRoute).toContain('requireProjectPermission(req, res, projectId, "project.tasks.view")');
+    expect(progressRoute).toContain('requireProjectPermission(req, res, projectId, "operations.view")');
   });
 });

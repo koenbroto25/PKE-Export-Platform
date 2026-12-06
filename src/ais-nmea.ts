@@ -24,8 +24,9 @@ function checksumValid(sentence: string): boolean {
   if (!sentence.startsWith("!") || !sentence.includes("*")) return false;
   const star = sentence.lastIndexOf("*");
   if (star !== sentence.length - 3) return false;
-  const expected = Number.parseInt(sentence.slice(star + 1), 16);
-  if (!Number.isInteger(expected)) return false;
+  const checksum = sentence.slice(star + 1);
+  if (!/^[0-9a-f]{2}$/i.test(checksum)) return false;
+  const expected = Number.parseInt(checksum, 16);
   let actual = 0;
   for (let i = 1; i < star; i++) actual ^= sentence.charCodeAt(i);
   return actual === expected;

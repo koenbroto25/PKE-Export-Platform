@@ -107,17 +107,17 @@ try{
  if(!secondaryAppointment)fail("secondary synthetic PM appointment missing");
  const revoked=await demoApi(platformAdminPage,`/api/v1/admin/pm-appointments/${secondaryAppointment.id}`,"PATCH",{status:"revoked",reason:"P55 appointment-first acceptance reset"});
  if(revoked.status!==200)fail("Admin could not revoke secondary PM appointment for controlled acceptance");
- const appointed=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments","POST",{userId:"DEMO-USER-0041",reason:"P55 Admin appointment-first acceptance"});
- if(appointed.status!==201&&appointed.status!==200)fail("Admin could not appoint secondary synthetic PM");
- // Exercise the actual Admin UI dropdown: Manual Trial personas do not use Neon Auth identities.
- await platformAdminPage.goto(frontUrl+"/access");
- await selectProject(platformAdminPage);
+ // Exercise the actual Admin PM Governance UI. Do not pre-appoint through the API:
+ // the UI intentionally hides users who already have an active global appointment.
+ await platformAdminPage.goto(frontUrl+"/projects");
  const pmPersonaSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator('option[value="DEMO-USER-0041"]')});
- await pmPersonaSelect.waitFor({state:"visible",timeout:15000});
+ await pmPersonaSelect.waitFor({state:"visible",timeout:20000});
  await pmPersonaSelect.selectOption("DEMO-USER-0041");
- await platformAdminPage.getByLabel("Alasan penunjukan").fill("P55 UI project PM appointment acceptance");
- await platformAdminPage.getByRole("button",{name:"Tunjuk Project Manager"}).click();
- await platformAdminPage.getByText("Project Manager berhasil ditunjuk oleh Admin. Riwayat penunjukan tercatat.",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByLabel("Reason").fill("P55 UI Admin appointment-first acceptance");
+ await platformAdminPage.getByRole("button",{name:"Appoint PM"}).click();
+ await platformAdminPage.getByText("PM berhasil ditunjuk secara global. PM sekarang dapat membuat Project.",{exact:true}).waitFor({timeout:15000});
+ const appointed=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments");
+ if(appointed.status!==200||!appointed.payload.appointments?.some(a=>a.user_id==="DEMO-USER-0041"&&a.status==="active"))fail("Admin UI appointment was not persisted");
  const projectGovernance=await demoApi(platformAdminPage,"/api/v1/admin/projects/DEMO-PROJECT-0001/pm-governance");
  if(projectGovernance.status!==200||!projectGovernance.payload.members?.some(m=>m.user_id==="DEMO-USER-0041"&&(m.role_assignments||[]).some(a=>a.roleCode==="pm"&&a.isActive===true)))fail("Admin UI did not assign the globally appointed synthetic PM to the selected Project");
  await signOut(platformAdminPage);

@@ -190,3 +190,16 @@ describe("complete P1 workflow type synthetic validation backtest",()=>{
   for(const type of P1_RECORD_TYPES){const from=initialP1Status(type);expect(validateP1Transition(type,from,nextInitial[type]),type+" initial transition").toBe(true);expect(validateP1Transition(type,from,"closed"),type+" invalid shortcut").toBe(false);}
  });
 });
+
+describe("SD-prefixed export scenario catalogue",()=>{
+ it("backtests all 165 synthetic scenarios under SD identities without changing expected gates",()=>{
+  const sd=JSON.parse(JSON.stringify(EXPORT_SIMULATION_SCENARIOS).replaceAll("SIM-","SD-")) as typeof EXPORT_SIMULATION_SCENARIOS;
+  expect(sd).toHaveLength(165);
+  expect(sd.every(s=>s.simulationOnly===true&&s.id.startsWith("SD-"))).toBe(true);
+  expect(sd.filter(s=>s.category==="synthetic-matrix")).toHaveLength(84);
+  for(let i=0;i<sd.length;i++){
+   expect(evaluateScenario(sd[i]),sd[i].id).toBe(EXPORT_SIMULATION_SCENARIOS[i].expectedOutcome);
+   if(sd[i].expectedOutcome!=="ready")expect(evaluateScenario(sd[i])).not.toBe("ready");
+  }
+ });
+});

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.00 — P68 release hardening + P17-D independent review remediation
+# Master Implementation Plan Rev3.01 — P69 verified progress, dashboard UX and backtest closure
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.00 (6 December 2026 — P68 release hardening + P17-D independent review remediation)  
+**Revision:** 3.01 (6 December 2026 — P69 verified progress, dashboard UX and backtest closure)  
 
 **Tanggal dokumen:** 6 December 2026  
 
@@ -14199,3 +14199,116 @@ Additional blocker-register corrections:
 The latest master-plan source commit is `38f779752552ad39d374733565bea566c7fea6a5`. The P17 historical-ledger-prefix code correction at `02da00233bc8715cbea85b9daef3eb0b6461ab21` has full Unit Tests and Dependency Audit PASS. The current documentation commit's own CI run is tracked separately; do not copy the earlier run result as if it were a result for this newer SHA.
 
 Production remains unchanged: no migration, no business-data writes, no branch creation/deletion and no Vercel deployment.
+
+
+---
+
+## P69 — Backend, frontend, UX progress instrumentation and backtest (6 December 2026)
+
+### P69.1 — Evidence-backed quantity achievement
+
+Implemented a shared server-side evaluator in `src/project-progress.ts` and unit backtests in `src/project-progress.test.ts`.
+
+The evaluator has fail-closed outcomes:
+
+- `verified`: target quantity/unit and accepted reconciliation evidence are valid and units match.
+- `no_accepted_evidence`: no accepted quantity reconciliation exists; actual quantity and percentage remain NULL, not zero.
+- `unit_mismatch`: accepted evidence unit is absent or differs from the Project target unit; actual quantity and percentage remain NULL.
+- `invalid_target`: target quantity is missing, non-positive or invalid; percentage remains NULL.
+
+It preserves values above 100% instead of silently clipping the actual quantity or percentage. The visual bar is capped at 100% only for rendering; the numerical value remains visible.
+
+The data source is deliberately narrow: the latest version of each `quantity_reconciliation` acceptance per loading operation. A newer pending or rejected version supersedes an earlier accepted version for progress purposes. Planned loading, shipment allocation, raw loading-operation quantity, survey-only evidence and unreviewed submissions are not treated as actual accepted quantity.
+
+### P69.2 — Backend changes
+
+| Component | Implementation |
+|---|---|
+| Admin portfolio summary | `GET /api/v1/admin/portfolio-summary` now includes per-Project `projectProgress` with target, accepted actual quantity, percent, remaining/over-target quantity, work-item counts, blocked/overdue/unassigned counts and schedule-baseline state |
+| PM Project summary | Added `GET /api/v1/projects/:projectId/progress-summary` |
+| Permission boundary | PM progress route requires both `project.tasks.view` and `operations.view`; Admin summary remains Platform Admin-only |
+| Evidence query | Uses latest accepted `quantity_reconciliation` version per loading operation and rejects mixed/mismatched units |
+| Error behavior | Missing, invalid, unauthorized or unaccepted evidence is not converted into a healthy zero or a completed state |
+
+### P69.3 — Frontend and UX changes
+
+- Admin Control Center now has a **Verified target achievement** graphic per Project, showing target, accepted actual, percentage, remaining quantity, over-target status, and blocker counts.
+- PM Project 360 now has **Verified quantity & delivery blockers**, with target, accepted actual, verified percentage and blocked/overdue work-item indicators.
+- Both workspaces keep schedule health explicitly **UNCONFIGURED** until a dated and weighted baseline model is approved and populated.
+- Responsive progress-bar styling was added to the shared UX foundation.
+- Existing portfolio status, target-volume, task-status, role workload and blocker-concentration charts remain separate from verified physical quantity progress.
+- No chart interprets a task-status percentage or allocated quantity as completed export quantity.
+
+### P69.4 — Backtest and CI
+
+Added `src/project-progress.test.ts` to the root `npm test` suite and added the P66 visual-management contract test to the same suite.
+
+Backtest cases cover:
+1. Valid accepted actual quantity and percentage calculation.
+2. No accepted evidence remains unknown, not zero.
+3. Unit mismatch fails closed.
+4. Over-target quantity remains visible.
+5. Missing, zero, negative and non-finite targets fail closed.
+
+The existing connected P22 lifecycle backtest continues to validate 10 synthetic Projects, 10 shipments and 120 lifecycle-stage results, including PM appointment-first, commercial-basis validation, idempotency, Project ownership isolation, upstream-fault cascade and downstream false-readiness prevention.
+
+The latest source checkpoint is `d6422f7657dfd531ae94c22c78325b1ad5ee37a5`.
+
+- Dependency Audit Evidence run `47596676271`: SUCCESS.
+- Unit Tests run `47596676257`: offline security/unit suite, P22 backtest, P23 operational UX matrix, P24 AI readiness, P25 security readiness, P27 vertical-slice matrix, P17-D verifier, backend build/typecheck, Docker build, frontend typecheck and frontend build all passed. At the time this record was written, the final loopback browser acceptance and private-storage steps were still running on this exact commit.
+- The immediately preceding application-code checkpoint `7dea79d78ee543af93d26ff7b1d2e02889f36697` completed Unit Tests run `47596506653` successfully, including loopback Manual Trial browser acceptance and real private-storage PUT/HEAD/GET/SHA-256 round-trip plus cleanup. The application source is unchanged between that checkpoint and P69; the later change adds the P66 contract to the npm test list.
+
+The P66 contract is now explicitly part of `npm test`; it checks the Admin/PM progress panels, evidence source, schedule-baseline label and dual permission boundary.
+
+### P69.5 — Read-only Production re-audit
+
+The post-change Production audit remained read-only. Current observed values:
+
+| Indicator | Production |
+|---|---:|
+| Migration ledger last ID | 84 |
+| Active Projects | 2 |
+| Project work items | 0 |
+| Loading operations | 1 |
+| Accepted quantity reconciliations | 0 |
+| Shipment allocations | 0 |
+| Shipment events | 0 |
+| Project export documents | 0 |
+| PM appointments | 0 |
+| Buyer Auth mappings | 0 |
+| Regulatory rules | 0 |
+| PKS-port route mappings | 0 |
+| Enabled AIS sources | 0 |
+| Schedule baseline tables | 0 |
+
+The two active Projects are synthetic fixtures. Because there is no accepted quantity reconciliation, the new Admin and PM progress surfaces correctly display **no verified actual progress**, not 0% and not 100%. Because there are no work items and no schedule-baseline schema or approved dates/weights, schedule health remains **UNCONFIGURED**.
+
+No live business rows, table grants, RLS policies, migration ledger entries or Neon Auth identities were changed by P69.
+
+### P69.6 — Release and environment boundaries
+
+- GitHub `main` remains the only active development branch. The branch inventory remains 16 total, and `main` is not protected.
+- Neon still has the existing Production branch and two historical branches; Production remains unprotected on the current plan.
+- The latest Vercel Production deployment remains READY on old SHA `97a947daaf2b28955f1f234c1fcf0fade91d1066`; no new deployment was initiated.
+- No GitHub or Neon branch was created or deleted.
+- No Production migration was applied.
+- No Production business-data write was performed.
+- Payment execution remains outside application scope.
+
+### P69.7 — Updated blockers and acceptance criteria
+
+| ID | Priority | Current state after P69 | Required closure |
+|---|---|---|---|
+| UX-01 | S2 | Admin and PM evidence-backed quantity progress graphics implemented; dashboard status/task/blocker charts already present | Owner-approved dated weighted schedule baseline and milestone data required before schedule health can be calculated |
+| DASH-01 | S1 | Schedule-baseline schema and records are absent; no work items exist | Approve the baseline model, implement its migration/release package, create dated weighted work items and independently approve the baseline |
+| DASH-02 | S1 | 0 accepted quantity reconciliations; physical actual progress is unknown | Complete independent loading quantity reconciliation with matching Project unit before showing target achievement |
+| OPS-01 | S1 | 0 shipment allocations and 0 export documents | Complete synthetic contract-to-export evidence chain and cross-domain quantity/document reconciliation |
+| LOAD-01 | S1 | 1 loading operation but no accepted quantity reconciliation, shipment event, allocation or export document | Complete accepted quantity/survey evidence, shipment event, allocation and document chain |
+| AIS-01 | S1 | Migration 110a remains prepared only; Production ledger is 84 | Owner approval for exact SHA-256 and a separately authorized atomic Production application |
+| REL-GH-01 | S1 | GitHub main protection disabled | Owner enables protection and requires Unit Tests and Dependency Audit |
+| REL-NEON-01 | S1 | Neon Production protection unavailable on current plan | Upgrade plan or approve compensating controls |
+| REL-DEPLOY-01 | S1 | Production deployment remains behind current main | Controlled deployment only after all release gates and owner UAT pass |
+| SIM-01 | S1 for remote training | Local loopback Manual Trial passes; Production-safe Admin Simulation Console for 23 Neon personas is not implemented | Implement and test Admin-attributed persona preview, server-side isolation and external-side-effect denial |
+| AUTH-01 | S2 | Neon Auth webhook disabled | Configure only after current API deployment and owner approval; test lifecycle events using a designated real training account |
+
+**P69 release status:** backend/frontend source, quantity-progress unit backtests, CI build/typecheck and security/UX contract checks are passing. The current data does not support an honest schedule-health percentage or actual export achievement percentage. Production remains **NOT READY FOR FINAL ACCEPTANCE** until the listed evidence, baseline, migration and owner-controlled release gates are closed.

@@ -14638,3 +14638,10 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Unit run `47642499901` passed offline tests, backtests, backend/Docker/frontend builds and typechecks. Browser acceptance passed the Buyer Portal checks, then failed because the Supplier / PKS navigation link was hidden without a selected Project context.
 - The role policy is intentional: Buyer access is driven by buyer visibility grants; Supplier and Funder require project-scoped permissions and a selected Project. The acceptance script now skips the internal ProjectPicker only for Buyer, and selects the Project for Supplier and Funder before opening their respective portals.
 - Added a contract test for this differentiated scope. The next run must verify all three portal flows and continue through Field Capture, QC, PM, transport, warehouse and Training Center. Storage verification remains downstream.
+
+
+## Execution update — SD-prefixed storage fixtures and CI synchronization (6 December 2026)
+
+- Unit run `47642816992` failed before browser acceptance because it checked out the browser-script commit before the subsequent contract-test commit. The one failing assertion still expected no ProjectPicker for Supplier/Funder; the current contract has since been corrected to require the picker for those two roles and omit it only for Buyer. The run passed 970/971 tests; it did not execute browser acceptance or storage.
+- Changed the real Neon private-storage round-trip key to `SD-UAT-ACCEPTANCE/<uuid>.txt`, and all storage backtest fixture object keys to `SD-UAT-BACKTEST/`. The storage script deletes its temporary object in its cleanup path. This aligns synthetic storage objects with the requested SD namespace.
+- Triggered a fresh Unit Tests and Dependency Audit run after the combined script, contract and storage changes. Do not treat the prior run as final evidence.

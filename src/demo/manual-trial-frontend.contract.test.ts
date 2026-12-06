@@ -127,6 +127,11 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(partnerLoop).toContain("if(partner.role!==\"buyer\") await selectProject(participantPage);");
     expect(partnerLoop).toContain("await participantPage.getByRole(\"link\",{name:new RegExp(partner.portal)}).click();");
   });
+  it("uses the globally appointed and project-assigned PM persona for PM task review",()=>{
+    const browser=source("scripts/manual-trial-browser-acceptance.mjs");
+    expect(browser).toContain("await login(participantPage,\"pm_secondary\");\n await selectProject(participantPage);\n await participantPage.goto(frontUrl+\"/my-work\");");
+    expect(browser).not.toContain("await login(participantPage,\"pm\");\n await selectProject(participantPage);\n await participantPage.goto(frontUrl+\"/my-work\");");
+  });
   it("canonicalizes PM-secondary and Warehouse persona aliases in Training Center UI/API",()=>{
     const app=source("frontend/src/App.tsx");
     const routes=source("src/demo/routes.ts");

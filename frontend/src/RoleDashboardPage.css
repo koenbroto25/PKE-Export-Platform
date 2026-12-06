@@ -73,3 +73,17 @@
 .admin-control-center .ux-dashboard-dot{width:9px;height:9px;border-radius:50%;background:#2457a7}
 .admin-control-center .ux-dashboard-legend strong{font-variant-numeric:tabular-nums}
 @media(max-width:640px){.admin-control-center .ux-dashboard-legend{grid-template-columns:1fr}}
+
+
+/* P66 — project task visual status and schedule baseline disclosure */
+.role-dashboard .role-dashboard-chart-block{display:grid;gap:10px;margin:14px 0 4px;padding:14px;border:1px solid var(--border,#dbe2ea);border-radius:12px;background:var(--surface-muted,#f8fafc)}
+.role-dashboard .role-dashboard-chart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+.role-dashboard .role-dashboard-chart-heading span{font-size:11px;color:var(--muted,#64748b)}
+.role-dashboard .role-dashboard-chart-bar{display:flex;overflow:hidden;min-height:16px;border-radius:999px;background:var(--surface,#fff);border:1px solid var(--border,#dbe2ea)}
+.role-dashboard .role-dashboard-chart-segment{display:block;min-width:2px;background:#2457a7}
+.role-dashboard .role-dashboard-chart-segment-1{background:#0f766e}.role-dashboard .role-dashboard-chart-segment-2{background:#b45309}.role-dashboard .role-dashboard-chart-segment-3{background:#7c3aed}.role-dashboard .role-dashboard-chart-segment-4{background:#64748b}
+.role-dashboard .role-dashboard-chart-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px 12px}
+.role-dashboard .role-dashboard-chart-legend>div{display:grid;grid-template-columns:9px 1fr auto;gap:7px;align-items:center;font-size:11px}
+.role-dashboard .role-dashboard-chart-dot{width:8px;height:8px;border-radius:50%;background:#2457a7}.role-dashboard .role-dashboard-chart-legend strong{font-variant-numeric:tabular-nums}
+.role-dashboard .role-dashboard-schedule-note{display:grid;gap:4px;padding-top:9px;border-top:1px solid var(--border,#dbe2ea);font-size:12px}.role-dashboard .role-dashboard-schedule-note span{color:var(--muted,#64748b);line-height:1.45}
+@media(max-width:640px){.role-dashboard .role-dashboard-chart-heading{align-items:flex-start;flex-direction:column}.role-dashboard .role-dashboard-chart-legend{grid-template-columns:1fr}}

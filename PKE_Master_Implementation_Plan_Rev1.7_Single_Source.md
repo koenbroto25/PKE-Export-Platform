@@ -14156,3 +14156,46 @@ The latest master-document commit at this checkpoint is `fdf66c8f676f21ea94b79f7
 The Unit Tests workflow includes 106/106 test files, the P17-D 110a exact-hash verifier, historical P17 ledger-prefix checks, backend/frontend builds and typechecks, Docker build, loopback Manual Trial browser acceptance, and Neon private storage round-trip/cleanup. The latest CI result does not change Production database state and does not authorize Migration 110a.
 
 Current main source/document CI is therefore PASS. Production release readiness remains NOT READY because owner-controlled branch protection, exact Migration 110a approval/application, simulation-training scope, baseline schedule model, external AIS rights/provider, and operational evidence-chain blockers remain open.
+
+
+### P68.13 — Neon Auth configuration and loading reconciliation recheck
+
+Read-only Neon Auth Production configuration on 6 December 2026:
+
+| Setting | Current value |
+|---|---|
+| Email/password | Enabled |
+| Self sign-up | Disabled |
+| Email verification | Required on sign-up and sign-in |
+| Verification method | OTP |
+| Neon Auth webhook | Disabled; no events configured |
+| Allow localhost | False |
+| Trusted origin | `https://pke-export-platform.vercel.app` |
+
+The one linked Neon Auth identity remains the Platform Admin. The 23 synthetic personas are intentionally unlinked and must remain so. The disabled webhook is not a defect in the synthetic Manual Trial path; it is an onboarding blocker for future real users because automatic Neon Auth lifecycle linking/provisioning cannot be accepted until the webhook endpoint, secret, enabled events, trusted origin and current deployed API are aligned. Do not enable it against the stale Vercel deployment.
+
+A read-only loading reconciliation query confirms:
+
+| Evidence | Count |
+|---|---:|
+| Loading operations | 1 |
+| Loading tickets | 1 |
+| Loading segments | 1 |
+| Shipment events | 0 |
+| Shipment allocations | 0 |
+| Project export documents | 0 |
+
+This keeps LOAD-01 open: the existing loading fixture is not yet reconciled to a shipment event, allocation and export document.
+
+Additional blocker-register corrections:
+
+| ID | Priority | Accurate status | Required closure |
+|---|---|---|---|
+| AUTH-01 | S2 | Neon Auth webhook is disabled; real-user lifecycle linking is not yet enabled | After current API deployment and owner approval, configure the exact webhook endpoint/secret/events and test create, update, suspension and deactivation with a designated real training account; do not link the 23 synthetic personas |
+| LOAD-01 | S1 | One loading operation/ticket/segment exists, but shipment events, allocations and export documents remain zero | Reconcile quantity, survey/sign-off, shipment event, allocation and export document with independent evidence |
+
+### P68.14 — Current source and release checkpoint
+
+The latest master-plan source commit is `38f779752552ad39d374733565bea566c7fea6a5`. The P17 historical-ledger-prefix code correction at `02da00233bc8715cbea85b9daef3eb0b6461ab21` has full Unit Tests and Dependency Audit PASS. The current documentation commit's own CI run is tracked separately; do not copy the earlier run result as if it were a result for this newer SHA.
+
+Production remains unchanged: no migration, no business-data writes, no branch creation/deletion and no Vercel deployment.

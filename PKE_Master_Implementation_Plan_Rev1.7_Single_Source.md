@@ -13957,7 +13957,7 @@ The full Unit Tests workflow for commit `72409197c08b8036bbb3db606408145b327ebbe
 
 The Manual Trial browser acceptance specifically verified synthetic Buyer, Supplier, Funder, Transporter, Driver, Checker, Warehouse, Field Capture, QC-to-PM hand-off, shared multi-role training, and final-logout reset. These results apply to the isolated in-memory loopback Manual Trial environment; they do not constitute Production Neon RLS or independent Neon Auth acceptance.
 
-The subsequent P17 historical-ledger-prefix verifier changes are on `main` and their CI run must be checked at the latest HEAD before this revision is considered fully CI-closed. Do not reuse the earlier CI result as evidence for a later commit.
+The P17 historical-ledger-prefix hardening commit `02da00233bc8715cbea85b9daef3eb0b6461ab21` passed its full Unit Tests workflow. The current master-document commit `fdf66c8f676f21ea94b79f7bb58805208005e180` also passed full Unit Tests and Dependency Audit workflows.
 
 ### P68.4 — P17-D Production re-audit and Migration 110a correction
 
@@ -14143,4 +14143,16 @@ All remain untouched pending owner decision.
 
 The first CI attempt after changing the P17 runner's output wording exposed one stale static guard in `verify-p17-release-package.mjs`. The application/unit-test suite itself had passed, but the package verifier still expected the old literal phrase `P17 096-109 applied at IDs 57-70`. The guard was updated to the new historical-prefix wording in commit `02da00233bc8715cbea85b9daef3eb0b6461ab21`.
 
-This was a verifier-contract mismatch, not a Production migration failure. The corrected commit must pass its own complete Unit Tests workflow before the P17 runner correction is considered closed.
+This was a verifier-contract mismatch, not a Production migration failure. The corrected commit `02da00233bc8715cbea85b9daef3eb0b6461ab21` passed the complete Unit Tests workflow (run `47594042128`); the P17 runner correction is closed at source level.
+
+
+### P68.12 — Final CI closure for this revision
+
+The latest master-document commit at this checkpoint is `fdf66c8f676f21ea94b79f7bb58805208005e180`. Both required GitHub Actions workflows completed successfully for this commit:
+
+- Unit Tests: run `47594188018` — SUCCESS.
+- Dependency Audit Evidence: run `47594188073` — SUCCESS.
+
+The Unit Tests workflow includes 106/106 test files, the P17-D 110a exact-hash verifier, historical P17 ledger-prefix checks, backend/frontend builds and typechecks, Docker build, loopback Manual Trial browser acceptance, and Neon private storage round-trip/cleanup. The latest CI result does not change Production database state and does not authorize Migration 110a.
+
+Current main source/document CI is therefore PASS. Production release readiness remains NOT READY because owner-controlled branch protection, exact Migration 110a approval/application, simulation-training scope, baseline schedule model, external AIS rights/provider, and operational evidence-chain blockers remain open.

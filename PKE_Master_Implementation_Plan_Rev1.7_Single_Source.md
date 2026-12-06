@@ -14555,3 +14555,14 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Fixed `frontend/src/App.tsx` on the existing `main` branch, commit `55ad0eb9c88e95f85513c4349ad2a52607262e48`: the Manual Trial PM picker now accepts the canonical camelCase field or API snake_case field (`u.isActive ?? u.is_active`) while preserving the live-mode check for an active Neon-linked user.
 - CI runs `47636967651` (Unit Tests) and `47636967706` (Dependency Audit Evidence) were triggered for this commit. Results are pending; browser acceptance remains NOT PASS until confirmed.
 - Automatic Vercel deployment `dpl_Bs3ER8Mg8n1S9cUGcgmsGVgzwWts` for this commit was canceled. No manual deployment or Production migration was performed.
+
+
+## Execution update — PM picker API casing and Admin workflow sequence (6 December 2026)
+
+- Unit Tests run `47636967651` failed before browser execution: 108/109 test files and 968/969 tests passed. The one failure was a stale source-contract assertion expecting the previous PM candidate filter expression, not an application runtime failure. The prior browser failure had exposed the underlying UI/API field mismatch.
+- Confirmed Manual Trial `GET /api/v1/users` returns `is_active` (snake_case), while both Admin PM selection surfaces had been reading `isActive` (camelCase). The ProjectsPage Global PM Appointment picker and AccessPage Project PM assignment picker now accept `u.isActive ?? u.is_active` in Manual Trial, while live mode still requires an active Neon-linked user.
+- Updated the source-contract assertion to match the normalized field mapping in commit `be6aa1c858b06f908337317f4d69005c138cfcdc`.
+- Corrected the browser acceptance sequence in commit `937b919ac1562556ad3705eb9326b2debde9085b`: Admin first appoints the PM globally on `/projects`, then separately assigns that appointed PM to the selected Project on `/access`. The acceptance verifies both the UI confirmation and persisted Project governance membership. This preserves the owner-required appointment-first workflow.
+- Commits `7f3d632dcd53187b09466872a135ad37f84b3964` and `55ad0eb9c88e95f85513c4349ad2a52607262e48` contain the two picker casing fixes (AccessPage and ProjectsPage respectively).
+- New CI must be read after these source and browser changes; no result is considered PASS until the latest run completes. The previous failed CI run is not a release approval.
+- Continue canceling automatic Vercel deployments after Git pushes; no manual deployment, Production migration, or real business transaction was performed.

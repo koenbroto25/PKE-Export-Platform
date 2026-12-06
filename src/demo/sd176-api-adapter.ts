@@ -48,7 +48,13 @@ export function mapSd176ScenarioToManualTrial(scenario: {
 
   const data: Sd176ModuleData = scenario.assumptions.module_data;
   const guards = scenario.assumptions.safety_guards;
+  const coverage: string[] = scenario.assumptions.module_coverage;
+  const backtestCases: any[] = scenario.assumptions.backtest_cases;
   if (!data || Object.keys(data).length !== 23 ||
+      !Array.isArray(coverage) || coverage.length !== 23 ||
+      new Set(coverage).size !== 23 || coverage.some((key) => !Object.hasOwn(data, key)) ||
+      !Array.isArray(backtestCases) || backtestCases.length !== 20 ||
+      backtestCases.some((item) => typeof item?.id !== "string" || !/^SD-CASE-\\d{3}$/.test(item.id)) ||
       !guards || guards.no_payment_execution !== true ||
       guards.no_real_auth_identity !== true ||
       guards.no_live_provider_claims !== true ||
@@ -57,6 +63,17 @@ export function mapSd176ScenarioToManualTrial(scenario: {
       data.settlement?.payment_execution !== false ||
       data.finance_budget?.payment_execution !== "out_of_scope") {
     throw new Error("SD-176 payload rejected: module coverage or safety guard validation failed.");
+  }
+
+  const identifierValues: string[] = [];
+  const inspectIdentifiers = (value: any, key = "") => {
+    if (Array.isArray(value)) return value.forEach((item) => inspectIdentifiers(item, key));
+    if (value && typeof value === "object") return Object.entries(value).forEach(([childKey, child]) => inspectIdentifiers(child, childKey));
+    if (typeof value === "string" && /(^id$|_id$|_ids$|_key$|_code$|_object_key$)/i.test(key)) identifierValues.push(value);
+  };
+  inspectIdentifiers(data);
+  if (identifierValues.length < 50 || identifierValues.some((value) => !value.startsWith("SD-"))) {
+    throw new Error("SD-176 payload rejected: one or more module identifiers are missing the SD- synthetic prefix.");
   }
 
   const payload: Sd176ManualTrialPayload = {

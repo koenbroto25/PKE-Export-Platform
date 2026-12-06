@@ -175,6 +175,7 @@ try{
  ]){
    await login(participantPage,partner.role);
    // Buyer uses buyer visibility grants; Supplier and Funder are Project-scoped and require internal Project context.
+ // Buyer intentionally skips ProjectPicker; Supplier/Funder retain it to load their project permissions.
    if(partner.role!=="buyer") await selectProject(participantPage);
    await participantPage.getByRole("link",{name:new RegExp(partner.portal)}).click();
    await participantPage.waitForURL(url=>url.pathname==="/"+partner.role,{timeout:15000});

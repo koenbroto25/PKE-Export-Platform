@@ -1791,10 +1791,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(portfolio.body.projects).toHaveLength(1);
     expect(portfolio.body.workItems.length).toBeGreaterThan(0);
     expect(portfolio.body.projectProgress[0].target).toMatchObject({
-      status:"no_accepted_evidence",
+      status:"verified",
       targetQuantity:250,
-      actualQuantity:null,
-      progressPercent:null,
+      actualQuantity:125,
+      remainingQuantity:125,
+      progressPercent:50,
     });
     expect(portfolio.body.projectProgress[0].blockers.blocked).toBeGreaterThan(0);
     expect(portfolio.body.portfolio).toMatchObject({activeProjects:1,contractVolume:250,contractVolumeUnit:"MT"});
@@ -1812,8 +1813,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const pm=await login("pm");
     const progress=await request("/api/v1/projects/DEMO-PROJECT-0001/progress-summary",auth(pm));
     expect(progress.status).toBe(200);
-    expect(progress.body.target.status).toBe("no_accepted_evidence");
-    expect(progress.body.target.progressPercent).toBe(null);
+    expect(progress.body.target.status).toBe("verified");
+    expect(progress.body.target.actualQuantity).toBe(125);
+    expect(progress.body.target.progressPercent).toBe(50);
     expect(progress.body.scheduleBaseline.status).toBe("unconfigured");
   });
 

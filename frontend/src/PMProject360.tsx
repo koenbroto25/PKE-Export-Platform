@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { UXPanel, UXMetric, UXStateBadge, UXFreshness, UXEmpty } from './UXFoundation';
 import './UXFoundation.css';
+import './PMProject360.css';
 import CrossProcessDependencyPanel from './CrossProcessDependencyPanel';
 import KnowledgeReviewQueuePanel from './KnowledgeReviewQueuePanel';
 
@@ -38,6 +39,8 @@ export default function PMProject360({ project, sources, projectId, freshness, a
     {label:'Document',count:documentCount,key:'documents'},
   ];
   const evidenceVerifiedEmpty = evidenceSummary.every(x=>x.count===0);
+  const evidenceCounts = evidenceSummary.filter(x=>typeof x.count==='number') as Array<{label:string;count:number;key:string}>;
+  const evidenceMax = evidenceCounts.length ? Math.max(1,...evidenceCounts.map(x=>x.count)) : 1;
   const sourceState=(key:string):'available'|'partial'|'unavailable'|'unknown' => {
     const s=sources[key]; if(!s||s.loading||s.error||s.authorized===false) return 'unknown'; if(s.available===false) return 'unavailable'; if(s.payloadValid===false||!Array.isArray(s.rows)) return 'unknown'; return s.rows.length>0?'partial':'unknown';
   };
@@ -72,6 +75,9 @@ export default function PMProject360({ project, sources, projectId, freshness, a
     <KnowledgeReviewQueuePanel />
     <UXPanel title="Evidence snapshot" subtitle="Counts are source records only; no quality, quantity, release, or settlement conclusion is made from counts.">
       <div className="ux-metric-grid">{evidenceSummary.map(x=><UXMetric key={x.key} label={x.label} value={x.count} detail="Records found" state={metricState(x.key)}/>)}</div>
+      <div className="pm-evidence-chart"><div className="pm-evidence-chart-heading"><strong>Volume evidence per domain</strong><span>Jumlah record terverifikasi; bukan progress atau readiness</span></div>
+        {evidenceCounts.length ? evidenceCounts.map(item=><div className="pm-evidence-chart-row" key={item.key}><span>{item.label}</span><div className="pm-evidence-track" role="progressbar" aria-label={item.label+' record count'} aria-valuemin={0} aria-valuemax={evidenceMax} aria-valuenow={item.count}><span style={{width:(item.count/evidenceMax*100)+'%'}}/></div><strong>{item.count}</strong></div>) : <UXEmpty title="No Data terverifikasi" description="Tidak ada source yang saat ini mengembalikan jumlah record yang dapat diverifikasi."/>}
+      </div>
       {evidenceVerifiedEmpty && <UXEmpty title="Evidence belum tersedia" description="Source belum mengembalikan record. Ini tidak berarti tahap gagal atau lulus; status harus diverifikasi dari workspace sumber."/>}
     </UXPanel>
     <UXPanel title="PM next-action checklist" subtitle="Action links membuka source of truth. Keputusan approval dan sign-off tetap pada role/authority yang berwenang.">

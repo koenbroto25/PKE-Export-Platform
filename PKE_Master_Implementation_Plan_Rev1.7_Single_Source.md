@@ -14082,3 +14082,65 @@ The `project_work_items` table currently has no rows and no baseline weight, pla
 9. Only after all S1 blockers are closed and final CI/Production evidence is current may a controlled Vercel deployment be requested.
 
 **Release status at P68:** NOT READY FOR FINAL ACCEPTANCE. CI baseline on commit 72409197 passed; subsequent P17 historical-ledger-prefix hardening is committed on main and must complete its own CI run. Production migration 110a remains pending exact owner approval. No migration, Production data write, branch creation/deletion, or Vercel deployment was performed in this continuation.
+
+
+### P68.9 — Public-table RLS exception and SECURITY DEFINER re-audit
+
+A fresh read-only Production catalog query on 6 December 2026 confirms:
+
+| Measure | Result |
+|---|---:|
+| Public tables | 183 |
+| RLS enabled | 181 |
+| FORCE RLS | 90 |
+| RLS disabled | 2 |
+| RLS enabled but no policy | 2 |
+| SECURITY DEFINER functions/procedures | 117 |
+| SECURITY DEFINER missing pinned search_path | 0 |
+| SECURITY DEFINER executable by PUBLIC | 0 |
+
+The four table exceptions are:
+
+| Table | RLS / policy state | Runtime privilege evidence | Current assessment |
+|---|---|---|---|
+| `pke_project_role_permission_allowlist` | RLS disabled; 0 policies | Direct table grants shown only for `neondb_owner`; runtime access is mediated through `pke_guard_project_role_permission_allowlist` | No direct runtime table grant observed; document trigger/definer-only intent |
+| `pke_project_role_policy` | RLS disabled; 0 policies | Direct table grants shown only for `neondb_owner`; runtime access is mediated through `pke_guard_project_role_code_policy` | No direct runtime table grant observed; document trigger/definer-only intent |
+| `migration_history` | RLS enabled; 0 policies | `app_runtime_secure` has SELECT, but RLS has no policy and therefore blocks row access | Fail-closed for runtime; confirm that no runtime feature depends on reading this table |
+| `notification_deliveries` | RLS enabled; 0 policies | `app_runtime_secure` has CRUD grants, but RLS has no policy and therefore blocks row access | Fail-closed for runtime; classify whether this is an unused/legacy table or a missing notification-delivery policy |
+
+The 117 SECURITY DEFINER functions all have a configured search_path, and none grants EXECUTE to PUBLIC. This is positive evidence, but it does not replace function-by-function review of owner, caller privilege, trigger path, and affected table.
+
+SEC-01 is therefore retained as an S2 governance/least-privilege closure item, not described as a proven data leak. No RLS setting, table grant, policy or function was changed during this audit.
+
+### P68.10 — Historical branch inventory
+
+No historical branches were deleted. The current GitHub branch inventory contains `main` plus these 15 historical branches:
+
+- `archive/main-pre-consolidation-20261204`
+- `consolidation/p17-p18-preserved-assets-20261204`
+- `deploy/vercel-esm-fix-20261116`
+- `f1/project-scoped-cob-20261119`
+- `fix/platform-admin-cross-project-20261204`
+- `p17b/operational-readiness-20261122`
+- `p17/re-audit-hardening-20261123`
+- `p18/regulatory-core-20261123`
+- `p18/regulatory-rag-corpus-20261123`
+- `p19/operational-readiness-plan-20261123`
+- `p20/platform-continuation-20261123`
+- `p20/pm-appointment-first-20261126`
+- `p26-ci-validation-20261127`
+- `p49/finalization-marathon-20261202`
+- `phase0/reconcile-source-20261117`
+
+The two additional Neon branches are:
+
+- `br-ancient-sun-b34xn9ko` — `pre-consolidation-production-recovery-20261204`
+- `br-holy-glitter-b3qtpqjy` — `pke-admin-rls-validation-20261204`
+
+All remain untouched pending owner decision.
+
+### P68.11 — P17 historical verifier correction
+
+The first CI attempt after changing the P17 runner's output wording exposed one stale static guard in `verify-p17-release-package.mjs`. The application/unit-test suite itself had passed, but the package verifier still expected the old literal phrase `P17 096-109 applied at IDs 57-70`. The guard was updated to the new historical-prefix wording in commit `02da00233bc8715cbea85b9daef3eb0b6461ab21`.
+
+This was a verifier-contract mismatch, not a Production migration failure. The corrected commit must pass its own complete Unit Tests workflow before the P17 runner correction is considered closed.

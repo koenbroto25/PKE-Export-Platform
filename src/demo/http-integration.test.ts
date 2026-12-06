@@ -1387,6 +1387,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
 
   it("generates synthetic JSON reports and enforces PM-to-Funder share/revoke visibility", async () => {
+    // Isolate this test from the seeded SD-176 Funder report used by the browser handover scenario.
+    getDemoState().funderReportShares.splice(0);
+    getDemoState().reportRuns.splice(0);
     const finance=await login("finance");
     const generated=await request("/api/v1/reports/generate",auth(finance,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",templateId:"DEMO-TPL-001"})}));
     expect(generated.status).toBe(201);
@@ -1845,20 +1848,20 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const buyer=await login("buyer");
     const denied=await request("/api/v1/funder/shared-reports?projectId=DEMO-PROJECT-0001",auth(buyer));
     expect(denied.status).toBe(403);
-    expect(denied.body.code).toBe("DEMO_FUNDER_REQUIRED");
+    expect(denied.body.code).toBe("DEMO_PERMISSION_REQUIRED");
 
     const duplicate=await request("/api/v1/projects/DEMO-PROJECT-0001/funder/report-shares",auth(admin,{
       method:"POST",
       body:JSON.stringify({reportRunId:"SD-REPORT-RUN-001",funderUserId:shareList.body.shares[0].funder_user_id}),
     }));
-    expect(duplicate.status).toBe(409);
-    expect(duplicate.body.code).toBe("FUNDER_REPORT_ALREADY_SHARED");
+    expect(duplicate.status).toBe(200);
+    expect(duplicate.body.replay).toBe(true);
 
     const revoke=await request("/api/v1/projects/DEMO-PROJECT-0001/funder/report-shares/SD-FUNDER-SHARE-001/revoke",auth(admin,{
       method:"PATCH",body:JSON.stringify({reason:"SD test revocation"}),
     }));
     expect(revoke.status).toBe(200);
-    expect(revoke.body.revoked).toBe(true);
+    expect(revoke.body.share.revoked_at).toBeTruthy();
 
     const after=await request("/api/v1/funder/shared-reports?projectId=DEMO-PROJECT-0001",auth(funder));
     expect(after.status).toBe(200);
@@ -1873,7 +1876,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       body:JSON.stringify({reportRunId:"SD-REPORT-RUN-001",funderUserId:getDemoState().users.funder.id}),
     }));
     expect(result.status).toBe(409);
-    expect(result.body.code).toBe("REPORT_NOT_SHAREABLE");
+    expect(result.body.code).toBe("DEMO_REPORT_NOT_SHAREABLE");
   });
 
 });

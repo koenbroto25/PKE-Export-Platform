@@ -14645,3 +14645,37 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Unit run `47642816992` failed before browser acceptance because it checked out the browser-script commit before the subsequent contract-test commit. The one failing assertion still expected no ProjectPicker for Supplier/Funder; the current contract has since been corrected to require the picker for those two roles and omit it only for Buyer. The run passed 970/971 tests; it did not execute browser acceptance or storage.
 - Changed the real Neon private-storage round-trip key to `SD-UAT-ACCEPTANCE/<uuid>.txt`, and all storage backtest fixture object keys to `SD-UAT-BACKTEST/`. The storage script deletes its temporary object in its cleanup path. This aligns synthetic storage objects with the requested SD namespace.
 - Triggered a fresh Unit Tests and Dependency Audit run after the combined script, contract and storage changes. Do not treat the prior run as final evidence.
+
+
+## Consolidated full-audit findings — AUTH, operational data, port/PKS, regulatory and release gates (6 December 2026)
+
+### Identity and PM governance
+- Neon Production has 24 active PKE users. Exactly 1 user (Platform Admin) is linked to Neon Auth; 23 active users have `neon_auth_user_id IS NULL`. Therefore live Neon Auth login/UAT is not ready for 23 non-admin personas, including PM candidates.
+- `pm_appointments=0` and `project_pm_ownership=0`; nevertheless there are 4 active `pm` project-role assignments across 2 legacy fixture Projects (2 PM assignments per Project). This violates the intended single-appointed-PM governance state and must not be treated as valid ownership.
+- A PM identity with an active project role assignment returned `pke_pm_portfolio()=0` because there is no ownership record. Admin context itself passed `pke_is_platform_admin()=true` and could see all 3 Projects.
+- Do not backfill ownership from role assignments automatically. First provision/link the approved synthetic SD- PM identities, then reconcile through the appointment-first Admin workflow or a reviewed migration that selects exactly one active PM per Project.
+
+### Operational data readiness — Production branch, read-only counts
+- Buyer identity/visibility: `buyer_auth_user_mappings=0`, `buyer_visibility_grants=0`; live Buyer portal identity and visibility are not provisioned.
+- PKS/port: `pks_sites=1`, `ports=1`, but `pks_port_routes=0`, `port_berths=0`, `port_depth_observations=0`, `port_operating_limits=0`, `port_tide_observations=0`, and `vessel_port_assessments=0`. PKS-to-port suitability cannot be calculated from current Production master data.
+- AIS/maritime: one vessel tracking position exists, but no AIS provider/license/configuration table or provider entitlement is present. A single stored position is not proof of a live AIS feed. AIS remains unavailable until provider licensing and ingestion are approved.
+- Regulatory: `regulatory_sources=1`, while `regulatory_rules=0` and `regulatory_assessments=0`. Regulatory schema/migrations are not equivalent to a populated and validated regulatory rule engine.
+- Loading/quantity: one loading operation, one segment and one ticket exist, but `loading_operation_acceptances=0`; no accepted quantity evidence exists. Dashboard verified actual/target achievement must remain unknown, not be inferred from planned quantity.
+- Inventory: one lot and one movement exist; inventory reservations, holds and reconciliation records are absent/zero.
+- Shipment: one shipment exists, but `shipment_allocations=0` and `shipment_events=0`; shipment handoff/lifecycle evidence is incomplete.
+- Export documents/storage: `project_export_documents=0`; private bucket `pke-private-documents` is enabled but empty. Storage real PUT/HEAD/GET/checksum is not yet proven because the CI step has been skipped behind failing browser acceptance; the latest script now uses an `SD-UAT-ACCEPTANCE/` key and cleans up its temporary object.
+- Finance: one payment obligation, one AP invoice, one AR invoice, one cash advance, one FX exposure, one journal entry and two cash schedule rows exist. Payment instructions are zero. Payment execution remains intentionally out of scope and no execution endpoint is to be enabled.
+- Existing Production test fixtures still include legacy `[TEST FIXTURE]` labels and non-SD codes. Only the observed SD-prefixed Buyer, Project and Task are already clearly marked. Do not present legacy fixture rows as real business evidence; all newly persisted synthetic business records and storage objects must use `SD-`.
+
+### Dashboard, API and security
+- Active Admin dashboard route is `RoleDashboardPage`; it calls `/admin/portfolio-summary` and passes `projectProgress` into Admin Control Center. The visual sections include project status distribution, target volume by project, accepted-quantity achievement, task workload/status and blocker concentration. Schedule target-vs-actual is explicitly unconfigured until an approved dated baseline exists.
+- API routes are behind the global `requireAuth` middleware; health endpoints are public by design, while provisioning status is separately protected by `requireAuth` and `requireAdmin`. Admin portfolio and PM governance endpoints are admin-protected.
+- RLS read-only tests: 8 persona samples, positive assigned-scope and negative cross-project checks passed. `app_runtime_secure` has no BYPASSRLS; no-context Project visibility is zero. This remains a sample, not a complete role/CRUD certification.
+- Payment instruction API returns the explicit `PAYMENT_EXECUTION_OUT_OF_SCOPE` response for create/update/approve/execute routes; preserve this policy.
+
+### Release gate snapshot
+- Dependency Audit run `47642928468` (run #2940): PASS.
+- Latest Unit Tests run `47642928537` (run #4593): in progress at Playwright/Chromium installation when this note was written; browser acceptance and storage round-trip have not yet completed.
+- Prior Unit run `47642816992` (run #4588): failed one stale contract assertion on an intermediate commit (970/971 tests); browser and storage steps were skipped. It is not the result for the latest combined state.
+- All Git-triggered Vercel deployments for audit commits were canceled. No Vercel deployment, Production migration, payment execution, or Production business-data write was performed during this audit.
+- Overall status: NOT READY FOR PRODUCTION. Primary blockers are Neon Auth provisioning (23 users), PM appointment/ownership reconciliation, Buyer identity grants, PKS-port master data, AIS provider/license, regulatory rules/assessments, accepted loading quantity evidence, shipment allocation/events, export document/storage round-trip, and fresh full browser acceptance.

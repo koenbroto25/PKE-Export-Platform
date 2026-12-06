@@ -14535,3 +14535,14 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Never bypass actor matching, RLS, maker-checker, evidence checksum, independent review, or idempotency controls.
 - Payment execution remains outside the application.
 - Do not mark a synthetic backtest as accepted business evidence or claim Production Ready while any release gate above remains open.
+
+
+## Execution update — Manual Trial CI failure analysis and correction (6 December 2026)
+
+- Latest observed Unit Tests run `47634549748` failed only at browser step 36, `Run loopback Manual Trial browser acceptance`. All preceding offline unit/security tests, P22/P23/P19 suites, migration release checks, Field Capture contracts, P24/P25/P27 checks, backend build/typecheck, Docker build, frontend typecheck and frontend build passed. Dependency Audit Evidence run `47634549606` passed.
+- Failure log: Playwright timed out waiting for a select containing `DEMO-USER-0041` after navigating to `/access`.
+- Source review found the acceptance script itself was inconsistent with the current UI: global PM appointment is implemented on `/projects` under the Admin “Global PM Appointment” panel; the UI filters out a PM who already has an active appointment. The script first appointed that same PM through the API, then navigated to the wrong `/access` route and expected an obsolete label/button.
+- Corrected the browser acceptance script on the existing `main` branch in commit `f59f05cd094c88c0834ffa3d209aeedb1071f0eb`: it now revokes the seeded appointment, performs the appointment through the actual `/projects` Admin UI, and verifies the persisted active appointment through the API. This fixes the test sequence without weakening application controls or bypassing the UI.
+- CI for this correction must be polled and recorded before marking Manual Trial browser acceptance PASS. No Production migration or business transaction was executed by this correction.
+- Read-only schema verification confirms Production index `idx_inventory_movement_idempotency` is unique on `(project_id, idempotency_key)` with the same partial predicate used by the API's `ON CONFLICT` clause.
+- Vercel deployment remains intentionally not authorized; inspect and cancel any automatic Git-connected deployment created by this push. Do not manually deploy.

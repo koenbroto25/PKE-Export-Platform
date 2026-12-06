@@ -109,7 +109,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain("(manualTrialRequested?((u.isActive??u.is_active)===true&&u.role==='pm'):(u.is_active===true&&!!u.neon_auth_user_id))");
     expect(app).toContain("appointment.isActive !== false");
     expect(app).toContain("appointment.is_active === true && !!appointment.neon_auth_user_id");
-    expect(app).toContain("manualTrialRequested ? user.isActive === true && user.role === 'pm'");
+    expect(app).toContain("manualTrialRequested ? (user.isActive ?? user.is_active) === true && user.role === 'pm'");
     expect(app).toContain('manualTrialRequested ? "Persona PM simulasi" : "Akun PM"');
     expect(app).toContain("Keep the page-level project selector aligned with the global Project Context");
   });

@@ -2265,8 +2265,9 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
     (globalPmAppointments.data?.appointments || [])
       .filter((appointment: AnyRecord) =>
         appointment.status === 'active' &&
-        appointment.is_active === true &&
-        !!appointment.neon_auth_user_id
+        (manualTrialRequested
+          ? appointment.isActive !== false
+          : appointment.is_active === true && !!appointment.neon_auth_user_id)
       )
       .map((appointment: AnyRecord) => String(appointment.user_id))
   );
@@ -2586,9 +2587,9 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
         {canPlatformAdmin && <div className="panel-subsection">
           <PanelHeading title="Penunjukan Project Manager" description="Keputusan penunjukan dan penonaktifan PM sepenuhnya milik Admin. Jika Project masih memiliki PM aktif, nonaktifkan penugasan PM yang dipilih Admin terlebih dahulu." />
           <form className="form-grid" onSubmit={appointProjectManager}>
-            <FormField label="Akun PM"><select value={pmAppointUserId} onChange={e => setPmAppointUserId(e.target.value)} required>
-              <option value="">Pilih akun PKE aktif</option>
-              {(users.data?.users || []).filter(user => user.is_active === true && !!user.neon_auth_user_id && globallyAppointedPmIds.has(String(user.id))).map(user => <option key={user.id} value={user.id}>{user.name || user.email} — {user.email}</option>)}
+            <FormField label={manualTrialRequested ? "Persona PM simulasi" : "Akun PM"}><select value={pmAppointUserId} onChange={e => setPmAppointUserId(e.target.value)} required>
+              <option value="">{manualTrialRequested ? "Pilih persona PM simulasi" : "Pilih akun PKE aktif"}</option>
+              {(users.data?.users || []).filter(user => (manualTrialRequested ? user.isActive === true && user.role === 'pm' : user.is_active === true && !!user.neon_auth_user_id) && globallyAppointedPmIds.has(String(user.id))).map(user => <option key={user.id} value={user.id}>{user.name || user.email} — {user.email}</option>)}
             </select></FormField>
             <FormField label="Alasan penunjukan"><input value={pmAppointReason} onChange={e => setPmAppointReason(e.target.value)} minLength={5} maxLength={500} required placeholder="Dasar keputusan Admin" /></FormField>
             {!globalPmAppointments.loading && !globalPmAppointments.error && globallyAppointedPmIds.size === 0 && <p className="inline-warning"><CircleAlert size={16} /> Belum ada PM yang ditunjuk secara global. Buat/aktifkan akun terlebih dahulu, lalu lakukan Global PM Appointment pada halaman Project Portfolio.</p>}

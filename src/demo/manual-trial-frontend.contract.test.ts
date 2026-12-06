@@ -104,6 +104,14 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain("contractReference");
     expect(app).toContain("appointment.data?.canCreateProject === true");
   });
+  it("shows synthetic PM candidates and appointed personas only in isolated Manual Trial",()=>{
+    const app=source("frontend/src/App.tsx");
+    expect(app).toContain("(manualTrialRequested?(u.isActive===true&&u.role==='pm'):(u.is_active===true&&!!u.neon_auth_user_id))");
+    expect(app).toContain("manualTrialRequested ? appointment.isActive !== false");
+    expect(app).toContain("manualTrialRequested ? user.isActive === true && user.role === 'pm'");
+    expect(app).toContain('manualTrialRequested ? "Persona PM simulasi" : "Akun PM"');
+    expect(app).toContain("Keep the page-level project selector aligned with the global Project Context");
+  });
   it("canonicalizes PM-secondary and Warehouse persona aliases in Training Center UI/API",()=>{
     const app=source("frontend/src/App.tsx");
     const routes=source("src/demo/routes.ts");

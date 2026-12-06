@@ -13589,3 +13589,91 @@ Required controls:
 - Add SIM-01 through SIM-10 above to the P66 implementation/acceptance queue.
 - P66 final acceptance must require both a successful Simulation Mode walkthrough and independent real Admin authentication/RLS checks. Actual onboarding of future human role users is a separate owner-controlled go-live step.
 - Do not create a new standalone plan/report. Continue recording implementation and evidence in this master document and Section 32 Living Execution Ledger.
+
+## P65.10 — Full re-audit findings register (6 December 2026)
+
+**Purpose:** Preserve all additional findings from the full re-audit in the single master plan. This section supplements, does not erase, P65.5 and P65.9. Statuses below are the audit snapshot recorded on 6 December 2026. Re-check against current source, CI, Neon Production, and deployment before changing a status to VERIFIED/CLOSED. No Git branch or Neon branch was created and no database/schema write was performed as part of this audit documentation.
+
+### P65.10.1 — Release integrity and repository governance
+
+| ID | Finding | Audit evidence/status | Required action |
+|---|---|---|---|
+| AUD-01 | Production deployment lags the documented P65 commit | Vercel deployment recorded READY on SHA `97a947daaf2b28955f1f234c1fcf0fade91d1066`; P65 documentation commit was `f009054286f4788f2ed998a7dacfa6090f0f7c06` | Verify latest `main` SHA, CI and deployed SHA; deploy only after acceptance and owner release decision |
+| AUD-02 | GitHub `main` branch protection absent | Audit reported no branch protection/required status checks | Configure protection/ruleset for `main` with required CI checks, without creating a branch; verify owner/admin permissions and direct-commit workflow compatibility |
+| AUD-03 | CI workflow references historical Neon branch | `.github/workflows/unit-tests.yml` was reported to run read-only UAT against `br-ancient-sun-b34xn9ko` | Remove the additional-branch dependency; ensure CI uses mocks/contracts or approved read-only Production checks only |
+| AUD-04 | Existing Git/Neon branches beyond the designated production path | Audit reported historical refs/branches already exist | Do not create or delete branches. Ensure active workflows, app config, scripts and docs use only `main` and the designated Neon Production branch |
+| AUD-05 | Neon Production protection status not enabled/unclear | Audit reported Production not marked protected | Inspect exact Neon protection controls and enable the available safeguards without creating a branch; record which protections are supported by the plan |
+
+### P65.10.2 — Database security inventory
+
+| ID | Finding | Audit evidence/status | Required action |
+|---|---|---|---|
+| DB-AUD-01 | Two public tables did not have RLS enabled | Snapshot: 181/183 public tables had RLS; exceptions: `pke_project_role_permission_allowlist`, `pke_project_role_policy` | Inspect grants, data sensitivity, callers, policies and intended platform-wide semantics. Enable RLS only if required by the approved access model; do not assume a vulnerability from the count alone |
+| DB-AUD-02 | FORCE RLS coverage is partial | Snapshot: 90/183 tables with FORCE RLS | Review table-by-table, including owner/runtime role behavior and intentional exceptions; do not mass-enable |
+| DB-AUD-03 | SECURITY DEFINER inventory needs semantic review | Snapshot: 117 functions; all reportedly set `search_path`; no PUBLIC EXECUTE grants reported | Audit function owner, EXECUTE grants, input validation, dynamic SQL, row scope and caller authorization; configuration checks alone are not complete security proof |
+| DB-AUD-04 | P17 table-level controls are present but legacy AIS policies are missing | 40/40 P17 tables reportedly had RLS/policy coverage; 4/4 relevant legacy AIS policy checks were 0/4 | Correct only after migration reconciliation and owner approval; then repeat positive and negative runtime-role tests |
+| DB-AUD-05 | Permission helper and governance triggers pass their limited checks | 4/4 permission functions and 2/2 governance triggers reported PASS | Preserve these results as scoped checks only; rerun regression after any related change |
+
+### P65.10.3 — P17 AIS and Admin Control Tower
+
+| ID | Finding | Audit evidence/status | Required action |
+|---|---|---|---|
+| AIS-AUD-01 | Protected Admin Control Tower endpoint exists but fails closed | Route reported: `GET /api/v1/admin/p17-control-tower` in `src/p17-maritime.ts`; Admin auth guard exists | Keep fail-closed until legacy AIS scoping and policy checks pass; do not bypass the gate in frontend |
+| AIS-AUD-02 | Four expected legacy AIS policy checks fail | Admin pending SELECT 0; Admin review UPDATE 0; Project reviewer SELECT 0; legacy Project-scoped SELECT 0 | Reconcile SQL and migration ledger; implement only the exact approved corrective change |
+| AIS-AUD-03 | Migration 110a manifest is stale relative to current ledger | `migrations/110a_p17d_legacy_position_project_scope.sql` exists; old manifest expected last ledger ID 71/next 72; audit snapshot reported Production ledger at 84 | Reconcile migration identity, ordering, hash, preconditions, idempotency and current schema before seeking exact owner approval; never replay stale manifest blindly |
+| AIS-AUD-04 | AIS source coverage is absent | Snapshot: `maritime_data_sources` 0 rows | Keep live AIS status unavailable until a licensed provider/source is configured and freshness/provenance are verified |
+| AIS-AUD-05 | One vessel position is pending without source linkage | Snapshot: `vessel_tracking_positions` 1 row, pending, `source_id` absent | Determine provenance and intended fixture/legacy status; do not infer or fabricate source linkage |
+| AIS-AUD-06 | Control Tower is not yet a verified operational aggregate | Workspace says unavailable; source coverage is absent and legacy policy gate fails | Build/verify authorized aggregation only after data scope is safe; separate unknown/unavailable/stale from zero and from operational readiness |
+
+### P65.10.4 — Identity, role governance and simulated personas
+
+| ID | Finding | Audit evidence/status | Required action |
+|---|---|---|---|
+| ID-AUD-01 | 24 application user records, only one Neon Auth-linked | Count was reported by the audit; owner clarified that the linked account is the real Admin and the other 23 are intentionally synthetic personas | Apply P65.9 correction: not a defect, do not link synthetic personas to Auth |
+| ID-AUD-02 | Neon Auth webhook/provisioning not configured | Earlier audit snapshot reported webhook disabled | Conditional only for future real human onboarding; not a blocker for current synthetic training personas |
+| ID-AUD-03 | Buyer identity mapping and visibility grants empty | Snapshot: 0 buyer mappings and 0 grants | Treat as a Buyer workflow/fixture acceptance gap only if Buyer portal is in current trial scope; do not classify synthetic personas as failed identity provisioning |
+| ID-AUD-04 | PM role assignments and PM appointments are inconsistent | Snapshot: 2 active Projects, 4 active PM role assignments, 0 `pm_appointments` records | Verify intended legacy assignment records and implement/validate Admin appointment-first flow; do not infer completed appointment from role assignment |
+| ID-AUD-05 | PM appointment-first rule is not yet evidenced end-to-end | Owner rule: Admin appoints PM first, then PM creates Project | Add positive/negative workflow tests, including no Project creation before valid appointment and no cross-Project PM access |
+
+### P65.10.5 — Admin UX and route integration
+
+| ID | Finding | Audit evidence/status | Required action |
+|---|---|---|---|
+| UX-AUD-01 | Admin Control Center component may not be the active dashboard implementation | Audit reported `AdminControlCenter.tsx` exists while active `/` route renders `RoleDashboardPage.tsx`; a separate `DashboardPage` wrapper references Admin Control Center but is not used by the active route | Verify current route tree and unify on one active Admin dashboard; do not create a third dashboard |
+| UX-AUD-02 | Workspace context mixes platform-wide and project-scoped language | Observed in owner-provided Workspace Admin content | Separate global Admin governance context from explicit Project inspection context |
+| UX-AUD-03 | Project UUID is surfaced as primary identity in one context | Observed in owner-provided Workspace Admin content | Show Project name first; UUID only as secondary technical metadata |
+| UX-AUD-04 | Control Tower shortcut resolves to Reports rather than a completed Control Tower experience | Observed in supplied dashboard content and audit notes | Route to the actual authorized Control Tower view when available; otherwise label as blocked/unavailable |
+| UX-AUD-05 | Export-process readiness is incomplete across multiple domains | Workspace lists partial, read-only, draft-local, not-integrated and not-available statuses | Use one capability/readiness contract sourced from API; never imply an integration is live from a navigation shortcut |
+
+### P65.10.6 — Domain integration gaps retained for end-to-end acceptance
+
+The following remain distinct product acceptance gaps. A visible workflow or existing table does not by itself prove end-to-end integration.
+
+1. **Production and Quality:** connect Production Batch, Packing Batch, QC Sample, Lab Result and QA Release to traceable readiness metrics and project-scoped API/RLS.
+2. **Warehouse and Inventory:** resolve the observed missing permission context for the selected Project; test receipts, lots, reservations, adjustments and inventory traceability without expanding roles arbitrarily.
+3. **Port and Loading:** reconcile actual quantity, loading shifts, survey, acknowledgement, laytime and source evidence; planned/allocated/loaded/shipped quantities must remain distinct.
+4. **Field Capture:** validate server-side upload, object ownership, metadata, checksum, offline queue, retry, conflict resolution and sync persistence. Local IndexedDB drafts are not server acceptance.
+5. **Customs and Permits:** provide evidence-based status and manual verification where official API integration is unavailable. Never fabricate PEB/NPE, Lartas, COO/e-SKA or authority acceptance.
+6. **Quantity/document reconciliation:** connect contract → receipt → inventory lot → truck → loading tally/survey → B/L → PEB/NPE with evidence references and explainable variance.
+7. **External cross-check:** BPS/UN Comtrade/OSM or other open sources are context/anomaly checks, not transaction evidence or official authorization.
+8. **Export documents and LC:** validate field-level completeness, LC checks, source evidence, versioning and authorized review.
+9. **Finance and Accounting:** verify report data and role boundaries. Payment/bank execution remains deliberately out of scope and must not be reintroduced as a blocker or feature request.
+10. **Object storage:** previous storage round-trip result was reported PASS in the latest audit context; preserve it as a scoped test only and re-run against current Production configuration when acceptance requires it. Do not confuse presigned/mock tests with a real provider round-trip.
+
+### P65.10.7 — Corrected priority and dependency register
+
+- **S1 / release blockers:** stale production deployment relative to final source; unsafe or unverified AIS scope/policy gate; unprotected main/production release governance; active CI dependency on additional Neon branch; unverified simulation isolation/role-preview security; critical domain workflow or RLS defects proven by tests.
+- **S2 / major acceptance:** Admin route/context mismatch; PM appointment-first evidence; Buyer visibility workflow if in current release scope; export process integration/readiness gaps; Field Capture server sync; reconciliation; domain-specific acceptance gaps.
+- **Conditional external/owner dependencies:** Neon Auth webhook and real-user provisioning only when onboarding real human users; AIS provider/license; official customs/permit sources; owner manual training walkthrough.
+- **Not a blocker:** the 23 synthetic persona records being unlinked from Neon Auth, by explicit owner clarification.
+- **Not in scope:** payment execution through PKE.
+
+### P65.10.8 — Audit limitations and evidence discipline
+
+- This register records the findings and measurements surfaced during the 6 December 2026 audit. Counts and configuration states are snapshots, not permanent truths.
+- Where this section says “reported snapshot”, the next implementation pass must re-run the exact query/API/workflow and record current evidence before changing status.
+- The user-provided Workspace Admin extract is evidence of what that screen displayed, not independent proof of underlying API/database behavior.
+- Do not label an item PASS solely because a component exists, a route loads, a CI workflow passed, or a dashboard renders.
+- No SQL migration, RLS policy, user identity, database record, branch protection, Neon protection, or deployment setting was changed by adding this documentation section.
+- Continue the work on the existing Git `main` branch and the single designated Neon Production branch/database. No new branch or separate database is authorized by this audit.
+

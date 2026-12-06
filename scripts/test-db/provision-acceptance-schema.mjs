@@ -1,0 +1,125 @@
+import { spawn } from "node:child_process";
+import pg from "pg";
+
+const { Pool } = pg;
+const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
+const SOURCE_DATABASE = "neondb";
+const TARGET_DATABASE = "pke_acceptance";
+const OWNER_ROLE = "neondb_owner";
+
+function parseTarget(raw, expectedDatabase, label) {
+  if (!raw) throw new Error(label + " is required.");
+  const url = new URL(raw);
+  const host = url.hostname.replace(/-pooler(?=\.)/, "");
+  const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
+  const username = decodeURIComponent(url.username);
+  if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error(label + " must be PostgreSQL.");
+  if (host !== EXPECTED_HOST) throw new Error(label + " must use the approved Production branch endpoint.");
+  if (database !== expectedDatabase) throw new Error(label + " must target " + expectedDatabase + ".");
+  if (username !== OWNER_ROLE) throw new Error(label + " must use the controlled schema-owner role.");
+  if (!["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode") || "")) {
+    throw new Error(label + " must require TLS.");
+  }
+  return { url, database, host };
+}
+
+function run(command, args, input) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+    const stdout = [];
+    const stderr = [];
+    child.stdout.on("data", (chunk) => stdout.push(chunk));
+    child.stderr.on("data", (chunk) => stderr.push(chunk));
+    child.once("error", reject);
+    child.once("close", (code) => {
+      if (code !== 0) return reject(new Error(command + " failed (" + code + "): " + Buffer.concat(stderr).toString("utf8").slice(-4000)));
+      resolve(Buffer.concat(stdout));
+    });
+    if (input) child.stdin.end(input);
+    else child.stdin.end();
+  });
+}
+
+async function relationCount(pool) {
+  const result = await pool.query(`
+    SELECT count(*)::int AS n
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth')
+      AND n.nspname NOT LIKE 'pg_toast%'
+      AND c.relkind IN ('r','p','v','m','f','S')
+  `);
+  return result.rows[0].n;
+}
+
+async function main() {
+  const sourceRaw = process.env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL;
+  const targetRaw = process.env.PKE_ACCEPTANCE_OWNER_DATABASE_URL;
+  const source = parseTarget(sourceRaw, SOURCE_DATABASE, "PKE_ACCEPTANCE_SOURCE_DATABASE_URL");
+  const target = parseTarget(targetRaw, TARGET_DATABASE, "PKE_ACCEPTANCE_OWNER_DATABASE_URL");
+  if (source.host !== target.host) throw new Error("Source and target must be the same approved Neon branch.");
+  const sourcePool = new Pool({ connectionString: sourceRaw, max: 1, ssl: { rejectUnauthorized: true } });
+  const targetPool = new Pool({ connectionString: targetRaw, max: 1, ssl: { rejectUnauthorized: true } });
+  try {
+    const identity = await Promise.all([
+      sourcePool.query("SELECT current_database() AS db, current_user AS usr, rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user"),
+      targetPool.query("SELECT current_database() AS db, current_user AS usr, rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user"),
+    ]);
+    for (const [i, expected] of [[0, SOURCE_DATABASE], [1, TARGET_DATABASE]]) {
+      const row = identity[i].rows[0];
+      if (!row || row.db !== expected || row.usr !== OWNER_ROLE || row.rolsuper || row.rolbypassrls) {
+        throw new Error("Schema provisioning identity proof failed for " + expected + ".");
+      }
+    }
+    const existing = await relationCount(targetPool);
+    if (existing !== 0) throw new Error("Acceptance target is not empty; refusing to overwrite existing schema or data.");
+    const sourceRelations = await relationCount(sourcePool);
+    if (sourceRelations < 100) throw new Error("Source schema inventory is unexpectedly small; refusing an incomplete export.");
+
+    const dump = await run("pg_dump", [
+      "--schema-only",
+      "--no-owner",
+      "--no-comments",
+      "--exclude-schema=neon_auth",
+      "--format=plain",
+      "--no-password",
+      sourceRaw,
+    ]);
+    if (!dump.length) throw new Error("Schema-only export returned no SQL.");
+    await run("psql", [
+      "--no-psqlrc",
+      "--set", "ON_ERROR_STOP=1",
+      "--single-transaction",
+      "--no-password",
+      targetRaw,
+    ], dump);
+
+    const targetRelations = await relationCount(targetPool);
+    const targetCounts = await targetPool.query(`
+      SELECT
+        (SELECT count(*)::int FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','neon_auth')) AS tables_and_views,
+        (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth')) AS functions,
+        (SELECT count(*)::int FROM pg_policies WHERE schemaname NOT IN ('pg_catalog','information_schema','neon_auth')) AS policies,
+        (SELECT count(*)::int FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth') AND NOT t.tgisinternal) AS triggers
+    `);
+    if (targetRelations < sourceRelations - 5) {
+      throw new Error("Schema verification failed: target relation count is materially below source.");
+    }
+    console.log(JSON.stringify({
+      status: "SCHEMA_ONLY_PROVISIONED",
+      sourceDatabase: SOURCE_DATABASE,
+      targetDatabase: TARGET_DATABASE,
+      sourceRelations,
+      targetRelations,
+      schemaObjects: targetCounts.rows[0],
+      dataRowsCopied: 0,
+      excludedSchema: "neon_auth",
+    }, null, 2));
+  } finally {
+    await Promise.all([sourcePool.end(), targetPool.end()]);
+  }
+}
+
+main().catch((error) => {
+  console.error("ACCEPTANCE_SCHEMA_PROVISION_BLOCKED:", error?.message || "unknown error");
+  process.exitCode = 1;
+});

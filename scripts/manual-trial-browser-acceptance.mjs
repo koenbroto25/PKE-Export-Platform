@@ -220,14 +220,19 @@ try{
  // Exercise the synthetic Field Capture UI and server receipt in the same in-memory dataset.
  await login(participantPage,"field_manager");
  await selectProject(participantPage);
+ await participantPage.setViewportSize({width:390,height:844});
  await participantPage.goto(frontUrl+"/field");
  await participantPage.getByRole("heading",{name:"Field Capture"}).waitFor();
  await participantPage.getByLabel("Tugas / Assignment").selectOption("DEMO-WORK-0004");
  await participantPage.getByLabel("Catatan lapangan").fill("Synthetic field checkpoint for Buyer visibility backtest.");
+ await participantPage.context().setOffline(true);
  await participantPage.getByRole("button",{name:"Simpan draft offline"}).click();
  const fieldDraft=participantPage.locator(".data-list-row").filter({hasText:"Capture dispatch readiness evidence"}).first();
  await fieldDraft.waitFor({state:"visible"});
+ await fieldDraft.getByRole("button",{name:"Sync"}).waitFor({state:"visible"});
+ await participantPage.context().setOffline(false);
  await fieldDraft.getByRole("button",{name:"Sync"}).click();
+ await participantPage.setViewportSize({width:1280,height:900});
  await participantPage.getByText("Capture diterima server dan receipt disimpan.",{exact:true}).waitFor({timeout:20000});
  await participantPage.getByText("Submission server",{exact:true}).waitFor();
  await signOut(participantPage);

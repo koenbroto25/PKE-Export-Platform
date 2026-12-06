@@ -2736,6 +2736,7 @@ function ProjectDetailPage({ activeUser, onNotice }: { activeUser?: AnyRecord; o
   const documents = useLoad<any>(() => id && canDocuments ? get('/projects/'+encodeURIComponent(id)+'/documents') : Promise.resolve({documents:[]}), [id,canDocuments]);
   const requirements = useLoad<any>(() => id && canDocuments ? get('/projects/'+encodeURIComponent(id)+'/document-requirements') : Promise.resolve({documentRequirements:[]}), [id,canDocuments]);
   const supply = useLoad<any>(() => id && canPks ? get('/projects/'+encodeURIComponent(id)+'/pks-sites') : Promise.resolve({participations:[]}), [id,canPks]);
+  const progress = useLoad<any>(() => id && canTasks ? get('/projects/'+encodeURIComponent(id)+'/progress-summary') : Promise.resolve(null), [id,canTasks]);
   const sources = {
     contracts:{label:'Contracts',rows:contracts.loading ? [] : contracts.data?.contracts||[],loading:contracts.loading,error:contracts.error,available:true,authorized:canContracts,payloadValid:Array.isArray(contracts.data?.contracts)},
     programs:{label:'Contract Programs',rows:programs.loading ? [] : programs.data?.contractPrograms||[],loading:programs.loading,error:programs.error,available:true,authorized:canContracts,payloadValid:Array.isArray(programs.data?.contractPrograms)},
@@ -2758,7 +2759,7 @@ function ProjectDetailPage({ activeUser, onNotice }: { activeUser?: AnyRecord; o
     <PageTitle eyebrow="PROJECT WORKSPACE" title={detailIsCurrent ? (detail.data?.project?.name || 'Project 360') : 'Project 360'} subtitle="Lifecycle, dependency, evidence and next-action view for the selected export project." actions={<button className="secondary-button" onClick={()=>navigate('/projects')}><ArrowLeft size={16}/> Kembali</button>}/>
     {detail.loading ? <Loading text="Memuat project dan source terkait…"/> : detail.error ? <ErrorState message={detail.error} retry={detail.refresh}/> : !detailIsCurrent ? <Loading text="Memuat project dan source terkait…"/> : <>
       <div className="form-actions project-detail-actions">{hasProjectPermission("project.update", activeUser) && <ActionButton onClick={() => navigate("/projects/" + id + "/edit")}>Edit Project</ActionButton>}{hasProjectPermission("project.configuration.manage", activeUser) && <ActionButton variant="secondary" onClick={() => navigate("/projects/" + id + "/configuration")}>Konfigurasi</ActionButton>}{hasAnyProjectPermission(["project.members.view", "project.members.manage"], activeUser) && <ActionButton variant="secondary" onClick={() => navigate("/projects/" + id + "/members")}>Anggota</ActionButton>}{hasProjectPermission("project.roles.manage", activeUser) && <ActionButton variant="secondary" onClick={() => navigate("/projects/" + id + "/roles")}>Role</ActionButton>}</div>
-      <PMProject360 project={detail.data?.project} sources={sources} projectId={id||''} freshness={sourceFreshness} allowedPages={visiblePageKeys(activeUser || {})}/>
+      <PMProject360 project={detail.data?.project} sources={sources} projectId={id||''} freshness={sourceFreshness} allowedPages={visiblePageKeys(activeUser || {})} progressSummary={progress.data} progressLoading={progress.loading} progressError={progress.error} progressAuthorized={canTasks}/>
     </>}
   </div>;
 };

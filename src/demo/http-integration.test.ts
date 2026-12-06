@@ -4,6 +4,7 @@ import { registerDemoApiRoutes } from "./routes.ts";
 import { getDemoState, resetDemoState } from "./store.ts";
 import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
 import { mapSd176ScenarioToManualTrial } from "./sd176-api-adapter.ts";
+import { runSd176Backtest, SD176_BACKTEST_CASES } from "../simulation/sd176-backtest.ts";
 
 let server: any;
 let baseUrl = "";
@@ -1658,6 +1659,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
                 "approval_event_id": "SD-APPROVAL-EVT-001"
           }
     });
+    const backtestCases = [{"id":"SD-CASE-001","name":"SD-CASE-001 | Full module backtest","faults":[],"expected":"complete"},{"id":"SD-CASE-002","name":"SD-CASE-002 | Full module backtest","faults":["PM_NOT_APPOINTED"],"expected":"blocked"},{"id":"SD-CASE-003","name":"SD-CASE-003 | Full module backtest","faults":["BUYER_MAPPING_MISSING"],"expected":"blocked"},{"id":"SD-CASE-004","name":"SD-CASE-004 | Full module backtest","faults":["SUPPLY_CAPACITY_SHORTAGE"],"expected":"blocked"},{"id":"SD-CASE-005","name":"SD-CASE-005 | Full module backtest","faults":["QUALITY_HOLD"],"expected":"blocked"},{"id":"SD-CASE-006","name":"SD-CASE-006 | Full module backtest","faults":["INVENTORY_SHORTAGE"],"expected":"incomplete"},{"id":"SD-CASE-007","name":"SD-CASE-007 | Full module backtest","faults":["PORT_UNVERIFIED"],"expected":"blocked"},{"id":"SD-CASE-008","name":"SD-CASE-008 | Full module backtest","faults":["AIS_UNAVAILABLE"],"expected":"incomplete"},{"id":"SD-CASE-009","name":"SD-CASE-009 | Full module backtest","faults":["LOADING_QUANTITY_MISMATCH"],"expected":"conflict"},{"id":"SD-CASE-010","name":"SD-CASE-010 | Full module backtest","faults":["DOCUMENT_GAP"],"expected":"incomplete"},{"id":"SD-CASE-011","name":"SD-CASE-011 | Full module backtest","faults":["REGULATORY_UNVERIFIED"],"expected":"blocked"},{"id":"SD-CASE-012","name":"SD-CASE-012 | Full module backtest","faults":["FX_VARIANCE"],"expected":"review"},{"id":"SD-CASE-013","name":"SD-CASE-013 | Full module backtest","faults":["JOURNAL_UNBALANCED"],"expected":"blocked"},{"id":"SD-CASE-014","name":"SD-CASE-014 | Full module backtest","faults":["DOCUMENT_STORAGE_MISSING"],"expected":"incomplete"},{"id":"SD-CASE-015","name":"SD-CASE-015 | Full module backtest","faults":["SETTLEMENT_PENDING"],"expected":"incomplete"},{"id":"SD-CASE-016","name":"SD-CASE-016 | Full module backtest","faults":["CROSS_PROJECT_REFERENCE"],"expected":"blocked"},{"id":"SD-CASE-017","name":"SD-CASE-017 | Full module backtest","faults":["IDEMPOTENCY_CONFLICT"],"expected":"conflict"},{"id":"SD-CASE-018","name":"SD-CASE-018 | Full module backtest","faults":["ROLE_SCOPE_VIOLATION"],"expected":"blocked"},{"id":"SD-CASE-019","name":"SD-CASE-019 | Full module backtest","faults":["NEGATIVE_QUANTITY"],"expected":"blocked"},{"id":"SD-CASE-020","name":"SD-CASE-020 | Full module backtest","faults":["DOWNSTREAM_REVALIDATION_REQUIRED"],"expected":"incomplete"}];
     const sd = mapSd176ScenarioToManualTrial({
       scenario_code:"SD-176-ALL-MODULES",
       project_id:"d0000000-0000-4000-8000-000000000002",
@@ -1674,10 +1676,15 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
           no_real_document_claims:true,
         },
         module_coverage:Object.keys(sourceModuleData),
-        backtest_cases:[{"id":"SD-CASE-001","name":"SD-CASE-001 | Full module backtest","faults":[],"expected":"complete"},{"id":"SD-CASE-002","name":"SD-CASE-002 | Full module backtest","faults":["PM_NOT_APPOINTED"],"expected":"blocked"},{"id":"SD-CASE-003","name":"SD-CASE-003 | Full module backtest","faults":["BUYER_MAPPING_MISSING"],"expected":"blocked"},{"id":"SD-CASE-004","name":"SD-CASE-004 | Full module backtest","faults":["SUPPLY_CAPACITY_SHORTAGE"],"expected":"blocked"},{"id":"SD-CASE-005","name":"SD-CASE-005 | Full module backtest","faults":["QUALITY_HOLD"],"expected":"blocked"},{"id":"SD-CASE-006","name":"SD-CASE-006 | Full module backtest","faults":["INVENTORY_SHORTAGE"],"expected":"incomplete"},{"id":"SD-CASE-007","name":"SD-CASE-007 | Full module backtest","faults":["PORT_UNVERIFIED"],"expected":"blocked"},{"id":"SD-CASE-008","name":"SD-CASE-008 | Full module backtest","faults":["AIS_UNAVAILABLE"],"expected":"incomplete"},{"id":"SD-CASE-009","name":"SD-CASE-009 | Full module backtest","faults":["LOADING_QUANTITY_MISMATCH"],"expected":"conflict"},{"id":"SD-CASE-010","name":"SD-CASE-010 | Full module backtest","faults":["DOCUMENT_GAP"],"expected":"incomplete"},{"id":"SD-CASE-011","name":"SD-CASE-011 | Full module backtest","faults":["REGULATORY_UNVERIFIED"],"expected":"blocked"},{"id":"SD-CASE-012","name":"SD-CASE-012 | Full module backtest","faults":["FX_VARIANCE"],"expected":"review"},{"id":"SD-CASE-013","name":"SD-CASE-013 | Full module backtest","faults":["JOURNAL_UNBALANCED"],"expected":"blocked"},{"id":"SD-CASE-014","name":"SD-CASE-014 | Full module backtest","faults":["DOCUMENT_STORAGE_MISSING"],"expected":"incomplete"},{"id":"SD-CASE-015","name":"SD-CASE-015 | Full module backtest","faults":["SETTLEMENT_PENDING"],"expected":"incomplete"},{"id":"SD-CASE-016","name":"SD-CASE-016 | Full module backtest","faults":["CROSS_PROJECT_REFERENCE"],"expected":"blocked"},{"id":"SD-CASE-017","name":"SD-CASE-017 | Full module backtest","faults":["IDEMPOTENCY_CONFLICT"],"expected":"conflict"},{"id":"SD-CASE-018","name":"SD-CASE-018 | Full module backtest","faults":["ROLE_SCOPE_VIOLATION"],"expected":"blocked"},{"id":"SD-CASE-019","name":"SD-CASE-019 | Full module backtest","faults":["NEGATIVE_QUANTITY"],"expected":"blocked"},{"id":"SD-CASE-020","name":"SD-CASE-020 | Full module backtest","faults":["DOWNSTREAM_REVALIDATION_REQUIRED"],"expected":"incomplete"}],
+        backtest_cases:backtestCases,
         module_data:sourceModuleData,
       },
     });
+    expect(backtestCases.map(({id, faults, expected}) => ({id, faults, expected}))).toEqual(
+      SD176_BACKTEST_CASES.map(({id, faults, expected}) => ({id, faults, expected})),
+    );
+    const sdBacktest = runSd176Backtest(sd.moduleData, backtestCases);
+    expect(sdBacktest.summary).toEqual({ total: 20, passed: 20, failed: 0 });
     expect(Object.keys(sd.moduleData)).toHaveLength(23);
     expect(sd.moduleData.procurement.purchase_order_id).toBe("SD-PO-001");
     expect(sd.moduleData.production.actual_mt).toBe(4920);

@@ -21,7 +21,7 @@ describe("Neon private object storage UAT simulation/backtest", () => {
     const fetchImpl = vi.fn() as unknown as typeof fetch;
     const storage = createStorage(fetchImpl);
     const result = await storage.presignedUpload(
-      "uat-backtest/project-1/evidence.txt",
+      "SD-UAT-BACKTEST/project-1/evidence.txt",
       "text/plain",
       12,
     );
@@ -29,7 +29,7 @@ describe("Neon private object storage UAT simulation/backtest", () => {
 
     expect(url.protocol).toBe("https:");
     expect(url.hostname).toBe("storage.example.test");
-    expect(url.pathname).toBe("/pke-private-documents/uat-backtest/project-1/evidence.txt");
+    expect(url.pathname).toBe("/pke-private-documents/SD-UAT-BACKTEST/project-1/evidence.txt");
     expect(url.searchParams.get("X-Amz-Algorithm")).toBe("AWS4-HMAC-SHA256");
     expect(url.searchParams.get("X-Amz-Expires")).toBe("900");
     expect(url.searchParams.get("X-Amz-SignedHeaders")).toContain("content-type");
@@ -62,14 +62,14 @@ describe("Neon private object storage UAT simulation/backtest", () => {
 
     const storage = createStorage(fetchImpl);
     const result = await storage.uploadObject(
-      "uat-backtest/project-1/evidence.txt",
+      "SD-UAT-BACKTEST/project-1/evidence.txt",
       "text/plain",
       payload,
       sha256(payload),
     );
 
     expect(calls).toEqual(["PUT", "HEAD", "GET"]);
-    expect(result.objectKey).toBe("uat-backtest/project-1/evidence.txt");
+    expect(result.objectKey).toBe("SD-UAT-BACKTEST/project-1/evidence.txt");
     expect(result.size).toBe(payload.length);
     expect(result.sha256).toBe(sha256(payload));
     expect(result.etag).toBe('"uat-etag"');
@@ -80,7 +80,7 @@ describe("Neon private object storage UAT simulation/backtest", () => {
     const storage = createStorage(fetchImpl);
     const payload = Buffer.from("evidence");
     await expect(storage.uploadObject(
-      "uat-backtest/project-1/evidence.txt",
+      "SD-UAT-BACKTEST/project-1/evidence.txt",
       "text/plain",
       payload,
       "0".repeat(64),
@@ -92,9 +92,9 @@ describe("Neon private object storage UAT simulation/backtest", () => {
     const fetchImpl = vi.fn() as unknown as typeof fetch;
     const storage = createStorage(fetchImpl);
     await expect(storage.presignedUpload("../outside.txt", "text/plain", 1)).rejects.toThrow("path traversal");
-    await expect(storage.presignedUpload("uat-backtest/file.exe", "application/x-msdownload", 1)).rejects.toThrow("MIME type not allowed");
-    await expect(storage.presignedUpload("uat-backtest/empty.txt", "text/plain", 0)).rejects.toThrow("greater than 0");
-    await expect(storage.presignedUpload("uat-backtest/large.txt", "text/plain", 50 * 1024 * 1024 + 1)).rejects.toThrow("exceeds");
+    await expect(storage.presignedUpload("SD-UAT-BACKTEST/file.exe", "application/x-msdownload", 1)).rejects.toThrow("MIME type not allowed");
+    await expect(storage.presignedUpload("SD-UAT-BACKTEST/empty.txt", "text/plain", 0)).rejects.toThrow("greater than 0");
+    await expect(storage.presignedUpload("SD-UAT-BACKTEST/large.txt", "text/plain", 50 * 1024 * 1024 + 1)).rejects.toThrow("exceeds");
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -111,8 +111,8 @@ describe("Neon private object storage UAT simulation/backtest", () => {
     });
     expect(noCredentials.status().available).toBe(false);
     expect(noEndpoint.status().available).toBe(false);
-    await expect(noCredentials.presignedDownload("uat-backtest/file.txt")).rejects.toThrow("credentials not configured");
-    await expect(noEndpoint.presignedUpload("uat-backtest/file.txt", "text/plain", 1)).rejects.toThrow("endpoint is not configured");
+    await expect(noCredentials.presignedDownload("SD-UAT-BACKTEST/file.txt")).rejects.toThrow("credentials not configured");
+    await expect(noEndpoint.presignedUpload("SD-UAT-BACKTEST/file.txt", "text/plain", 1)).rejects.toThrow("endpoint is not configured");
   });
 
   it("cleans up the object when provider read-back checksum verification fails", async () => {
@@ -137,7 +137,7 @@ describe("Neon private object storage UAT simulation/backtest", () => {
 
     const storage = createStorage(fetchImpl);
     await expect(storage.uploadObject(
-      "uat-backtest/project-1/corrupt.txt",
+      "SD-UAT-BACKTEST/project-1/corrupt.txt",
       "text/plain",
       payload,
       sha256(payload),

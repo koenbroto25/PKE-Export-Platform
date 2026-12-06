@@ -105,7 +105,9 @@ describe("P20 UX master-data and Project Manager contracts", () => {
     expect(dashboard).toContain("sourceFailed");
     expect(dashboard).toContain("Workspace tidak termasuk permission aktif pada Project ini");
     expect(dashboard).toContain("Belum tersedia");
-    expect(dashboard).toContain("UX-02 · ADMIN CONTROL CENTER");
+    expect(dashboard).toContain("import AdminControlCenter from './AdminControlCenter'");
+    expect(dashboard).toContain("<AdminControlCenter");
+    expect(read("frontend/src/AdminControlCenter.tsx")).toContain("Admin Control Center");
     expect(dashboard).toContain("UX-03 · PROJECT MANAGER COCKPIT");
     expect(dashboard).toContain("Project-scoped");
   });

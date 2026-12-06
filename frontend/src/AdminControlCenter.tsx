@@ -32,6 +32,9 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
   const taskStatusBreakdown = taskStatusesKnown
     ? Object.entries(tasks.reduce((acc:Record<string,number>, t) => { const status=String(t.status).trim().toLowerCase(); acc[status]=(acc[status]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1])
     : [];
+  const blockerTasks = tasks.filter(t => t.status === 'blocked' || t.is_overdue === true);
+  const blockerByRole = Object.entries(blockerTasks.reduce((acc:Record<string,number>, t) => { const role=String(t.owner_role_code || 'unassigned'); acc[role]=(acc[role]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1]);
+  const blockerMax = blockerByRole.length ? Math.max(1,...blockerByRole.map(([,n])=>n)) : 1;
   return <div className="admin-control-center">
     <UXPanel title="Admin Control Center" subtitle="Portfolio oversight, governance entry points, and verified operational attention. Unknown indicators are not treated as healthy." action={<button className="secondary-button" onClick={refresh} disabled={loading}>Refresh</button>}>
       {errors?.length ? <UXError title="Sebagian sumber tidak dapat diverifikasi" detail={errors.join(' · ')} retry={refresh}/> : null}
@@ -56,7 +59,10 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
         <div className="ux-dashboard-legend">{taskStatusBreakdown.map(([status,count],i)=><div key={status}><span className={'ux-dashboard-dot ux-dashboard-segment-'+(i%5)}/><span>{status.replaceAll('_',' ')}</span><strong>{count} ({(Number(count)/tasks.length*100).toFixed(0)}%)</strong></div>)}</div>
       </div>}
     </UXPanel>
-    <UXPanel title="Target vs actual schedule" subtitle="Status schedule belum dapat dihitung secara sah. Diperlukan baseline bertanggal, bobot milestone/work item, dan actual accepted progress."><UXStateBadge state="unknown" label="UNCONFIGURED · Baseline dan bobot aktual belum tersedia"/></UXPanel>
+    <UXPanel title="Blocker concentration by responsible role" subtitle="Jumlah task blocked atau overdue per owner role; satu task dihitung satu kali dalam kategori role-nya.">
+      {!taskSourceAvailable ? <UXStateBadge state="unknown" label="Task source belum terverifikasi"/> : blockerTasks.length===0 ? <UXEmpty title="No Data" description="Tidak ada task blocked/overdue pada scope task yang dikembalikan API."/> : <div className="ux-dashboard-chart">{blockerByRole.map(([role,count])=><div className="ux-dashboard-blocker-row" key={role}><span>{role.replaceAll('_',' ')}</span><div className="ux-dashboard-chart-bar"><span className="ux-dashboard-segment ux-dashboard-segment-2" style={{width:(Number(count)/blockerMax*100)+'%'}}/></div><strong>{count}</strong></div>)}</div>}
+    </UXPanel>
+        <UXPanel title="Target vs actual schedule" subtitle="Status schedule belum dapat dihitung secara sah. Diperlukan baseline bertanggal, bobot milestone/work item, dan actual accepted progress."><UXStateBadge state="unknown" label="UNCONFIGURED · Baseline dan bobot aktual belum tersedia"/></UXPanel>
     
     <UXPanel title="Prioritas tindakan Admin" subtitle="Shortcut menuju sumber resmi untuk melakukan review atau tindakan; panel ini tidak mengubah status governance secara otomatis.">
       <div className="ux-exception-list">
@@ -72,7 +78,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
         {taskSourceAvailable && uniqueExceptions.length > 0 ? <div className="ux-exception-list">{uniqueExceptions.slice(0,8).map(t=>{
           const reasons=[t.is_overdue===true?'Overdue':null,t.status==='blocked'?'Blocked':null,!t.assignee_user_id&&['open','in_progress','blocked','submitted'].includes(t.status)?'Unassigned':null].filter(Boolean);
           return <div className={`ux-exception ${t.is_overdue===true||t.status==='blocked'?'ux-exception-critical':''}`} key={t.id||t.title}>
-            <div className="ux-exception-copy"><strong>{t.title||'Task tanpa judul'}</strong><span>{reasons.join(' · ')} · Status: {t.status||'unknown'}</span><small>{t.id||'ID tidak tersedia'}{t.due_at?' · Due: '+t.due_at:''}</small></div>
+            <div className="ux-exception-copy"><strong>{t.title||'Task tanpa judul'}</strong><span>{reasons.join(' · ')} · Status: {t.status||'unknown'}</span><small>{t.project_name ? 'Project: '+t.project_name+' · ' : ''}{t.id||'ID tidak tersedia'}{t.due_at?' · Due: '+t.due_at:''}</small></div>
             {canOpen('my-work') ? <Link className="ux-action-link" to="/my-work">Review task →</Link> : <span className="ux-stage-meta">Access not granted</span>}
           </div>;
         })}</div> : null}

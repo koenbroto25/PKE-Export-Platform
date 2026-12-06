@@ -1,0 +1,50 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { isTestMode } from "./auth.js";
+
+const original = {
+  nodeEnv: process.env.NODE_ENV,
+  acceptance: process.env.PKE_ACCEPTANCE_TEST_MODE,
+  database: process.env.DATABASE_URL,
+  local: process.env.LOCAL_TEST_DATABASE_URL,
+};
+
+afterEach(() => {
+  if (original.nodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = original.nodeEnv;
+  if (original.acceptance === undefined) delete process.env.PKE_ACCEPTANCE_TEST_MODE; else process.env.PKE_ACCEPTANCE_TEST_MODE = original.acceptance;
+  if (original.database === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = original.database;
+  if (original.local === undefined) delete process.env.LOCAL_TEST_DATABASE_URL; else process.env.LOCAL_TEST_DATABASE_URL = original.local;
+});
+
+describe("acceptance-only ephemeral JWT boundary", () => {
+  it("enables ephemeral JWTs only for the exact acceptance database and runtime role", () => {
+    process.env.NODE_ENV = "test";
+    process.env.PKE_ACCEPTANCE_TEST_MODE = "true";
+    process.env.DATABASE_URL = "postgresql://app_runtime_secure:secret@ep-odd-resonance-b3zb42fw-pooler.c-4.ap-southeast-1.aws.neon.tech/pke_acceptance?sslmode=require";
+    delete process.env.LOCAL_TEST_DATABASE_URL;
+    expect(isTestMode()).toBe(true);
+  });
+
+  it.each([
+    "postgresql://app_runtime_secure:secret@ep-odd-resonance-b3zb42fw-pooler.c-4.ap-southeast-1.aws.neon.tech/neondb?sslmode=require",
+    "postgresql://neondb_owner:secret@ep-odd-resonance-b3zb42fw-pooler.c-4.ap-southeast-1.aws.neon.tech/pke_acceptance?sslmode=require",
+    "postgresql://app_runtime_secure:secret@wrong-host.example/pke_acceptance?sslmode=require",
+    "postgresql://app_runtime_secure:secret@ep-odd-resonance-b3zb42fw-pooler.c-4.ap-southeast-1.aws.neon.tech/pke_acceptance?sslmode=disable",
+  ])("rejects an unsafe acceptance target: %s", (databaseUrl) => {
+    process.env.NODE_ENV = "test";
+    process.env.PKE_ACCEPTANCE_TEST_MODE = "true";
+    process.env.DATABASE_URL = databaseUrl;
+    delete process.env.LOCAL_TEST_DATABASE_URL;
+    expect(isTestMode()).toBe(false);
+  });
+
+  it("never enables ephemeral JWTs outside NODE_ENV=test or without explicit opt-in", () => {
+    process.env.NODE_ENV = "production";
+    process.env.PKE_ACCEPTANCE_TEST_MODE = "true";
+    process.env.DATABASE_URL = "postgresql://app_runtime_secure:secret@ep-odd-resonance-b3zb42fw-pooler.c-4.ap-southeast-1.aws.neon.tech/pke_acceptance?sslmode=require";
+    delete process.env.LOCAL_TEST_DATABASE_URL;
+    expect(isTestMode()).toBe(false);
+    process.env.NODE_ENV = "test";
+    process.env.PKE_ACCEPTANCE_TEST_MODE = "false";
+    expect(isTestMode()).toBe(false);
+  });
+});

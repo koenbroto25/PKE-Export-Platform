@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev2.99 — P39 logistics closure + release reconciliation
+# Master Implementation Plan Rev3.00 — P68 release hardening + P17-D independent review remediation
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 2.99 (2 December 2026 — P39 logistics closure + release reconciliation)  
+**Revision:** 3.00 (6 December 2026 — P68 release hardening + P17-D independent review remediation)  
 
-**Tanggal dokumen:** 30 November 2026  
+**Tanggal dokumen:** 6 December 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -13917,3 +13917,168 @@ The current Production records are test fixtures/simulation, not real business d
 8. After all source/DB acceptance and manual UAT are PASS, request the controlled Production deployment; do not deploy before that point.
 
 Every item must be reported as PASS, FAIL, BLOCKED or NOT TESTED with evidence. No claim of 100% readiness is permitted while any S1 blocker remains.
+
+
+---
+
+## P68 — Remediation execution log, Production re-audit and remaining blockers (6 December 2026)
+
+### P68.1 — Execution guardrails
+
+This continuation was executed only on the existing GitHub `main` branch and the existing Neon Production branch. No Git branch, Neon branch, database, or secondary environment was created. No Production migration was applied, no Production business rows were inserted/updated/deleted, and no Vercel deployment was initiated. Payment execution remains prohibited and is not part of the application workflow.
+
+### P68.2 — Source and CI changes completed
+
+| Area | Change | Evidence / status |
+|---|---|---|
+| Dependency Audit workflow | Push and pull-request triggers restricted to `main`; runner standardized to Ubuntu 24.04 | Commit `559b77cc6b0b354d408336402d835cc99ac0e3c6` |
+| Historical lockfile workflow | Removed obsolete `refresh-lockfiles.yml`, which checked out and pushed to `phase0/reconcile-source-20261117` | Commit `72409197c08b8036bbb3db606408145b327ebbef` |
+| Active CI workflows | Only `dependency-audit.yml` and `unit-tests.yml` remain; both target `main` for push and pull request | Rechecked workflow tree after removal |
+| P17-D verification | Added exact-hash verification for prepared Migration 110a to CI and npm scripts | `verify:p17d-110a`; CI step passed |
+| P17-D contract tests | Added test for Production ledger boundary, Project scoping, and maker-checker enforcement | `src/migration-110a-p17d-legacy-position-scope.test.ts`; included in npm test |
+| P17 migration runner | Corrected the live verification rule to validate historical P17 ledger prefix 001-071 while allowing later Production ledger rows; the old exact-count comparison would fail on the current ledger 84 | Commits `a93483669e29ad6e39561cf344edf96fb9a4a2b5`, `795e3e7c60c35f8216212314464e7b10af33cc33`, `fe5d2966b09f6f870b25ee19ca388c86d1937a92` |
+| P17 verifier messaging | Clarified that 001-071 is the historical P17 release prefix, not the current full Production ledger | Commit `795e3e7c60c35f8216212314464e7b10af33cc33` |
+
+No active GitHub Actions workflow references a historical branch after the lockfile workflow was removed.
+
+### P68.3 — CI evidence
+
+The full Unit Tests workflow for commit `72409197c08b8036bbb3db606408145b327ebbef` completed successfully:
+
+- 106/106 test files passed.
+- P17-D Migration 110a prepared-package verifier passed.
+- Backend build and API typecheck passed.
+- Production Docker build passed.
+- Frontend typecheck and build passed.
+- Loopback Manual Trial browser acceptance passed.
+- Neon private object storage PUT/HEAD/GET and SHA-256 round-trip passed.
+- Synthetic storage object cleanup passed.
+- P17, P18, PM appointment-first and other release-package checks passed.
+
+The Manual Trial browser acceptance specifically verified synthetic Buyer, Supplier, Funder, Transporter, Driver, Checker, Warehouse, Field Capture, QC-to-PM hand-off, shared multi-role training, and final-logout reset. These results apply to the isolated in-memory loopback Manual Trial environment; they do not constitute Production Neon RLS or independent Neon Auth acceptance.
+
+The subsequent P17 historical-ledger-prefix verifier changes are on `main` and their CI run must be checked at the latest HEAD before this revision is considered fully CI-closed. Do not reuse the earlier CI result as evidence for a later commit.
+
+### P68.4 — P17-D Production re-audit and Migration 110a correction
+
+Read-only Production query results on 6 December 2026:
+
+| Indicator | Actual Production result |
+|---|---:|
+| Migration ledger last ID | 84 |
+| Vessel position policies | 4 |
+| Pending vessel positions | 1 |
+| Pending legacy position with `source_id IS NULL` | 1 |
+| Source-linked positions | 0 |
+| Enabled maritime/AIS sources | 0 |
+
+The four current Production policies are:
+
+- `p17d_vessel_position_independent_review_update`
+- `p17d_vessel_position_ingest_admin_insert`
+- `pke_scope_select`
+- `vessel_tracking_accepted_project_read`
+
+The current `pke_scope_select` remains broader than the required legacy Project-scoped policy: its live expression uses `pke_has_any_project_permission` and does not bind the row to `app.current_project_id`. The three required 110a policy names are not yet present. Therefore, the Production AIS release gate remains BLOCKED; do not claim that the migration has been applied.
+
+A further security defect was found in the prepared Migration 110a package: the previous draft did not consistently enforce maker-checker for Platform Admin and Project reviewer updates, and the already-applied independent-review policy needed replacement. The prepared SQL was corrected to:
+
+1. Exclude the original creator from the Admin pending-review SELECT queue.
+2. Exclude the original creator from the Admin review UPDATE path.
+3. Recreate the Project reviewer UPDATE policy with the same maker-checker exclusion.
+4. Preserve Project context for legacy `source_id IS NULL` reads.
+5. Keep accepted licensed AIS visibility gated by source rights and Project permission.
+
+The release manifest was reconciled to the actual Production ledger boundary 84 / next ID 85. The exact SHA-256 of the corrected prepared SQL is:
+
+`7ec7e37721eca630ba04797e9e1f9bf4bdc5cc657d9692cad1a38e5e848c4a19`
+
+CI verified this exact hash and the prepared package. Owner approval remains PENDING for this exact hash. Production application remains NOT APPLIED. Any approval of an older hash is invalid for the corrected SQL.
+
+### P68.5 — Production domain and progress-baseline recheck
+
+Read-only Production counts:
+
+| Domain indicator | Count |
+|---|---:|
+| Active Projects | 2 |
+| Project work items | 0 |
+| Active PM role assignments | 4 |
+| PM appointments | 0 |
+| Buyer identity mappings | 0 |
+| Buyer visibility grants | 0 |
+| Project export documents | 0 |
+| Shipment allocations | 0 |
+| Field Capture submissions | 0 |
+| Regulatory rules | 0 |
+| PKS-port route mappings | 0 |
+| Enabled AIS sources | 0 |
+
+The two active Projects are synthetic fixtures. The 23 unlinked synthetic personas remain intentional and must not be provisioned into Neon Auth merely to make the account count appear complete.
+
+The `project_work_items` table currently has no rows and no baseline weight, planned-start, or planned-due columns. It has `due_at`, but that field alone is not an approved immutable schedule baseline. Consequently, the dashboard must continue to show schedule health as UNCONFIGURED/NO DATA. Target-vs-actual percentage, On Track, At Risk, and Behind Schedule cannot be calculated honestly until a weighted baseline and milestone model is approved and populated. No illustrative values may be presented as actual progress.
+
+### P68.6 — Branch protection, deployment and simulation boundaries
+
+**GitHub**
+- 16 branches exist in total: `main` plus 15 historical branches.
+- The GitHub branch listing reports `main.protected=false`.
+- The connected GitHub integration did not expose a writable branch-protection action in this session. Required checks and protection must be configured by the repository owner in GitHub Settings.
+- No historical branch was deleted.
+
+**Neon**
+- Three branches exist: Production plus two additional historical branches.
+- Production remains unprotected.
+- An explicit attempt to set Production `protected=true` was rejected by Neon because protected branches are not available on the current plan. This is a plan limitation, not a SQL/RLS defect.
+- No Neon branch was created or deleted.
+
+**Vercel**
+- Latest Production deployment remains READY on SHA `97a947daaf2b28955f1f234c1fcf0fade91d1066`.
+- Current GitHub `main` is ahead of that deployment.
+- No deployment was initiated. The application must not be declared released based on the older READY deployment.
+
+**Simulation and training**
+- The current Manual Trial is intentionally loopback-only, in-memory, and blocked in production mode. It supports 42 local synthetic personas and passed the automated browser acceptance above.
+- The 23 synthetic user records in Neon Production are a separate set of fixtures and are not Neon Auth identities. The local Manual Trial does not directly authenticate or impersonate those 23 database rows and does not test Production RLS.
+- A Production-safe Admin Simulation Console that selects one of the 23 database personas, keeps the real Admin as the recorded actor, applies persona permissions server-side, isolates synthetic writes, and blocks all external side effects is not yet evidenced as implemented.
+- Do not create a second database or Auth identities for the 23 fixtures as a shortcut. The single-database dual-workspace design remains the preferred direction, but its server-side isolation and RLS design must be implemented and tested before Production role preview is enabled.
+
+### P68.7 — Updated blocker register
+
+| ID | Priority | Blocker / accurate status | Required closure |
+|---|---|---|---|
+| REL-GH-01 | S1 | GitHub `main` branch protection is disabled | Owner configures protection and requires Unit Tests + Dependency Audit checks |
+| REL-NEON-01 | S1 | Neon Production protection unavailable on current plan | Owner upgrades plan or approves a compensating-control design; do not claim protected |
+| REL-DEPLOY-01 | S1 | Vercel Production deployment is stale at SHA `97a947da` | Controlled deployment only after final acceptance; no deployment now |
+| AIS-01 | S1 | Production AIS RLS gate remains unmet; corrected 110a is prepared only | Owner approves exact SHA above; then apply atomically and rerun positive/negative RLS tests |
+| AIS-02 | S2 | No enabled/licensed external AIS source; 0 source-linked positions | Owner supplies a provider/license decision; no invented vessel data |
+| DASH-01 | S1 | No work items or approved weighted schedule baseline | Define baseline, weights, milestone and revision-history model; then populate controlled synthetic fixtures |
+| SIM-01 | S1 for remote training | No Production-safe Simulation Console for the 23 database personas | Implement Admin-attributed persona preview, server-side permission simulation, synthetic-data isolation and external-side-effect denial |
+| UAT-01 | S1 | Local Manual Trial automated acceptance passed; owner walkthrough of the 23 Neon personas is not yet possible through a Production-safe preview path | Close SIM-01 or approve an explicit local-only training acceptance scope, then record role-by-role owner results |
+| PM-01 | S2 | 4 PM role assignments but 0 Production PM appointments | Do not treat unlinked synthetic personas as failed Auth accounts; verify appointment-first in isolated simulation, then verify real Auth-linked PM flow after onboarding |
+| BUY-01 | S2 | 0 Buyer mappings and 0 visibility grants in Production | Verify simulated Buyer isolation in Manual Trial; verify actual Auth mapping/grant lifecycle after a real Buyer identity is authorized |
+| OPS-01 | S1 | 0 shipment allocations and 0 project export documents | Complete synthetic contract-to-export evidence chain without treating empty tables as completed work |
+| PORT-01 | S2 | 0 PKS-port route mappings | Complete verified PKS ↔ route ↔ port ↔ terminal ↔ equipment suitability and evidence |
+| FIELD-01 | S1 | 0 Production Field Capture submissions; local synthetic flow passed | Verify server-side sync, checksum, retry, conflict handling and Project/RLS scope with approved synthetic test method |
+| REG-01 | S2 | 0 regulatory rules | Verify approved versioned rule set and evidence; authority clearances remain separately confirmed |
+| OPS-02 | S1 | End-to-end operational quantity/document reconciliation not evidenced | Complete cross-domain contract, production/QC, warehouse, loading, shipment and document evidence chain |
+| UX-01 | S2 | Visual dashboard is partial; progress and schedule-health metrics are not computable yet | Complete trend, milestone, risk and workstream visuals only after baseline/source metrics exist |
+| SEC-01 | S1 | Previously identified four public-table RLS exceptions still require a current per-table privilege/policy review | Re-run the exception audit and document the exact least-privilege access path for each table |
+| REL-GH-02 | S2 | 15 historical Git branches remain; none is used by active workflows | Owner decides whether to retain as archives or explicitly authorize deletion |
+| REL-NEON-02 | S2 | Two additional Neon branches remain | Owner decides whether to retain as archives or explicitly authorize deletion |
+
+**Not blockers by themselves:** the 23 personas not linked to Neon Auth; no live business data; no live AIS provider; and no payment execution. They become acceptance dependencies only where a feature explicitly requires a real Auth identity, licensed external source, or operational evidence.
+
+### P68.8 — Owner actions and next execution order
+
+1. Review and explicitly approve or reject the corrected Migration 110a SQL by its exact SHA-256. No Production application occurs before that decision.
+2. Configure GitHub `main` branch protection and required checks.
+3. Decide on Neon plan upgrade or compensating controls for Production branch protection.
+4. Decide whether the 15 historical Git branches and two additional Neon branches are retained or may be deleted. No deletion will be performed without explicit approval.
+5. Confirm the intended training scope: local loopback Manual Trial (already automated-tested) or a Production-safe Admin Simulation Console for the 23 Neon personas. The latter must not impersonate a real user or permit external side effects.
+6. Approve the work-item baseline model before any target-vs-actual or schedule-health percentages are shown.
+7. Continue export lifecycle, port/PKS, Buyer, PM appointment, Field Capture, regulatory and reconciliation work with synthetic fixtures and evidence.
+8. Complete owner manual role-by-role acceptance.
+9. Only after all S1 blockers are closed and final CI/Production evidence is current may a controlled Vercel deployment be requested.
+
+**Release status at P68:** NOT READY FOR FINAL ACCEPTANCE. CI baseline on commit 72409197 passed; subsequent P17 historical-ledger-prefix hardening is committed on main and must complete its own CI run. Production migration 110a remains pending exact owner approval. No migration, Production data write, branch creation/deletion, or Vercel deployment was performed in this continuation.

@@ -5994,16 +5994,18 @@ app.get("/api/v1/inventory-movements", requireAuth, async (req: express.Request,
 });
 
 app.post("/api/v1/inventory-movements", requireAuth, async (req: express.Request, res: express.Response) => {
-  const { projectId, lotId, movementType, quantity, unit, warehouseReceiptId, sourceLocation, destinationLocation, reason, referenceId, referenceType, status } = req.body ?? {};
+  const { projectId, lotId, movementType, quantity, unit, warehouseReceiptId, sourceLocation, destinationLocation, reason, referenceId, referenceType, status, idempotencyKey } = req.body ?? {};
   const actorId = req.user?.id;
   const movementQuantity = Number(quantity);
+  const normalizedKey = typeof idempotencyKey === "string" ? idempotencyKey.trim() : "";
   const movementTypes = new Set(["receipt", "issue", "transfer", "adjustment"]);
   const movementStatuses = new Set(["posted", "reversed", "adjusted"]);
   if (!projectId || !lotId || typeof movementType !== "string" || !movementType.trim() || !movementTypes.has(movementType.trim()) ||
       quantity === undefined || !Number.isFinite(movementQuantity) || movementQuantity <= 0 ||
       typeof unit !== "string" || !unit.trim() || !actorId ||
+      normalizedKey.length < 8 || normalizedKey.length > 200 ||
       (status !== undefined && (typeof status !== "string" || !movementStatuses.has(status)))) {
-    return res.status(400).json({ error: "projectId, lotId, movementType, positive quantity, unit and authenticated actor are required", code: "INVALID_INVENTORY_MOVEMENT" });
+    return res.status(400).json({ error: "projectId, lotId, movementType, positive quantity, unit, authenticated actor and idempotencyKey (8-200 chars) are required", code: "INVALID_INVENTORY_MOVEMENT" });
   }
   if (!(await requireProjectPermission(req, res, projectId, "inventory.update"))) return;
   try {
@@ -6011,18 +6013,47 @@ app.post("/api/v1/inventory-movements", requireAuth, async (req: express.Request
     if (lotRows.length === 0) return res.status(400).json({ error: "Invalid inventory lot" });
     if (lotRows[0].project_id !== projectId) return res.status(403).json({ error: "Forbidden: lot does not belong to project" });
     if (lotRows[0].unit !== unit.trim()) return res.status(400).json({ error: "Movement unit must match inventory lot unit.", code: "UNIT_MISMATCH" });
+    const { rows: priorRows } = await req.db.query(
+      `SELECT * FROM inventory_movements WHERE project_id=$1::uuid AND idempotency_key=$2::text LIMIT 1`,
+      [projectId, normalizedKey],
+    );
+    if (priorRows.length) {
+      const prior = priorRows[0];
+      const sameRequest = prior.lot_id === lotId && prior.movement_type === movementType.trim() &&
+        Number(prior.quantity) === movementQuantity && prior.unit === unit.trim() &&
+        String(prior.actor_id) === String(actorId) &&
+        String(prior.warehouse_receipt_id || "") === String(warehouseReceiptId || "") &&
+        String(prior.reference_id || "") === String(referenceId || "") &&
+        String(prior.reference_type || "") === String(referenceType || "");
+      if (!sameRequest) return res.status(409).json({ error: "Idempotency key was already used for a different inventory movement.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      return res.status(200).json({ inventoryMovement: prior, idempotentReplay: true });
+    }
     if (warehouseReceiptId) {
       const { rows: receiptRows } = await req.db.query(`SELECT id, project_id FROM warehouse_receipts WHERE id = $1::uuid`, [warehouseReceiptId]);
       if (receiptRows.length === 0) return res.status(400).json({ error: "Invalid warehouse receipt" });
       if (receiptRows[0].project_id !== projectId) return res.status(403).json({ error: "Forbidden: receipt does not belong to project" });
     }
     const { rows } = await req.db.query(
-      `INSERT INTO inventory_movements (project_id, lot_id, warehouse_receipt_id, movement_type, quantity, unit, source_location, destination_location, reason, actor_id, reference_id, reference_type, status, created_at)
-       VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10::uuid, $11::uuid, $12, $13, now()) RETURNING *`,
-      [projectId, lotId, warehouseReceiptId || null, movementType.trim(), movementQuantity, unit.trim(), sourceLocation || null, destinationLocation || null, reason || null, actorId, referenceId || null, referenceType || null, status || "posted"],
+      `INSERT INTO inventory_movements (project_id, lot_id, warehouse_receipt_id, movement_type, quantity, unit, source_location, destination_location, reason, actor_id, reference_id, reference_type, status, idempotency_key, created_at)
+       VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10::uuid, $11::uuid, $12, $13, $14, now())
+       ON CONFLICT (project_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING RETURNING *`,
+      [projectId, lotId, warehouseReceiptId || null, movementType.trim(), movementQuantity, unit.trim(), sourceLocation || null, destinationLocation || null, reason || null, actorId, referenceId || null, referenceType || null, status || "posted", normalizedKey],
     );
-    res.status(201).json({ inventoryMovement: rows[0] });
+    if (!rows.length) {
+      const { rows: concurrentRows } = await req.db.query(
+        `SELECT * FROM inventory_movements WHERE project_id=$1::uuid AND idempotency_key=$2::text LIMIT 1`,
+        [projectId, normalizedKey],
+      );
+      const prior = concurrentRows[0];
+      if (!prior) return res.status(409).json({ error: "Inventory movement idempotency conflict; retry with a new key.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      const sameRequest = prior.lot_id === lotId && prior.movement_type === movementType.trim() &&
+        Number(prior.quantity) === movementQuantity && prior.unit === unit.trim() && String(prior.actor_id) === String(actorId);
+      if (!sameRequest) return res.status(409).json({ error: "Idempotency key was already used for a different inventory movement.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      return res.status(200).json({ inventoryMovement: prior, idempotentReplay: true });
+    }
+    res.status(201).json({ inventoryMovement: rows[0], idempotentReplay: false });
   } catch (error) {
+    req.logger?.error("Failed to create inventory movement", { code: (error as any)?.code || "UNKNOWN" });
     res.status(500).json({ error: "Failed to create inventory movement" });
   }
 });

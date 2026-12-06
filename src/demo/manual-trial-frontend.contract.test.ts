@@ -107,9 +107,10 @@ describe("Manual Trial frontend isolation contract",()=>{
   it("shows synthetic PM candidates and appointed personas only in isolated Manual Trial",()=>{
     const app=source("frontend/src/App.tsx");
     expect(app).toContain("(manualTrialRequested?((u.isActive??u.is_active)===true&&u.role==='pm'):(u.is_active===true&&!!u.neon_auth_user_id))");
-    expect(app).toContain("appointment.isActive !== false");
+    expect(app).toContain("(appointment.isActive ?? appointment.is_active) !== false");
     expect(app).toContain("appointment.is_active === true && !!appointment.neon_auth_user_id");
-    expect(app).toContain("manualTrialRequested ? (user.isActive ?? user.is_active) === true && user.role === 'pm'");
+    expect(app).toContain("appointment.user_id ?? appointment.pm_user_id ?? ''");
+    expect(app).toContain("globallyAppointedPmRows.map((appointment: AnyRecord)");
     expect(app).toContain('manualTrialRequested ? "Persona PM simulasi" : "Akun PM"');
     expect(app).toContain("Keep the page-level project selector aligned with the global Project Context");
   });

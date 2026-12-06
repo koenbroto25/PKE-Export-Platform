@@ -13803,3 +13803,100 @@ All live charts must be driven by defined API/database aggregates, not hardcoded
 This section records the owner's dashboard requirement and the implementation/acceptance specification only. At the time of this revision, no dashboard code, API, database schema, metric threshold, chart data source or deployment has been changed or independently verified as a result of this section. The illustrative figures shown in prior discussion are mock examples only and must not be copied into production metrics.
 
 The first implementation pass must report each P66 acceptance item as **PASS**, **FAIL**, **BLOCKED** or **NOT TESTED**, with evidence. A visual mockup or rendered chart shell is not sufficient for PASS.
+
+
+## P67 — MARATHON IMPLEMENTATION LOG, LIVE AUDIT EVIDENCE & BLOCKER REGISTER
+**Revision date:** 6 December 2026  
+**Execution branch:** GitHub `main` only  
+**Neon target:** project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr` (`production`), database `neondb`  
+**Status:** Source implementation started; latest CI still running at time of this log; Production deployment and protected AIS release remain blocked.  
+**Change discipline:** No new Git branch, Neon branch, database, project, migration application or Vercel deployment was performed in this pass.
+
+### P67.1 — Source changes completed on main
+
+The following changes were committed directly to the existing `main` branch:
+
+| Area | Implemented change | Evidence / commit |
+|---|---|---|
+| Active Admin dashboard | Mounted the existing Admin Control Center on the actual active `RoleDashboardPage` route instead of leaving it only in the unused legacy dashboard wrapper | `3e4c4eb3606423e970ac11c74ba9abd6d088cf77` and subsequent P66 commits |
+| Admin portfolio API | Added `GET /api/v1/admin/portfolio-summary`, guarded by `requireAuth` and `requireAdmin`; returns active Project rows, authorized Project work items, target-volume aggregate, freshness and explicit unconfigured schedule baseline | `457020099e3f2327713acf955619d5661db94fb5` |
+| Admin visual reporting | Added Project status distribution, target-volume comparison by Project, task status distribution, task workload by owner role and blocker/overdue concentration by responsible role; task rows include Project attribution | `00077c4264487417d955ef5f457505a7732a5546`, `4c1c61956acb866ec413b3a35aa74a4942d17643` |
+| PM task visual | Added authorized task-status composition chart and explicit disclosure that schedule health cannot be calculated without approved dated baseline and weighting | `96faf68b54d25a518b9e1d71870a609372c597ba` |
+| PM Project 360 | Added source-verified evidence-volume bar chart; it reports record counts only and explicitly does not claim readiness or completion | `87e6a7243e2efe7bd4834898f67586d07a305aed` |
+| Schedule integrity | Added explicit `UNCONFIGURED` state when baseline and weighted accepted-progress model are absent; no invented On Track percentage or illustrative production values | `984322ded90bd68e82998fc8bf2d5ff13e4705a3` |
+| Control Tower navigation | Corrected Admin shortcut to jump to the actual P17 Control Tower dashboard panel rather than redirecting to Reports | `de27025f3fd298e4d0846680aa0bc10421d20b3a` |
+| Single-branch CI policy | Unit-test workflow now targets `main` only and no longer runs a separate Neon UAT branch integration step | `a6700ae16aa7463d7dcc6513eefbb2d5e3c38da9` |
+| Alternate Neon UAT retirement | Retired the hardcoded alternate-branch UAT runner; it fails closed without connecting to a database. Preflight/integration runners reject old PKE_UAT variables | `4139de64a8cadd357ff0067b83ea78b811e99b64`, `288418f5aa4f94db64311140a7b17833734d92f8`, `3e1eb7583e17b7a448149b1f856e61ddd4051d95` |
+| P66 contract tests | Added static contracts for active Admin dashboard mount, Admin-only portfolio endpoint, visual semantics, PM evidence chart and single-branch runner policy | `a8f9ea687781e3928769f0ad7e501cd0313a128a` |
+
+**Current source HEAD at the time of this revision:** `a8f9ea687781e3928769f0ad7e501cd0313a128a`. Continue only on `main`.
+
+### P67.2 — Validation evidence obtained
+
+1. **CI:** Dependency Audit Evidence completed successfully for commits through `b783607915a0938a64e7625f53c0f7ba026c9238`. The Unit Tests workflow on that commit passed the offline security/unit-test stage, P22 export lifecycle backtest stage, P23 operational UX gap matrix, P19 operational assurance contracts, migration-ledger/release-gate checks, prepared/applied migration package checks, Field Capture contracts, and P24/P25/P27 readiness matrices. Backend build, backend API typecheck and production Docker build also passed in the same run. The run was still progressing through later steps at the time of this log.
+2. **Intermediate CI failures were corrected:** an empty Admin schedule panel initially failed frontend typecheck; it now renders an explicit unconfigured state. A route-contract test still expected the old Control Tower shortcut; its assertion was updated to the new dashboard anchor. Do not report those intermediate commits as final PASS.
+3. **Latest source validation:** commits after `b783...` add further chart panels and P66 contract tests. Their latest CI runs were queued/in progress at log time; final status must be refreshed before release.
+4. **Admin SQL/RLS query verification:** using the actual Production branch with `app_runtime_secure` and the linked Platform Admin principal, the exact new portfolio endpoint SELECT statements returned 2 active Projects, 0 work items and aggregate target volume 2,050 MT. Platform Admin context was recognized and the `project.tasks.view` permission allowlist returned true. This validates query shape and RLS visibility, not a deployed HTTP endpoint.
+5. **No deployment claim:** no Vercel deployment was triggered. Existing Production deployment is READY but points to older Git commit `97a947daaf2b28955f1f234c1fcf0fade91d1066`, not the current `main` source. Live UI therefore does not yet contain these P66 source changes.
+
+### P67.3 — Neon Production read-only audit
+
+All queries in this subsection were read-only. No database row, schema, policy, migration, identity or branch was changed.
+
+| Check | Current evidence | Interpretation |
+|---|---|---|
+| Production branch | `br-damp-shape-b3xlh4nr`, name `production`, default=true, state=ready | Correct designated branch |
+| Neon branch inventory | 3 branches: Production; `br-holy-glitter-b3qtpqjy` (`pke-admin-rls-validation-20261204`); `br-ancient-sun-b34xn9ko` (`pre-consolidation-production-recovery-20261204`) | Two non-Production branches still exist; no new branch was created in this pass |
+| Neon branch protection | Production `protected=false` | Attempt to enable protection was rejected by Neon: current plan does not include protected branches |
+| Public table RLS snapshot | 183 tables; 181 with RLS enabled; 90 with FORCE RLS | Requires the exception review below; not a blanket RLS PASS |
+| RLS exceptions | `pke_project_role_permission_allowlist` and `pke_project_role_policy`: RLS disabled; `migration_history` and `notification_deliveries`: RLS enabled but no policy | Review intended access model and prove only privileged/approved paths can access them; do not assume all four are defects |
+| P17 protected-table gate | 40/40 required tables have RLS and at least one policy; 4 required permission/guard functions found; 2 role-guard triggers found | These P17 prerequisites PASS |
+| P17 legacy AIS policy gate | Missing `p17d_vessel_position_admin_pending_select`, `p17d_vessel_position_admin_review_update`, and `p17d_vessel_position_project_review_select`; existing `pke_scope_select` still uses `pke_has_any_project_permission` and lacks `app.current_project_id` scoping | P17 protected routes correctly remain fail-closed |
+| AIS source coverage | `maritime_data_sources` = 0; `vessel_tracking_positions` = 1; rows without `source_id` = 1 | No licensed source is configured; the existing pending row is not live AIS evidence |
+| Buyer visibility | `buyer_auth_user_mappings` = 0; `buyer_visibility_grants` = 0 | Buyer portal end-to-end acceptance remains blocked |
+| Identity | 24 application users; 1 Neon Auth-linked; 23 unlinked synthetic personas | As explicitly clarified by the owner, this is intentional simulation/training data, not an identity-provisioning defect |
+| PM governance | 2 active Projects; 4 active `pm` role assignments across 2 Projects; `pm_appointments` = 0 | Appointment-first PM flow is not evidenced by Production records; role assignment alone is not proof of appointment |
+| Work queue / schedule | `project_work_items` = 0; tasks with due date = 0 | There is no task baseline from which to calculate task completion, overdue rate or On Track/At Risk/Behind Schedule |
+| Export evidence gaps | `project_export_documents` = 0; `shipment_allocations` = 0; field-capture submissions = 0; regulatory rules = 0 | End-to-end export documentation, allocation, server field sync and rules-based regulatory readiness cannot yet be accepted |
+
+The current Production records are test fixtures/simulation, not real business data. Read-only counts include: 3 contract programs, 1 contract, 1 production batch, 0 packing batches, 1 QC sample and 3 QC results, 1 warehouse receipt, 1 inventory lot, 1 truck trip, 1 shipment, 1 voyage, 1 vessel nomination, 1 port call, 1 cost obligation, 1 AP invoice and 1 AR invoice. These counts prove record presence only; they do not prove complete lifecycle reconciliation or operational readiness.
+
+### P67.4 — Consolidated blocker register
+
+| Priority | ID | Blocker | Evidence / impact | Required next action |
+|---|---|---|---|---|
+| S1 · Release governance | REL-01 | GitHub `main` branch protection is disabled | GitHub branch record reports `protected=false` | Repository owner must enable required status checks/review rules in GitHub settings; current connected GitHub actions do not expose a branch-protection write operation |
+| S1 · Release governance | REL-02 | Neon Production branch protection is unavailable on current plan | Neon rejected `protected=true` with plan limitation | Owner decision: upgrade Neon plan or document an approved compensating release/backup control |
+| S1 · Release governance | REL-03 | Two extra Neon branches remain | Branches listed in P67.3; deleting a branch is destructive | Owner must explicitly authorize deletion of the two named non-Production branches. They were not deleted autonomously |
+| S1 · Release governance | REL-04 | Production deployment is behind current `main` | READY deployment still references commit `97a947...`; no deployment was triggered per owner constraint | After CI and UAT pass, owner must schedule one controlled deployment; no deployment quota was consumed in this pass |
+| S1 · Security / AIS | AIS-01 | Legacy AIS RLS policy set does not satisfy runtime gate | Three expected policies missing and legacy SELECT is not Project scoped | Review and explicitly approve prepared `migrations/110a_p17d_legacy_position_project_scope.sql`; do not bypass the fail-closed API gate |
+| S1 · External dependency | AIS-02 | No licensed AIS provider/source configured | 0 source records; 1 pending unlinked position | Owner must supply/approve provider rights, license, provenance and field-purpose scope before live AIS can be enabled |
+| S1 · Dashboard integrity | DASH-01 | No approved dated baseline and weighted accepted-progress model | 0 work items and 0 due dates; Project schema has target quantity but no verified task/milestone baseline | Define baseline, milestones, weights, acceptance states and tolerances; only then calculate actual progress and schedule health |
+| S1 · Admin reporting | DASH-02 | P17 Admin Export Control Tower endpoint remains fail-closed | AIS legacy policy gate prevents authorized aggregate from returning | Resolve AIS-01 and re-run P17 gate; preserve unavailable/stale/zero distinctions |
+| S2 · PM workflow | PM-01 | Appointment-first workflow lacks Production evidence | 0 PM appointments despite 4 active PM role assignments | Test Admin appointment → PM creates Project; verify positive/negative cases and cross-Project isolation using approved simulation/training path |
+| S2 · Buyer | BUY-01 | Buyer identity mapping and visibility grants are empty | 0 mappings and 0 grants | Complete authorized Buyer mapping/grant workflow and negative cross-Buyer RLS tests before Buyer portal acceptance |
+| S2 · Export lifecycle | OPS-01 | No shipment allocations or export documents in fixtures | 0 allocations and 0 project export documents | Seed/execute controlled synthetic end-to-end acceptance through contract → supply → inventory → allocation → loading → shipment → export document |
+| S2 · Field capture | FIELD-01 | Server-side Field Capture acceptance is not evidenced by current Production records | 0 submissions; local draft presence is not server sync | Complete upload, object ownership, checksum, retry, offline sync and conflict-resolution tests |
+| S2 · Regulatory | REG-01 | Rules-based regulatory readiness cannot be accepted | 1 regulatory source but 0 regulatory rules | Load/verify approved rule versions and evidence; official PEB/NPE/Lartas/COO status remains manual or authority-source dependent |
+| S2 · Operational integration | OPS-02 | Production/quality, warehouse, loading and quantity/document reconciliation are only partially represented | Some fixture records exist, but no complete chain or reconciled allocation/document evidence | Finish source-backed cross-domain acceptance; do not infer stage readiness from table counts |
+| S2 · Dashboard UX | UX-01 | P66 visual suite is only partially implemented | Admin charts and PM evidence/task charts now exist; target-vs-actual trend, milestone timeline, risk heatmap and fully verified workstream metrics remain incomplete | Continue P66 implementation using the acceptance checklist; never substitute illustrative data for source metrics |
+| S2 · Evidence review | SEC-01 | Four public-table RLS exceptions require documented intent and runtime-path review | Two tables have RLS disabled; two are RLS-enabled with no policies | Verify owner-only/definer-function access and least privilege; record per-table evidence and approved exception rationale |
+
+### P67.5 — Items explicitly not blockers
+
+- The 23 synthetic application personas not linked to Neon Auth are intentional per owner direction. Do not create Auth accounts for them merely to make counts match.
+- Payment/bank execution inside PKE is expressly prohibited and remains out of scope. Finance/Accounting reporting and evidence review only.
+- Absence of live AIS, official customs feeds or real business records is not a reason to fabricate data. Use controlled synthetic fixtures and clearly label SIMULATION.
+- Existing historical Git branches are not used for this execution. All commits in this pass were made on the existing `main`; no new Git branch was created.
+
+### P67.6 — Next execution order
+
+1. Refresh CI for current HEAD and resolve every failing test before any deployment.
+2. Complete P66 Admin/PM charts and source contracts; add verified baseline/milestone model before enabling schedule-health percentages.
+3. Obtain explicit owner approval for migration 110a, then apply only to the designated Production branch and re-run all P17 negative/positive RLS tests. Do not create a Neon validation branch.
+4. Complete PM appointment-first and Buyer mapping/grant acceptance with synthetic personas under the approved simulation path.
+5. Complete export lifecycle, Field Capture, regulatory and quantity/document reconciliation tests.
+6. Obtain owner decision on the two extra Neon branches and the branch-protection plan limitation.
+7. After all source/DB acceptance is PASS, request the controlled Production deployment; do not deploy before that point.
+
+Every item must be reported as PASS, FAIL, BLOCKED or NOT TESTED with evidence. No claim of 100% readiness is permitted while any S1 blocker remains.

@@ -46,7 +46,7 @@ function getTestSigningKeyPair(): { signKey: crypto.KeyObject; verifyKey: crypto
   return { signKey: testSigningKey, verifyKey: testVerifyKey };
 }
 
-function isAcceptanceTestDatabaseUrl(url: string | undefined): boolean {
+export function isAcceptanceTestDatabaseUrl(url: string | undefined): boolean {
   if (!url || process.env.PKE_ACCEPTANCE_TEST_MODE !== "true") return false;
   try {
     const parsed = new URL(url);

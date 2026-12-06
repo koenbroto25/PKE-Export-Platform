@@ -87,7 +87,20 @@ try{
  let renderedRoleDashboards = 0;
  for (const persona of personaDirectory.users) {
    await login(participantPage, persona.personaKey);
-   await participantPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+   const projectPicker=participantPage.locator(".project-picker select");
+   if (await projectPicker.count()) {
+     const demoProjectOption=projectPicker.locator('option[value="DEMO-PROJECT-0001"]');
+     if (await demoProjectOption.count()) {
+       await projectPicker.selectOption("DEMO-PROJECT-0001");
+       await participantPage.waitForTimeout(350);
+     }
+   }
+   try {
+     await participantPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+   } catch {
+     const pageText=(await participantPage.locator("body").innerText().catch(()=>"" )).slice(0,500);
+     fail("role dashboard did not render for persona "+persona.personaKey+" at "+participantPage.url()+"; page="+pageText);
+   }
    const dashboardText = await participantPage.locator(".role-dashboard").innerText();
    if (!dashboardText.trim()) fail("empty role dashboard for persona " + persona.personaKey);
    renderedRoleDashboards += 1;

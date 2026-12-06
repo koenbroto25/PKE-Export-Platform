@@ -1784,4 +1784,37 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
 
 
+  it("serves scoped Admin Control Center and PM progress summaries without inventing accepted quantity", async () => {
+    const platformAdmin=await login("platform_admin");
+    const portfolio=await request("/api/v1/admin/portfolio-summary",auth(platformAdmin));
+    expect(portfolio.status).toBe(200);
+    expect(portfolio.body.projects).toHaveLength(1);
+    expect(portfolio.body.workItems.length).toBeGreaterThan(0);
+    expect(portfolio.body.projectProgress[0].target).toMatchObject({
+      status:"no_accepted_evidence",
+      targetQuantity:250,
+      actualQuantity:null,
+      progressPercent:null,
+    });
+    expect(portfolio.body.projectProgress[0].blockers.blocked).toBeGreaterThan(0);
+    expect(portfolio.body.portfolio).toMatchObject({activeProjects:1,contractVolume:250,contractVolumeUnit:"MT"});
+
+    const tower=await request("/api/v1/admin/p17-control-tower",auth(platformAdmin));
+    expect(tower.status).toBe(200);
+    expect(tower.body.projects).toHaveLength(1);
+    expect(tower.body.unconfiguredDomains).toContain("loading");
+
+    const buyer=await login("buyer");
+    const forbidden=await request("/api/v1/admin/portfolio-summary",auth(buyer));
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.body.code).toBe("DEMO_PLATFORM_ADMIN_REQUIRED");
+
+    const pm=await login("pm");
+    const progress=await request("/api/v1/projects/DEMO-PROJECT-0001/progress-summary",auth(pm));
+    expect(progress.status).toBe(200);
+    expect(progress.body.target.status).toBe("no_accepted_evidence");
+    expect(progress.body.target.progressPercent).toBe(null);
+    expect(progress.body.scheduleBaseline.status).toBe("unconfigured");
+  });
+
 });

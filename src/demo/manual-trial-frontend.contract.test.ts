@@ -114,11 +114,11 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain('manualTrialRequested ? "Persona PM simulasi" : "Akun PM"');
     expect(app).toContain("Keep the page-level project selector aligned with the global Project Context");
   });
-  it("sets Project context before opening Access so context navigation cannot leave the PM assignment page",()=>{
+  it("uses Access-local Project selection without navigating away from the PM assignment page",()=>{
     const browser=source("scripts/manual-trial-browser-acceptance.mjs");
-    expect(browser).toContain("await selectProject(platformAdminPage);\n await platformAdminPage.goto(frontUrl+\"/access\");");
-    expect(browser).toContain("await platformAdminPage.waitForURL(url=>url.pathname===\"/access\"");
-    expect(browser).not.toContain("await platformAdminPage.goto(frontUrl+\"/access\");\n await selectProject(platformAdminPage);");
+    expect(browser).toContain("await platformAdminPage.goto(frontUrl+\"/access\");");
+    expect(browser).toContain("await platformAdminPage.getByLabel(\"Pilih proyek\").selectOption(\"DEMO-PROJECT-0001\");");
+    expect(browser).not.toContain("await selectProject(platformAdminPage);");
   });
   it("canonicalizes PM-secondary and Warehouse persona aliases in Training Center UI/API",()=>{
     const app=source("frontend/src/App.tsx");

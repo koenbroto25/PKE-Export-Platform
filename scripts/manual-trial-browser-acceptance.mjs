@@ -118,6 +118,15 @@ try{
  await platformAdminPage.getByText("PM berhasil ditunjuk secara global. PM sekarang dapat membuat Project.",{exact:true}).waitFor({timeout:15000});
  const appointed=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments");
  if(appointed.status!==200||!appointed.payload.appointments?.some(a=>a.user_id==="DEMO-USER-0041"&&a.status==="active"))fail("Admin UI appointment was not persisted");
+ // Global appointment is only the prerequisite. Admin must separately assign that PM to this Project.
+ await platformAdminPage.goto(frontUrl+"/access");
+ await selectProject(platformAdminPage);
+ const projectPmSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator('option[value="DEMO-USER-0041"]')});
+ await projectPmSelect.waitFor({state:"visible",timeout:20000});
+ await projectPmSelect.selectOption("DEMO-USER-0041");
+ await platformAdminPage.getByLabel("Alasan penunjukan").fill("P55 UI project PM assignment acceptance");
+ await platformAdminPage.getByRole("button",{name:"Tunjuk Project Manager"}).click();
+ await platformAdminPage.getByText("Project Manager berhasil ditunjuk oleh Admin. Riwayat penunjukan tercatat.",{exact:true}).waitFor({timeout:15000});
  const projectGovernance=await demoApi(platformAdminPage,"/api/v1/admin/projects/DEMO-PROJECT-0001/pm-governance");
  if(projectGovernance.status!==200||!projectGovernance.payload.members?.some(m=>m.user_id==="DEMO-USER-0041"&&(m.role_assignments||[]).some(a=>a.roleCode==="pm"&&a.isActive===true)))fail("Admin UI did not assign the globally appointed synthetic PM to the selected Project");
  await signOut(platformAdminPage);

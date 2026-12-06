@@ -32,8 +32,8 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(roleDashboard).toContain("hasPageAccess('maritime-operations', activeUser as WorkspaceAccessUser)");
   expect(roleDashboard).toContain("hasPageAccess('finance', activeUser as WorkspaceAccessUser)");
   expect(roleDashboard).toContain("UX-03 · PROJECT MANAGER COCKPIT");
-  expect(roleDashboard).toContain('to="#p17-admin-export-control-tower"');
-  expect(roleDashboard).toContain("Admin Export Control Tower");
+  expect(read("frontend/src/AdminControlCenter.tsx")).toContain('to="#p17-admin-export-control-tower"');
+  expect(read("frontend/src/AdminControlCenter.tsx")).toContain("Admin Export Control Tower");
   expect(roleDashboard).toContain('id="p17-admin-export-control-tower"');
   expect(roleDashboard).toContain("hasPageAccess('project-members', activeUser as WorkspaceAccessUser)");
   expect(roleDashboard).toContain("hasPageAccess('project-roles', activeUser as WorkspaceAccessUser)");

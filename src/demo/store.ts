@@ -214,7 +214,8 @@ export function nextDemoId(prefix: string): string {
   const s = ensureState();
   s.nextSeq += 1;
   s.updatedAt = nowIso();
-  return uid(prefix, s.nextSeq);
+  // All newly generated Manual Trial business records use the owner's SD- synthetic namespace.
+  return `SD-${prefix}-${String(s.nextSeq).padStart(4, "0")}`;
 }
 
 export function touchDemoState() {

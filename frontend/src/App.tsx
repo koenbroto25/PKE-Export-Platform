@@ -2261,16 +2261,20 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
   const [provisionName, setProvisionName] = useState('');
   const [provisionReason, setProvisionReason] = useState('');
   const [inviteSentEmail, setInviteSentEmail] = useState('');
-  const globallyAppointedPmIds = new Set(
-    (globalPmAppointments.data?.appointments || [])
-      .filter((appointment: AnyRecord) =>
-        appointment.status === 'active' &&
-        (manualTrialRequested
-          ? appointment.isActive !== false
-          : appointment.is_active === true && !!appointment.neon_auth_user_id)
-      )
-      .map((appointment: AnyRecord) => String(appointment.user_id))
-  );
+  const globallyAppointedPmRows = (globalPmAppointments.data?.appointments || [])
+    .filter((appointment: AnyRecord) =>
+      appointment.status === 'active' &&
+      (manualTrialRequested
+        ? (appointment.isActive ?? appointment.is_active) !== false
+        : appointment.is_active === true && !!appointment.neon_auth_user_id)
+    )
+    .map((appointment: AnyRecord) => ({
+      id: String(appointment.user_id ?? appointment.pm_user_id ?? ''),
+      name: String(appointment.pm_name || appointment.name || appointment.email || appointment.user_id || ''),
+      email: String(appointment.pm_email || appointment.email || ''),
+    }))
+    .filter((appointment: AnyRecord) => appointment.id.length > 0);
+  const globallyAppointedPmIds = new Set(globallyAppointedPmRows.map((appointment: AnyRecord) => appointment.id));
   const activePmAssignments = (projectDetail.data?.members || []).flatMap(member =>
     (member.role_assignments || [])
       .filter((assignment: AnyRecord) =>
@@ -2589,7 +2593,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
           <form className="form-grid" onSubmit={appointProjectManager}>
             <FormField label={manualTrialRequested ? "Persona PM simulasi" : "Akun PM"}><select value={pmAppointUserId} onChange={e => setPmAppointUserId(e.target.value)} required>
               <option value="">{manualTrialRequested ? "Pilih persona PM simulasi" : "Pilih akun PKE aktif"}</option>
-              {(users.data?.users || []).filter(user => (manualTrialRequested ? (user.isActive ?? user.is_active) === true && user.role === 'pm' : user.is_active === true && !!user.neon_auth_user_id) && globallyAppointedPmIds.has(String(user.id))).map(user => <option key={user.id} value={user.id}>{user.name || user.email} — {user.email}</option>)}
+              {globallyAppointedPmRows.map((appointment: AnyRecord) => <option key={appointment.id} value={appointment.id}>{appointment.name}{appointment.email ? ` — ${appointment.email}` : ''}</option>)}
             </select></FormField>
             <FormField label="Alasan penunjukan"><input value={pmAppointReason} onChange={e => setPmAppointReason(e.target.value)} minLength={5} maxLength={500} required placeholder="Dasar keputusan Admin" /></FormField>
             {!globalPmAppointments.loading && !globalPmAppointments.error && globallyAppointedPmIds.size === 0 && <p className="inline-warning"><CircleAlert size={16} /> Belum ada PM yang ditunjuk secara global. Buat/aktifkan akun terlebih dahulu, lalu lakukan Global PM Appointment pada halaman Project Portfolio.</p>}

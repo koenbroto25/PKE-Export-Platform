@@ -7774,7 +7774,7 @@ app.post("/api/v1/admin/users/:id/password-reset", requireAuth, requireAdmin, as
       const parsed = new URL(baseUrl);
       if (parsed.protocol !== "https:") throw new Error("HTTPS required");
       // Better Auth endpoint path (Neon Auth)
-      endpoint = new URL("/request-password-reset", parsed.origin + parsed.pathname.replace(/\/$/, ""));
+      endpoint = new URL("request-password-reset", parsed.href.endsWith("/") ? parsed.href : `${parsed.href}/`);
     } catch {
       try { await req.db.query(`INSERT INTO approval_events (entity_type, entity_id, action, approved_by, status, created_at, updated_at) VALUES ('user', $1::uuid, 'password_reset_requested', $2::uuid, 'failed', now(), now())`, [target.id, actorId]); } catch {}
       return res.status(503).json({ error: "Password reset service is not configured correctly.", code: "AUTH_NOT_CONFIGURED" });

@@ -52,7 +52,7 @@ export function mapSd176ScenarioToManualTrial(scenario: {
   const backtestCases: any[] = scenario.assumptions.backtest_cases;
   if (!data || Object.keys(data).length !== 23 ||
       !Array.isArray(coverage) || coverage.length !== 23 ||
-      new Set(coverage).size !== 23 || coverage.some((key) => !Object.hasOwn(data, key)) ||
+      new Set(coverage).size !== 23 || coverage.some((key) => !Object.prototype.hasOwnProperty.call(data, key)) ||
       !Array.isArray(backtestCases) || backtestCases.length !== 20 ||
       backtestCases.some((item) => typeof item?.id !== "string" || !/^SD-CASE-\d{3}$/.test(item.id)) ||
       !guards || guards.no_payment_execution !== true ||

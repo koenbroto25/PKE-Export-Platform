@@ -2362,7 +2362,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       });
       // Send the password-setup link only after the identity is linked and the account is active.
       await post(`/admin/users/${encodeURIComponent(pkeUserId)}/password-reset`, {
-        redirectTo: window.location.origin,
+        redirectTo: `${window.location.origin}/reset-password`,
       });
 
       setInviteSentEmail(email);

@@ -835,6 +835,94 @@ export function registerDemoApiRoutes(app: Express) {
     });
   });
 
+  app.get("/api/v1/funder/shared-reports", (req: Request, res: Response) => {
+    const user=(req as any).user;
+    if(user?.role!=="funder") return res.status(403).json({error:"Funder role required",code:"DEMO_FUNDER_REQUIRED",demo:true});
+    if(!demoRequireProjectPermission(req,res,"funder.view")) return;
+    const projectId=String(req.query.projectId||"");
+    const project=projectById(projectId);
+    if(!project||!canDemoUserAccessProject((req as any).demo.session,project)) return res.status(404).json({error:"Project not found",code:"DEMO_PROJECT_NOT_FOUND",demo:true});
+    const s=getDemoState() as any;
+    const reports=s.funderReportShares
+      .filter((share:any)=>share.project_id===projectId&&share.funder_user_id===user.id&&!share.revoked_at)
+      .flatMap((share:any)=>{
+        const report=s.reportRuns.find((run:any)=>run.id===share.report_run_id&&run.project_id===projectId&&run.status==="completed"&&String(run.file_reference||"").trim());
+        if(!report)return [];
+        return [{
+          id:report.id,
+          templateId:report.template_id,
+          templateVersion:report.template_version,
+          fileReference:report.file_reference,
+          reportPayload:report.report_payload,
+          sharedAt:share.shared_at,
+          generatedAt:report.generated_at,
+        }];
+      });
+    return ok(res,{reports,demo:true,simulationOnly:true,financeDetailsExcluded:true});
+  });
+
+  app.get("/api/v1/projects/:projectId/funder/report-shares", (req: Request, res: Response) => {
+    if(!demoRequireProjectPermission(req,res,"project.members.manage")) return;
+    const projectId=String(req.params.projectId||"");
+    const s=getDemoState() as any;
+    const shares=s.funderReportShares.filter((share:any)=>share.project_id===projectId).map((share:any)=>{
+      const funder=listDemoUsers().find((candidate:any)=>candidate.id===share.funder_user_id);
+      const report=s.reportRuns.find((run:any)=>run.id===share.report_run_id);
+      return {
+        id:share.id,project_id:share.project_id,report_run_id:share.report_run_id,
+        funder_user_id:share.funder_user_id,funder_email:funder?.email||null,
+        report_status:report?.status||null,shared_at:share.shared_at,revoked_at:share.revoked_at||null,
+        revoke_reason:share.revoke_reason||null,
+      };
+    });
+    return ok(res,{shares,demo:true,simulationOnly:true});
+  });
+
+  app.post("/api/v1/projects/:projectId/funder/report-shares", (req: Request, res: Response) => {
+    if(!demoRequireProjectPermission(req,res,"project.members.manage")) return;
+    const projectId=String(req.params.projectId||"");
+    const reportRunId=String(req.body?.reportRunId||"");
+    const funderUserId=String(req.body?.funderUserId||"");
+    if(!reportRunId||!funderUserId) return res.status(400).json({error:"reportRunId and funderUserId are required.",code:"DEMO_FUNDER_SHARE_INPUT_INVALID",demo:true});
+    const s=getDemoState() as any;
+    const report=s.reportRuns.find((run:any)=>run.id===reportRunId&&run.project_id===projectId&&run.status==="completed"&&String(run.file_reference||"").trim());
+    if(!report) return res.status(409).json({error:"Only a completed report artifact in this Project can be shared.",code:"REPORT_NOT_SHAREABLE",demo:true});
+    const recipient=listDemoUsers().find((candidate:any)=>candidate.id===funderUserId);
+    const project=projectById(projectId);
+    if(!recipient||recipient.role!=="funder"||recipient.isActive!==true||!project||
+       !Array.isArray(project.assigned_user_ids)||!project.assigned_user_ids.includes(funderUserId)||
+       !demoPermissionsForRole("funder").includes("funder.view")) {
+      return res.status(400).json({error:"Recipient must have an active Funder assignment with funder.view in this Project.",code:"FUNDER_ASSIGNMENT_REQUIRED",demo:true});
+    }
+    const duplicate=s.funderReportShares.find((share:any)=>share.project_id===projectId&&share.report_run_id===reportRunId&&share.funder_user_id===funderUserId&&!share.revoked_at);
+    if(duplicate) return res.status(409).json({error:"This report is already shared with this Funder.",code:"FUNDER_REPORT_ALREADY_SHARED",demo:true});
+    const share={
+      id:"SD-FUNDER-SHARE-"+String(s.funderReportShares.length+1).padStart(3,"0"),
+      project_id:projectId,report_run_id:reportRunId,funder_user_id:funderUserId,
+      shared_by:(req as any).user?.id||null,shared_at:new Date().toISOString(),
+      revoked_by:null,revoked_at:null,revoke_reason:null,simulation_only:true,demo:true,
+    };
+    s.funderReportShares.push(share);
+    touchDemoState();
+    return created(res,{share,demo:true,simulationOnly:true});
+  });
+
+  app.patch("/api/v1/projects/:projectId/funder/report-shares/:shareId/revoke", (req: Request, res: Response) => {
+    if(!demoRequireProjectPermission(req,res,"project.members.manage")) return;
+    const projectId=String(req.params.projectId||"");
+    const shareId=String(req.params.shareId||"");
+    const reason=String(req.body?.reason||"").trim();
+    if(reason.length<5) return res.status(400).json({error:"A revocation reason of at least five characters is required.",code:"DEMO_FUNDER_REVOKE_REASON_REQUIRED",demo:true});
+    const s=getDemoState() as any;
+    const share=s.funderReportShares.find((candidate:any)=>candidate.id===shareId&&candidate.project_id===projectId&&!candidate.revoked_at);
+    if(!share) return res.status(404).json({error:"Active Funder report share not found.",code:"FUNDER_SHARE_NOT_FOUND",demo:true});
+    share.revoked_by=(req as any).user?.id||null;
+    share.revoked_at=new Date().toISOString();
+    share.revoke_reason=reason;
+    touchDemoState();
+    return ok(res,{share,revoked:true,demo:true,simulationOnly:true});
+  });
+
   app.get("/api/v1/kpis", (req,res)=>{ if(!demoRequireAnyPermission(req,res,["reports.view","operations.view","logistics.view","finance.view","inventory.view","warehouse.view"])) return; ok(res,{kpis:[],demo:true,note:"No synthetic KPI records seeded."}); });
 
   // Simulation & Training Center — isolated, synthetic, evidence-backed progress

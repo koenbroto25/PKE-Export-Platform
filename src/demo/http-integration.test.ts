@@ -1488,7 +1488,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     }));
     expect(debit.status).toBe(201);
     expect(credit.status).toBe(201);
-    const posted = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/post`, auth(accounting, { method: "POST", body: "{}" }));
+    const posted = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/post`, auth(admin, { method: "POST", body: "{}" }));
     expect(posted.status).toBe(200);
     expect(posted.body.journalEntry.status).toBe("posted");
 

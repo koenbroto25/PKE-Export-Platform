@@ -83,6 +83,17 @@ try{
    const logoutResponse=await fetch(apiUrl+"/api/v1/demo/logout",{method:"POST",headers});
    if(!logoutResponse.ok)fail("synthetic logout failed for persona "+persona.personaKey);
  }
+ // Browser-render every seeded role dashboard, not only API-authenticate the persona.
+ let renderedRoleDashboards = 0;
+ for (const persona of personaDirectory.users) {
+   await login(participantPage, persona.personaKey);
+   await participantPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+   const dashboardText = await participantPage.locator(".role-dashboard").innerText();
+   if (!dashboardText.trim()) fail("empty role dashboard for persona " + persona.personaKey);
+   renderedRoleDashboards += 1;
+   await signOut(participantPage);
+ }
+ if (renderedRoleDashboards !== personaDirectory.users.length) fail("not all seeded role dashboards rendered in browser");
  await selectProject(trainerPage);
 
  // Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.
@@ -302,7 +313,7 @@ try{
  await signOut(trainerPage);
 
  if(errors.length)fail("browser runtime errors: "+errors.join("; "));
- console.log("PASS: loopback Manual Trial browser acceptance — login directory, isolated Buyer Trial tab, Buyer/Supplier/Funder portal scopes, synthetic Field Capture receipt, assigned Transporter departure, Driver arrival, independent Checker verification, Warehouse receipt quantity tolerance, shared multi-role training, QC-to-PM hand-off, and final-logout reset verified with synthetic in-memory data.");
+ console.log("PASS: loopback Manual Trial browser acceptance — login directory, 42 role dashboard renders, isolated Buyer Trial tab, Buyer/Supplier/Funder portal scopes, synthetic Field Capture receipt, assigned Transporter departure, Driver arrival, independent Checker verification, Warehouse receipt quantity tolerance, shared multi-role training, QC-to-PM hand-off, and final-logout reset verified with synthetic in-memory data.");
 }catch(error){
  console.error(error);
  for(const p of children)console.error(p.getOutput());

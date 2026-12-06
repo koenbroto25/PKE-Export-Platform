@@ -130,6 +130,10 @@ try{
  // Verify Admin appointment -> PM buyer negotiation -> PM Project creation.
  const platformAdminPage=await browser.newPage();
  await login(platformAdminPage,"platform_admin");
+ const adminPortfolioCheck=await demoApi(platformAdminPage,"/api/v1/admin/portfolio-summary");
+ if(adminPortfolioCheck.status!==200 || adminPortfolioCheck.payload.projectProgress?.[0]?.target?.status!=="verified") {
+   fail("Admin portfolio synthetic progress API did not return verified 50% evidence: "+JSON.stringify(adminPortfolioCheck.payload).slice(0,1200));
+ }
  await platformAdminPage.locator(".admin-control-center").waitFor({state:"visible",timeout:20000});
  await platformAdminPage.getByText("Admin Control Center",{exact:true}).waitFor({timeout:15000});
  await platformAdminPage.getByText("Target volume comparison by Project",{exact:true}).waitFor({timeout:15000});

@@ -14953,3 +14953,29 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Full real-domain API persistence acceptance across the 23 module groups: OPEN.
 - `pke_acceptance` schema-only provisioning and SD fixture acceptance: OPEN; empty database is not a passing backtest.
 - Customer handover: NOT YET 100% VERIFIED. The remaining work is application acceptance/provisioning and any bugs exposed by it, not recovery of missing historical branch archives.
+
+
+## HDO-23API — real API acceptance harness implementation (6 December 2026, 23:42 WIB)
+
+### Implemented in main
+- Added `scripts/test-db/provision-acceptance-schema.mjs`: schema-only export/import from Production `neondb` into the separately created `pke_acceptance` database on the same Production branch. It validates exact host/database/owner identities and refuses a non-empty target.
+- Provisioning excludes the managed `neon_auth` schema and copies no user rows, no audit history, and no canonical operational business rows. It copies only the platform reference/config allowlist: `role_catalog`, `permissions`, `pke_project_role_policy`, and `pke_project_role_permission_allowlist`.
+- It then seeds exactly one SD Project (`SD-ACCEPTANCE-PROJECT`) and the existing approved `SD-176-ALL-MODULES` synthetic scenario from the simulation catalog, with creator/updater identities set NULL. It verifies SD namespace and reports operational business rows copied = 0.
+- Added `scripts/test-db/run-acceptance.mjs` and package commands `npm run provision:acceptance-schema`, `npm run test:acceptance`, and `npm run verify:acceptance-scripts`.
+- Added an acceptance-only ephemeral JWT boundary in both `src/auth.ts` and the runtime JavaScript module `src/auth.js`. It activates only with `NODE_ENV=test`, explicit `PKE_ACCEPTANCE_TEST_MODE=true`, exact same-branch Neon host, database `pke_acceptance`, and role `app_runtime_secure`. Unlike local Manual Trial mode, acceptance mode resolves the synthetic identity through the real database resolver.
+- Added `src/integration/acceptance-api-smoke.test.ts`: seeds and removes an SD-prefixed synthetic Admin identity; checks anonymous and invalid-token rejection; resolves Admin through the real DB-backed identity function; reads the persisted SD-176 scenario through the actual P17-B route with request-scoped RLS; and verifies request transaction finalization.
+- Added contract tests for the exact acceptance JWT boundary. CI now syntax-checks both acceptance scripts and conditionally provisions/runs the isolated acceptance database when its three protected connection secrets are present.
+
+### Verified results
+- Unit Tests run `47667907427`, commit `acb8fbef631be4201bd92388ba01e0abc705f9ec`: **SUCCESS** — 111/111 test files and 987/987 tests passed. Backend build/typecheck, Docker build, frontend typecheck/build, loopback browser acceptance (42 role dashboard renders and the established workflow cases), and private object storage PUT/HEAD/GET + SHA-256 round-trip all passed.
+- Dependency Audit Evidence run `47667907512`, same commit: **SUCCESS**.
+- Acceptance provisioning scripts passed syntax validation in Unit Tests run `47668120345` on commit `7a7cd728377952691de2354079067838c6b8f199`; that full run was still in progress at this checkpoint.
+- The conditional database acceptance steps were **SKIPPED**, because GitHub Actions currently has empty values for `PKE_ACCEPTANCE_SOURCE_DATABASE_URL`, `PKE_ACCEPTANCE_OWNER_DATABASE_URL`, and `PKE_ACCEPTANCE_RUNTIME_DATABASE_URL`. No database schema was provisioned and no DB-backed API acceptance result is claimed.
+- Current `pke_acceptance` remains empty until the schema-provisioning command runs with those protected connections. The test harness is implemented, but not yet executed against Neon.
+- This implementation closes the missing test harness design gap and adds one real P17-B database-backed API acceptance scenario. It does not yet close full 23-domain production-handler persistence acceptance, all cross-module write/read-back cases, or final customer handover. Do not mark HDO-23API or customer handover 100% PASS until those DB-backed cases actually execute and pass.
+
+### Execution contract for the protected CI secrets
+- `PKE_ACCEPTANCE_SOURCE_DATABASE_URL`: Production branch database `neondb`, role `neondb_owner`, TLS required.
+- `PKE_ACCEPTANCE_OWNER_DATABASE_URL`: same Production branch, database `pke_acceptance`, role `neondb_owner`, TLS required.
+- `PKE_ACCEPTANCE_RUNTIME_DATABASE_URL`: same Production branch, database `pke_acceptance`, role `app_runtime_secure`, TLS required.
+- CI sequence: `npm run provision:acceptance-schema` then `npm run test:acceptance`. Connection strings are consumed as protected environment variables and never printed. No Production migration, branch creation, Vercel deployment, payment execution, or canonical operational business-row write is part of this path.

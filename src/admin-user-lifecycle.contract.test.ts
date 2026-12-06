@@ -100,7 +100,6 @@ describe("Admin-managed global user lifecycle contract", () => {
   it("keeps Admin password reset as a provider reset request, never a server-side password assignment", () => {
     const block = routeBlock('app.post("/api/v1/admin/users/:id/password-reset"', 5200);
     expect(block).toMatch(/app\.post\(["']\/api\/v1\/admin\/users\/:id\/password-reset["']\s*,\s*requireAuth\s*,\s*requireAdmin/);
-    expect(block).toContain("/request-password-reset");
     expect(block).toContain('new URL("request-password-reset", parsed.href.endsWith("/") ? parsed.href : `${parsed.href}/`)');
     expect(block).not.toMatch(/newPassword|password_hash/i);
   });

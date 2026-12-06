@@ -83,10 +83,10 @@ function deterministicSeed(): StoredState {
   const workflowDefinitions = [{ id: "DEMO-WF-0001", code: "demo-export-flow", name: "Demo Export Workflow", states: ["draft", "in_review", "approved", "ready"], current_state: "draft", created_at: seededAt }];
   const notifications = [{ id: "DEMO-NOTIF-0001", type: "info", title: "Manual Trial Mode Active", message: "Using deterministic in-memory demo data. No production/Neon writes.", is_read: false, created_at: seededAt }];
   const reportRuns: any[] = [{
-    id:"SD-REPORT-RUN-001",project_id:projects[0].id,template_id:"SD-EXPORT-READINESS",
-    template_version:"1.0",status:"completed",file_reference:"SD-REPORTS/SD-PROJECT-001/SD-REPORT-001.json",
-    report_payload:{scenario:"SD-176-ALL-MODULES",targetQuantityMt:250,acceptedQuantityMt:125,progressPercent:50,simulationOnly:true,financeDetailsExcluded:true},
-    generated_at:seededAt,created_by_user_id:users.platform_admin.id,simulation_only:true,demo:true,
+    id:"SD-REPORT-RUN-001",project_id:projects[0].id,templateId:"SD-EXPORT-READINESS",
+    templateVersion:"1.0",status:"completed",fileReference:"SD-REPORTS/SD-PROJECT-001/SD-REPORT-001.json",
+    reportPayload:{scenario:"SD-176-ALL-MODULES",targetQuantityMt:250,acceptedQuantityMt:125,progressPercent:50,simulationOnly:true,financeDetailsExcluded:true},
+    generatedAt:seededAt,created_by_user_id:users.platform_admin.id,simulation_only:true,demo:true,
   }];
   const funderReportShares: any[] = [{
     id:"SD-FUNDER-SHARE-001",project_id:projects[0].id,report_run_id:"SD-REPORT-RUN-001",

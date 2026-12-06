@@ -21,6 +21,9 @@ jobs:
       PKE_STORAGE_REGION: ${{ secrets.AWS_REGION }}
       PKE_STORAGE_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       PKE_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      PKE_ACCEPTANCE_SOURCE_DATABASE_URL: ${{ secrets.PKE_ACCEPTANCE_SOURCE_DATABASE_URL }}
+      PKE_ACCEPTANCE_OWNER_DATABASE_URL: ${{ secrets.PKE_ACCEPTANCE_OWNER_DATABASE_URL }}
+      PKE_ACCEPTANCE_RUNTIME_DATABASE_URL: ${{ secrets.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL }}
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -32,6 +35,17 @@ jobs:
           cache: npm
       - name: Install root dependencies (refreshed lockfiles)
         run: npm ci --include=dev --no-audit
+      - name: Install PostgreSQL 18 client for isolated acceptance schema provisioning
+        if: ${{ env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL != '' && env.PKE_ACCEPTANCE_OWNER_DATABASE_URL != '' && env.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL != '' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
+      - name: Provision schema-only pke_acceptance database
+        if: ${{ env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL != '' && env.PKE_ACCEPTANCE_OWNER_DATABASE_URL != '' && env.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL != '' }}
+        run: npm run provision:acceptance-schema
+      - name: Run real API, Neon identity, and RLS acceptance on pke_acceptance
+        if: ${{ env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL != '' && env.PKE_ACCEPTANCE_OWNER_DATABASE_URL != '' && env.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL != '' }}
+        run: npm run test:acceptance
       - name: Run offline security and unit tests
         run: npm test
       - name: Run connected P22 export lifecycle backtest

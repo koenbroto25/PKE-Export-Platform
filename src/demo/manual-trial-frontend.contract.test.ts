@@ -129,7 +129,9 @@ describe("Manual Trial frontend isolation contract",()=>{
   });
   it("uses the globally appointed and project-assigned PM persona for PM task review",()=>{
     const browser=source("scripts/manual-trial-browser-acceptance.mjs");
-    expect(browser).toContain("await login(participantPage,\"pm_secondary\");\n await selectProject(participantPage);\n await participantPage.goto(frontUrl+\"/my-work\");");
+    expect(browser).toContain("await login(participantPage,\"pm_secondary\");\n await selectProject(participantPage);\n await participantPage.goto(frontUrl+\"/projects/DEMO-PROJECT-0001\");");
+    expect(browser).toContain('getByText("Verified quantity & delivery blockers",{exact:true})');
+    expect(browser).toContain('getByText("50%",{exact:true})');
     expect(browser).not.toContain("await login(participantPage,\"pm\");\n await selectProject(participantPage);\n await participantPage.goto(frontUrl+\"/my-work\");");
   });
   it("canonicalizes PM-secondary and Warehouse persona aliases in Training Center UI/API",()=>{

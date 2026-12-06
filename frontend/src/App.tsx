@@ -280,7 +280,7 @@ function App() {
             <Route path="/journal-entries" element={<RoleGuard allowedKeys={['journal-entries']} activeUser={workspaceUser}><JournalEntriesPage projectId={projectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/reports" element={<RoleGuard allowedKeys={['reports']} activeUser={workspaceUser}><ReportsPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/notifications" element={<RoleGuard allowedKeys={['notifications']} activeUser={workspaceUser}><NotificationsPage onNotice={notify} onOpenTask={(taskProjectId: string) => { setProjectId(taskProjectId); navigate("/my-work"); }} /></RoleGuard>} />
-            <Route path="/access" element={<RoleGuard allowedKeys={['access']} activeUser={workspaceUser}><AccessPage activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
+            <Route path="/access" element={<RoleGuard allowedKeys={['access']} activeUser={workspaceUser}><AccessPage activeUser={workspaceUser} projectId={projectId} onNotice={notify} /></RoleGuard>} />
             <Route path="/shipment-allocations" element={<RoleGuard allowedKeys={['shipment-allocations']} activeUser={workspaceUser}><ShipmentAllocationPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/cash-advances" element={<RoleGuard allowedKeys={["cash-advances"]} activeUser={workspaceUser}><CashAdvancesPage projectId={projectId} onNotice={notify} /></RoleGuard>} />
             <Route path="/payment-instructions" element={<RoleGuard allowedKeys={['payment-instructions']} activeUser={workspaceUser}><PaymentInstructionsPage onNotice={notify} /></RoleGuard>} />
@@ -592,7 +592,7 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
     try{await patch('/admin/pm-appointments/'+row.id,{status,reason});onNotice('success','Appointment PM '+status+'.');adminAppointments.refresh();}
     catch(e){onNotice('error',e instanceof Error?e.message:'Status appointment tidak dapat diubah.');}
   };
-  const availableUsers=(users.data?.users||[]).filter((u:AnyRecord)=>u.is_active===true&&u.neon_auth_user_id&&u.role==='pm'&&!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
+  const availableUsers=(users.data?.users||[]).filter((u:AnyRecord)=>u.is_active===true&&u.neon_auth_user_id&&!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
   const activeAppointedPms=(adminAppointments.data?.appointments||[]).filter((a:AnyRecord)=>a.status==='active'&&a.is_active!==false);
   const transferPm=async(project:AnyRecord)=>{const target=transferPmId[project.id];if(!target)return;const reason=window.prompt((project.pm_user_id?'Alasan handover PM Project ':'Alasan appointment PM Project ')+project.name+' (minimal 5 karakter):');if(!reason||reason.trim().length<5)return;try{if(project.pm_user_id)await post('/admin/projects/'+project.id+'/pm-transfer',{userId:target,reason});else await post('/admin/projects/'+project.id+'/pm-appointment',{userId:target,reason});onNotice('success',project.pm_user_id?'PM Project berhasil ditransfer; history appointment dipertahankan.':'PM berhasil ditunjuk untuk Project legacy.');projects.refresh();adminAppointments.refresh();}catch(e){onNotice('error',e instanceof Error?e.message:'PM assignment gagal.');}};
   const portfolioRows=isAdmin?projects.data?.projects||[]:pmPortfolio.data?.projects||[];
@@ -2222,7 +2222,7 @@ function NotificationsPage({ onNotice, onOpenTask }: { onNotice: (kind: 'success
   </>;
 }
 
-function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecord; projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const canPlatformAdmin = activeUser?.platformAdmin === true;
   const canManageProjectRoles = hasProjectPermission('project.roles.manage', activeUser);
   const canManageMemberships = hasProjectPermission('project.members.manage', activeUser);
@@ -2231,8 +2231,12 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
   const permissionCatalogue = useLoad<{ permissions?: AnyRecord[] }>(() => canPlatformAdmin ? get('/permissions') : Promise.resolve({ permissions: [] }), [canPlatformAdmin]);
   const users = useLoad<{ users?: AnyRecord[] }>(() => canPlatformAdmin ? get('/users') : Promise.resolve({ users: [] }), [canPlatformAdmin]);
   const projects = useLoad<{ projects?: AnyRecord[] }>(() => get('/projects'), []);
+  const globalPmAppointments = useLoad<{ appointments?: AnyRecord[] }>(
+    () => canPlatformAdmin ? get('/admin/pm-appointments') : Promise.resolve({ appointments: [] }),
+    [canPlatformAdmin],
+  );
   const provisioning = useLoad<{ ready?: boolean; reason?: string | null }>(() => canPlatformAdmin && !manualTrialRequested ? get('/admin/provisioning/status') : Promise.resolve({ ready: false, reason: manualTrialRequested ? 'Neon Auth provisioning tidak tersedia dalam Manual Trial Mode.' : null }), [canPlatformAdmin, manualTrialRequested]);
-  const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [selectedProjectId, setSelectedProjectId] = useState(projectId || '');
   const projectDetail = useLoad<{ members?: AnyRecord[]; roles?: AnyRecord[]; project?: AnyRecord }>(
     () => selectedProjectId
       ? get(canPlatformAdmin
@@ -2257,6 +2261,15 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
   const [provisionName, setProvisionName] = useState('');
   const [provisionReason, setProvisionReason] = useState('');
   const [temporaryCredential, setTemporaryCredential] = useState<{ email: string; password: string } | null>(null);
+  const globallyAppointedPmIds = new Set(
+    (globalPmAppointments.data?.appointments || [])
+      .filter((appointment: AnyRecord) =>
+        appointment.status === 'active' &&
+        appointment.is_active === true &&
+        !!appointment.neon_auth_user_id
+      )
+      .map((appointment: AnyRecord) => String(appointment.user_id))
+  );
   const activePmAssignments = (projectDetail.data?.members || []).flatMap(member =>
     (member.role_assignments || [])
       .filter((assignment: AnyRecord) =>
@@ -2272,8 +2285,13 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
   );
 
   useEffect(() => {
-    if (!selectedProjectId && projects.data?.projects?.[0]?.id) setSelectedProjectId(String(projects.data.projects[0].id));
-  }, [projects.data, selectedProjectId]);
+    const availableProjects = projects.data?.projects || [];
+    if (projectId && availableProjects.some((project: AnyRecord) => String(project.id) === projectId)) {
+      if (selectedProjectId !== projectId) setSelectedProjectId(projectId);
+      return;
+    }
+    if (!selectedProjectId && availableProjects[0]?.id) setSelectedProjectId(String(availableProjects[0].id));
+  }, [projectId, projects.data, selectedProjectId]);
 
   const makeTemporaryPassword = () => {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
@@ -2542,10 +2560,12 @@ function AccessPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice
           <form className="form-grid" onSubmit={appointProjectManager}>
             <FormField label="Akun PM"><select value={pmAppointUserId} onChange={e => setPmAppointUserId(e.target.value)} required>
               <option value="">Pilih akun PKE aktif</option>
-              {(users.data?.users || []).filter(user => user.is_active === true && !!user.neon_auth_user_id).map(user => <option key={user.id} value={user.id}>{user.name || user.email} — {user.email}</option>)}
+              {(users.data?.users || []).filter(user => user.is_active === true && !!user.neon_auth_user_id && globallyAppointedPmIds.has(String(user.id))).map(user => <option key={user.id} value={user.id}>{user.name || user.email} — {user.email}</option>)}
             </select></FormField>
             <FormField label="Alasan penunjukan"><input value={pmAppointReason} onChange={e => setPmAppointReason(e.target.value)} minLength={5} maxLength={500} required placeholder="Dasar keputusan Admin" /></FormField>
-            <div className="form-actions"><button className="primary-button" disabled={pmAppointBusy || !selectedProjectId}>{pmAppointBusy ? 'Menyimpan…' : 'Tunjuk Project Manager'}</button></div>
+            {!globalPmAppointments.loading && !globalPmAppointments.error && globallyAppointedPmIds.size === 0 && <p className="inline-warning"><CircleAlert size={16} /> Belum ada PM yang ditunjuk secara global. Buat/aktifkan akun terlebih dahulu, lalu lakukan Global PM Appointment pada halaman Project Portfolio.</p>}
+            {globalPmAppointments.error && <ErrorState message={globalPmAppointments.error} retry={globalPmAppointments.refresh} />}
+            <div className="form-actions"><button className="primary-button" disabled={pmAppointBusy || !selectedProjectId || globalPmAppointments.loading || !!globalPmAppointments.error || globallyAppointedPmIds.size === 0 || !pmAppointUserId}>{pmAppointBusy ? 'Menyimpan…' : 'Tunjuk Project Manager'}</button></div>
           </form>
         </div>}
         {projectDetail.loading ? <Loading /> : projectDetail.error ? <ErrorState message={projectDetail.error} retry={projectDetail.refresh} /> : <DataTable rows={projectDetail.data?.members || []} columns={[

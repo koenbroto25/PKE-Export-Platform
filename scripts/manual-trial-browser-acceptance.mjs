@@ -174,7 +174,7 @@ try{
    {role:"funder",portal:"Funder",rowText:"Funder read-only"}
  ]){
    await login(participantPage,partner.role);
-   await selectProject(participantPage);
+   // External Buyer/Supplier/Funder portals resolve their own visibility scope; they do not use the internal ProjectPicker.
    await participantPage.getByRole("link",{name:new RegExp(partner.portal)}).click();
    await participantPage.waitForURL(url=>url.pathname==="/"+partner.role,{timeout:15000});
    if(partner.role==="buyer"){

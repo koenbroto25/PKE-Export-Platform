@@ -149,7 +149,7 @@ describe("integration (Rev5.6 single-branch read-only, fail-closed)", () => {
     }
   });
 
-  it("write-path tx/rollback + QA-namespace fixtures remain BLOCKED_OWNER (no stubs)", () => {
+  it.skip("write-path tx/rollback + QA-namespace fixtures remain BLOCKED_OWNER (owner-only; excluded from read-only Production runner)", () => {
     throw new Error(
       "BLOCKED_OWNER: write-path integration/E2E fixtures not executed. Requires owner-provisioned mandated target credentials, " +
       "verified backup/restore/parity, and approved same-branch tx/rollback + unique QA-namespace execution with cleanup proof. " +

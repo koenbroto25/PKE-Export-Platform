@@ -55,4 +55,17 @@ describe("P66 visual management dashboard contract", () => {
     expect(retiredUatRunner).toContain("fail-closed");
     expect(retiredUatRunner).not.toContain("br-ancient-sun-b34xn9ko");
   });
+
+  it("renders verified quantity achievement on Admin and PM workspaces without inferring schedule health",()=>{
+    const admin=read("frontend/src/AdminControlCenter.tsx");
+    expect(admin).toContain("Verified target achievement");
+    expect(admin).toContain("latest accepted quantity-reconciliation evidence");
+    expect(admin).toContain("schedule health: UNCONFIGURED");
+    expect(admin).toContain("projectProgress");
+    expect(pmProject360).toContain("Verified quantity & delivery blockers");
+    expect(pmProject360).toContain("progressSummary.target?.progressPercent");
+    expect(pmProject360).toContain("Schedule health: UNCONFIGURED");
+    expect(app).toContain("get('/projects/'+encodeURIComponent(id)+'/progress-summary')");
+    expect(app).toContain("progressAuthorized={canTasks}");
+  });
 });

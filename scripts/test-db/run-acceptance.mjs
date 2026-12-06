@@ -70,7 +70,7 @@ async function main() {
     delete env.VERCEL;
     delete env.VERCEL_ENV;
     const vitest = fileURLToPath(new URL("../../node_modules/vitest/vitest.mjs", import.meta.url));
-    const child = spawn(process.execPath, [vitest.pathname, "run", "--config", "vitest.config.integration.ts", "src/integration/acceptance-api-smoke.test.ts", "--environment", "node"], {
+    const child = spawn(process.execPath, [vitest, "run", "--config", "vitest.config.integration.ts", "src/integration/acceptance-api-smoke.test.ts", "--environment", "node"], {
       cwd: fileURLToPath(new URL("../../", import.meta.url)),
       env,
       shell: false,

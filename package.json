@@ -45,7 +45,9 @@
     "verify:p19-assurance": "vitest run src/p19-operational-assurance.contract.test.ts",
     "test:integration:uat:readonly": "node scripts/test-db/uat-readonly-runner.mjs",
     "verify:storage-roundtrip": "tsx scripts/verify-private-storage-roundtrip.ts",
-    "verify:p17d-110a": "node scripts/verify-p17d-110a.mjs"
+    "verify:p17d-110a": "node scripts/verify-p17d-110a.mjs",
+    "provision:acceptance-schema": "node scripts/test-db/provision-acceptance-schema.mjs",
+    "test:acceptance": "node scripts/test-db/run-acceptance.mjs"
   },
   "keywords": [],
   "author": "",

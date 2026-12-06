@@ -73,6 +73,20 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(pkeUserId).toMatch(/^[0-9a-f-]{36}$/i);
   });
 
+  it("reads the persisted SD-176 fixture through the real P17-B domain API and request-scoped RLS", async () => {
+    const projectId = "d0000000-0000-4000-8000-000000000002";
+    const result = await request(`/api/v1/projects/${projectId}/pke-logistics/scenarios`, authToken);
+    expect(result.status, JSON.stringify(result.body)).toBe(200);
+    expect(result.body.simulationOnly).toBe(true);
+    expect(result.body.scenarios).toHaveLength(1);
+    expect(result.body.scenarios[0]).toMatchObject({
+      project_id: projectId,
+      scenario_code: "SD-176-ALL-MODULES",
+      simulation_only: true,
+      scenario_status: "simulation",
+    });
+  });
+
   it("establishes and finalizes the real request-scoped RLS transaction on the API path", async () => {
     const result = await request("/api/v1/__sd_acceptance_transaction_probe__", authToken);
     expect(result.status).toBe(404);

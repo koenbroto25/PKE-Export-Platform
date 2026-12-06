@@ -14436,3 +14436,68 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - No real customer/business data has been introduced; existing Production project records are synthetic fixtures.
 - No Production migration, source-rights approval, AIS ingestion, payment execution, or Vercel rollback was performed in P69.2.
 - Deployment success is not a declaration that the business is ready for live transactions. Release readiness still requires the above evidence and owner UAT.
+
+---
+
+# P69.3 — Audit ulang repository, Production, dan deployment (6 December 2026)
+
+## Verified GitHub main / CI
+- Repository default branch remains `main`; no GitHub branch was created.
+- Latest main documentation commit at audit: `e581247bb327996320f922f4708bcfc718e8ab3b` (parent: `3657ae91eba4415c7bb98b3145c087cd971d0391`).
+- Application code deployment commit: `3657ae91eba4415c7bb98b3145c087cd971d0391`.
+- Push workflows on code commit 3657ae9: Unit Tests run `47607748079` SUCCESS and Dependency Audit Evidence run `47607748074` SUCCESS. Combined Vercel commit status SUCCESS.
+- Latest main then advanced by docs-only commit e581247; the Vercel Production deployment is separately confirmed READY on source SHA `e581247bb327996320f922f4708bcfc718e8ab3b` (deployment `dpl_9SvCT2mbp6KpxiFXXCP1e9SViqu2`). This deployment follows documentation-only change from 3657ae9.
+- Project is the existing Vercel project `pke-export-platform` (`prj_Xv6a7ogFkpQ1XRFEn8Y6XOdidTBF`); production aliases include `https://pke-export-platform.vercel.app`. No new Vercel project was created.
+- Public production liveness: HTTP 200 `{"status":"alive"}`. Production readiness: HTTP 200 `{"status":"ok","database":"connected","environment":"production"}`. This verifies the deployed API can connect to its configured database; it is not a substitute for role/endpoint acceptance.
+- Unauthenticated `GET /api/v1/admin/provisioning/status` returns HTTP 401 `AUTHENTICATION_REQUIRED`, as expected for the protected route.
+- Vercel runtime error scan for the most recent 24-hour window: no runtime errors reported.
+- Branch protection is still disabled (`main.protected=false`); connected GitHub App lacks the Administration permission required to enable it.
+
+## Neon Production read-only re-audit
+- Target used: project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr` (`production`), database `neondb`.
+- SQL verification used one transaction. Separate standalone SQL calls under the runtime role did not consistently expose RLS-scoped rows; those standalone results are not used as the final counts.
+- Database: PostgreSQL 18.7; 184 public tables discovered.
+- Migration history: 85 rows; maximum ID 85.
+- Projects: 2 active synthetic test fixtures (`[TEST FIXTURE] PKE Alpha Export Project`, `[TEST FIXTURE] PKE Beta Export Project`).
+- Project work items: 0; loading operations: 1; accepted loading evidence: 0; shipment allocations: 0; shipment events: 0; export documents: 0; AIS provider sources: 0; AIS field-purpose permissions: 0.
+- Schedule baseline tables and the dedicated 23-persona simulation session/persona tables were not found. Existing logistics simulation scenario table `p17b_logistics_simulation_scenarios` exists.
+- No Production rows, migration, grants, RLS policies, Auth identities, webhook settings, or payment records were written or changed during this audit.
+
+## Auth and webhook findings
+- Neon Auth is integrated on the Production branch. Base URL and JWKS URL are configured; trusted origin includes the production Vercel domain; email/password signup remains disabled (Admin pre-provisioning policy).
+- Neon Auth webhook is explicitly disabled: `enabled=false`, `enabled_events=[]`.
+- Code includes a raw-body signed webhook route at `POST /api/v1/webhooks/neon-auth`, gated by `NEON_AUTH_WEBHOOK_ENABLED=true`, and signed event verification. This route is present in `src/index.ts`; initial code-search absence was a search-index limitation, not a missing route.
+- Do not activate the provider webhook until the matching Production environment flags and endpoint acceptance are verified. Route calls `pke_is_preprovisioned_email` and `pke_link_neon_auth_identity_from_webhook`; those database functions and idempotent event handling must be verified against actual Production schema/behavior first. Current provider config remains OFF; this is the safe fail-closed state.
+- The webhook verifier unit tests cover valid Ed25519 signature, body tampering, stale timestamps, header mismatch, and HTTPS-only JWKS URL. They do not prove provider-to-host delivery or end-to-end DB linking.
+
+## Implementation review
+- Admin Control Center already includes graphical status distribution, target volume comparison, task workload/status distribution, blocker concentration, actionable exceptions, and evidence-backed quantity progress.
+- The schedule widget correctly displays `UNCONFIGURED` rather than inventing schedule progress. It needs an approved dated and weighted Project baseline model before a target-vs-actual schedule chart can calculate adherence.
+- `src/simulation/phase-f-role-backtest.ts` is a local backtest helper for 14 roles; it is not the requested Production Admin Simulation Console for 23 personas and does not create or isolate server-side persona sessions. Do not treat its unit tests as closing SIM-01.
+- Migration 101/103 define project-scoped logistics simulation scenarios and enforce simulation-only, unverified graph data. That scenario graph is not a 23-persona training console.
+- Migration 107 defines loading survey/quantity-reconciliation/laytime evidence with maker-checker and quantity guards. Production has one loading operation but no accepted evidence, so physical progress remains unverified.
+- Shipment allocation and export-document backend routes exist, but Production contains no allocation, shipment event, or export document evidence. Operational acceptance is therefore not complete.
+- Payment execution remains outside the platform by owner decision.
+
+## P69.3 blockers and disposition
+| ID | Status | Responsible closure |
+|---|---|---|
+| DASH-01 weighted schedule baseline | BLOCKED — no baseline schema/table or approved dates/weights | Implement additive model/API/RLS/UI package; inspect current production schema; owner/PM supplies baseline dates, weights and approval. No migration executed in this audit. |
+| SIM-01 23-persona Admin Simulation Console | BLOCKED — existing role backtest is 14-role local helper only | Implement server-side Admin-attributed simulation sessions, 23 canonical personas, project/tenant scope, read-only preview or explicit mock adapter, denial of external side effects, audit trail, and server/API tests. |
+| AUTH-01 Neon Auth webhook | BLOCKED — provider OFF | Confirm SQL function existence/signatures/idempotency, verify production environment flags and provider webhook payload format, then controlled signed end-to-end acceptance; keep provider disabled until then. |
+| LOAD-01 accepted loading evidence | BLOCKED — one loading operation, zero accepted reconciliation | Authorized evidence capture, verified ticket and completed segment aggregation, independent different-user review, and equal quantity/unit reconciliation. |
+| OPS-01 shipment/export evidence | BLOCKED — zero allocation/event/document | Complete controlled synthetic acceptance chain only using owner-approved test isolation; never write mock business data into canonical Production records without approval. |
+| AIS-02 licensed provider | BLOCKED_EXTERNAL | Owner chooses provider and approves actual commercial/customer-display/redistribution/caching/retention/attribution/quota terms. |
+| PKS/port and regulatory evidence | BLOCKED_EXTERNAL / evidence gap | Verify applicable official sources and real facility/port capability evidence; do not infer suitability from simulation graph. |
+| REL-GH-01 main protection | BLOCKED_EXTERNAL | Owner with repository Administration permission enables ruleset/branch protection and requires Unit Tests + Dependency Audit checks. |
+| REL-NEON-01 Production branch protection | BLOCKED_EXTERNAL | Verify available plan controls and implement compensating controls; do not create Neon branches. |
+| UAT all roles | BLOCKED_OWNER | Owner/team completes manual role-by-role test and signs acceptance; browser loopback trial is not hosted role UAT. |
+
+## Release decision
+- Code CI: PASS on commit 3657ae9.
+- Current latest main deployment: READY on docs-only commit e581247.
+- Live API liveness/readiness: PASS.
+- Production database connection: PASS.
+- Final Application Acceptance: NOT PASS (DASH-01, SIM-01, LOAD-01, OPS-01, AUTH-01, AIS and owner/provider/UAT gates remain).
+- Business Production Ready: NOT PASS.
+- Continue one-branch main workflow. No new GitHub branch, Neon branch, project, synthetic canonical business transaction, payment execution, or unapproved migration was created/performed.

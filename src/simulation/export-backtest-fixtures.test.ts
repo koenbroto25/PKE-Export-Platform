@@ -65,4 +65,20 @@ describe("synthetic transaction-level export readiness backtest",()=>{
  it("evaluates the stage-by-stage chain and always returns actionable simulation labels",()=>{
   for(const s of SYNTHETIC_EXPORT_TRANSACTIONS){const f=backtestSyntheticExport(s);expect(Object.keys(f.stages)).toHaveLength(12);expect(f.simulationOnly).toBe(true);expect(f.userFacingMessage).toContain("Backtest");}
  });
+
+ it("accepts SD-prefixed synthetic identities across all 36 transaction fixtures",()=>{
+  const sd=JSON.parse(JSON.stringify(SYNTHETIC_EXPORT_TRANSACTIONS).replaceAll("SIM-","SD-")) as typeof SYNTHETIC_EXPORT_TRANSACTIONS;
+  expect(sd).toHaveLength(36);
+  expect(sd.every(s=>s.simulationOnly===true&&s.scenarioId.startsWith("SD-")&&s.shipmentId.startsWith("SD-"))).toBe(true);
+  expect(sd.filter(s=>s.scenarioId!=="SD-066").every(s=>s.projectId.startsWith("SD-"))).toBe(true);
+  expect(sd.find(s=>s.scenarioId==="SD-066")?.projectId).toBe("REAL-PROJECT-066");
+  for(let i=0;i<sd.length;i++){
+   const original=backtestSyntheticExport(SYNTHETIC_EXPORT_TRANSACTIONS[i]);
+   const converted=backtestSyntheticExport(sd[i]);
+   expect(converted.expectedOutcome,sd[i].scenarioId).toBe(original.expectedOutcome);
+   expect(converted.simulationOnly).toBe(true);
+   if(converted.expectedOutcome!=="ready")expect(converted.expectedOutcome).not.toBe("ready");
+  }
+ });
+
 });

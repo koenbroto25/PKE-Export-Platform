@@ -13677,3 +13677,129 @@ The following remain distinct product acceptance gaps. A visible workflow or exi
 - No SQL migration, RLS policy, user identity, database record, branch protection, Neon protection, or deployment setting was changed by adding this documentation section.
 - Continue the work on the existing Git `main` branch and the single designated Neon Production branch/database. No new branch or separate database is authorized by this audit.
 
+
+
+## P66 — VISUAL MANAGEMENT DASHBOARD & EXECUTIVE CONTROL TOWER
+**Revision date:** 6 December 2026  
+**Status:** Mandatory UX/product requirement — implementation and evidence-based acceptance pending  
+**Scope:** Admin main dashboard, PM Project 360, and permission-filtered operational role dashboards  
+**Repository rule:** Continue on the existing `main` branch only.  
+**Database rule:** Use the existing designated Neon Production project/branch/database. This requirement does not authorize a new branch, database, or project.
+
+### P66.1 — Owner requirement and intended outcome
+
+The main dashboard must communicate operational position primarily through clear visual reporting, not merely a collection of numeric KPI cards. Numbers remain available as labels and supporting detail, but the first view must make it immediately understandable:
+
+1. **Where are we?** — actual progress against approved work targets and milestones.
+2. **Are we on target?** — whether actual progress is ahead, on schedule, at risk, or behind the approved plan as of the reporting date.
+3. **What needs attention?** — the number, severity, age, ownership and location/domain of blockers, risks and overdue work.
+4. **What happens next?** — upcoming milestones, decisions and actions required from the current role.
+
+The dashboard is a visual management and decision-support surface. It must not present illustrative/sample figures as live operational facts.
+
+### P66.2 — Required visual components
+
+The following visualization set is the baseline acceptance scope. Components may be arranged responsively, but the information must remain available through the dashboard or its drill-down views.
+
+| ID | Visualization | Required information | Acceptance expectation |
+|---|---|---|---|
+| P66-V01 | Overall progress | Completed, in progress, not started and blocked work; overall completion percentage | Donut or equivalent composition chart, with counts and denominator visible |
+| P66-V02 | Target vs actual | Planned cumulative progress versus actual cumulative progress over time | Two-series line chart; current variance and reporting date clearly identified |
+| P66-V03 | Department/workstream performance | Progress by department, operational domain or workstream | Comparable horizontal/vertical bar chart; sort by progress or attention priority |
+| P66-V04 | Blocker analysis | Open blockers by domain, severity, owner and age | Bar/Pareto view plus direct drill-down to the underlying blocker records |
+| P66-V05 | Risk/attention matrix | Risk severity versus likelihood or agreed impact dimensions | Heatmap/matrix with accessible labels and links to risk details |
+| P66-V06 | Milestone tracking | Planned date, forecast date, actual date, completion and variance | Timeline/Gantt-style view; overdue and upcoming milestones distinguished |
+| P66-V07 | Progress trend | Historical completion, throughput or other approved progress measure | Trend chart with a defined time interval and clear metric definition |
+| P66-V08 | Project portfolio comparison | Comparable progress and health across authorized Projects | Portfolio chart/table hybrid with Project name, status and drill-down |
+| P66-V09 | Workload and ownership | Open/overdue work by accountable role or owner | Distribution chart; must not expose records outside the viewer's authorization |
+| P66-V10 | Next actions | Decisions, approvals, overdue tasks and upcoming deadlines | Prioritized action list linked to the relevant workflow; not a chart-only dead end |
+
+### P66.3 — Progress and schedule-health definitions
+
+A percentage alone is not a schedule-health indicator. The application must compare actual progress with the approved baseline/plan at the same reporting cut-off.
+
+- **Actual progress:** weighted completion of accepted work items/milestones, using an explicitly documented denominator and weighting model.
+- **Planned progress:** baseline completion expected by the same reporting date.
+- **Variance:** actual progress minus planned progress, expressed in percentage points.
+- **On Track:** actual progress meets or exceeds the approved tolerance against plan.
+- **At Risk:** actual progress is below plan but remains within the approved warning tolerance, or a leading indicator signals likely slippage.
+- **Behind Schedule:** actual progress is outside the approved warning tolerance or a critical milestone is forecast to miss its baseline date.
+- **Blocked:** progress/action is prevented by an unresolved dependency or blocker. Blocked is a work/health state and must not be silently added to or confused with completed progress.
+
+The owner/product team must approve the numerical tolerance thresholds and weighting policy before production reporting is treated as authoritative. Until then, show the variance and mark the health classification as **Unconfigured** rather than inventing thresholds. Do not average percentages with different denominators or weights.
+
+### P66.4 — Role-based dashboard views
+
+- **Admin Control Center:** platform-wide authorized portfolio view, release/operational readiness, cross-project target-versus-actual, critical blockers, risk concentration, milestone outlook and role/workstream performance. Platform governance data must be visually distinct from an individual Project's operational data.
+- **PM Project 360:** current Project scope only; contract/target progress, workstream performance, production/quality, warehouse, logistics/loading, documentation, customs/permit readiness, reconciliation, risks, blockers, milestones and next actions. PM sees only Projects and records authorized by the server.
+- **Master of Loading:** loading plan versus actual, shifts, quantity/tally/survey reconciliation, port readiness, loading blockers and shipment milestones.
+- **Warehouse:** receipts, inventory lots, reservations, availability, discrepancies and dispatch readiness.
+- **Field Operations:** assigned capture/checkpoint tasks, evidence submission/sync status, exceptions and overdue actions.
+- **Finance and Accounting:** reporting-only financial position, obligations/receivables/payables and cash-planning/reporting indicators as authorized. No payment execution or bank transfer capability is to be introduced.
+- **Buyer/external view:** only explicitly granted Buyer/project information; no platform-wide or other-buyer visibility.
+
+Role-specific dashboards must reuse shared chart semantics and components where possible, while preserving each role's actual decisions and access scope. Hiding a chart in the frontend is not a security boundary; every aggregate and drill-down must be authorized server-side and tested against RLS.
+
+### P66.5 — Filters, drill-down and usability
+
+Provide relevant filters without making the default view empty or confusing: reporting period, Project, department/workstream, status, severity and owner, limited by the current role's authorized scope. Admin may use cross-project filters; PM and operational roles must not be able to widen scope beyond their grants.
+
+Every chart must:
+- have a clear title, unit, legend and reporting cut-off/last-updated timestamp;
+- show the numerator/denominator or underlying count where a percentage is used;
+- provide an empty state (**No Data**) distinct from zero, unavailable, stale, not applicable and blocked;
+- support drill-down to the exact authorized source records or a clearly labeled explanation when drill-down is not available;
+- provide accessible labels/tooltips and remain readable on desktop and smaller screens;
+- avoid misleading 3D effects, truncated axes, unexplained colors or chart-only meaning;
+- preserve consistent status colors and definitions across all role dashboards.
+
+A chart must never imply that a domain is operational merely because its component, menu item or chart shell exists.
+
+### P66.6 — Data contract, provenance and calculation integrity
+
+All live charts must be driven by defined API/database aggregates, not hardcoded frontend values. For every metric, document its source tables/API, scope, inclusion/exclusion rules, calculation, weighting, refresh behavior and authorization rule.
+
+- Do not double-count tasks, milestones, quantities, shipments or blockers across joined domains.
+- Keep planned, allocated, completed, accepted, loaded and shipped quantities distinct.
+- Do not convert missing or unavailable source data into zero.
+- Distinguish live, stale, simulated, manually entered and externally sourced data.
+- Label all synthetic/demo/training figures visibly as **SIMULATION**; never mix them silently with live operational data.
+- Use the existing Simulation Mode isolation and role-preview security requirements recorded in P65.9/P65.10. The 23 synthetic personas remain intentional test/training personas, not real Auth users.
+- No chart may bypass API authorization or RLS by querying broad tables from the client.
+- Aggregate values and their drill-down records must reconcile at the same filter/reporting cut-off.
+
+### P66.7 — Implementation sequence
+
+1. Inventory the active dashboard route and current chart/KPI components; confirm the actual rendered route rather than assuming a component is active because it exists.
+2. Define and document metric contracts, baseline/weighting rules, status thresholds and data provenance before presenting authoritative percentages.
+3. Implement shared visualization primitives, consistent status semantics, loading/empty/error/stale states and responsive layout.
+4. Implement Admin Control Center visual portfolio and blocker/milestone drill-down.
+5. Implement PM Project 360 visual progress and operational-domain drill-down.
+6. Implement role-specific views for Master of Loading, Warehouse, Field Operations, Finance/Accounting and Buyer according to each role's permissions and scope.
+7. Connect all visualizations to server-side authorized aggregates; remove demo constants from live paths and clearly mark simulation-only data.
+8. Run unit, integration, API contract, RLS/negative-access, calculation reconciliation, empty/stale-state, responsive and end-to-end tests.
+9. Verify that every chart agrees with its source records and that filters do not leak cross-Project or cross-Buyer information.
+10. Update this single master document with implementation evidence, test results, unresolved blockers and owner actions. Do not create a separate dashboard plan/status document.
+
+### P66.8 — Acceptance criteria (all required)
+
+- [ ] Admin's first dashboard view gives a clear visual portfolio position, target-versus-actual trend, workstream performance and prioritized blockers.
+- [ ] PM's first Project view shows project progress against plan, domain readiness, milestones, risks and blockers with actionable drill-down.
+- [ ] Progress calculations have an approved denominator, weighting and baseline; no unexplained percentages.
+- [ ] Schedule-health labels are derived from approved thresholds; until approved, status is explicitly Unconfigured.
+- [ ] Every chart has source, timestamp, units, legend and a correct empty/unavailable/stale state.
+- [ ] All chart aggregates and drill-downs enforce server-side role, Project and Buyer scope.
+- [ ] Synthetic data is visibly marked SIMULATION and cannot be mistaken for production business data.
+- [ ] No frontend hardcoded sample figures are shown as live results.
+- [ ] Planned, actual, accepted, allocated, loaded and shipped values remain semantically distinct and reconcile to source records.
+- [ ] Chart filters, totals and drill-downs reconcile; no double counting.
+- [ ] Desktop and responsive layouts are readable and accessible.
+- [ ] Automated tests cover calculation correctness, RLS/negative access, empty/stale/error states and key end-to-end flows.
+- [ ] No payment execution feature or workflow is added.
+- [ ] Evidence and remaining blockers are recorded in this master document; no new Git branch or Neon branch/database is created.
+
+### P66.9 — Initial status and explicit non-claims
+
+This section records the owner's dashboard requirement and the implementation/acceptance specification only. At the time of this revision, no dashboard code, API, database schema, metric threshold, chart data source or deployment has been changed or independently verified as a result of this section. The illustrative figures shown in prior discussion are mock examples only and must not be copied into production metrics.
+
+The first implementation pass must report each P66 acceptance item as **PASS**, **FAIL**, **BLOCKED** or **NOT TESTED**, with evidence. A visual mockup or rendered chart shell is not sufficient for PASS.

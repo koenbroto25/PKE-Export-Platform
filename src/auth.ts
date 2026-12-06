@@ -46,8 +46,27 @@ function getTestSigningKeyPair(): { signKey: crypto.KeyObject; verifyKey: crypto
   return { signKey: testSigningKey, verifyKey: testVerifyKey };
 }
 
+function isAcceptanceTestDatabaseUrl(url: string | undefined): boolean {
+  if (!url || process.env.PKE_ACCEPTANCE_TEST_MODE !== "true") return false;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/-pooler(?=\\.)/, "");
+    const database = decodeURIComponent(parsed.pathname.replace(/^\\//, ""));
+    const username = decodeURIComponent(parsed.username);
+    return (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") &&
+      host === "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech" &&
+      database === "pke_acceptance" &&
+      username === "app_runtime_secure" &&
+      ["require", "verify-ca", "verify-full"].includes(parsed.searchParams.get("sslmode") || "");
+  } catch {
+    return false;
+  }
+}
+
 export function isTestMode(): boolean {
-  return process.env.NODE_ENV === "test" && isLocalTestDatabaseUrl(process.env.LOCAL_TEST_DATABASE_URL);
+  return process.env.NODE_ENV === "test" &&
+    (isLocalTestDatabaseUrl(process.env.LOCAL_TEST_DATABASE_URL) ||
+      isAcceptanceTestDatabaseUrl(process.env.DATABASE_URL));
 }
 
 function getNeonJwks() {

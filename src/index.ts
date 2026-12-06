@@ -2125,6 +2125,31 @@ app.get("/api/v1/projects/:id", requireAuth, async (req: express.Request, res: e
   }
 });
 
+// Platform Admin visual portfolio summary. Aggregates remain server-authorized and do not imply schedule completion.
+app.get("/api/v1/admin/portfolio-summary", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
+  try {
+    const { rows: projectRows } = await req.db.query(
+      "SELECT id,name,status::text AS status,target_quantity,settlement_unit,updated_at FROM public.projects WHERE is_active=true ORDER BY created_at DESC"
+    );
+    const { rows: workItemRows } = await req.db.query(
+      "SELECT wi.id,wi.project_id,p.name AS project_name,wi.title,wi.status,wi.priority,wi.assignee_user_id,wi.owner_role_code,wi.due_at,(wi.due_at IS NOT NULL AND wi.due_at < now() AND wi.status NOT IN ('resolved','closed','cancelled')) AS is_overdue FROM public.project_work_items wi JOIN public.projects p ON p.id=wi.project_id WHERE p.is_active=true ORDER BY CASE wi.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,wi.due_at ASC NULLS LAST,wi.created_at DESC LIMIT 1000"
+    );
+    const { rows: aggregateRows } = await req.db.query(
+      "SELECT COUNT(*) FILTER(WHERE status='active')::int AS active_projects,COALESCE(SUM(target_quantity),0) AS contract_volume FROM public.projects WHERE is_active=true"
+    );
+    return res.json({
+      portfolio: { activeProjects: aggregateRows[0]?.active_projects ?? null, contractVolume: aggregateRows[0]?.contract_volume ?? null },
+      projects: projectRows,
+      workItems: workItemRows,
+      scheduleBaseline: { status: "unconfigured", reason: "No approved dated baseline and weighted accepted-progress model is currently available." },
+      dataFreshness: new Date().toISOString(),
+      scope: "platform_admin",
+    });
+  } catch {
+    return res.status(500).json(internalServerErrorPayload());
+  }
+});
+
 // Project operating profile (module configuration)
 app.get("/api/v1/projects/:projectId/operating-profile", requireAuth, async (req: express.Request, res: express.Response) => {
   const { projectId } = req.params;

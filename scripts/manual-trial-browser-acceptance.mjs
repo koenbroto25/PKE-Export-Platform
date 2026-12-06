@@ -112,6 +112,12 @@ try{
  // Verify Admin appointment -> PM buyer negotiation -> PM Project creation.
  const platformAdminPage=await browser.newPage();
  await login(platformAdminPage,"platform_admin");
+ await platformAdminPage.locator(".admin-control-center").waitFor({state:"visible",timeout:20000});
+ await platformAdminPage.getByText("Admin Control Center",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByText("Target volume comparison by Project",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByText("Verified target achievement",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByText("Belum ada quantity reconciliation yang diterima",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByText("Blocker concentration by responsible role",{exact:true}).waitFor({timeout:15000});
  const appointmentList=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments");
  if(appointmentList.status!==200)fail("Admin PM appointment list unavailable");
  const secondaryAppointment=appointmentList.payload.appointments?.find(a=>a.user_id==="DEMO-USER-0041");

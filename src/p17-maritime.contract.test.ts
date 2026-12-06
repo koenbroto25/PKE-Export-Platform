@@ -668,3 +668,19 @@ describe("P17-A to P17-B typed staging promotion",()=>{
   expect(INGESTION_UI).toContain("Promote to typed review candidate");
  });
 });
+
+
+describe("P17 historical Production ledger prefix verification",()=>{
+ const RUNNER=readFileSync(join(ROOT,"scripts","apply-p17-migrations.mjs"),"utf8");
+ const VERIFIER=readFileSync(join(ROOT,"scripts","verify-p17-release-package.mjs"),"utf8");
+ it("allows Production ledger rows after the historical P17 001-071 release prefix",()=>{
+  expect(RUNNER).toContain("result.rows.length < manifest.entries.length");
+  expect(RUNNER).not.toContain("result.rows.length !== manifest.entries.length");
+  expect(RUNNER).toContain("P17 ledger prefix 001-071 matches the pinned manifest");
+  expect(RUNNER).toContain("current Production ledger contains ");
+ });
+ it("labels the P17 source package as a historical prefix rather than the current full Production ledger",()=>{
+  expect(VERIFIER).toContain("P17 historical release package PASS");
+  expect(VERIFIER).toContain("not the current full Production ledger");
+ });
+});

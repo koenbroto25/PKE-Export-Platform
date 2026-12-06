@@ -14501,3 +14501,37 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Final Application Acceptance: NOT PASS (DASH-01, SIM-01, LOAD-01, OPS-01, AUTH-01, AIS and owner/provider/UAT gates remain).
 - Business Production Ready: NOT PASS.
 - Continue one-branch main workflow. No new GitHub branch, Neon branch, project, synthetic canonical business transaction, payment execution, or unapproved migration was created/performed.
+
+
+## Execution update — 6 December 2026 (SD synthetic backtest / inventory API hardening)
+
+### Changes committed to the single production source branch
+- Main commit `d982719ecb0dfa20b9010a65a23a702ab475bafe`: inventory movement API now requires an 8–200 character caller idempotency key, persists it in `inventory_movements.idempotency_key`, and returns a replay for an identical request while rejecting key reuse for a different request. Actor identity continues to come only from the authenticated PKE principal; the API does not accept a caller-supplied actor ID.
+- Main commit `4f5172ca1339ae0bea50ca99e6e5c1aaddfdf62e`: contract test added for idempotency key validation, persistence, replay and conflict behavior.
+- GitHub Actions Unit Tests and Dependency Audit Evidence were triggered by the commits. Their final result must be read from the run records; do not infer PASS from dispatch.
+- Vercel deployment was not requested or triggered manually in this work. Git-connected pushes may still invoke the repository's configured Vercel integration; inspect its status separately.
+
+### SD- synthetic Production fixtures
+- The already-created records `SD-BUYER-001`, `SD-PROJECT-001`, `SD-AGREEMENT-001`, and `SD-TASK-001` are synthetic-only fixtures and must remain visibly marked `SD-`.
+- They are not evidence of an accepted loading, inventory receipt, shipment allocation, shipment event, export document, or real commercial transaction.
+- The attempted direct SQL inventory movement was rejected by the authenticated-actor trigger. This guard was not bypassed. The inventory movement must be created through the authenticated API after an authorized user session and project permission are available.
+
+### Current closure state
+| Workstream | Status after this update |
+|---|---|
+| Inventory movement idempotency | CODE UPDATED; CI result pending at time of note |
+| Weighted schedule baseline and dashboard | BLOCKED — baseline schema, approval model, API, and weighted schedule chart still not implemented |
+| 23-persona Admin Simulation Console | BLOCKED — local role backtest is not the required persisted server-side console |
+| Neon Auth identity linking | BLOCKED — provider configuration alone does not prove signed webhook delivery and Production identity linking; verify environment flags, DB functions and real test account through supported Admin provisioning |
+| Loading evidence acceptance | BLOCKED — requires uploaded SD evidence, completed operation/segments/tickets and independent reviewer; no fabricated accepted evidence |
+| Shipment/export synthetic chain | BLOCKED — allocation, events and export documents remain absent until authorized workflow APIs and evidence chain complete |
+| AIS provider licensing | BLOCKED_EXTERNAL — provider selection and rights approval remain owner decisions |
+| PKS/port/regulatory source verification | BLOCKED_EXTERNAL — requires official facility, port and regulatory evidence |
+| GitHub branch protection / Neon Production protection | BLOCKED_OWNER — administrative controls require owner permission and confirmation |
+| Manual UAT across all roles | BLOCKED_OWNER — real role sessions and owner sign-off required |
+
+### Safety and data-integrity constraints
+- Continue on the existing `main` branch and the existing Neon Production branch only. Do not create working branches.
+- Never bypass actor matching, RLS, maker-checker, evidence checksum, independent review, or idempotency controls.
+- Payment execution remains outside the application.
+- Do not mark a synthetic backtest as accepted business evidence or claim Production Ready while any release gate above remains open.

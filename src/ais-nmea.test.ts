@@ -19,7 +19,7 @@ function armor(bits: string): { payload: string; fill: number } {
   }
   return { payload, fill };
 }
-function sentenceFor(bits: string) {
+function sentenceFromBody(body: string) {\n  let checksum = 0;\n  for (const char of body) checksum ^= char.charCodeAt(0);\n  return `!${body}*${checksum.toString(16).toUpperCase().padStart(2, "0")}`;\n}\nfunction sentenceFor(bits: string) {
   const { payload, fill } = armor(bits);
   const body = `AIVDM,1,1,,A,${payload},${fill}`;
   let checksum = 0;

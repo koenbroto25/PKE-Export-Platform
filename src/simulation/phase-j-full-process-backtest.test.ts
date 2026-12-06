@@ -119,4 +119,29 @@ describe("P22 connected export lifecycle backtest", () => {
     expect(simulateLifecycle(repaired).stages.slice(8).every(s => s.status !== "ready")).toBe(true);
   });
 
+
+  it("runs the connected 12-stage lifecycle with SD-prefixed synthetic business identities", () => {
+    // Clone the deterministic fixture and rename every synthetic identifier before backtesting.
+    // This keeps legacy SIM fixtures intact while ensuring the SD namespace is exercised end-to-end.
+    const sd = JSON.parse(JSON.stringify(createP22Dataset()).replaceAll("SIM-", "SD-")) as ReturnType<typeof createP22Dataset>;
+    const serialized = JSON.stringify(sd);
+    expect(serialized).not.toContain("SIM-");
+    expect(sd.appointments.every(x => x.userId.startsWith("SD-") && x.appointedBy.startsWith("SD-"))).toBe(true);
+    expect(sd.projects.every(x => x.id.startsWith("SD-"))).toBe(true);
+    expect(sd.buyers.every(x => x.id.startsWith("SD-"))).toBe(true);
+    expect(sd.shipments.every(x => x.id.startsWith("SD-") && x.projectId.startsWith("SD-") && x.buyerId.startsWith("SD-"))).toBe(true);
+    expect(validateP22Dataset(sd)).toEqual([]);
+    expect(p22Summary(sd)).toMatchObject({
+      projectCount: 10,
+      shipmentCount: 10,
+      pmCount: 2,
+      stageResults: 120,
+      validationErrors: [],
+    });
+    const clean = sd.shipments.find(s => s.scenario === "clean-complete")!;
+    expect(simulateLifecycle(clean).terminalStatus).toBe("complete");
+    const blocked = sd.shipments.find(s => s.scenario === "quality-hold")!;
+    expect(simulateLifecycle(blocked).terminalStatus).toBe("blocked");
+  });
+
 });

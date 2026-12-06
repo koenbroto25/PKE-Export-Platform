@@ -4,15 +4,17 @@ import { UXPanel, UXMetric, UXStateBadge, UXFreshness, UXEmpty, UXError } from '
 import './UXFoundation.css';
 
 type Row = Record<string, any>;
-export default function AdminControlCenter({ portfolio, projects, workItems, selectedProjectId, loading, errors, freshness, refresh, allowedPages = [], canOpenProjectDetail = false }: {
+export default function AdminControlCenter({ portfolio, projects, workItems, projectProgress, selectedProjectId, loading, errors, freshness, refresh, allowedPages = [], canOpenProjectDetail = false }: {
   portfolio?: Row; projects?: Row[]; workItems?: Row[]; selectedProjectId?: string;
-  loading?: boolean; errors?: string[]; freshness?: string | null; refresh?: () => void; allowedPages?: string[]; canOpenProjectDetail?: boolean;
+  projectProgress?: Row[]; loading?: boolean; errors?: string[]; freshness?: string | null; refresh?: () => void; allowedPages?: string[]; canOpenProjectDetail?: boolean;
 }) {
   const canOpen = (page:string) => allowedPages.includes(page);
   const projectSourceAvailable = Array.isArray(projects);
   const projectRows = projectSourceAvailable ? projects : [];
   const taskSourceAvailable = Array.isArray(workItems);
   const tasks = workItems || [];
+  const progressSourceAvailable = Array.isArray(projectProgress);
+  const progressRows = projectProgress || [];
   const overdue = tasks.filter(t => t.is_overdue === true);
   const blocked = tasks.filter(t => t.status === 'blocked');
   const unassigned = tasks.filter(t => !t.assignee_user_id && ['open','in_progress','blocked','submitted'].includes(t.status));
@@ -61,6 +63,21 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
     </UXPanel>
     <UXPanel title="Target volume comparison by Project" subtitle="Target per Project dikelompokkan berdasarkan unit; perbandingan hanya dilakukan di dalam unit yang sama, bukan progress atau shipment.">
       {!projectTargetsKnown ? <UXStateBadge state="unknown" label="Target volume atau unit belum lengkap"/> : <div className="ux-dashboard-chart">{projectTargetGroups.map(([unit,rows])=>{const max=Math.max(1,...rows.map(p=>p.quantity));return <div key={unit}><strong>{unit}</strong>{rows.map(p=><div className="ux-dashboard-blocker-row" key={p.name}><span>{p.name}</span><div className="ux-dashboard-chart-bar"><span className="ux-dashboard-segment" style={{width:(p.quantity/max*100)+'%'}}/></div><strong>{p.quantity.toLocaleString('id-ID')} {unit}</strong></div>)}</div>})}</div>}
+    </UXPanel>
+    <UXPanel title="Verified target achievement" subtitle="Actual quantity comes only from the latest accepted quantity-reconciliation evidence for each loading operation. Allocation, planned loading, and unreviewed quantities are not counted as actual.">
+      {!progressSourceAvailable ? <UXStateBadge state="unknown" label="Progress source belum dapat diverifikasi"/> : progressRows.length===0 ? <UXEmpty title="No Data" description="Belum ada Project aktif pada scope Admin."/> : <div className="ux-project-progress-list">{progressRows.map((item:Row)=>{
+        const target=item.target || {};
+        const verified=target.status==="verified" && Number.isFinite(Number(target.progressPercent));
+        const pct=verified ? Number(target.progressPercent) : 0;
+        const width=verified ? Math.max(0,Math.min(100,pct)) : 0;
+        const stateLabel=verified ? (pct>=100?"Target quantity tercapai":"Actual quantity terverifikasi") : target.status==="no_accepted_evidence" ? "Belum ada quantity reconciliation yang diterima" : target.status==="unit_mismatch" ? "Unit evidence tidak cocok" : "Target atau source belum valid";
+        return <div className="ux-project-progress" key={item.projectId}>
+          <div className="ux-project-progress-head"><div><strong>{item.projectName || "Project"}</strong><span>{target.targetQuantity!=null ? "Target "+Number(target.targetQuantity).toLocaleString("id-ID")+" "+(target.unit||"") : "Target belum valid"}</span></div><strong>{verified ? pct.toLocaleString("id-ID")+"%" : "—"}</strong></div>
+          <div className="ux-project-progress-track" role="progressbar" aria-label={"Verified quantity achievement "+(item.projectName||"Project")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={verified?width:0} aria-valuetext={verified?pct+" percent verified":stateLabel}><span style={{width:width+"%"}}/></div>
+          <div className="ux-project-progress-foot"><span>{verified ? "Actual accepted: "+Number(target.actualQuantity).toLocaleString("id-ID")+" "+target.unit+" · Sisa: "+Number(target.remainingQuantity).toLocaleString("id-ID")+" "+target.unit : stateLabel}</span><span>{Number(item.blockers?.blocked||0)} blocked · {Number(item.blockers?.overdue||0)} overdue · {Number(item.blockers?.unassigned||0)} unassigned</span></div>
+          {item.scheduleBaseline?.status!=="approved" ? <small className="ux-project-progress-note">Schedule health: UNCONFIGURED — baseline bertanggal dan bobot milestone belum disetujui.</small> : null}
+        </div>;
+      })}</div>}
     </UXPanel>
     <UXPanel title="Task workload by owner role" subtitle="Jumlah task per role pemilik; tidak menilai kinerja atau kapasitas tanpa target dan periode yang disetujui.">
       {!taskSourceAvailable ? <UXStateBadge state="unknown" label="Task source belum terverifikasi"/> : tasks.length===0 ? <UXEmpty title="No Data" description="Belum ada task pada seluruh Project aktif yang dikembalikan API."/> : <div className="ux-dashboard-chart">{taskRoleBreakdown.map(([role,count])=><div className="ux-dashboard-blocker-row" key={role}><span>{role.replaceAll('_',' ')}</span><div className="ux-dashboard-chart-bar"><span className="ux-dashboard-segment ux-dashboard-segment-1" style={{width:(Number(count)/tasks.length*100)+'%'}}/></div><strong>{count}</strong></div>)}</div>}

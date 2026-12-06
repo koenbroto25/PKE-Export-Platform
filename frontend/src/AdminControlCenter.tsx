@@ -35,6 +35,10 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
   const blockerTasks = tasks.filter(t => t.status === 'blocked' || t.is_overdue === true);
   const blockerByRole = Object.entries(blockerTasks.reduce((acc:Record<string,number>, t) => { const role=String(t.owner_role_code || 'unassigned'); acc[role]=(acc[role]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1]);
   const blockerMax = blockerByRole.length ? Math.max(1,...blockerByRole.map(([,n])=>n)) : 1;
+  const projectTargetsKnown = projectSourceAvailable && projectRows.length>0 && projectRows.every(p => p.target_quantity !== null && p.target_quantity !== undefined && Number.isFinite(Number(p.target_quantity)));
+  const projectTargetRows = projectTargetsKnown ? projectRows.map(p=>({name:String(p.name||'Project'),quantity:Number(p.target_quantity)})).sort((a,b)=>b.quantity-a.quantity) : [];
+  const maxProjectTarget = projectTargetRows.length ? Math.max(1,...projectTargetRows.map(p=>p.quantity)) : 1;
+  const taskRoleBreakdown = taskSourceAvailable ? Object.entries(tasks.reduce((acc:Record<string,number>,t)=>{const role=String(t.owner_role_code||'unassigned');acc[role]=(acc[role]||0)+1;return acc;},{})).sort((a,b)=>b[1]-a[1]) : [];
   return <div className="admin-control-center">
     <UXPanel title="Admin Control Center" subtitle="Portfolio oversight, governance entry points, and verified operational attention. Unknown indicators are not treated as healthy." action={<button className="secondary-button" onClick={refresh} disabled={loading}>Refresh</button>}>
       {errors?.length ? <UXError title="Sebagian sumber tidak dapat diverifikasi" detail={errors.join(' · ')} retry={refresh}/> : null}
@@ -53,7 +57,13 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
         <div className="ux-dashboard-legend">{projectStatusBreakdown.map(([status,count],i)=><div key={status}><span className={'ux-dashboard-dot ux-dashboard-segment-'+(i%5)}/><span>{status.replaceAll('_',' ')}</span><strong>{count} ({(Number(count)/projectRows.length*100).toFixed(0)}%)</strong></div>)}</div>
       </div>}
     </UXPanel>
-    <UXPanel title="Task status distribution" subtitle="Hanya task dalam scope yang berhasil dimuat. Status yang berbeda tidak digabungkan menjadi progress proyek.">
+    <UXPanel title="Target volume comparison by Project" subtitle="Target kontrak per Project dalam MT; bukan volume aktual, progress, atau shipment.">
+      {!projectTargetsKnown ? <UXStateBadge state="unknown" label="Target volume belum lengkap"/> : <div className="ux-dashboard-chart">{projectTargetRows.map(p=><div className="ux-dashboard-blocker-row" key={p.name}><span>{p.name}</span><div className="ux-dashboard-chart-bar"><span className="ux-dashboard-segment" style={{width:(p.quantity/maxProjectTarget*100)+'%'}}/></div><strong>{p.quantity.toLocaleString('id-ID')} MT</strong></div>)}</div>}
+    </UXPanel>
+    <UXPanel title="Task workload by owner role" subtitle="Jumlah task per role pemilik; tidak menilai kinerja atau kapasitas tanpa target dan periode yang disetujui.">
+      {!taskSourceAvailable ? <UXStateBadge state="unknown" label="Task source belum terverifikasi"/> : tasks.length===0 ? <UXEmpty title="No Data" description="Belum ada task pada seluruh Project aktif yang dikembalikan API."/> : <div className="ux-dashboard-chart">{taskRoleBreakdown.map(([role,count])=><div className="ux-dashboard-blocker-row" key={role}><span>{role.replaceAll('_',' ')}</span><div className="ux-dashboard-chart-bar"><span className="ux-dashboard-segment ux-dashboard-segment-1" style={{width:(Number(count)/tasks.length*100)+'%'}}/></div><strong>{count}</strong></div>)}</div>}
+    </UXPanel>
+        <UXPanel title="Task status distribution" subtitle="Hanya task dalam scope yang berhasil dimuat. Status yang berbeda tidak digabungkan menjadi progress proyek.">
       {!taskStatusesKnown ? <UXStateBadge state="unknown" label="Task source belum terverifikasi atau status tidak lengkap"/> : tasks.length===0 ? <UXEmpty title="No Data" description="Tidak ada task pada scope yang dimuat."/> : <div className="ux-dashboard-chart" role="img" aria-label={taskStatusBreakdown.map(([status,count])=>status+': '+count).join(', ')}>
         <div className="ux-dashboard-chart-bar">{taskStatusBreakdown.map(([status,count],i)=><span key={status} className={'ux-dashboard-segment ux-dashboard-segment-'+(i%5)} style={{width:(Number(count)/tasks.length*100)+'%'}} title={status+': '+count}/>)}</div>
         <div className="ux-dashboard-legend">{taskStatusBreakdown.map(([status,count],i)=><div key={status}><span className={'ux-dashboard-dot ux-dashboard-segment-'+(i%5)}/><span>{status.replaceAll('_',' ')}</span><strong>{count} ({(Number(count)/tasks.length*100).toFixed(0)}%)</strong></div>)}</div>

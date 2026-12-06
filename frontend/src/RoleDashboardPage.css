@@ -87,3 +87,6 @@
 .role-dashboard .role-dashboard-chart-dot{width:8px;height:8px;border-radius:50%;background:#2457a7}.role-dashboard .role-dashboard-chart-legend strong{font-variant-numeric:tabular-nums}
 .role-dashboard .role-dashboard-schedule-note{display:grid;gap:4px;padding-top:9px;border-top:1px solid var(--border,#dbe2ea);font-size:12px}.role-dashboard .role-dashboard-schedule-note span{color:var(--muted,#64748b);line-height:1.45}
 @media(max-width:640px){.role-dashboard .role-dashboard-chart-heading{align-items:flex-start;flex-direction:column}.role-dashboard .role-dashboard-chart-legend{grid-template-columns:1fr}}
+
+.admin-control-center .ux-dashboard-blocker-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;align-items:center;gap:10px;font-size:12px}
+@media(max-width:640px){.admin-control-center .ux-dashboard-blocker-row{grid-template-columns:1fr auto}.admin-control-center .ux-dashboard-blocker-row>span{grid-column:1/-1}}

@@ -14382,3 +14382,12 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - The previous commit `8e8af1f92246bef77851d49c4da4b380cbde8e32` had Unit Tests and Dependency Audit SUCCESS.
 - AIS decoder implementation and tests were committed directly to `main`; latest code checkpoint is `4b437ca20fdb48be46dbe94396371f6b469ac072`. Its CI runs were started and must be confirmed complete before this checkpoint is called PASS.
 - No overall Production readiness claim is made. Code-level parser tests, provider rights, live AIS feed, operational evidence chain, role UAT and deployment are separate acceptance gates.
+
+
+## P69.1.1 — AIS decoder test correction and CI checkpoint (6 December 2026)
+- The initial decoder test helper contained a formatting defect; the failing test run exposed it. The helper was corrected on `main` in commit `8fb8a12d5886337fd482eae498ddb261802ef49a`.
+- The corrected commit's offline security/unit-test stage passed, including the AIS NMEA decoder suite; P22, P23, P19, migration release checks, P24, P25 and P27 passed.
+- Backend build, backend typecheck, Docker image build, frontend typecheck and frontend build also passed on this run.
+- Loopback browser Manual Trial and Neon private-storage roundtrip were still running at the time of this note; the full workflow is not yet called PASS.
+- Dependency Audit Evidence passed on the same code checkpoint.
+- Do not mark the AIS provider integration complete: no source rows or field permissions exist in Production. The parser is an offline decoder foundation only.

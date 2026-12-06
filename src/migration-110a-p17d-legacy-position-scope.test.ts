@@ -36,7 +36,8 @@ describe("P17-D Migration 110a prepared release package", () => {
   });
 
   it("keeps legacy position reads Project-scoped and separates them from licensed source observations", () => {
-    expect(migration).toMatch(/source_id IS NULL\\s+AND EXISTS\\s*\\(/i);
+    expect(migration).toContain("source_id IS NULL");
+    expect(migration).toContain("AND EXISTS (");
     expect(migration).toContain("app.current_project_id");
     expect(migration).toContain("public.pke_has_project_permission");
     const legacyPolicyStart = migration.indexOf("CREATE POLICY pke_scope_select");
@@ -48,7 +49,9 @@ describe("P17-D Migration 110a prepared release package", () => {
   it("verifies the new independent-review policies and preserves an unapplied transaction package", () => {
     expect(migration.match(/^BEGIN;$/gm)).toHaveLength(1);
     expect(migration.match(/^COMMIT;$/gm)).toHaveLength(1);
-    expect(migration).not.toMatch(/^\\s*(DROP TABLE|DROP SCHEMA|TRUNCATE)\\b/im);
+    expect(migration).not.toContain("DROP TABLE");
+    expect(migration).not.toContain("DROP SCHEMA");
+    expect(migration).not.toContain("TRUNCATE");
     expect(verifier).toContain("expected_current_last_ledger_id!==84");
     expect(verifier).toContain("expected_next_ledger_id!==85");
     expect(verifier).toContain("created_by IS DISTINCT FROM");

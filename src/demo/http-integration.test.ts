@@ -1140,15 +1140,15 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const list=await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(transporter));
     expect(list.status).toBe(200);
     expect(list.body.truckTrips).toHaveLength(1);
-    expect(list.body.truckTrips[0]).toMatchObject({id:"DEMO-TRIP-0001",transporter_user_id:getDemoState().users.transporter.id,status:"assigned"});
+    expect(list.body.truckTrips[0]).toMatchObject({id:"SD-TRIP-001",transporter_user_id:getDemoState().users.transporter.id,status:"assigned"});
     expect((await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(driver))).body.truckTrips).toHaveLength(1);
     expect((await request("/api/v1/truck-trips?projectId=DEMO-PROJECT-0001",auth(buyer))).status).toBe(403);
-    expect((await request("/api/v1/truck-trips/DEMO-TRIP-0001",auth(admin))).status).toBe(200);
+    expect((await request("/api/v1/truck-trips/SD-TRIP-001",auth(admin))).status).toBe(200);
     expect((await request("/api/v1/truck-trips/DEMO-TRIP-OTHER",auth(transporter))).status).toBe(404);
 
     const departure=await request("/api/v1/tracking-events",auth(driver,{
       method:"POST",
-      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",eventType:"departure",description:"Synthetic departure from demo PKS",actorUserId:"FORGED-USER"})
+      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"SD-TRIP-001",eventType:"departure",description:"Synthetic departure from demo PKS",actorUserId:"FORGED-USER"})
     }));
     expect(departure.status).toBe(201);
     expect(departure.body.trackingEvent).toMatchObject({event_type:"departure",actor_user_id:getDemoState().users.driver.id,source:"manual_trial_synthetic"});
@@ -1156,11 +1156,11 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
     const verify=await request("/api/v1/tracking-events",auth(checker,{
       method:"POST",
-      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",eventType:"checkpoint_verified",description:"Synthetic independent checkpoint review"})
+      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"SD-TRIP-001",eventType:"checkpoint_verified",description:"Synthetic independent checkpoint review"})
     }));
     expect(verify.status).toBe(201);
     expect(verify.body.trackingEvent.actor_user_id).not.toBe(departure.body.trackingEvent.actor_user_id);
-    const receiptPayload={projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",quantity:25,unit:"MT",idempotencyKey:"SIM-WR-KEY-001",notes:"Synthetic warehouse hand-off"};
+    const receiptPayload={projectId:"DEMO-PROJECT-0001",tripId:"SD-TRIP-001",quantity:25,unit:"MT",idempotencyKey:"SD-WR-KEY-001",notes:"Synthetic warehouse hand-off"};
     const receipt=await request("/api/v1/warehouse-receipts",auth(warehouse,{method:"POST",body:JSON.stringify(receiptPayload)}));
     expect(receipt.status).toBe(201);
     expect(receipt.body.warehouseReceipt).toMatchObject({received_quantity:25,planned_quantity:25,variance_quantity:0,status:"received",received_by:getDemoState().users.warehouse_officer.id});
@@ -1173,12 +1173,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
     const forged=await request("/api/v1/tracking-events",auth(driver,{
       method:"POST",
-      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",eventType:"checkpoint_verified",description:"Driver cannot self-verify"})
+      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"SD-TRIP-001",eventType:"checkpoint_verified",description:"Driver cannot self-verify"})
     }));
     expect(forged.status).toBe(403);
     const invalidTrip=await request("/api/v1/tracking-events",auth(driver,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-OTHER",eventType:"departure",description:"Wrong trip"})}));
     expect(invalidTrip.status).toBe(404);
-    const events=await request("/api/v1/tracking-events/trip/DEMO-TRIP-0001",auth(checker));
+    const events=await request("/api/v1/tracking-events/trip/SD-TRIP-001",auth(checker));
     expect(events.body.trackingEvents).toHaveLength(3);
   });
 
@@ -1186,7 +1186,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const warehouse=await login("warehouse_manager");
     const result=await request("/api/v1/warehouse-receipts",auth(warehouse,{
       method:"POST",
-      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",quantity:24.5,unit:"MT",idempotencyKey:"SIM-WR-VARIANCE-001",notes:"Synthetic variance test"})
+      body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"SD-TRIP-001",quantity:24.5,unit:"MT",idempotencyKey:"SD-WR-VARIANCE-001",notes:"Synthetic variance test"})
     }));
     expect(result.status).toBe(201);
     expect(result.body.warehouseReceipt).toMatchObject({planned_quantity:25,received_quantity:24.5,variance_quantity:-0.5,status:"requires_review"});
@@ -1267,7 +1267,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(revoke.status).toBe(200);
     expect((await request("/api/v1/me",auth(targetSession))).status).toBe(401);
     const warehouse=await login("warehouse_manager");
-    const receipt=await request("/api/v1/warehouse-receipts",auth(warehouse,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"DEMO-TRIP-0001",quantity:24.5,unit:"MT",idempotencyKey:"SIM-WR-REVIEW-01"})}));
+    const receipt=await request("/api/v1/warehouse-receipts",auth(warehouse,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",tripId:"SD-TRIP-001",quantity:24.5,unit:"MT",idempotencyKey:"SD-WR-REVIEW-001"})}));
     expect(receipt.status).toBe(201); expect(receipt.body.warehouseReceipt.status).toBe("requires_review");
     const checker=await login("checker");
     const review=await request(`/api/v1/warehouse-receipts/${receipt.body.warehouseReceipt.id}`,auth(checker,{method:"PATCH",body:JSON.stringify({action:"confirm",reason:"Independent synthetic receipt review"})}));

@@ -13886,6 +13886,7 @@ The current Production records are test fixtures/simulation, not real business d
 | S1 · External dependency | AIS-02 | No licensed AIS provider/source configured | 0 source records; 1 pending unlinked position | Owner must supply/approve provider rights, license, provenance and field-purpose scope before live AIS can be enabled |
 | S1 · Dashboard integrity | DASH-01 | No approved dated baseline and weighted accepted-progress model | 0 work items and 0 due dates; Project schema has target quantity but no verified task/milestone baseline | Define baseline, milestones, weights, acceptance states and tolerances; only then calculate actual progress and schedule health |
 | S1 · Admin reporting | DASH-02 | P17 Admin Export Control Tower endpoint remains fail-closed | AIS legacy policy gate prevents authorized aggregate from returning | Resolve AIS-01 and re-run P17 gate; preserve unavailable/stale/zero distinctions |
+| S1 · Manual UAT | UAT-01 | Owner role-by-role walkthrough across 23 synthetic personas is not yet recorded | CI loopback Manual Trial browser acceptance passed, but it is not the owner's full manual business/training UAT | Owner completes the planned manual walkthrough for each intended role using the synthetic personas; record role, scenario, evidence and PASS/FAIL before real data onboarding |
 | S2 · PM workflow | PM-01 | Appointment-first workflow lacks Production evidence | 0 PM appointments despite 4 active PM role assignments | Test Admin appointment → PM creates Project; verify positive/negative cases and cross-Project isolation using approved simulation/training path |
 | S2 · Buyer | BUY-01 | Buyer identity mapping and visibility grants are empty | 0 mappings and 0 grants | Complete authorized Buyer mapping/grant workflow and negative cross-Buyer RLS tests before Buyer portal acceptance |
 | S2 · Export lifecycle | OPS-01 | No shipment allocations or export documents in fixtures | 0 allocations and 0 project export documents | Seed/execute controlled synthetic end-to-end acceptance through contract → supply → inventory → allocation → loading → shipment → export document |
@@ -13911,7 +13912,8 @@ The current Production records are test fixtures/simulation, not real business d
 3. Obtain explicit owner approval for migration 110a, then apply only to the designated Production branch and re-run all P17 negative/positive RLS tests. Do not create a Neon validation branch.
 4. Complete PM appointment-first and Buyer mapping/grant acceptance with synthetic personas under the approved simulation path.
 5. Complete export lifecycle, Field Capture, regulatory and quantity/document reconciliation tests.
-6. Obtain owner decision on the two extra Neon branches and the branch-protection plan limitation.
-7. After all source/DB acceptance is PASS, request the controlled Production deployment; do not deploy before that point.
+6. Owner completes the manual role-by-role walkthrough of the 23 synthetic personas and records training/UAT evidence.
+7. Obtain owner decision on the two extra Neon branches and the branch-protection plan limitation.
+8. After all source/DB acceptance and manual UAT are PASS, request the controlled Production deployment; do not deploy before that point.
 
 Every item must be reported as PASS, FAIL, BLOCKED or NOT TESTED with evidence. No claim of 100% readiness is permitted while any S1 blocker remains.

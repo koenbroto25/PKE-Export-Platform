@@ -21,7 +21,7 @@ const stages = [
   { name:'Shipment & Voyage', key:'voyage', page:'maritime-operations', description:'Vessel/voyage, shipment status, and independent source confirmation.', link:'/maritime-operations' },
   { name:'Finance & Settlement', key:'finance', page:'finance', description:'Budget, obligations, cash planning, FX, AP/AR, and settlement evidence.', link:'/finance' },
 ];
-export default function PMProject360({ project, sources, projectId, freshness, allowedPages }: { project?: Row; sources: Record<string,SourceBlock>; projectId: string; freshness?: string | null; allowedPages: string[] }) {
+export default function PMProject360({ project, sources, projectId, freshness, allowedPages, progressSummary, progressLoading, progressError, progressAuthorized = true }: { project?: Row; sources: Record<string,SourceBlock>; projectId: string; freshness?: string | null; allowedPages: string[]; progressSummary?: Row | null; progressLoading?: boolean; progressError?: string | null; progressAuthorized?: boolean }) {
   const sourceRows = (key:string) => sources[key]?.rows || [];
   const sourceVerified = (key:string) => Boolean(sources[key] && !sources[key].loading && !sources[key].error && sources[key].authorized!==false && sources[key].available!==false && sources[key].payloadValid!==false && Array.isArray(sources[key].rows));
   const safeSourceCount = (key:string, rows:Row[]) => sourceVerified(key) ? rows.length : '—';
@@ -55,6 +55,18 @@ export default function PMProject360({ project, sources, projectId, freshness, a
       <UXFreshness source="Project / related APIs" value={freshness}/>
       {allErrors.length>0 && <div className="inline-warning" role="status">Sebagian source gagal: {allErrors.join(' · ')}. Data dari source tersebut tidak digunakan untuk menyimpulkan kesiapan.</div>}
       <p className="source-note">Project ID: {projectId}. Tahap yang belum mempunyai integrasi verified akan ditandai, bukan dianggap selesai.</p>
+    </UXPanel>
+    <UXPanel title="Verified quantity & delivery blockers" subtitle="Quantity achievement is based on accepted survey/reconciliation evidence, not allocation or planned shipment. Schedule performance remains separate.">
+      {!progressAuthorized ? <UXStateBadge state="unknown" label="Progress tidak tersedia untuk role ini"/> : progressLoading ? <p className="source-note">Memuat progress dan blocker dari Project API…</p> : progressError ? <div className="inline-warning" role="status">Progress tidak dapat diverifikasi: {progressError}</div> : progressSummary ? <>
+        <div className="ux-metric-grid">
+          <UXMetric label="Target Project" value={progressSummary.target?.targetQuantity!=null ? Number(progressSummary.target.targetQuantity).toLocaleString("id-ID")+" "+(progressSummary.target.unit||"") : "—"} detail="Project contract target" state={progressSummary.target?.status==="verified"||progressSummary.target?.status==="no_accepted_evidence"?"available":"unknown"}/>
+          <UXMetric label="Actual accepted" value={progressSummary.target?.actualQuantity!=null ? Number(progressSummary.target.actualQuantity).toLocaleString("id-ID")+" "+(progressSummary.target.unit||"") : "—"} detail="Latest accepted quantity reconciliation" state={progressSummary.target?.status==="verified"?"available":"unknown"}/>
+          <UXMetric label="Target achievement" value={progressSummary.target?.progressPercent!=null ? Number(progressSummary.target.progressPercent).toLocaleString("id-ID")+"%" : "—"} detail={progressSummary.target?.status==="verified"?"Evidence-backed quantity progress":"No accepted quantity evidence"} state={progressSummary.target?.status==="verified"?"available":"unknown"}/>
+          <UXMetric label="Blocked / overdue" value={Number(progressSummary.blockers?.blocked||0)+Number(progressSummary.blockers?.overdue||0)} detail={Number(progressSummary.blockers?.blocked||0)+" blocked · "+Number(progressSummary.blockers?.overdue||0)+" overdue"} state={(Number(progressSummary.blockers?.blocked||0)+Number(progressSummary.blockers?.overdue||0))>0?"partial":"available"}/>
+        </div>
+        {progressSummary.target?.status==="verified" ? <div className="ux-project-progress-track" role="progressbar" aria-label="Verified Project quantity achievement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,Number(progressSummary.target.progressPercent)||0))} aria-valuetext={Number(progressSummary.target.progressPercent)+" percent verified"}><span style={{width:Math.max(0,Math.min(100,Number(progressSummary.target.progressPercent)||0))+"%"}}/></div> : <UXStateBadge state="unknown" label={progressSummary.target?.status==="no_accepted_evidence"?"Belum ada accepted quantity reconciliation":"Quantity progress belum dapat diverifikasi"}/>}
+        <div className="ux-project-progress-foot"><span>{Number(progressSummary.blockers?.workItems||0)} work items · {Number(progressSummary.blockers?.unassigned||0)} unassigned</span><span>Schedule health: UNCONFIGURED sampai baseline disetujui</span></div>
+      </> : <UXStateBadge state="unknown" label="Progress source belum tersedia"/>}
     </UXPanel>
     <UXPanel title="Lifecycle & dependencies" subtitle="Klik tahap untuk membuka workspace terkait. Status disimpulkan hanya dari source yang diketahui; status approval tidak diinferensikan.">
       <div className="ux-stage-grid">{stages.map(stage=>{

@@ -14699,3 +14699,16 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Dependency Audit run `47643920465` (run #2944): PASS.
 - Git-triggered Vercel deployment for contract commit `29ddd9ca` was canceled (`dpl_6CE6tSrrTLbxWGDLTvuX7Z7EkkKV`). The follow-up master-document commit deployment was also canceled (`dpl_4ovNvZet4BM3YDkKPUALWBrmMHfc`). No deployment was promoted.
 - No Production migrations, writes, role grants, or payment execution were performed. Storage round-trip remains unverified until its CI step completes with checksum match and cleanup.
+
+
+
+## Verified CI acceptance checkpoint — PM correction and private storage (6 December 2026, 11:30 UTC)
+
+- Unit Tests run `47643920435` (run #4597): **SUCCESS**. All workflow steps completed successfully, including offline security/unit tests, connected P22 export lifecycle backtest, P23 operational UX gap matrix, P19 operational assurance contracts, migration/release-pin contracts, Field Capture contracts, P24 AI readiness benchmark, P25 security readiness matrix, P27 operational vertical-slice matrix, backend build/typecheck, Docker build, frontend typecheck/build, browser acceptance, and private storage round-trip.
+- Manual Trial browser acceptance: **PASS**. Log confirms login directory, isolated Buyer Trial tab, Buyer/Supplier/Funder portal scopes, synthetic Field Capture receipt, assigned Transporter departure, Driver arrival, independent Checker verification, Warehouse receipt quantity tolerance, shared multi-role training, QC-to-PM hand-off, and final-logout reset. All used synthetic in-memory data.
+- Neon private object storage acceptance: **PASS**. Real provider PUT → HEAD → GET and SHA-256 verification passed. Synthetic object cleanup passed; log explicitly confirms no retained test object.
+- Dependency Audit run `47643920465` (run #2944): **PASS**.
+- Deployment-control exception: despite the no-deploy instruction, Vercel Git integration completed deployment `dpl_6uGpCtENAUDZaLwdKgBC5P8XqBVi` for commit `91b2d98de292677015ef73ec8288abd4c4fc7fa0` with state READY (production target). This was an automatic integration deployment, not a deliberate manual promotion. The deployment contains the Manual Trial acceptance-script correction; it does not change Neon data or apply migrations. Subsequent contract/docs deployments were canceled. Do not initiate further Vercel deployments.
+- This checkpoint verifies the automated browser journey and storage provider mechanics, but does not close the operational data/configuration blockers recorded above (Neon Auth provisioning, PM ownership reconciliation, Buyer mapping/grants, PKS/port master data, AIS provider/license, regulatory rules/assessments, accepted loading quantity, shipment allocation/events, and populated export documents).
+- No Production migration, business-data mutation, role grant, or payment execution was performed by this CI checkpoint. Newly created persistent synthetic test objects use the `SD-` prefix and were cleaned up.
+- Release decision: **NOT READY FOR PRODUCTION / controlled UAT only** until remaining real configuration and end-to-end operational data blockers are resolved and separately verified. Payment execution remains explicitly out of scope by owner policy.

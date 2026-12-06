@@ -13505,3 +13505,87 @@ P65 dinyatakan selesai hanya bila:
 - Verified GitHub Actions for SHA `97a947daaf2b28955f1f234c1fcf0fade91d1066`: Unit Tests SUCCESS (run `47363778401`), Dependency Audit SUCCESS (run `47363778525`).
 - Workspace Admin contents supplied by owner reviewed and translated into P65 blocker register; those screen observations are reported evidence, not independent browser/API verification.
 - This revision is the controlling plan for subsequent blocker remediation. No Git branch created. No Neon branch created. No schema change performed in this revision.
+
+## P65.9 — Owner clarification: simulation personas, training mode, and identity classification (6 December 2026)
+
+**OWNER CLARIFICATION — AUTHORITATIVE**
+- The single Neon Auth-linked user is the real Platform Administrator/owner.
+- The other 23 role users are intentionally simulated personas and synthetic training/test fixtures. They are not expected to be linked to Neon Auth in the current training design.
+- Their absence from Neon Auth is **not an identity-onboarding defect** and must not be counted as 23 failed real-user onboardings.
+- The owner intends to inspect each role dashboard and workflow manually after the application is fully running, both for acceptance and as a training mode for future participants.
+- Preserve the single Git branch `main`, single Neon Production branch, and single Production database. Do not create another Git branch, Neon branch, or database as a reflexive response to this clarification.
+
+### P65.9.1 — Correction to earlier blocker classification
+
+The earlier P65/P66 audit observation “24 users, 1 Neon Auth-linked, 23 unlinked” is a verified count as previously reported, but the interpretation has now been corrected by the owner:
+- 1 linked identity = real Platform Admin account (expected).
+- 23 unlinked personas = synthetic role fixtures (expected by design).
+- Therefore P66-08 “23 identity belum terhubung” is **CLOSED — NOT A DEFECT / OWNER-CLARIFIED**, not an S1 blocker.
+- Do not mass-link the 23 fixtures to Neon Auth, do not create 23 real credentials, and do not enable self-registration to make the count appear complete.
+- Retain a separate acceptance item for verifying that the real Admin identity is secure and that the simulated role-preview/training mechanism cannot bypass server authorization.
+- Neon Auth webhook/provisioning is required only for real human accounts that the owner chooses to onboard, not for synthetic persona fixtures. Any future real-user onboarding acceptance remains a separate scope and must not be conflated with training personas.
+
+### P65.9.2 — Decision on whether a separate simulation database is needed
+
+**Decision for current release: do NOT create a separate Neon project, Neon branch, or second database.** A separate database is not required merely because 23 training personas are not Auth-linked. The project has a permanent single-Production-branch/single-database constraint; creating another database now would add deployment, migration, backup, authorization, and operational complexity and would conflict with the established single-database target.
+
+**Recommended target: Simulation Mode as a logically isolated dataset/workspace inside the existing Production database**, with all records clearly synthetic and separated from real business data by enforceable server-side controls. This is a design recommendation to implement and verify, not a claim that the feature already exists.
+
+Required controls:
+1. Establish an explicit simulation classification for training users, Projects, partners, contracts, inventory, shipments, documents, finance records, and related fixtures. Reuse existing fixture/test markers where safe; do not introduce duplicate domain tables.
+2. Every simulated record must be unambiguously marked/associated with the simulation workspace or simulation tenant. A UI label alone is insufficient.
+3. Enforce simulation scope in backend services and PostgreSQL RLS/policies. A simulated actor may read/write only simulated records in its permitted Project/role scope. A real Admin may enter the simulation workspace through an explicit, audited action.
+4. Simulation Mode must have a persistent, unmistakable banner and clear workspace switch. Never mix simulated figures into real portfolio, operational, finance, inventory, or compliance totals.
+5. Disable or safely stub irreversible/external side effects in simulation: payment/bank execution (always out of scope), real email/SMS dispatch, external submissions, customs/permit filing, live partner notifications, provider billing actions, and any real-world dispatch. Use a visible simulated outcome/event instead.
+6. Preserve audit events: initiating Admin, selected persona/role, Project scope, start/end, actions, and whether an operation was simulated. Do not represent a role preview as a genuine login by that user.
+7. Simulation data must never be promoted to real business data by simply removing a flag. Any conversion requires an explicit, separately reviewed data-validation/import process and owner approval.
+8. Ensure all reports, exports, AI/RAG retrieval, search, Control Tower aggregates, and API responses honor the simulation boundary. No synthetic fixture may silently appear as a real transaction.
+9. Seed/reset/replay mechanisms must be deterministic, idempotent, and scoped only to designated simulation fixtures. No broad cleanup, TRUNCATE, or deletion of non-simulation records.
+10. Continue to use the existing Production database only; any write-based simulation acceptance must use the already-authorized simulation namespace and safe cleanup/rollback controls. If those controls do not exist yet, do not write new fixtures—mark the test BLOCKED until safe isolation is implemented.
+
+### P65.9.3 — Role dashboard testing: two distinct acceptance layers
+
+**Layer A — Admin-controlled persona preview (training and UX walkthrough)**
+- Admin selects a simulated persona and Project from an explicit Simulation Mode interface.
+- The server issues a constrained simulation/preview context; the browser must not be allowed to choose an arbitrary role by editing local state, headers, or request payloads.
+- Preview permissions are the intersection of the selected persona's configured role permissions and the Simulation Mode allowlist. Preview must never elevate the real Admin or persona to permissions beyond the role matrix.
+- All preview writes target simulation fixtures only and are visibly labelled as simulated.
+- This layer validates role-specific navigation, dashboard presentation, workflow UX, validation, empty/error states, and simulated workflow behavior.
+- A preview is not proof of Neon Auth login, real identity provisioning, or independent user-session security.
+
+**Layer B — Real authentication and authorization acceptance**
+- The real Admin account is tested through Neon Auth.
+- If the owner later requires proof of actual login for each human role, create/authorize real training identities only for those human participants and link each identity explicitly to its user record. Do not turn the 23 synthetic personas into Auth identities solely to satisfy a count.
+- Test server-side API authorization, RLS, session ownership, role assignment, Project scope, and negative cross-Project/cross-role access independently of the UI preview.
+- Report Layer A and Layer B separately; never claim full authentication acceptance based only on persona preview.
+
+### P65.9.4 — Required implementation and acceptance backlog
+
+| ID | Item | Classification | Acceptance |
+|---|---|---|---|
+| SIM-01 | Inventory and classify the 23 existing synthetic personas | CODE/DATA AUDIT | All 23 are explicitly marked as simulated fixtures; no real identity is inferred |
+| SIM-02 | Confirm the one Auth-linked account is the owner/Admin | AUTH | Correct account, role, session and MFA/security controls verified as applicable |
+| SIM-03 | Simulation workspace selector and persistent banner | UX | Admin can clearly enter/exit Simulation Mode; no ambiguous production/simulation context |
+| SIM-04 | Server-authoritative persona preview | AUTHZ | Cannot spoof role/client state; preview is audited and constrained |
+| SIM-05 | Simulation-only data isolation | DATABASE/RLS | Simulated personas cannot read/write real records; real operational users cannot see simulation records unless explicitly authorized |
+| SIM-06 | Workflow simulation side-effect guards | CODE/INTEGRATION | No real payment, external filing, partner dispatch, or notification is triggered |
+| SIM-07 | Simulation-aware dashboards and reports | DATA/UX | Simulated totals are separated and labelled; no blending into real Control Tower/finance totals |
+| SIM-08 | Deterministic fixture lifecycle | DATA/TEST | Seed/replay/reset is scoped, repeatable and cannot delete non-simulation data |
+| SIM-09 | Role-by-role manual training walkthrough | ACCEPTANCE | Owner can inspect every intended role dashboard and execute approved simulated workflows |
+| SIM-10 | Independent Auth/RLS negative tests | SECURITY | Preview does not substitute for genuine server authorization tests |
+
+### P65.9.5 — Reclassification of identity and training blockers
+
+- Remove “23 unlinked users” from the S1 blocker count.
+- Keep the Neon Auth webhook/provisioning item as **conditional future real-user onboarding**, not a current blocker for synthetic role preview.
+- Keep simulation isolation, role preview security, RLS, side-effect guards, and role-by-role manual walkthrough as required application acceptance work.
+- Manual training by the owner is a planned acceptance activity after the application is fully running; it is not evidence that the application is already accepted.
+- No new database is approved or required by this decision. Revisit a separate database only if a future, explicit architecture review demonstrates that logical isolation/RLS cannot meet the security requirements. Such a proposal must not create a Neon branch and must be submitted to the owner before implementation.
+
+### P65.9.6 — Documentation correction to P66 register
+
+- P66-08: change status to **CLOSED — EXPECTED SIMULATION DESIGN**; remove from S1 count.
+- P66-07: change to **CONDITIONAL — REAL HUMAN ONBOARDING ONLY**; not a blocker for synthetic personas.
+- Add SIM-01 through SIM-10 above to the P66 implementation/acceptance queue.
+- P66 final acceptance must require both a successful Simulation Mode walkthrough and independent real Admin authentication/RLS checks. Actual onboarding of future human role users is a separate owner-controlled go-live step.
+- Do not create a new standalone plan/report. Continue recording implementation and evidence in this master document and Section 32 Living Execution Ledger.

@@ -34,6 +34,7 @@ type StoredState = {
   truckTrips: any[];
   trackingEvents: any[];
   warehouseReceipts: any[];
+  quantityReconciliations: any[];
   exportDocuments: any[];
   documentRequirements: any[];
   reportRuns: any[];
@@ -126,6 +127,13 @@ function deterministicSeed(): StoredState {
     truckTrips,
     trackingEvents,
     warehouseReceipts,
+    quantityReconciliations: [{
+      id:"SD-RECON-001", project_id:projects[0].id, loading_operation_id:"SD-LOAD-001",
+      accepted_quantity_mt:125, unit:"MT", status:"accepted", evidence_ref:"SD-LOAD-ACCEPT-001",
+      created_by_user_id:"SD-USER-LOADING-001", reviewed_by_user_id:"SD-USER-SURVEYOR-001",
+      reviewer_is_independent:true, reviewed_at:seededAt, created_at:seededAt,
+      simulation_only:true, source:"manual_trial_synthetic", demo:true,
+    }],
     exportDocuments,
     documentRequirements,
     reportRuns,

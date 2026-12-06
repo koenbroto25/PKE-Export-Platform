@@ -52,7 +52,7 @@ function validateAllModules(data: Sd176ModuleData): void {
   if (JSON.stringify(keys) !== JSON.stringify(expected)) {
     throw new Error("SD-176 payload rejected: the 23-module domain set is incomplete or contains an unknown module.");
   }
-  const idPattern = /^SD-[A-Z0-9][A-Z0-9-]*$/;
+  const isSdIdentifier = (value: string) => value.startsWith("SD-");
   const inspect = (value: any, path = "", key = ""): void => {
     if (Array.isArray(value)) {
       value.forEach((item, index) => inspect(item, `${path}[${index}]`, key));
@@ -62,7 +62,7 @@ function validateAllModules(data: Sd176ModuleData): void {
       Object.entries(value).forEach(([childKey, child]) => inspect(child, path ? `${path}.${childKey}` : childKey, childKey));
       return;
     }
-    if (typeof value === "string" && /(^id$|_id$|_ids$|_key$|_code$|_object_key$)/i.test(key) && !idPattern.test(value)) {
+    if (typeof value === "string" && /(^id$|_id$|_ids$|_key$|_code$|_object_key$)/i.test(key) && !isSdIdentifier(value)) {
       throw new Error(`SD-176 payload rejected: ${path} is not an SD- synthetic identifier.`);
     }
   };

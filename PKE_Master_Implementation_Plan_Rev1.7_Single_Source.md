@@ -14746,3 +14746,14 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Dependency Audit run `47647173691` (#2954): **PASS**.
 - Vercel deployment triggered by commit `124ab6bb` was canceled. No new branch, Production write, migration, role grant, or payment execution occurred.
 - SD-prefix backtesting is now covered across 10 Project / 10 shipment / 120 lifecycle stage results, 36 transaction fixtures, and 165 scenario cases. These remain deterministic test-harness data, not persisted Production business records.
+
+
+## Persistent SD simulation catalog seeded safely in Production (6 December 2026)
+
+- Located the dedicated non-canonical table `public.p17b_logistics_simulation_scenarios` created by Migration 101. It is specifically intended for Project-scoped logistics simulation graphs, with mandatory `simulation_only=true`, graph topology checks, all six logistics node types, exactly five typed edges, and every node required to remain `unverified`.
+- Seeded **175** records into this dedicated table under the existing synthetic Project `SD-PROJECT-001` (`d0000000-0000-4000-8000-000000000002`): 165 export scenario-catalog cases (including the 84 stage × fault matrix) plus 10 connected P22 lifecycle scenarios. All scenario codes, graph node IDs, edge IDs and scenario labels use the `SD-` prefix.
+- Every row has `simulation_only=true`, `scenario_status='simulation'`, six SD-prefixed graph nodes, five SD-prefixed typed edges, all nodes `verification_status='unverified'`, and explicit `operational_approval=false`. Source evidence remains empty rather than falsely implying real-world verification. The catalog's expected outcome, persona, stage results, and user-facing next action are stored in the JSON assumptions for traceable backtesting.
+- Post-insert read-only verification: 175 total rows, 175 SD codes, 175 simulation-only rows, 175 created by the active linked Admin identity, 175 complete six-node/five-edge graphs, 175 rows explicitly not operationally approved. Audit trigger generated 175 `p17b.logistics_simulation.created` events.
+- RLS verification using `app_runtime_secure`: without context, visible rows = 0; with the active Admin context, visible rows = 175. No PM assignment was fabricated, so unassigned PMs do not receive access by implication.
+- Scope safety: only `p17b_logistics_simulation_scenarios` and its expected audit events were written. No canonical PKS, port, route, terminal, warehouse, inventory, loading, shipment, document, finance or payment records were inserted/updated. No migration, permission grant, or new Neon branch was created. All rows are isolated under the existing `SD-PROJECT-001` and simulation-only guardrails.
+- CI acceptance remains green at Unit run `47647173699` (#4607) and Dependency Audit `47647173691` (#2954). Vercel deployment for the latest master-plan update is canceled.

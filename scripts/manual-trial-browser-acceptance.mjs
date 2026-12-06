@@ -226,6 +226,8 @@ try{
    }else{
      await participantPage.getByRole("heading",{name:"Workspace Funder"}).waitFor({timeout:15000});
      await participantPage.getByText("Belum ada funding agreement view",{exact:true}).waitFor({timeout:15000});
+     await participantPage.getByText("SD-EXPORT-READINESS",{exact:true}).waitFor({timeout:15000});
+     await participantPage.getByText("SD-REPORTS/SD-PROJECT-001/SD-REPORT-001.json",{exact:true}).waitFor({timeout:15000});
    }
    await participantPage.getByRole("link",{name:/Simulation & Training Center/}).click();
    const exactRow=participantPage.locator(".training-step-row").filter({hasText:partner.rowText}).first();

@@ -55,7 +55,7 @@ describe("SD-176 Neon read-only source integration", () => {
     expect(new Set(coverage).size).toBe(23);
     expect(coverage.every((key) => Object.hasOwn(data, key))).toBe(true);
     expect(scenario.assumptions.backtest_cases).toHaveLength(20);
-    expect(scenario.assumptions.backtest_cases.every((item: any) => /^SD-CASE-\\d{3}$/.test(item.id))).toBe(true);
+    expect(scenario.assumptions.backtest_cases.every((item: any) => /^SD-CASE-\d{3}$/.test(item.id))).toBe(true);
 
     const identifierValues: string[] = [];
     const visit = (value: any, key = "") => {

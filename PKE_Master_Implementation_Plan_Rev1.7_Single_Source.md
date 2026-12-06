@@ -14391,3 +14391,48 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Loopback browser Manual Trial and Neon private-storage roundtrip were still running at the time of this note; the full workflow is not yet called PASS.
 - Dependency Audit Evidence passed on the same code checkpoint.
 - Do not mark the AIS provider integration complete: no source rows or field permissions exist in Production. The parser is an offline decoder foundation only.
+
+
+# P69.2 — Production deployment and second live audit (6 December 2026)
+
+## GitHub / CI / deployment
+- Existing `main` only; no branch was created.
+- Fixed the Vercel Git deployment gate in `vercel.json`: removed the explicit `main: false` entry from `git.deploymentEnabled`. Historical branches `f1/project-scoped-cob-20261119` and `consolidation/p17-p18-preserved-assets-20261204` remain disabled.
+- Commit: `3657ae91eba4415c7bb98b3145c087cd971d0391` (`fix(vercel): enable production deployments from main`).
+- GitHub Unit Tests workflow run `47607748079`: SUCCESS, including offline security/unit tests, P22 lifecycle backtest, P23 operational UX matrix, P19 assurance, all migration/release-package checks, P24/P25/P27, backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance and Neon private storage PUT/HEAD/GET checksum roundtrip.
+- Dependency Audit Evidence workflow run `47607748074`: SUCCESS.
+- Vercel deployment: `dpl_JBBYZicUwjksEyFMQj9SrQMXjovr`; target `production`; state `READY`; source SHA `3657ae91eba4415c7bb98b3145c087cd971d0391`; URL `https://pke-export-platform.vercel.app`; aliases attached without alias errors. Vercel build ran the repository's dependency audit (0 findings), unit suite, migration dry-run/release package verification, TypeScript and Vite build.
+- Runtime logs for the first 30 minutes after deploy: no logs found; runtime error scan: no runtime errors found. This means no traffic/errors were observed in that window, not that all user journeys have been exercised in production.
+- The deployment is a code release only. No Production migration or business-data writes were performed as part of this deployment.
+
+## Second live Production audit (read-only)
+- Active Projects: 2 (synthetic fixtures).
+- Project work items: 0; work item events: 0.
+- Loading operations: 1; accepted loading acceptances: 0.
+- Shipment allocations: 0; shipment events: 0; project export documents: 0.
+- Maritime data sources: 0; maritime source field permissions: 0; vessel position observations: 1.
+- The existing project work-item and vessel-position RLS policies are present for `app_runtime_secure`; no policy or grant was changed in this audit.
+- Production environment variables are present for database/auth/object-storage runtime keys. The listing was performed without decrypting secret values. The UAT Object Storage credentials remain preview-branch scoped and are not used as Production credentials.
+- `main.protected=false`; GitHub protection/rulesets still require owner-side Administration permission. No attempt was made to bypass that permission boundary.
+
+## Remaining blockers — classified by who can close them
+
+### Code/release blockers that can be addressed in the repository
+1. Schedule baseline capability: there is no approved, dated and weighted baseline model. Current schedule health must remain `UNCONFIGURED`; do not calculate schedule adherence from arbitrary percentages or undated tasks. Implementing a baseline entry/revision/approval model requires a separately reviewed additive schema/API/RLS/UI package and migration release.
+2. Admin Simulation Console: the CI loopback Manual Trial passes, but Production Admin Simulation Console for the full 23-persona set with server-side isolation and external-side-effect denial remains a separate UAT capability/gate.
+3. GitHub branch protection: cannot be enabled by the current GitHub App because its installation lacks repository Administration permission. Owner must enable protection/rulesets for `main` and require the relevant successful checks.
+4. Runtime observability: deployment has no errors but no observed traffic. Production smoke testing and role-by-role manual UAT are still needed to produce real runtime evidence.
+
+### Owner/provider/evidence blockers — must not be fabricated by code
+1. AIS source and license: no provider/source registry rows or field permissions exist. Owner must select a source and approve the exact terms, commercial/internal/customer-display/redistribution/derivative/caching rights, retention, attribution, quota and expiry. Keep the source disabled until documented.
+2. Schedule content: owner/PM must define approved project dates, milestones, weights and accountable owners before the schedule baseline can be approved.
+3. Physical progress: accepted quantity reconciliation is zero. Actual loading quantities require independent evidence and maker-checker acceptance.
+4. Shipment/export evidence: shipment allocation, shipment event and export-document counts are zero. These must come from valid test or operational workflows, not manually fabricated readiness flags.
+5. Regulatory and PKS-port master data: operational acceptance requires verified applicable rules and real/approved PKS-to-port suitability mappings; do not invent compliance or route suitability.
+6. All-role UAT: owner/team must run the manual training/UAT with the authorized simulated accounts and sign the results.
+
+## Guardrails retained
+- Payment execution remains outside the application.
+- No real customer/business data has been introduced; existing Production project records are synthetic fixtures.
+- No Production migration, source-rights approval, AIS ingestion, payment execution, or Vercel rollback was performed in P69.2.
+- Deployment success is not a declaration that the business is ready for live transactions. Release readiness still requires the above evidence and owner UAT.

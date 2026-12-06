@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import pg from "pg";
+import { fileURLToPath } from "node:url";
 
 const { Pool } = pg;
 const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
@@ -68,9 +69,9 @@ async function main() {
     };
     delete env.VERCEL;
     delete env.VERCEL_ENV;
-    const vitest = new URL("../../node_modules/vitest/vitest.mjs", import.meta.url);
+    const vitest = fileURLToPath(new URL("../../node_modules/vitest/vitest.mjs", import.meta.url));
     const child = spawn(process.execPath, [vitest.pathname, "run", "--config", "vitest.config.integration.ts", "src/integration/acceptance-api-smoke.test.ts", "--environment", "node"], {
-      cwd: new URL("../../", import.meta.url),
+      cwd: fileURLToPath(new URL("../../", import.meta.url)),
       env,
       shell: false,
       windowsHide: true,

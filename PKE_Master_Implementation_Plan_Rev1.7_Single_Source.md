@@ -14712,3 +14712,14 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - This checkpoint verifies the automated browser journey and storage provider mechanics, but does not close the operational data/configuration blockers recorded above (Neon Auth provisioning, PM ownership reconciliation, Buyer mapping/grants, PKS/port master data, AIS provider/license, regulatory rules/assessments, accepted loading quantity, shipment allocation/events, and populated export documents).
 - No Production migration, business-data mutation, role grant, or payment execution was performed by this CI checkpoint. Newly created persistent synthetic test objects use the `SD-` prefix and were cleaned up.
 - Release decision: **NOT READY FOR PRODUCTION / controlled UAT only** until remaining real configuration and end-to-end operational data blockers are resolved and separately verified. Payment execution remains explicitly out of scope by owner policy.
+
+
+## Read-only Production recheck after CI PASS (6 December 2026)
+
+- Neon Auth integration is present on Production and email/password authentication is enabled; self-service sign-up is disabled, email verification is required, and the only trusted origin is `https://pke-export-platform.vercel.app`.
+- Read-only Production counts reconfirm: 24 active PKE users; only 1 active user is linked to Neon Auth and 23 remain unlinked. Neon Auth contains 1 user. No email-based auto-linking is permitted; the remaining identities require an explicitly verified provisioning/linking workflow.
+- PM governance remains unpopulated: `pm_appointments=0`, `project_pm_ownership=0`, and both corresponding event tables are empty. Browser acceptance PASS validates the synthetic in-memory workflow only; it does not provision Production PM ownership.
+- Buyer access remains unprovisioned: `buyer_auth_user_mappings=0`, `buyer_visibility_grants=0`.
+- Operational master-data/evidence remains empty in the checked tables: PKS sites 1, ports 1, PKS-port routes 0, berths 0, depth observations 0, operating limits 0, tide observations 0, vessel-port assessments 0; regulatory rules 0 and assessments 0; loading acceptances 0; shipment allocations 0 and events 0; export documents 0.
+- These checks were SELECT-only against the Production branch. No row was inserted, updated, or deleted. No migration or permission grant was applied.
+- Interpretation: CI and synthetic browser/storage acceptance are green, but Production identity, PM/Buyer authorization, operational reference data, and business evidence remain hard readiness blockers. Production remains NOT READY FOR OPERATIONAL GO-LIVE.

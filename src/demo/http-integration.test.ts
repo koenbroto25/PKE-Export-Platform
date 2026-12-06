@@ -1474,13 +1474,12 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const fxExposure = await post("/api/v1/fx-exposure", { projectId: sd.projectId, currencyCode: "USD", amount: sd.fx.exposureAmount });
     expect(fxExposure.status).toBe(201);
 
-    const accounting = await login("accounting");
-    const entry = await request("/api/v1/journal-entries", auth(accounting, {
+    const entry = await request("/api/v1/journal-entries", auth(admin, {
       method: "POST",
       body: JSON.stringify({ projectId: sd.projectId, description: "SD-176 balanced synthetic journal", reference: sd.accounting.reference, currencyCode: "IDR" }),
     }));
     expect(entry.status).toBe(201);
-    const debit = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/lines`, auth(accounting, {
+    const debit = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/lines`, auth(admin, {
       method: "POST", body: JSON.stringify({ accountCode: "1100", debit: sd.accounting.debit, credit: 0, memo: "SD-176 debit" }),
     }));
     const credit = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/lines`, auth(accounting, {

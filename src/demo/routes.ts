@@ -803,7 +803,11 @@ export function registerDemoApiRoutes(app: Express) {
       portCalls:{actual_port_calls:null},
       documents:{approved_documents:null},
       workItems:{
-        overdue_work_items:s.workItems.filter((item:any)=>item.project_id===p.id&&item.is_overdue===true).length,
+        overdue_work_items:s.workItems.filter((item:any)=>{
+          const due=Date.parse(item.due_at||"");
+          const terminal=["completed","closed","cancelled"].includes(String(item.status||"").toLowerCase());
+          return item.project_id===p.id&&!terminal&&Number.isFinite(due)&&due<Date.now();
+        }).length,
         open_exceptions:s.workItems.filter((item:any)=>item.project_id===p.id&&(item.status==="blocked"||item.status==="submitted")).length,
       },
       demo:true,

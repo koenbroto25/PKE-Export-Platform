@@ -592,7 +592,7 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
     try{await patch('/admin/pm-appointments/'+row.id,{status,reason});onNotice('success','Appointment PM '+status+'.');adminAppointments.refresh();}
     catch(e){onNotice('error',e instanceof Error?e.message:'Status appointment tidak dapat diubah.');}
   };
-  const availableUsers=(users.data?.users||[]).filter((u:AnyRecord)=>u.is_active===true&&u.neon_auth_user_id&&!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
+  const availableUsers=(users.data?.users||[]).filter((u:AnyRecord)=>(manualTrialRequested?(u.isActive===true&&u.role==='pm'):(u.is_active===true&&!!u.neon_auth_user_id))&&!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
   const activeAppointedPms=(adminAppointments.data?.appointments||[]).filter((a:AnyRecord)=>a.status==='active'&&a.is_active!==false);
   const transferPm=async(project:AnyRecord)=>{const target=transferPmId[project.id];if(!target)return;const reason=window.prompt((project.pm_user_id?'Alasan handover PM Project ':'Alasan appointment PM Project ')+project.name+' (minimal 5 karakter):');if(!reason||reason.trim().length<5)return;try{if(project.pm_user_id)await post('/admin/projects/'+project.id+'/pm-transfer',{userId:target,reason});else await post('/admin/projects/'+project.id+'/pm-appointment',{userId:target,reason});onNotice('success',project.pm_user_id?'PM Project berhasil ditransfer; history appointment dipertahankan.':'PM berhasil ditunjuk untuk Project legacy.');projects.refresh();adminAppointments.refresh();}catch(e){onNotice('error',e instanceof Error?e.message:'PM assignment gagal.');}};
   const portfolioRows=isAdmin?projects.data?.projects||[]:pmPortfolio.data?.projects||[];
@@ -619,7 +619,7 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
     {isAdmin&&<Card><PanelHeading title="Global PM Appointment" description="Appoint PM before any Project exists. Appointment is user-level, independent of Project membership."/>
       {adminAppointments.loading||users.loading?<Loading/>:adminAppointments.error||users.error?<ErrorState message={adminAppointments.error||users.error} retry={()=>{adminAppointments.refresh();users.refresh();}}/>:<>
         <div className="form-grid">
-          <FormField label="User aktif & Neon Auth linked"><select value={appointUserId} onChange={e=>setAppointUserId(e.target.value)}><option value="">Pilih calon PM…</option>{availableUsers.map((u:AnyRecord)=><option key={u.id} value={u.id}>{u.name||u.email} · {u.email}</option>)}</select></FormField>
+          <FormField label={manualTrialRequested ? "Persona PM simulasi" : "User aktif & Neon Auth linked"}><select value={appointUserId} onChange={e=>setAppointUserId(e.target.value)}><option value="">Pilih calon PM…</option>{availableUsers.map((u:AnyRecord)=><option key={u.id} value={u.id}>{u.name||u.email} · {u.email}</option>)}</select></FormField>
           <FormField label="Reason"><input value={appointReason} onChange={e=>setAppointReason(e.target.value)} placeholder="Dasar penunjukan PM"/></FormField>
           <div className="form-actions"><button className="primary-button" disabled={appointmentBusy||!appointUserId||appointReason.trim().length<5} onClick={appoint}>{appointmentBusy?'Menyimpan…':'Appoint PM'}</button></div>
         </div>

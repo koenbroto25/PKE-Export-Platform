@@ -125,6 +125,36 @@ async function main() {
       }
     }
 
+    const sdProjectId = "d0000000-0000-4000-8000-000000000002";
+    const sdScenario = await sourcePool.query(
+      `SELECT id,project_id,scenario_code,scenario_name,product_code,graph,source_evidence,assumptions,
+              simulation_only,scenario_status,created_at,updated_at
+       FROM public.p17b_logistics_simulation_scenarios
+       WHERE project_id=$1::uuid AND scenario_code='SD-176-ALL-MODULES'
+         AND simulation_only IS TRUE AND scenario_status='simulation'`,
+      [sdProjectId],
+    );
+    if (sdScenario.rowCount !== 1) throw new Error("The approved SD-176 synthetic scenario must exist exactly once in the source catalog.");
+    await targetPool.query(
+      `INSERT INTO public.projects (id,name,description,status,settlement_unit,target_quantity,is_active)
+       VALUES ($1::uuid,'SD-ACCEPTANCE-PROJECT','SD-only acceptance fixture','draft'::public.project_status,'MT',250,true)`,
+      [sdProjectId],
+    );
+    const scenario = sdScenario.rows[0];
+    const identifiers = JSON.stringify({ graph: scenario.graph, assumptions: scenario.assumptions });
+    if (!identifiers.includes("SD-") || identifiers.includes("REAL-")) {
+      throw new Error("SD-176 acceptance fixture failed its synthetic namespace check.");
+    }
+    await targetPool.query(
+      `INSERT INTO public.p17b_logistics_simulation_scenarios
+        (id,project_id,scenario_code,scenario_name,product_code,graph,source_evidence,assumptions,
+         simulation_only,scenario_status,created_by,updated_by,created_at,updated_at)
+       VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9,$10,NULL,NULL,$11,$12)`,
+      [scenario.id, scenario.project_id, scenario.scenario_code, scenario.scenario_name, scenario.product_code,
+       JSON.stringify(scenario.graph), JSON.stringify(scenario.source_evidence), JSON.stringify(scenario.assumptions),
+       scenario.simulation_only, scenario.scenario_status, scenario.created_at, scenario.updated_at],
+    );
+
     const targetRelations = await relationCount(targetPool);
     const targetCounts = await targetPool.query(`
       SELECT
@@ -144,6 +174,7 @@ async function main() {
       targetRelations,
       schemaObjects: targetCounts.rows[0],
       platformReferenceConfig: referenceCounts,
+      syntheticAcceptanceFixtures: { projects: 1, scenarios: 1, scenarioCode: "SD-176-ALL-MODULES" },
       operationalBusinessRowsCopied: 0,
       excludedSchema: "neon_auth",
     }, null, 2));

@@ -14566,3 +14566,35 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Commits `7f3d632dcd53187b09466872a135ad37f84b3964` and `55ad0eb9c88e95f85513c4349ad2a52607262e48` contain the two picker casing fixes (AccessPage and ProjectsPage respectively).
 - New CI must be read after these source and browser changes; no result is considered PASS until the latest run completes. The previous failed CI run is not a release approval.
 - Continue canceling automatic Vercel deployments after Git pushes; no manual deployment, Production migration, or real business transaction was performed.
+
+
+## Full audit update — Production, RLS, Manual Trial PM governance (6 December 2026)
+
+### Scope and operating controls
+- Audit performed against the existing `main` branch and the owner-designated Neon Production branch only. No new Git or Neon branch was created.
+- No Vercel deployment, Production migration, payment execution, or real business transaction was performed. The Git-triggered Vercel deployment for commit `05d3dc1d81e07c8856b2419a9ab2a5e06f314d1b` was canceled (deployment `dpl_FQZmVy4J9j7H2xeNxgsm2nsVnUic`).
+- New backtest data must use the `SD-` prefix for all synthetic identifiers and human-readable codes/names. Existing legacy `[TEST FIXTURE]` records were observed but not renamed or deleted during this read-only audit.
+
+### Manual Trial PM browser failure and corrective source change
+- Browser run `47637146360` failed at the PM picker on `/access`, after the Global PM Appointment action on `/projects`. The failing locator was waiting for a select containing `DEMO-USER-0041`. This proves the previous ProjectsPage casing correction alone did not close the complete appointment-first workflow.
+- Updated `frontend/src/App.tsx` in commit `55b1ff0b4c0f4fbf12ba5fb6009888b9f361038c`: AccessPage now builds its Project PM candidates directly from the active global appointment response, normalizes `isActive/is_active`, and accepts `user_id/pm_user_id`. This removes the fragile join between a separate user directory response and the appointment response. Live mode still requires an active appointment with a Neon Auth-linked identity.
+- Updated `src/demo/manual-trial-frontend.contract.test.ts` in commit `05d3dc1d81e07c8856b2419a9ab2a5e06f314d1b` to assert the appointment-backed picker and identifier normalization.
+- The Unit Tests run `47641281585` was started on the frontend commit before the test-contract update had landed; it failed one stale assertion expecting the old `appointment.isActive !== false` expression (108/109 files and 968/969 tests passed). This is not a valid test result for the final combined source+contract commit. Dependency Audit run `47641281667` completed successfully. A fresh CI run on the combined latest `main` state is required before calling the fix PASS.
+- Browser acceptance remains NOT PASS until the next complete run verifies both the Global PM Appointment picker and the Project PM assignment picker, then completes PM buyer negotiation and PM Project creation.
+
+### Neon Production read-only audit evidence
+- Production branch: `br-damp-shape-b3xlh4nr`. Public schema inspection found 183 tables, 181 with RLS enabled, 90 with FORCE RLS, and 544 policies. The two tables without RLS are `pke_project_role_policy` and `pke_project_role_permission_allowlist`; `app_runtime_secure` has no SELECT/INSERT/UPDATE/DELETE table privileges on either.
+- `app_runtime_secure` has no BYPASSRLS. A no-context query returned zero visible Projects. A transaction-scoped PM identity test returned the assigned Project and denied a different Project (`own_project_permission=true`, `other_project_permission=false`). This is a focused positive/negative RLS proof, not a full 23-persona RLS certification.
+- Migration ledger contains 85 applied/baselined records. Migrations 110a, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, and 123 were present with status `applied`; latest applied file is `110a_p17d_legacy_position_project_scope.sql`.
+- PM governance data is not yet reconciled in Production: `pm_appointments=0`, `project_pm_ownership=0`, while `project_role_assignments=24` and `project_members=24`. Existing legacy fixture Projects have PM role assignments but no PM ownership rows. This may leave PM portfolio projections empty even where a PM role assignment exists; do not infer ownership from role assignment. Resolve through the approved appointment/ownership workflow or a reviewed data-reconciliation migration, never an unreviewed backfill.
+- Production currently has 3 Projects, 2 Buyers, 1 Contract, and only 1 SD-prefixed Project and Buyer. Existing legacy test fixture names/codes do not yet follow the new SD-prefix convention. No records were changed.
+- Neon lists two pre-existing non-production branches: `pre-consolidation-production-recovery-20261204` and `pke-admin-rls-validation-20261204`. They were not created or deleted during this audit; reconcile their lifecycle under the one-branch governance rule.
+
+### Current gate status and remaining work
+- Dependency Audit: PASS on run `47641281667`.
+- Unit Tests: NOT PASS for the combined latest commit; the observed run tested an intermediate commit with a stale assertion.
+- Backend build/typecheck, Docker build, frontend build/typecheck: PASS on the preceding run `47637146360`.
+- Manual Trial browser acceptance: FAIL on `47637146360`; corrective AccessPage picker change committed, pending fresh browser proof.
+- Production PM ownership reconciliation: BLOCKER for live PM portfolio readiness.
+- Full persona RLS matrix, SD-prefixed lifecycle backtest, SIM-01, DASH-01, LOAD-01, OPS-01, AUTH-01, storage checksum round-trip, and complete browser role journey remain to be re-run or evidenced on the final combined code state.
+- Release status remains NOT READY FOR PRODUCTION. Do not promote, deploy, execute payments, or load real business data until all gates have fresh passing evidence and owner-controlled manual trial/training is complete.

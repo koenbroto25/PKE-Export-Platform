@@ -1418,4 +1418,116 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     }
   });
 
+
+  it("maps SD-176 cross-module quantities and references through supported Manual Trial domain APIs", async () => {
+    // Values below mirror the persisted SD-176-ALL-MODULES module_data payload.
+    // Manual Trial remains isolated in-memory; this does not write to Neon.
+    const sd = {
+      projectId: "DEMO-PROJECT-0001",
+      supplier: { pksId: "SD-PKS-001", supplierId: "SD-SUPPLIER-001", capacityMt: 6500 },
+      port: { portId: "SD-PORT-001", terminalId: "SD-TERM-001" },
+      inventory: { lotId: "SD-LOT-001", availableMt: 4920, reservedMt: 4800 },
+      transport: { tripId: "SD-TRIP-001", plannedMt: 4785 },
+      shipment: { shipmentId: "SD-SHIP-001", allocatedMt: 4785, shippedMt: 4785 },
+      loading: { ticketId: "SD-LOAD-TICKET-001", acceptedMt: 4785 },
+      fx: { rate: 15800, exposureAmount: 478500 },
+      accounting: { debit: 75603000, credit: 75603000, reference: "SD-JE-001" },
+      documents: { requirementId: "SD-DOC-REQ-001", fileName: "SD-COA-001.pdf" },
+      regulatory: { sourceId: "SD-REG-SOURCE-001", assessmentId: "SD-REG-ASSESS-001" },
+      workflow: { id: "SD-WORKFLOW-001" },
+    } as const;
+    expect(sd.shipment.allocatedMt).toBe(sd.loading.acceptedMt);
+    expect(sd.shipment.shippedMt).toBe(sd.loading.acceptedMt);
+    expect(sd.accounting.debit).toBe(sd.accounting.credit);
+
+    const admin = await login("admin");
+    const post = (path: string, body: any) => request(path, auth(admin, { method: "POST", body: JSON.stringify(body) }));
+    const profile = await request(`/api/v1/projects/${sd.projectId}/operating-profile`, auth(admin, {
+      method: "PUT",
+      body: JSON.stringify({ originPksId: sd.supplier.pksId, destinationPortId: sd.port.portId, productCode: "SD-PKE", targetQuantityMt: sd.supplier.capacityMt }),
+    }));
+    expect(profile.status).toBe(200);
+
+    const inventory = await login("inventory_controller");
+    const lot = await request("/api/v1/inventory-lots", auth(inventory, {
+      method: "POST",
+      body: JSON.stringify({ projectId: sd.projectId, lotCode: sd.inventory.lotId, quantityMt: sd.inventory.availableMt }),
+    }));
+    expect(lot.status, JSON.stringify(lot.body)).toBe(201);
+    expect(lot.body.inventoryLot.quantity_mt).toBe(sd.inventory.availableMt);
+
+    const shippingAgent = await login("shipping_agent");
+    const shipment = await request("/api/v1/shipments", auth(shippingAgent, {
+      method: "POST",
+      body: JSON.stringify({ projectId: sd.projectId, shipmentCode: sd.shipment.shipmentId, quantityMt: sd.shipment.shippedMt, unit: "MT" }),
+    }));
+    expect(shipment.status, JSON.stringify(shipment.body)).toBe(201);
+    const allocation = await request("/api/v1/shipment-allocations", auth(inventory, {
+      method: "POST",
+      body: JSON.stringify({ projectId: sd.projectId, lotId: lot.body.inventoryLot.id, shipmentId: shipment.body.shipment.id, quantityMt: sd.shipment.allocatedMt }),
+    }));
+    expect(allocation.status, JSON.stringify(allocation.body)).toBe(201);
+    expect(allocation.body.shipmentAllocation.quantity_mt).toBe(sd.loading.acceptedMt);
+
+    const fxRate = await post("/api/v1/fx-rates", { currencyCode: "USD", rate: sd.fx.rate });
+    expect(fxRate.status).toBe(201);
+    const fxExposure = await post("/api/v1/fx-exposure", { projectId: sd.projectId, currencyCode: "USD", amount: sd.fx.exposureAmount });
+    expect(fxExposure.status).toBe(201);
+
+    const accounting = await login("accounting");
+    const entry = await request("/api/v1/journal-entries", auth(accounting, {
+      method: "POST",
+      body: JSON.stringify({ projectId: sd.projectId, description: "SD-176 balanced synthetic journal", reference: sd.accounting.reference, currencyCode: "IDR" }),
+    }));
+    expect(entry.status).toBe(201);
+    const debit = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/lines`, auth(accounting, {
+      method: "POST", body: JSON.stringify({ accountCode: "1100", debit: sd.accounting.debit, credit: 0, memo: "SD-176 debit" }),
+    }));
+    const credit = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/lines`, auth(accounting, {
+      method: "POST", body: JSON.stringify({ accountCode: "4100", debit: 0, credit: sd.accounting.credit, memo: "SD-176 credit" }),
+    }));
+    expect(debit.status).toBe(201);
+    expect(credit.status).toBe(201);
+    const posted = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/post`, auth(accounting, { method: "POST", body: "{}" }));
+    expect(posted.status).toBe(200);
+    expect(posted.body.journalEntry.status).toBe("posted");
+
+    const requirement = await post("/api/v1/project-export-document-requirements", {
+      projectId: sd.projectId, documentCode: "SD-COA-001", documentName: "SD Synthetic Certificate of Analysis",
+    });
+    expect(requirement.status).toBe(201);
+    const document = await post("/api/v1/project-export-documents", {
+      projectId: sd.projectId, projectRequirementId: requirement.body.projectExportDocumentRequirement.id, fileName: sd.documents.fileName,
+    });
+    expect(document.status).toBe(201);
+    expect(document.body.projectExportDocument.binary_transfer_status).toBe("not_uploaded_demo");
+
+    const source = await post("/api/v1/regulatory-sources", {
+      title: sd.regulatory.sourceId, countryCode: "CN", sourceUrl: "https://example.invalid/SD-REG-SOURCE-001",
+    });
+    expect(source.status).toBe(201);
+    expect(source.body.regulatorySource.verification_status).toBe("pending_review");
+    const compliance = await post("/api/v1/compliance-check", { projectId: sd.projectId });
+    expect(compliance.status).toBe(200);
+    expect(compliance.body.complianceResult.compliant).toBe(null);
+
+    const workflow = await post("/api/v1/workflows", {
+      projectId: sd.projectId, name: sd.workflow.id, steps: [{ name: "SD-176 PM review" }, { name: "SD-176 independent checker" }],
+    });
+    expect(workflow.status).toBe(201);
+    expect(workflow.body.workflow.status).toBe("draft");
+
+    // Explicitly assert the Manual Trial boundary: metadata only, no binary upload or payment execution.
+    const binary = await request("/api/v1/storage/presigned-upload", auth(admin, {
+      method: "POST", body: JSON.stringify({ projectId: sd.projectId, filename: sd.documents.fileName }),
+    }));
+    expect(binary.status).toBe(501);
+    const payment = await request("/api/v1/payment-instructions", auth(admin, {
+      method: "POST", body: JSON.stringify({ projectId: sd.projectId, amount: 1 }),
+    }));
+    expect(payment.status).toBe(503);
+    expect(payment.body.code).toBe("PAYMENT_UNAVAILABLE");
+  });
+
+
 });

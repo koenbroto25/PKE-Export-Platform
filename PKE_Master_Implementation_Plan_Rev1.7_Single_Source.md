@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.01 — P69 verified progress, dashboard UX and backtest closure
+# Master Implementation Plan Rev3.02 — P69 progress and P17 110a Production RLS closure
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.01 (6 December 2026 — P69 verified progress, dashboard UX and backtest closure)  
+**Revision:** 3.02 (6 December 2026 — P17 110a Production RLS correction and re-audit)  
 
 **Tanggal dokumen:** 6 December 2026  
 
@@ -14312,3 +14312,24 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 | AUTH-01 | S2 | Neon Auth webhook disabled | Configure only after current API deployment and owner approval; test lifecycle events using a designated real training account |
 
 **P69 release status:** backend/frontend source, quantity-progress unit backtests, CI build/typecheck and security/UX contract checks are passing. The current data does not support an honest schedule-health percentage or actual export achievement percentage. Production remains **NOT READY FOR FINAL ACCEPTANCE** until the listed evidence, baseline, migration and owner-controlled release gates are closed.
+
+
+---
+
+## Rev3.02 — 6 Desember 2026 — P17 Migration 110a Production execution and re-audit
+
+**Owner authorization:** Explicit user approval on 6 December 2026 to apply Migration 110a to Neon Production. No new GitHub/Neon branch and no Vercel deployment.
+
+**Production target:** `purple-base-63944903` / `br-damp-shape-b3xlh4nr` / `neondb`.
+
+**Exact source:** `migrations/110a_p17d_legacy_position_project_scope.sql`; verified SHA-256 `7ec7e37721eca630ba04797e9e1f9bf4bdc5cc657d9692cad1a38e5e848c4a19` computed from current GitHub source bytes in PostgreSQL.
+
+**Execution:** 11 SQL statements applied successfully in one Neon SQL transaction, including migration's `DO $verify$` assertion block. `BEGIN`/`COMMIT` file wrappers were replaced by the connector's atomic transaction boundary. Production `migration_history` ledger entry `id=85`, filename `110a_p17d_legacy_position_project_scope.sql`, exact SHA-256, status `applied`, timestamp `2026-12-06T02:25:41.210Z`.
+
+**Post-apply read-only verification:** all five required AIS policies exist; `pke_scope_select` now requires active Project and project-specific permissions; the global `pke_has_any_project_permission` fallback is absent; admin and independent review predicates include `created_by IS DISTINCT FROM pke_current_user_id()`; legacy unsafe policy count 0. P17 AIS legacy RLS **schema blocker resolved**. This does not prove all role-specific runtime positive/negative RLS tests or external AIS provider rights.
+
+**Latest GitHub evidence:** main commit `b0c7d3db4d4df867ef609767394aca89a72e7869` — Unit Tests run `47596873928` SUCCESS; Dependency Audit Evidence run `47596873940` SUCCESS. The CI run predates this database change; do not present it as a post-migration live runtime test.
+
+**Remaining open blockers:** DASH-01 schedule baseline/weighted milestone model; DASH-02 accepted quantity evidence; OPS-01 synthetic shipment allocations and export docs; LOAD-01 reconciled loading evidence; SIM-01 Production-safe 23-persona training console; AIS-02 licensed provider; PM appointment-first synthetic UAT; regulatory and PKS-port catalogs; REL-GH-01 main protection; REL-NEON-01 Production protection/compensating controls; REL-DEPLOY-01 hosted deployment lag and hosted UAT; AUTH-01 Neon Auth webhook; owner manual role-by-role UAT. Payment execution remains outside the platform. None is automatically closed by Migration 110a.
+
+**Release decision:** AIS-01 SQL/policy correction PASS; full backend/frontend/UX/operational Production acceptance **NOT YET PASS**. No real business data onboarding or final release claim until remaining gates have independently verifiable evidence.

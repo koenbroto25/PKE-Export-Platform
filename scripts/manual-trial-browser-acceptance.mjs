@@ -116,7 +116,8 @@ try{
  await platformAdminPage.getByText("Admin Control Center",{exact:true}).waitFor({timeout:15000});
  await platformAdminPage.getByText("Target volume comparison by Project",{exact:true}).waitFor({timeout:15000});
  await platformAdminPage.getByText("Verified target achievement",{exact:true}).waitFor({timeout:15000});
- await platformAdminPage.getByText("Belum ada quantity reconciliation yang diterima",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByText("Actual quantity terverifikasi",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByText("50%",{exact:true}).first().waitFor({timeout:15000});
  await platformAdminPage.getByText("Blocker concentration by responsible role",{exact:true}).waitFor({timeout:15000});
  const appointmentList=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments");
  if(appointmentList.status!==200)fail("Admin PM appointment list unavailable");

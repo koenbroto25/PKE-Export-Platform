@@ -14623,3 +14623,11 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Unit run `47642101008` stopped in the offline test stage because it checked out the script commit before the subsequent contract-test commit. Its one failure was the now-obsolete source assertion expecting the previous global ProjectPicker sequence; 969/970 tests passed. It did not execute browser acceptance or the storage round-trip.
 - The current `main` state contains the Access-local selector contract and browser script. A fresh Unit Tests run is triggered from the subsequent script commit so it will test the synchronized source and contract together.
 - No production database writes were made. No Vercel deployment is permitted; cancel any Git-triggered deployment as usual.
+
+
+## Execution update — external portal browser scope (6 December 2026)
+
+- Unit run `47642178864` passed offline tests and all build stages but browser acceptance failed in the shared `selectProject()` helper: the ProjectPicker existed, but the requested `DEMO-PROJECT-0001` option was absent. The failing call was in the Buyer/Supplier/Funder partner loop, not the PM assignment flow.
+- Buyer, Supplier and Funder are external portal personas. Their access is determined by buyer/supplier visibility grants and portal-specific scope, not internal Project membership. The acceptance script incorrectly forced these personas through the internal ProjectPicker before opening their portal.
+- Removed the internal ProjectPicker call from the external partner loop. The test now opens each external portal directly after login and checks the portal's scoped view. Added a contract assertion to prevent reintroducing the internal ProjectPicker for these external personas.
+- Fresh Unit Tests + browser acceptance must confirm the correction. Storage round-trip remains downstream of browser acceptance and is not considered tested until its step executes and passes.

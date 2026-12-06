@@ -45,6 +45,7 @@ function readySimulationBaseline(source: Record<string, any>) {
   d.storage_evidence.sha256_verified = true;
   d.settlement.settlement_status = "reconciled";
   d.ai_knowledge.grounding_status = "synthetic_verified";
+  d.reporting_dashboard.blocker_count = 0;
   return d;
 }
 
@@ -87,8 +88,11 @@ export function evaluateSd176Scenario(data: Record<string, any>): Sd176Outcome {
       data.identity_governance.visibility_grant.buyer_id !== data.buyer_commercial.buyer_id ||
       data.identity_governance.visibility_grant.project_id !== projectId) return "blocked";
   if (data.procurement.supplier_id !== data.supplier_facility.supplier_id ||
-      data.supplier_facility.available_capacity_mt < data.procurement.quantity_mt) return "blocked";
-  if (data.product_quality.verification_status !== "simulation_pass") return "blocked";
+      data.supplier_facility.available_capacity_mt < data.procurement.quantity_mt ||
+      data.procurement.approval_state !== "simulation_only") return "blocked";
+  if (!data.supplier_facility.pks_id || !data.port_logistics.port_id || !data.port_logistics.terminal_id) return "blocked";
+  if (data.product_quality.verification_status !== "simulation_pass" ||
+      Number(data.product_quality.moisture_pct) > 10 || Number(data.product_quality.impurity_pct) > 5) return "blocked";
   if (data.port_logistics.suitability !== "suitable_simulated") return "blocked";
   if (data.regulatory_compliance.assessment_status !== "simulation_verified") return "blocked";
   if (data.accounting.balanced !== true || data.accounting.debit_total !== data.accounting.credit_total) return "blocked";
@@ -102,12 +106,20 @@ export function evaluateSd176Scenario(data: Record<string, any>): Sd176Outcome {
   if (Math.abs(data.fx_management.rate - 15800) / 15800 > 0.05) return "review";
   if (data.inventory_warehouse.reserved_mt > data.inventory_warehouse.available_mt ||
       data.inventory_warehouse.available_mt < data.production.actual_mt) return "incomplete";
+  if (!data.transport.trip_id || !data.transport.driver_id || !data.transport.vehicle_id) return "incomplete";
   if (data.maritime_ais.provider_state !== "mock_provider_available" ||
       data.maritime_ais.position_verification !== "simulated_verified") return "incomplete";
-  if (!Array.isArray(data.export_documents.document_ids) || data.export_documents.document_ids.length < 5) return "incomplete";
+  if (!Array.isArray(data.export_documents.document_ids) || data.export_documents.document_ids.length < 5 ||
+      !data.export_documents.requirement_set_id) return "incomplete";
   if (data.storage_evidence.object_exists !== true || data.storage_evidence.sha256_verified !== true) return "incomplete";
   if (data.settlement.settlement_status !== "reconciled" ||
       data.workflow_audit_notifications.downstream_revalidation_required === true) return "incomplete";
+  if (data.reporting_dashboard.target_mt !== data.buyer_commercial.quantity_mt ||
+      data.reporting_dashboard.produced_mt !== data.production.actual_mt ||
+      data.reporting_dashboard.accepted_mt !== data.shipment.shipped_mt ||
+      Number(data.reporting_dashboard.blocker_count) > 0) return "incomplete";
+  if (!data.workflow_audit_notifications.workflow_id ||
+      data.ai_knowledge.grounding_status !== "synthetic_verified") return "review";
   if (data.settlement.payment_execution !== false ||
       data.finance_budget.payment_execution !== "out_of_scope" ||
       data.ai_knowledge.auto_approval !== false) return "blocked";

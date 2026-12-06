@@ -88,4 +88,4 @@ if (!ais || ais.sha256!==hashFile("110_p17d_vessel_position_runtime_rls_fix.sql"
 for (const guard of ["pg_advisory_lock(424242)","LIVE VERIFY PASS","P17 096-109 are already applied","P17 096-109 applied at IDs 57-70","Current Production ledger manifest 001-071 is missing or invalid."]) {
   if (!runner.includes(guard)) fail("P17 release verifier missing required guard: "+guard);
 }
-if (!process.exitCode) console.log("P17 release package PASS: Production ledger 001-071, pre-release baseline 001-056, UAT 001-110, P17 096-109 exact hashes and Production-applied migration 110 verified.");
+if (!process.exitCode) console.log("P17 historical release package PASS: pinned Production history 001-071, pre-release baseline 001-056, UAT 001-110, P17 096-109 exact hashes and applied migration 110 verified. This is a historical prefix, not the current full Production ledger.");

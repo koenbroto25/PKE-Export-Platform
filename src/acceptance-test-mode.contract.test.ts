@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { isTestMode } from "./auth.js";
+import { isAcceptanceTestDatabaseUrl, isTestMode } from "./auth.js";
 
 const original = {
   nodeEnv: process.env.NODE_ENV,
@@ -21,6 +21,8 @@ describe("acceptance-only ephemeral JWT boundary", () => {
     process.env.PKE_ACCEPTANCE_TEST_MODE = "true";
     process.env.DATABASE_URL = "postgresql://app_runtime_secure:secret@ep-odd-resonance-b3zb42fw-pooler.c-4.ap-southeast-1.aws.neon.tech/pke_acceptance?sslmode=require";
     delete process.env.LOCAL_TEST_DATABASE_URL;
+    expect(process.env.NODE_ENV).toBe("test");
+    expect(isAcceptanceTestDatabaseUrl(process.env.DATABASE_URL)).toBe(true);
     expect(isTestMode()).toBe(true);
   });
 

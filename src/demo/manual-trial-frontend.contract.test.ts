@@ -125,7 +125,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     const partnerLoop=browser.slice(browser.indexOf("for(const partner of ["),browser.indexOf("for(const partner of [")+1400);
     expect(partnerLoop).toContain("await login(participantPage,partner.role);");
     expect(partnerLoop).toContain("if(partner.role!==\"buyer\") await selectProject(participantPage);");
-    expect(partnerLoop).toContain("await participantPage.getByRole(\"link\",{name:new RegExp(partner.portal)}).click();");
+    expect(partnerLoop).toContain("await participantPage.getByRole(\"link\",{name:partner.portal,exact:true}).click();");
   });
   it("uses the globally appointed and project-assigned PM persona for PM task review",()=>{
     const browser=source("scripts/manual-trial-browser-acceptance.mjs");

@@ -120,6 +120,13 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(browser).toContain("await platformAdminPage.getByLabel(\"Pilih proyek\").selectOption(\"DEMO-PROJECT-0001\");");
     expect(browser).not.toContain("await selectProject(platformAdminPage);");
   });
+  it("keeps external Buyer/Supplier/Funder portal journeys independent of internal ProjectPicker",()=>{
+    const browser=source("scripts/manual-trial-browser-acceptance.mjs");
+    const partnerLoop=browser.slice(browser.indexOf("for(const partner of ["),browser.indexOf("for(const partner of [")+1400);
+    expect(partnerLoop).toContain("await login(participantPage,partner.role);");
+    expect(partnerLoop).toContain("await participantPage.getByRole(\"link\",{name:new RegExp(partner.portal)}).click();");
+    expect(partnerLoop).not.toContain("selectProject(participantPage)");
+  });
   it("canonicalizes PM-secondary and Warehouse persona aliases in Training Center UI/API",()=>{
     const app=source("frontend/src/App.tsx");
     const routes=source("src/demo/routes.ts");

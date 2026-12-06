@@ -1459,6 +1459,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
           no_operational_approval:true,
           no_real_document_claims:true,
         },
+        module_coverage:Object.keys(sourceModuleData),
+        backtest_cases:Array.from({length:20},(_,i)=>({id:"SD-CASE-"+String(i+1).padStart(3,"0")})),
         module_data:sourceModuleData,
       },
     });

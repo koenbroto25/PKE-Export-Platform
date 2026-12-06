@@ -1823,7 +1823,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
 
   it("limits Funder portal to active explicitly shared completed SD reports and supports revocation", async () => {
-    const admin=await login("platform_admin");
+    const admin=await login("pm");
     const shareList=await request("/api/v1/projects/DEMO-PROJECT-0001/funder/report-shares",auth(admin));
     expect(shareList.status).toBe(200);
     expect(shareList.body.shares).toHaveLength(1);
@@ -1869,7 +1869,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
   });
 
   it("refuses to share an incomplete report artifact with a Funder", async () => {
-    const admin=await login("platform_admin");
+    const admin=await login("pm");
     getDemoState().reportRuns[0].status="draft";
     const result=await request("/api/v1/projects/DEMO-PROJECT-0001/funder/report-shares",auth(admin,{
       method:"POST",

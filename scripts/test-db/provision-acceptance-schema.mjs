@@ -66,8 +66,8 @@ async function main() {
     ]);
     for (const [i, expected] of [[0, SOURCE_DATABASE], [1, TARGET_DATABASE]]) {
       const row = identity[i].rows[0];
-      if (!row || row.db !== expected || row.usr !== OWNER_ROLE || row.rolsuper || row.rolbypassrls) {
-        throw new Error("Schema provisioning identity proof failed for " + expected + ".");
+      if (!row || row.db !== expected || row.usr !== OWNER_ROLE || row.rolsuper || !row.rolbypassrls) {
+        throw new Error("Schema provisioning identity proof failed for " + expected + " (owner must be non-superuser with explicit controlled BYPASSRLS).");
       }
     }
     const existing = await relationCount(targetPool);

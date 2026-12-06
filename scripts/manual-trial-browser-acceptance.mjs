@@ -308,7 +308,7 @@ try{
  await selectProject(participantPage);
  await participantPage.goto(frontUrl+"/transporter");
  await participantPage.getByRole("heading",{name:"Workspace Transporter"}).waitFor();
- await participantPage.getByRole("button",{name:/SIM-TRIP-001/}).waitFor();
+ await participantPage.getByRole("button",{name:/SD-TRIP-001/}).waitFor();
  await participantPage.getByLabel("Jenis event").selectOption("departure");
  await participantPage.getByLabel("Catatan event").fill("Browser synthetic departure by assigned transporter.");
  await participantPage.getByRole("button",{name:"Catat event sintetis"}).click();

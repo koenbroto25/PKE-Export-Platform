@@ -2,8 +2,8 @@ import{describe,it,expect}from"vitest";
 import{P27_VERTICAL_SLICES,p27VerticalSliceSummary}from"./phase-r-vertical-slice-readiness";
 describe("P27 cross-role operational vertical-slice evidence",()=>{
  it("reports slice statuses without overstating full readiness",()=>{
-  expect(p27VerticalSliceSummary()).toMatchObject({total:14,pass:1,partial:11,gap:0,blocked:1,outOfScope:1,allEvidencePresent:true});
-  expect(P27_VERTICAL_SLICES.some(x=>x.status==="gap"||x.status==="blocked")).toBe(true);
+  expect(p27VerticalSliceSummary()).toMatchObject({total:15,pass:2,partial:11,gap:0,blocked:0,outOfScope:2,allEvidencePresent:true});
+  expect(P27_VERTICAL_SLICES.some(x=>x.status==="gap"||x.status==="blocked")).toBe(false);
  });
  it("marks appointment-first PM flow as UAT pass and Field Capture as partial while recording the implemented API/upload/review boundary",()=>{
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="pm-contract-project-portfolio")?.status).toBe("pass");
@@ -15,8 +15,10 @@ describe("P27 cross-role operational vertical-slice evidence",()=>{
  it("does not claim port, customs, settlement or operational cross-document live E2E completion",()=>{
   for(const id of ["port-vessel-loading-tally","customs-permit-document-trace","quantity-cross-document-reconciliation","finance-obligation-cash-plan-reporting"])expect(P27_VERTICAL_SLICES.find(x=>x.id===id)?.status).toBe("partial");
  });
- it("keeps AIS license external and classifies bank execution outside approved Finance scope",()=>{
-  expect(P27_VERTICAL_SLICES.find(x=>x.id==="ais-provider-license")?.status).toBe("blocked");
+ it("separates synthetic AIS capability from external provider licensing and bank execution",()=>{
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="ais-synthetic-feed-parser")?.status).toBe("pass");
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="ais-provider-license")?.status).toBe("out-of-scope");
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="ais-provider-license")?.evidence).toMatch(/external onboarding inputs/i);
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="external-bank-execution")?.status).toBe("out-of-scope");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="external-bank-execution")?.evidence).toMatch(/outside the approved PKE Finance scope/i);
  });

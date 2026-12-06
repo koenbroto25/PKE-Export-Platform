@@ -16,6 +16,7 @@ import { validateSingleBranchDatabaseUrl } from "../scripts/test-db/preflight.mj
 import { detectManualTrialMode } from "./demo/mode.js";
 import { registerDemoApiRoutes } from "./demo/routes.js";
 import { isPositiveQuantity } from "./f1-contract-rules.js";
+import { evaluateProjectQuantityProgress } from "./project-progress.js";
 import { isValidPMProjectCreateInput } from "./pm-appointment-first-rules.js";
 import { inspectRuntimeEnvironment, isServerlessRuntime, runtimeUnavailablePayload, type RuntimeStartupFailure } from "./runtime-readiness.js";
 import { getCanonicalRoleTemplate, listProjectRoleTemplates } from "./role-catalogue.js";
@@ -2129,7 +2130,37 @@ app.get("/api/v1/projects/:id", requireAuth, async (req: express.Request, res: e
 app.get("/api/v1/admin/portfolio-summary", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
   try {
     const { rows: projectRows } = await req.db.query(
-      "SELECT id,name,status::text AS status,target_quantity,settlement_unit,updated_at FROM public.projects WHERE is_active=true ORDER BY created_at DESC"
+      `SELECT p.id,p.name,p.status::text AS status,p.target_quantity,p.settlement_unit,p.updated_at,
+        COALESCE(a.accepted_evidence_count,0)::int AS accepted_evidence_count,
+        a.accepted_quantity,a.accepted_unit,
+        COALESCE(w.work_item_count,0)::int AS work_item_count,
+        COALESCE(w.blocked_count,0)::int AS blocked_count,
+        COALESCE(w.overdue_count,0)::int AS overdue_count,
+        COALESCE(w.unassigned_count,0)::int AS unassigned_count
+       FROM public.projects p
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS accepted_evidence_count,
+                SUM(latest.quantity)::numeric AS accepted_quantity,
+                CASE WHEN COUNT(DISTINCT UPPER(latest.unit_code))=1 THEN MIN(UPPER(latest.unit_code)) ELSE NULL END AS accepted_unit
+           FROM (
+             SELECT DISTINCT ON (loa.loading_operation_id)
+                    loa.quantity,loa.unit_code,loa.review_status
+               FROM public.loading_operation_acceptances loa
+              WHERE loa.project_id=p.id
+                AND loa.acceptance_type='quantity_reconciliation'
+              ORDER BY loa.loading_operation_id,loa.version_no DESC,loa.submitted_at DESC
+           ) latest
+          WHERE latest.review_status='accepted'
+       ) a ON true
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS work_item_count,
+                COUNT(*) FILTER(WHERE wi.status='blocked')::int AS blocked_count,
+                COUNT(*) FILTER(WHERE wi.due_at<now() AND wi.status NOT IN ('resolved','closed','cancelled'))::int AS overdue_count,
+                COUNT(*) FILTER(WHERE wi.assignee_user_id IS NULL AND wi.status IN ('open','acknowledged','in_progress','blocked','submitted'))::int AS unassigned_count
+           FROM public.project_work_items wi WHERE wi.project_id=p.id
+       ) w ON true
+       WHERE p.is_active=true
+       ORDER BY p.created_at DESC`
     );
     const { rows: workItemRows } = await req.db.query(
       "SELECT wi.id,wi.project_id,p.name AS project_name,wi.title,wi.status,wi.priority,wi.assignee_user_id,wi.owner_role_code,wi.due_at,(wi.due_at IS NOT NULL AND wi.due_at < now() AND wi.status NOT IN ('resolved','closed','cancelled')) AS is_overdue FROM public.project_work_items wi JOIN public.projects p ON p.id=wi.project_id WHERE p.is_active=true ORDER BY CASE wi.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,wi.due_at ASC NULLS LAST,wi.created_at DESC LIMIT 1000"
@@ -2141,9 +2172,92 @@ app.get("/api/v1/admin/portfolio-summary", requireAuth, requireAdmin, async (req
       portfolio: { activeProjects: aggregateRows[0]?.active_projects ?? null, contractVolume: aggregateRows[0]?.contract_volume ?? null, contractVolumeUnit: aggregateRows[0]?.contract_volume_unit ?? null },
       projects: projectRows,
       workItems: workItemRows,
+      projectProgress: projectRows.map((p: any) => ({
+        projectId: p.id,
+        projectName: p.name,
+        target: evaluateProjectQuantityProgress({
+          targetQuantity: p.target_quantity,
+          targetUnit: p.settlement_unit,
+          acceptedQuantity: p.accepted_quantity,
+          acceptedUnit: p.accepted_unit,
+          acceptedEvidenceCount: p.accepted_evidence_count,
+        }),
+        blockers: {
+          workItems: Number(p.work_item_count || 0),
+          blocked: Number(p.blocked_count || 0),
+          overdue: Number(p.overdue_count || 0),
+          unassigned: Number(p.unassigned_count || 0),
+        },
+        scheduleBaseline: { status: "unconfigured", reason: "No approved dated baseline and weighted milestone model exists for this Project." },
+        source: "latest accepted quantity_reconciliation per loading operation",
+      })),
       scheduleBaseline: { status: "unconfigured", reason: "No approved dated baseline and weighted accepted-progress model is currently available." },
       dataFreshness: new Date().toISOString(),
       scope: "platform_admin",
+    });
+  } catch {
+    return res.status(500).json(internalServerErrorPayload());
+  }
+});
+
+// Verified quantity progress is derived only from the latest accepted quantity reconciliation per loading operation.
+app.get("/api/v1/projects/:projectId/progress-summary", requireAuth, async (req: express.Request, res: express.Response) => {
+  const { projectId } = req.params;
+  if (!(await requireProjectPermission(req, res, projectId, "project.tasks.view"))) return;
+  try {
+    const { rows } = await req.db.query(
+      `SELECT p.id,p.name,p.target_quantity,p.settlement_unit,
+        COALESCE(a.accepted_evidence_count,0)::int AS accepted_evidence_count,
+        a.accepted_quantity,a.accepted_unit,
+        COALESCE(w.work_item_count,0)::int AS work_item_count,
+        COALESCE(w.blocked_count,0)::int AS blocked_count,
+        COALESCE(w.overdue_count,0)::int AS overdue_count,
+        COALESCE(w.unassigned_count,0)::int AS unassigned_count
+       FROM public.projects p
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS accepted_evidence_count,
+                SUM(latest.quantity)::numeric AS accepted_quantity,
+                CASE WHEN COUNT(DISTINCT UPPER(latest.unit_code))=1 THEN MIN(UPPER(latest.unit_code)) ELSE NULL END AS accepted_unit
+           FROM (
+             SELECT DISTINCT ON (loa.loading_operation_id)
+                    loa.quantity,loa.unit_code,loa.review_status
+               FROM public.loading_operation_acceptances loa
+              WHERE loa.project_id=p.id AND loa.acceptance_type='quantity_reconciliation'
+              ORDER BY loa.loading_operation_id,loa.version_no DESC,loa.submitted_at DESC
+           ) latest
+          WHERE latest.review_status='accepted'
+       ) a ON true
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS work_item_count,
+                COUNT(*) FILTER(WHERE wi.status='blocked')::int AS blocked_count,
+                COUNT(*) FILTER(WHERE wi.due_at<now() AND wi.status NOT IN ('resolved','closed','cancelled'))::int AS overdue_count,
+                COUNT(*) FILTER(WHERE wi.assignee_user_id IS NULL AND wi.status IN ('open','acknowledged','in_progress','blocked','submitted'))::int AS unassigned_count
+           FROM public.project_work_items wi WHERE wi.project_id=p.id
+       ) w ON true
+       WHERE p.id=$1::uuid AND p.is_active=true`,
+      [projectId],
+    );
+    if (!rows.length) return res.status(404).json({ error: "Project not found or inactive." });
+    const p = rows[0];
+    return res.json({
+      projectId: p.id,
+      projectName: p.name,
+      target: evaluateProjectQuantityProgress({
+        targetQuantity: p.target_quantity,
+        targetUnit: p.settlement_unit,
+        acceptedQuantity: p.accepted_quantity,
+        acceptedUnit: p.accepted_unit,
+        acceptedEvidenceCount: p.accepted_evidence_count,
+      }),
+      blockers: {
+        workItems: Number(p.work_item_count || 0),
+        blocked: Number(p.blocked_count || 0),
+        overdue: Number(p.overdue_count || 0),
+        unassigned: Number(p.unassigned_count || 0),
+      },
+      scheduleBaseline: { status: "unconfigured", reason: "No approved dated baseline and weighted milestone model exists for this Project." },
+      source: "latest accepted quantity_reconciliation per loading operation",
+      dataFreshness: new Date().toISOString(),
     });
   } catch {
     return res.status(500).json(internalServerErrorPayload());

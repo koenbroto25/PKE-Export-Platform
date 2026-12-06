@@ -21,8 +21,10 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
     .sort((a,b) => Number(b.is_overdue===true)-Number(a.is_overdue===true) || Number(b.status==='blocked')-Number(a.status==='blocked'));
   const exceptionCount = uniqueExceptions.length;
   const activeCount = portfolio?.activeProjects ?? (projectSourceAvailable && projectRows.every(p => typeof p.status === 'string') ? projectRows.filter(p => p.status === 'active').length : '—');
-  const projectVolumeKnown = projectSourceAvailable && projectRows.every(p => p.target_quantity !== null && p.target_quantity !== undefined && Number.isFinite(Number(p.target_quantity)));
+  const projectVolumeUnits = [...new Set(projectRows.map(p=>String(p.settlement_unit || '').trim()).filter(Boolean))];
+  const projectVolumeKnown = projectSourceAvailable && projectRows.length>0 && projectRows.every(p => p.target_quantity !== null && p.target_quantity !== undefined && Number.isFinite(Number(p.target_quantity)) && typeof p.settlement_unit === 'string' && p.settlement_unit.trim().length>0) && projectVolumeUnits.length===1;
   const volume = portfolio?.contractVolume ?? (projectVolumeKnown ? projectRows.reduce((n,p)=>n+Number(p.target_quantity),0) : '—');
+  const volumeUnit = portfolio?.contractVolumeUnit || (projectVolumeKnown ? projectVolumeUnits[0] : '');
   const hasPortfolio = portfolio && Object.keys(portfolio).length > 0;
   const projectStatusesKnown = projectSourceAvailable && projectRows.every(p => typeof p.status === 'string' && p.status.trim().length > 0);
   const projectStatusBreakdown = projectStatusesKnown
@@ -35,9 +37,9 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
   const blockerTasks = tasks.filter(t => t.status === 'blocked' || t.is_overdue === true);
   const blockerByRole = Object.entries(blockerTasks.reduce((acc:Record<string,number>, t) => { const role=String(t.owner_role_code || 'unassigned'); acc[role]=(acc[role]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1]);
   const blockerMax = blockerByRole.length ? Math.max(1,...blockerByRole.map(([,n])=>n)) : 1;
-  const projectTargetsKnown = projectSourceAvailable && projectRows.length>0 && projectRows.every(p => p.target_quantity !== null && p.target_quantity !== undefined && Number.isFinite(Number(p.target_quantity)));
-  const projectTargetRows = projectTargetsKnown ? projectRows.map(p=>({name:String(p.name||'Project'),quantity:Number(p.target_quantity)})).sort((a,b)=>b.quantity-a.quantity) : [];
-  const maxProjectTarget = projectTargetRows.length ? Math.max(1,...projectTargetRows.map(p=>p.quantity)) : 1;
+  const projectTargetsKnown = projectSourceAvailable && projectRows.length>0 && projectRows.every(p => p.target_quantity !== null && p.target_quantity !== undefined && Number.isFinite(Number(p.target_quantity)) && typeof p.settlement_unit === 'string' && p.settlement_unit.trim().length>0);
+  const projectTargetRows = projectTargetsKnown ? projectRows.map(p=>({name:String(p.name||'Project'),quantity:Number(p.target_quantity),unit:String(p.settlement_unit).trim()})).sort((a,b)=>a.unit.localeCompare(b.unit)||b.quantity-a.quantity) : [];
+  const projectTargetGroups = Object.entries(projectTargetRows.reduce((acc:Record<string,typeof projectTargetRows>,p)=>{(acc[p.unit] ||= []).push(p);return acc;},{}));
   const taskRoleBreakdown = taskSourceAvailable ? Object.entries(tasks.reduce((acc:Record<string,number>,t)=>{const role=String(t.owner_role_code||'unassigned');acc[role]=(acc[role]||0)+1;return acc;},{})).sort((a,b)=>b[1]-a[1]) : [];
   return <div className="admin-control-center">
     <UXPanel title="Admin Control Center" subtitle="Portfolio oversight, governance entry points, and verified operational attention. Unknown indicators are not treated as healthy." action={<button className="secondary-button" onClick={refresh} disabled={loading}>Refresh</button>}>
@@ -46,7 +48,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
       <div className="ux-metric-grid">
         <UXMetric label="Project terlihat" value={projectSourceAvailable ? projectRows.length : '—'} detail="API /projects" state={projectSourceAvailable ? 'available' : 'unknown'}/>
         <UXMetric label="Project aktif" value={activeCount ?? '—'} detail="Status portfolio / project" state={activeCount !== '—' ? 'available' : 'unknown'}/>
-        <UXMetric label="Target volume" value={Number.isFinite(Number(volume)) ? Number(volume).toLocaleString('id-ID')+' MT' : '—'} detail="Target agregat, bukan volume aktual" state={volume !== '—' ? 'available' : 'unknown'}/>
+        <UXMetric label="Target volume" value={Number.isFinite(Number(volume)) ? Number(volume).toLocaleString('id-ID')+' '+volumeUnit : '—'} detail="Target agregat, bukan volume aktual" state={volume !== '—' ? 'available' : 'unknown'}/>
         <UXMetric label="Task exception" value={taskSourceAvailable ? exceptionCount : '—'} detail={taskSourceAvailable ? overdue.length+' overdue · '+blocked.length+' blocked · '+unassigned.length+' unassigned' : 'Task source belum dapat diverifikasi'} state={taskSourceAvailable ? (overdue.length+blocked.length+unassigned.length ? 'partial':'available') : 'unknown'}/>
       </div>
       <UXFreshness source="Project API" value={freshness}/>
@@ -57,8 +59,8 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
         <div className="ux-dashboard-legend">{projectStatusBreakdown.map(([status,count],i)=><div key={status}><span className={'ux-dashboard-dot ux-dashboard-segment-'+(i%5)}/><span>{status.replaceAll('_',' ')}</span><strong>{count} ({(Number(count)/projectRows.length*100).toFixed(0)}%)</strong></div>)}</div>
       </div>}
     </UXPanel>
-    <UXPanel title="Target volume comparison by Project" subtitle="Target kontrak per Project dalam MT; bukan volume aktual, progress, atau shipment.">
-      {!projectTargetsKnown ? <UXStateBadge state="unknown" label="Target volume belum lengkap"/> : <div className="ux-dashboard-chart">{projectTargetRows.map(p=><div className="ux-dashboard-blocker-row" key={p.name}><span>{p.name}</span><div className="ux-dashboard-chart-bar"><span className="ux-dashboard-segment" style={{width:(p.quantity/maxProjectTarget*100)+'%'}}/></div><strong>{p.quantity.toLocaleString('id-ID')} MT</strong></div>)}</div>}
+    <UXPanel title="Target volume comparison by Project" subtitle="Target per Project dikelompokkan berdasarkan unit; perbandingan hanya dilakukan di dalam unit yang sama, bukan progress atau shipment.">
+      {!projectTargetsKnown ? <UXStateBadge state="unknown" label="Target volume atau unit belum lengkap"/> : <div className="ux-dashboard-chart">{projectTargetGroups.map(([unit,rows])=>{const max=Math.max(1,...rows.map(p=>p.quantity));return <div key={unit}><strong>{unit}</strong>{rows.map(p=><div className="ux-dashboard-blocker-row" key={p.name}><span>{p.name}</span><div className="ux-dashboard-chart-bar"><span className="ux-dashboard-segment" style={{width:(p.quantity/max*100)+'%'}}/></div><strong>{p.quantity.toLocaleString('id-ID')} {unit}</strong></div>)}</div>})}</div>}
     </UXPanel>
     <UXPanel title="Task workload by owner role" subtitle="Jumlah task per role pemilik; tidak menilai kinerja atau kapasitas tanpa target dan periode yang disetujui.">
       {!taskSourceAvailable ? <UXStateBadge state="unknown" label="Task source belum terverifikasi"/> : tasks.length===0 ? <UXEmpty title="No Data" description="Belum ada task pada seluruh Project aktif yang dikembalikan API."/> : <div className="ux-dashboard-chart">{taskRoleBreakdown.map(([role,count])=><div className="ux-dashboard-blocker-row" key={role}><span>{role.replaceAll('_',' ')}</span><div className="ux-dashboard-chart-bar"><span className="ux-dashboard-segment ux-dashboard-segment-1" style={{width:(Number(count)/tasks.length*100)+'%'}}/></div><strong>{count}</strong></div>)}</div>}

@@ -2135,7 +2135,7 @@ app.get("/api/v1/admin/portfolio-summary", requireAuth, requireAdmin, async (req
       "SELECT wi.id,wi.project_id,p.name AS project_name,wi.title,wi.status,wi.priority,wi.assignee_user_id,wi.owner_role_code,wi.due_at,(wi.due_at IS NOT NULL AND wi.due_at < now() AND wi.status NOT IN ('resolved','closed','cancelled')) AS is_overdue FROM public.project_work_items wi JOIN public.projects p ON p.id=wi.project_id WHERE p.is_active=true ORDER BY CASE wi.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,wi.due_at ASC NULLS LAST,wi.created_at DESC LIMIT 1000"
     );
     const { rows: aggregateRows } = await req.db.query(
-      "SELECT COUNT(*) FILTER(WHERE status='active')::int AS active_projects,CASE WHEN COUNT(DISTINCT settlement_unit)=1 THEN SUM(target_quantity) ELSE NULL END AS contract_volume,CASE WHEN COUNT(DISTINCT settlement_unit)=1 THEN MIN(settlement_unit) ELSE NULL END AS contract_volume_unit FROM public.projects WHERE is_active=true"
+      "SELECT COUNT(*) FILTER(WHERE status='active')::int AS active_projects,CASE WHEN COUNT(DISTINCT settlement_unit)=1 AND COUNT(settlement_unit)=COUNT(*) AND COUNT(target_quantity)=COUNT(*) THEN SUM(target_quantity) ELSE NULL END AS contract_volume,CASE WHEN COUNT(DISTINCT settlement_unit)=1 AND COUNT(settlement_unit)=COUNT(*) AND COUNT(target_quantity)=COUNT(*) THEN MIN(settlement_unit) ELSE NULL END AS contract_volume_unit FROM public.projects WHERE is_active=true"
     );
     return res.json({
       portfolio: { activeProjects: aggregateRows[0]?.active_projects ?? null, contractVolume: aggregateRows[0]?.contract_volume ?? null, contractVolumeUnit: aggregateRows[0]?.contract_volume_unit ?? null },

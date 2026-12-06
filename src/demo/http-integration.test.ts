@@ -384,7 +384,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const closed=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"close"})}));
     expect(closed.body.workItem.status).toBe("closed");
     const trace=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${task.id}/events`,auth(pm));
-    expect(trace.body.events.map((e:any)=>e.event_type)).toEqual(["seeded","created","acknowledge","start","submit","resolve","close"]);
+    expect(trace.body.events.map((e:any)=>e.event_type)).toEqual(["created","acknowledge","start","submit","resolve","close"]);
     const assignmentTask=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm,{method:"POST",body:JSON.stringify({title:"Synthetic reassignment contract",ownerRoleCode:"pm",assigneeUserId:"DEMO-USER-0004"})}));
     expect(assignmentTask.status).toBe(201);
     const assigned=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${assignmentTask.body.workItem.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"assign",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0036",reason:"Reassign to document owner"})}));

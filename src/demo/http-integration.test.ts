@@ -1430,19 +1430,233 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
       "inventory_warehouse","reporting_dashboard","regulatory_compliance","workflow_audit_notifications",
     ].map((key) => [key, {}]));
     Object.assign(sourceModuleData, {
-      supplier_facility: { pks_id:"SD-PKS-001", supplier_id:"SD-SUPPLIER-001", available_capacity_mt:6500 },
-      port_logistics: { port_id:"SD-PORT-001", terminal_id:"SD-TERM-001" },
-      inventory_warehouse: { lot_id:"SD-LOT-001", available_mt:4920, reserved_mt:4800 },
-      transport: { trip_id:"SD-TRIP-001" },
-      shipment: { shipment_id:"SD-SHIP-001", allocated_mt:4785, shipped_mt:4785 },
-      loading: { ticket_id:"SD-LOAD-TICKET-001", accepted_mt:4785 },
-      fx_management: { rate:15800, exposure_amount:478500 },
-      accounting: { debit_total:75603000, credit_total:75603000, journal_entry_id:"SD-JE-001" },
-      export_documents: { requirement_set_id:"SD-DOC-REQ-001" },
-      regulatory_compliance: { source_id:"SD-REG-SOURCE-001", assessment_id:"SD-REG-ASSESS-001" },
-      workflow_audit_notifications: { workflow_id:"SD-WORKFLOW-001" },
-      settlement: { payment_execution:false },
-      finance_budget: { payment_execution:"out_of_scope" },
+          "loading": {
+                "ticket_id": "SD-LOAD-TICKET-001",
+                "planned_mt": 4800,
+                "segment_id": "SD-LOAD-SEG-001",
+                "accepted_mt": 4785,
+                "operation_id": "SD-LOAD-001",
+                "acceptance_id": "SD-LOAD-ACCEPT-001",
+                "acceptance_status": "simulation"
+          },
+          "shipment": {
+                "event_ids": [
+                      "SD-SHIP-EVT-001",
+                      "SD-SHIP-EVT-002"
+                ],
+                "project_id": "SD-PROJECT-001",
+                "shipped_mt": 4785,
+                "shipment_id": "SD-SHIP-001",
+                "allocated_mt": 4785,
+                "allocation_id": "SD-SHIP-ALLOC-001"
+          },
+          "transport": {
+                "trip_id": "SD-TRIP-001",
+                "driver_id": "SD-DRIVER-001",
+                "gps_status": "simulated",
+                "project_id": "SD-PROJECT-001",
+                "vehicle_id": "SD-TRUCK-001",
+                "shipment_id": "SD-SHIP-001",
+                "checkpoint_ids": [
+                      "SD-CHK-001",
+                      "SD-CHK-002"
+                ],
+                "transport_leg_id": "SD-LEG-001"
+          },
+          "accounting": {
+                "balanced": true,
+                "debit_total": 75603000,
+                "credit_total": 75603000,
+                "posting_status": "simulation",
+                "journal_entry_id": "SD-JE-001"
+          },
+          "production": {
+                "actual_mt": 4920,
+                "planned_mt": 5000,
+                "project_id": "SD-PROJECT-001",
+                "variance_mt": 80,
+                "packing_batch_id": "SD-PACK-BATCH-001",
+                "production_batch_id": "SD-PROD-BATCH-001"
+          },
+          "settlement": {
+                "reconciled_mt": 4785,
+                "payment_execution": false,
+                "settlement_status": "pending",
+                "settlement_checklist_id": "SD-SETTLEMENT-001"
+          },
+          "procurement": {
+                "project_id": "SD-PROJECT-001",
+                "quantity_mt": 5000,
+                "supplier_id": "SD-SUPPLIER-001",
+                "commitment_id": "SD-COMMIT-001",
+                "approval_state": "simulation_only",
+                "requisition_id": "SD-PR-001",
+                "goods_receipt_id": "SD-GR-001",
+                "purchase_order_id": "SD-PO-001"
+          },
+          "ai_knowledge": {
+                "ai_run_id": "SD-AI-RUN-001",
+                "auto_approval": false,
+                "grounding_status": "synthetic_unverified",
+                "recommendation_id": "SD-AI-REC-001",
+                "knowledge_document_id": "SD-KNOWLEDGE-DOC-001"
+          },
+          "maritime_ais": {
+                "vessel_id": "SD-VESSEL-001",
+                "voyage_id": "SD-VOYAGE-001",
+                "position_id": "SD-AIS-POS-001",
+                "ais_source_id": "SD-AIS-SOURCE-001",
+                "provider_state": "unavailable_simulated",
+                "position_verification": "unverified"
+          },
+          "fx_management": {
+                "rate": 15800,
+                "fx_rate_id": "SD-FX-RATE-001",
+                "exposure_id": "SD-FX-EXPOSURE-001",
+                "base_currency": "USD",
+                "scenario_only": true,
+                "quote_currency": "IDR",
+                "exposure_amount": 478500
+          },
+          "finance_budget": {
+                "rab_id": "SD-RAB-001",
+                "ap_invoice_id": "SD-AP-001",
+                "ar_invoice_id": "SD-AR-001",
+                "cash_schedule_id": "SD-CASH-SCHED-001",
+                "payment_execution": "out_of_scope",
+                "cost_obligation_id": "SD-COST-OBL-001"
+          },
+          "port_logistics": {
+                "port_id": "SD-PORT-001",
+                "berth_id": "SD-BERTH-001",
+                "route_id": "SD-ROUTE-001",
+                "suitability": "unverified",
+                "terminal_id": "SD-TERM-001",
+                "tide_observation_id": "SD-TIDE-001",
+                "depth_observation_id": "SD-DEPTH-001"
+          },
+          "product_quality": {
+                "sample_id": "SD-SAMPLE-001",
+                "product_id": "SD-PRODUCT-PKE-001",
+                "impurity_pct": 3,
+                "moisture_pct": 8.5,
+                "specification_id": "SD-SPEC-001",
+                "quality_result_id": "SD-QC-RESULT-001",
+                "verification_status": "unverified"
+          },
+          "buyer_commercial": {
+                "buyer_id": "SD-BUYER-001",
+                "currency": "USD",
+                "incoterm": "FOB",
+                "project_id": "SD-PROJECT-001",
+                "contract_id": "SD-CONTRACT-001",
+                "quantity_mt": 5000,
+                "product_code": "SD-PKE",
+                "requirement_id": "SD-BUYER-REQ-001",
+                "commercial_basis": "simulation_agreement"
+          },
+          "export_documents": {
+                "checksum": "SIMULATED-NOT-A-REAL-HASH",
+                "document_ids": [
+                      "SD-DOC-COA-001",
+                      "SD-DOC-INVOICE-001",
+                      "SD-DOC-PACKING-001",
+                      "SD-DOC-BL-001",
+                      "SD-DOC-COO-001"
+                ],
+                "requirement_set_id": "SD-DOC-REQ-001",
+                "storage_object_key": "SD-DOCUMENTS/SD-SHIP-001/SD-COA.pdf"
+          },
+          "storage_evidence": {
+                "bucket": "pke-private-documents",
+                "object_key": "SD-DOCUMENTS/SD-SHIP-001/SD-COA.pdf",
+                "object_exists": false,
+                "sha256_verified": false
+          },
+          "supplier_facility": {
+                "pks_id": "SD-PKS-001",
+                "project_id": "SD-PROJECT-001",
+                "supplier_id": "SD-SUPPLIER-001",
+                "participation_id": "SD-SUPPLY-PART-001",
+                "capacity_record_id": "SD-CAPACITY-001",
+                "available_capacity_mt": 6500
+          },
+          "project_governance": {
+                "status": "simulation",
+                "project_id": "SD-PROJECT-001",
+                "project_code": "SD-PROJECT-001",
+                "idempotency_key": "SD-IDEMP-PROJECT-001",
+                "created_after_pm_appointment": true
+          },
+          "identity_governance": {
+                "users": [
+                      {
+                            "id": "SD-USER-ADMIN-001",
+                            "role": "admin"
+                      },
+                      {
+                            "id": "SD-USER-PM-001",
+                            "role": "pm"
+                      },
+                      {
+                            "id": "SD-USER-BUYER-001",
+                            "role": "buyer"
+                      }
+                ],
+                "ownership": {
+                      "id": "SD-PM-OWN-001",
+                      "pm_user_id": "SD-USER-PM-001",
+                      "project_id": "SD-PROJECT-001"
+                },
+                "appointment": {
+                      "id": "SD-PM-APPT-001",
+                      "status": "active",
+                      "pm_user_id": "SD-USER-PM-001",
+                      "appointed_by": "SD-USER-ADMIN-001"
+                },
+                "buyer_mapping": {
+                      "id": "SD-BUYER-MAP-001",
+                      "user_id": "SD-USER-BUYER-001",
+                      "buyer_id": "SD-BUYER-001"
+                },
+                "visibility_grant": {
+                      "id": "SD-BUYER-GRANT-001",
+                      "buyer_id": "SD-BUYER-001",
+                      "project_id": "SD-PROJECT-001"
+                }
+          },
+          "inventory_warehouse": {
+                "lot_id": "SD-LOT-001",
+                "project_id": "SD-PROJECT-001",
+                "receipt_id": "SD-WH-RECEIPT-001",
+                "movement_id": "SD-MOVE-001",
+                "reserved_mt": 4800,
+                "available_mt": 4920,
+                "warehouse_id": "SD-WH-001",
+                "reservation_id": "SD-RESERVATION-001",
+                "production_batch_id": "SD-PROD-BATCH-001"
+          },
+          "reporting_dashboard": {
+                "target_mt": 5000,
+                "accepted_mt": 4785,
+                "produced_mt": 4920,
+                "blocker_count": 3,
+                "report_run_id": "SD-REPORT-001",
+                "kpi_snapshot_id": "SD-KPI-001"
+          },
+          "regulatory_compliance": {
+                "rule_id": "SD-REG-RULE-001",
+                "source_id": "SD-REG-SOURCE-001",
+                "assessment_id": "SD-REG-ASSESS-001",
+                "legal_signoff": false,
+                "assessment_status": "simulation_unverified"
+          },
+          "workflow_audit_notifications": {
+                "workflow_id": "SD-WORKFLOW-001",
+                "audit_event_id": "SD-AUDIT-EVT-001",
+                "notification_id": "SD-NOTIFY-001",
+                "approval_event_id": "SD-APPROVAL-EVT-001"
+          }
     });
     const sd = mapSd176ScenarioToManualTrial({
       scenario_code:"SD-176-ALL-MODULES",
@@ -1460,10 +1674,16 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
           no_real_document_claims:true,
         },
         module_coverage:Object.keys(sourceModuleData),
-        backtest_cases:Array.from({length:20},(_,i)=>({id:"SD-CASE-"+String(i+1).padStart(3,"0")})),
+        backtest_cases:[{"id":"SD-CASE-001","name":"SD-CASE-001 | Full module backtest","faults":[],"expected":"complete"},{"id":"SD-CASE-002","name":"SD-CASE-002 | Full module backtest","faults":["PM_NOT_APPOINTED"],"expected":"blocked"},{"id":"SD-CASE-003","name":"SD-CASE-003 | Full module backtest","faults":["BUYER_MAPPING_MISSING"],"expected":"blocked"},{"id":"SD-CASE-004","name":"SD-CASE-004 | Full module backtest","faults":["SUPPLY_CAPACITY_SHORTAGE"],"expected":"blocked"},{"id":"SD-CASE-005","name":"SD-CASE-005 | Full module backtest","faults":["QUALITY_HOLD"],"expected":"blocked"},{"id":"SD-CASE-006","name":"SD-CASE-006 | Full module backtest","faults":["INVENTORY_SHORTAGE"],"expected":"incomplete"},{"id":"SD-CASE-007","name":"SD-CASE-007 | Full module backtest","faults":["PORT_UNVERIFIED"],"expected":"blocked"},{"id":"SD-CASE-008","name":"SD-CASE-008 | Full module backtest","faults":["AIS_UNAVAILABLE"],"expected":"incomplete"},{"id":"SD-CASE-009","name":"SD-CASE-009 | Full module backtest","faults":["LOADING_QUANTITY_MISMATCH"],"expected":"conflict"},{"id":"SD-CASE-010","name":"SD-CASE-010 | Full module backtest","faults":["DOCUMENT_GAP"],"expected":"incomplete"},{"id":"SD-CASE-011","name":"SD-CASE-011 | Full module backtest","faults":["REGULATORY_UNVERIFIED"],"expected":"blocked"},{"id":"SD-CASE-012","name":"SD-CASE-012 | Full module backtest","faults":["FX_VARIANCE"],"expected":"review"},{"id":"SD-CASE-013","name":"SD-CASE-013 | Full module backtest","faults":["JOURNAL_UNBALANCED"],"expected":"blocked"},{"id":"SD-CASE-014","name":"SD-CASE-014 | Full module backtest","faults":["DOCUMENT_STORAGE_MISSING"],"expected":"incomplete"},{"id":"SD-CASE-015","name":"SD-CASE-015 | Full module backtest","faults":["SETTLEMENT_PENDING"],"expected":"incomplete"},{"id":"SD-CASE-016","name":"SD-CASE-016 | Full module backtest","faults":["CROSS_PROJECT_REFERENCE"],"expected":"blocked"},{"id":"SD-CASE-017","name":"SD-CASE-017 | Full module backtest","faults":["IDEMPOTENCY_CONFLICT"],"expected":"conflict"},{"id":"SD-CASE-018","name":"SD-CASE-018 | Full module backtest","faults":["ROLE_SCOPE_VIOLATION"],"expected":"blocked"},{"id":"SD-CASE-019","name":"SD-CASE-019 | Full module backtest","faults":["NEGATIVE_QUANTITY"],"expected":"blocked"},{"id":"SD-CASE-020","name":"SD-CASE-020 | Full module backtest","faults":["DOWNSTREAM_REVALIDATION_REQUIRED"],"expected":"incomplete"}],
         module_data:sourceModuleData,
       },
     });
+    expect(Object.keys(sd.moduleData)).toHaveLength(23);
+    expect(sd.moduleData.procurement.purchase_order_id).toBe("SD-PO-001");
+    expect(sd.moduleData.production.actual_mt).toBe(4920);
+    expect(sd.moduleData.maritime_ais.provider_state).toBe("unavailable_simulated");
+    expect(sd.moduleData.storage_evidence.sha256_verified).toBe(false);
+    expect(sd.transport.plannedMt).toBe(4800);
     expect(sd.shipment.allocatedMt).toBe(sd.loading.acceptedMt);
     expect(sd.shipment.shippedMt).toBe(sd.loading.acceptedMt);
     expect(sd.accounting.debit).toBe(sd.accounting.credit);

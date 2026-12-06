@@ -50,8 +50,8 @@ function isAcceptanceTestDatabaseUrl(url: string | undefined): boolean {
   if (!url || process.env.PKE_ACCEPTANCE_TEST_MODE !== "true") return false;
   try {
     const parsed = new URL(url);
-    const host = parsed.hostname.replace(/-pooler(?=\\.)/, "");
-    const database = decodeURIComponent(parsed.pathname.replace(/^\\//, ""));
+        const host = parsed.hostname.replace(/-pooler(?=\.)/, "");
+        const database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
     const username = decodeURIComponent(parsed.username);
     return (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") &&
       host === "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech" &&

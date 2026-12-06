@@ -119,8 +119,11 @@ try{
  const appointed=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments");
  if(appointed.status!==200||!appointed.payload.appointments?.some(a=>a.user_id==="DEMO-USER-0041"&&a.status==="active"))fail("Admin UI appointment was not persisted");
  // Global appointment is only the prerequisite. Admin must separately assign that PM to this Project.
- await platformAdminPage.goto(frontUrl+"/access");
+ // Project context changes intentionally navigate to the dashboard; set it before opening Access.
  await selectProject(platformAdminPage);
+ await platformAdminPage.goto(frontUrl+"/access");
+ await platformAdminPage.waitForURL(url=>url.pathname==="/access",{timeout:15000});
+ await platformAdminPage.getByRole("heading",{name:"Role & permission"}).waitFor({timeout:15000});
  const projectPmSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator('option[value="DEMO-USER-0041"]')});
  await projectPmSelect.waitFor({state:"visible",timeout:20000});
  await projectPmSelect.selectOption("DEMO-USER-0041");

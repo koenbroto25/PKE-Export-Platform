@@ -120,6 +120,7 @@ try{
  if(appointed.status!==200||!appointed.payload.appointments?.some(a=>a.user_id==="DEMO-USER-0041"&&a.status==="active"))fail("Admin UI appointment was not persisted");
  // Global appointment is only the prerequisite. Admin must separately assign that PM to this Project.
  // Access has its own Project selector; do not use the global picker, which navigates back to the dashboard.
+ // This selection updates only AccessPage state and leaves the route mounted.
  await platformAdminPage.goto(frontUrl+"/access");
  await platformAdminPage.waitForURL(url=>url.pathname==="/access",{timeout:15000});
  await platformAdminPage.getByRole("heading",{name:"Role & permission"}).waitFor({timeout:15000});

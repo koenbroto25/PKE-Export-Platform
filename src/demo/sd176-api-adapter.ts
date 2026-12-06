@@ -184,19 +184,21 @@ export function mapSd176ScenarioToManualTrial(scenario: {
   const coverage: string[] = scenario.assumptions.module_coverage;
   const backtestCases: any[] = scenario.assumptions.backtest_cases;
   if (!Array.isArray(coverage) || coverage.length !== 23 ||
-      new Set(coverage).size !== 23 || coverage.some((key) => !Object.prototype.hasOwnProperty.call(data || {}, key)) ||
-      !Array.isArray(backtestCases) || backtestCases.length !== 20 ||
+      new Set(coverage).size !== 23 || coverage.some((key) => !Object.prototype.hasOwnProperty.call(data || {}, key))) {
+    throw new Error("SD-176 payload rejected: module coverage must contain 23 unique, present domain groups.");
+  }
+  if (!Array.isArray(backtestCases) || backtestCases.length !== 20 ||
       new Set(backtestCases.map((item) => item?.id)).size !== 20 ||
-      backtestCases.some((item) => typeof item?.id !== "string" || !/^SD-CASE-\d{3}$/.test(item.id) ||
-        !["complete", "blocked", "incomplete", "conflict", "review"].includes(item.expected)) ||
-      !guards || guards.no_payment_execution !== true ||
-      guards.no_real_auth_identity !== true ||
-      guards.no_live_provider_claims !== true ||
-      guards.no_operational_approval !== true ||
-      guards.no_real_document_claims !== true ||
+      backtestCases.some((item) => typeof item?.id !== "string" || !/^SD-CASE-\\d{3}$/.test(item.id) ||
+        !["complete", "blocked", "incomplete", "conflict", "review"].includes(item.expected))) {
+    throw new Error("SD-176 payload rejected: 20 unique SD-CASE records with recognized expected outcomes are required.");
+  }
+  if (!guards || guards.no_payment_execution !== true ||
+      guards.no_real_auth_identity !== true || guards.no_live_provider_claims !== true ||
+      guards.no_operational_approval !== true || guards.no_real_document_claims !== true ||
       data?.settlement?.payment_execution !== false ||
       data?.finance_budget?.payment_execution !== "out_of_scope") {
-    throw new Error("SD-176 payload rejected: module coverage, backtest cases, or safety guard validation failed.");
+    throw new Error("SD-176 payload rejected: simulation safety guards or no-payment policy failed.");
   }
   validateAllModules(data);
 

@@ -80,7 +80,8 @@ function mapCrosscheck(status:string):SimState{
 }
 export function backtestSyntheticExport(s:SyntheticShipment,nowMs=Date.parse("2026-11-25T12:00:00Z")):SimScenario{
  const quantityValid=validNonNegative(s.contractMt,s.shipmentQuantityMt,s.committedMt,s.producedMt,s.stockAvailableMt,s.allocatedMt,s.tallyMt,s.surveyMt,s.quantityToleranceMt);
- const invalidIdentity=!s.shipmentId.startsWith("SIM-")||!s.projectId.startsWith("SIM-")||!s.simulationOnly;
+ const hasSyntheticIdentity=(value:string)=>value.startsWith("SIM-")||value.startsWith("SD-");
+ const invalidIdentity=!hasSyntheticIdentity(s.shipmentId)||!hasSyntheticIdentity(s.projectId)||!s.simulationOnly;
  const invalidTimestamp=!validTimestamp(s.vesselAisObservedAt)||!validTimestamp(s.vesselEta);
  const invalidFx=!Number.isFinite(s.fxVariancePercent)||s.fxVariancePercent<0||!/^([A-Z]{3})$/.test(s.currency);
  const invalidDocs=invalidDocumentSet(s.documents);

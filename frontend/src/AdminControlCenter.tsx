@@ -24,6 +24,14 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
   const projectVolumeKnown = projectSourceAvailable && projectRows.every(p => p.target_quantity !== null && p.target_quantity !== undefined && Number.isFinite(Number(p.target_quantity)));
   const volume = portfolio?.contractVolume ?? (projectVolumeKnown ? projectRows.reduce((n,p)=>n+Number(p.target_quantity),0) : '—');
   const hasPortfolio = portfolio && Object.keys(portfolio).length > 0;
+  const projectStatusesKnown = projectSourceAvailable && projectRows.every(p => typeof p.status === 'string' && p.status.trim().length > 0);
+  const projectStatusBreakdown = projectStatusesKnown
+    ? Object.entries(projectRows.reduce((acc:Record<string,number>, p) => { const status=String(p.status).trim().toLowerCase(); acc[status]=(acc[status]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1])
+    : [];
+  const taskStatusesKnown = taskSourceAvailable && tasks.every(t => typeof t.status === 'string' && t.status.trim().length > 0);
+  const taskStatusBreakdown = taskStatusesKnown
+    ? Object.entries(tasks.reduce((acc:Record<string,number>, t) => { const status=String(t.status).trim().toLowerCase(); acc[status]=(acc[status]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1])
+    : [];
   return <div className="admin-control-center">
     <UXPanel title="Admin Control Center" subtitle="Portfolio oversight, governance entry points, and verified operational attention. Unknown indicators are not treated as healthy." action={<button className="secondary-button" onClick={refresh} disabled={loading}>Refresh</button>}>
       {errors?.length ? <UXError title="Sebagian sumber tidak dapat diverifikasi" detail={errors.join(' · ')} retry={refresh}/> : null}
@@ -34,8 +42,22 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
         <UXMetric label="Target volume" value={Number.isFinite(Number(volume)) ? Number(volume).toLocaleString('id-ID')+' MT' : '—'} detail="Target agregat, bukan volume aktual" state={volume !== '—' ? 'available' : 'unknown'}/>
         <UXMetric label="Task exception" value={taskSourceAvailable ? exceptionCount : '—'} detail={taskSourceAvailable ? overdue.length+' overdue · '+blocked.length+' blocked · '+unassigned.length+' unassigned' : 'Task source belum dapat diverifikasi'} state={taskSourceAvailable ? (overdue.length+blocked.length+unassigned.length ? 'partial':'available') : 'unknown'}/>
       </div>
-      <UXFreshness source="Portfolio API" value={freshness}/>
+      <UXFreshness source="Project API" value={freshness}/>
     </UXPanel>
+    <UXPanel title="Portfolio status distribution" subtitle="Komposisi Project berdasarkan status yang dikembalikan API; bukan persentase penyelesaian pekerjaan.">
+      {!projectStatusesKnown ? <UXStateBadge state="unknown" label="Status Project belum lengkap atau source belum tersedia"/> : projectRows.length===0 ? <UXEmpty title="No Data" description="API mengembalikan nol Project pada cakupan akun."/> : <div className="ux-dashboard-chart" role="img" aria-label={projectStatusBreakdown.map(([status,count])=>status+': '+count).join(', ')}>
+        <div className="ux-dashboard-chart-bar">{projectStatusBreakdown.map(([status,count],i)=><span key={status} className={'ux-dashboard-segment ux-dashboard-segment-'+(i%5)} style={{width:(Number(count)/projectRows.length*100)+'%'}} title={status+': '+count}/>)}</div>
+        <div className="ux-dashboard-legend">{projectStatusBreakdown.map(([status,count],i)=><div key={status}><span className={'ux-dashboard-dot ux-dashboard-segment-'+(i%5)}/><span>{status.replaceAll('_',' ')}</span><strong>{count} ({(Number(count)/projectRows.length*100).toFixed(0)}%)</strong></div>)}</div>
+      </div>}
+    </UXPanel>
+    <UXPanel title="Task status distribution" subtitle="Hanya task dalam scope yang berhasil dimuat. Status yang berbeda tidak digabungkan menjadi progress proyek.">
+      {!taskStatusesKnown ? <UXStateBadge state="unknown" label="Task source belum terverifikasi atau status tidak lengkap"/> : tasks.length===0 ? <UXEmpty title="No Data" description="Tidak ada task pada scope yang dimuat."/> : <div className="ux-dashboard-chart" role="img" aria-label={taskStatusBreakdown.map(([status,count])=>status+': '+count).join(', ')}>
+        <div className="ux-dashboard-chart-bar">{taskStatusBreakdown.map(([status,count],i)=><span key={status} className={'ux-dashboard-segment ux-dashboard-segment-'+(i%5)} style={{width:(Number(count)/tasks.length*100)+'%'}} title={status+': '+count}/>)}</div>
+        <div className="ux-dashboard-legend">{taskStatusBreakdown.map(([status,count],i)=><div key={status}><span className={'ux-dashboard-dot ux-dashboard-segment-'+(i%5)}/><span>{status.replaceAll('_',' ')}</span><strong>{count} ({(Number(count)/tasks.length*100).toFixed(0)}%)</strong></div>)}</div>
+      </div>}
+    </UXPanel>
+    <UXPanel title="Target vs actual schedule" subtitle="Status schedule belum dapat dihitung secara sah. Diperlukan baseline bertanggal, bobot milestone/work item, dan actual accepted progress."/>
+    
     <UXPanel title="Prioritas tindakan Admin" subtitle="Shortcut menuju sumber resmi untuk melakukan review atau tindakan; panel ini tidak mengubah status governance secara otomatis.">
       <div className="ux-exception-list">
         <div className="ux-exception ux-exception-critical"><div className="ux-exception-copy"><strong>Review akses & role governance</strong><span>Periksa akun, membership, role aktif/expired, penunjukan PM, dan status provisioning.</span></div>{canOpen('access') ? <Link className="ux-action-link" to="/access">Buka Access →</Link> : <span className="ux-stage-meta">Access not granted</span>}</div>

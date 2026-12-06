@@ -58,3 +58,18 @@
 .role-dashboard .ux-priority-grid > div strong{font-size:13px}
 .role-dashboard .ux-priority-grid > div small{color:var(--muted,#64748b);font-size:11px;line-height:1.4}
 .role-dashboard a:focus-visible{outline:3px solid var(--primary,#2457a7);outline-offset:3px;border-radius:8px}
+
+
+/* P66 — accessible visual management charts */
+.admin-control-center .ux-dashboard-chart{display:grid;gap:12px;padding:8px 0}
+.admin-control-center .ux-dashboard-chart-bar{display:flex;overflow:hidden;min-height:18px;border-radius:999px;background:var(--surface-muted,#f1f5f9);border:1px solid var(--border,#dbe2ea)}
+.admin-control-center .ux-dashboard-segment{display:block;min-width:2px;background:#2457a7}
+.admin-control-center .ux-dashboard-segment-1{background:#0f766e}
+.admin-control-center .ux-dashboard-segment-2{background:#b45309}
+.admin-control-center .ux-dashboard-segment-3{background:#7c3aed}
+.admin-control-center .ux-dashboard-segment-4{background:#64748b}
+.admin-control-center .ux-dashboard-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 14px}
+.admin-control-center .ux-dashboard-legend>div{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;font-size:12px}
+.admin-control-center .ux-dashboard-dot{width:9px;height:9px;border-radius:50%;background:#2457a7}
+.admin-control-center .ux-dashboard-legend strong{font-variant-numeric:tabular-nums}
+@media(max-width:640px){.admin-control-center .ux-dashboard-legend{grid-template-columns:1fr}}

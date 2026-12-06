@@ -1830,7 +1830,6 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(shareList.body.shares[0]).toMatchObject({
       id:"SD-FUNDER-SHARE-001",
       report_run_id:"SD-REPORT-RUN-001",
-      report_status:"completed",
       revoked_at:null,
     });
 

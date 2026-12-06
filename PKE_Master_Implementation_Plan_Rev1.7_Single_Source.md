@@ -14679,3 +14679,13 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Prior Unit run `47642816992` (run #4588): failed one stale contract assertion on an intermediate commit (970/971 tests); browser and storage steps were skipped. It is not the result for the latest combined state.
 - All Git-triggered Vercel deployments for audit commits were canceled. No Vercel deployment, Production migration, payment execution, or Production business-data write was performed during this audit.
 - Overall status: NOT READY FOR PRODUCTION. Primary blockers are Neon Auth provisioning (23 users), PM appointment/ownership reconciliation, Buyer identity grants, PKS-port master data, AIS provider/license, regulatory rules/assessments, accepted loading quantity evidence, shipment allocation/events, export document/storage round-trip, and fresh full browser acceptance.
+
+
+## Execution update — Manual Trial PM task-review identity (6 December 2026)
+
+- Unit run `47642928537` completed with Dependency Audit PASS but Unit job FAIL. Browser acceptance progressed through Admin appointment-first PM UI, Project PM assignment, PM buyer catalog/project creation/idempotency and partner portal checks, then failed at the later PM task-review step.
+- Exact failure: `locator('.project-picker select')` existed but did not contain the requested `DEMO-PROJECT-0001` option. The failing call was after `login(participantPage,"pm")` at the PM task-review stage, not during Admin appointment or PM assignment.
+- Root cause: the test assigned Project PM to `DEMO-USER-0041` / persona `pm_secondary`, but later switched to generic `pm` for task review. That generic PM is not the assigned PM for the selected Project and correctly has no Project option. This is an acceptance persona mismatch, not a reason to widen Project access.
+- Corrected the task-review step to use `pm_secondary`, the same persona appointed globally and assigned to the Project earlier in the same acceptance flow. Added a contract assertion to prevent the unassigned generic PM from being used for this project review.
+- Storage step was skipped because browser acceptance failed. The next combined CI must confirm the corrected PM review and then execute the real private-storage PUT/HEAD/GET/checksum round-trip.
+- Dependency Audit run `47642928468`: PASS. Unit run `47642928537`: FAIL at browser acceptance. Overall release status remains NOT READY FOR PRODUCTION.

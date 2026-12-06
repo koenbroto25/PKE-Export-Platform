@@ -7,6 +7,7 @@ const adminDashboard = read("frontend/src/AdminControlCenter.tsx");
 const roleDashboard = read("frontend/src/RoleDashboardPage.tsx");
 const pmProject360 = read("frontend/src/PMProject360.tsx");
 const api = read("src/index.ts");
+const app = read("frontend/src/App.tsx");
 const unitWorkflow = read(".github/workflows/unit-tests.yml");
 const retiredUatRunner = read("scripts/test-db/uat-readonly-runner.mjs");
 

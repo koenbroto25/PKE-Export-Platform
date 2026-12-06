@@ -14631,3 +14631,10 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Buyer, Supplier and Funder are external portal personas. Their access is determined by buyer/supplier visibility grants and portal-specific scope, not internal Project membership. The acceptance script incorrectly forced these personas through the internal ProjectPicker before opening their portal.
 - Removed the internal ProjectPicker call from the external partner loop. The test now opens each external portal directly after login and checks the portal's scoped view. Added a contract assertion to prevent reintroducing the internal ProjectPicker for these external personas.
 - Fresh Unit Tests + browser acceptance must confirm the correction. Storage round-trip remains downstream of browser acceptance and is not considered tested until its step executes and passes.
+
+
+## Execution update — Buyer versus Supplier/Funder project scope (6 December 2026)
+
+- Unit run `47642499901` passed offline tests, backtests, backend/Docker/frontend builds and typechecks. Browser acceptance passed the Buyer Portal checks, then failed because the Supplier / PKS navigation link was hidden without a selected Project context.
+- The role policy is intentional: Buyer access is driven by buyer visibility grants; Supplier and Funder require project-scoped permissions and a selected Project. The acceptance script now skips the internal ProjectPicker only for Buyer, and selects the Project for Supplier and Funder before opening their respective portals.
+- Added a contract test for this differentiated scope. The next run must verify all three portal flows and continue through Field Capture, QC, PM, transport, warehouse and Training Center. Storage verification remains downstream.

@@ -54,7 +54,7 @@ export function mapSd176ScenarioToManualTrial(scenario: {
       !Array.isArray(coverage) || coverage.length !== 23 ||
       new Set(coverage).size !== 23 || coverage.some((key) => !Object.hasOwn(data, key)) ||
       !Array.isArray(backtestCases) || backtestCases.length !== 20 ||
-      backtestCases.some((item) => typeof item?.id !== "string" || !/^SD-CASE-\\d{3}$/.test(item.id)) ||
+      backtestCases.some((item) => typeof item?.id !== "string" || !/^SD-CASE-\d{3}$/.test(item.id)) ||
       !guards || guards.no_payment_execution !== true ||
       guards.no_real_auth_identity !== true ||
       guards.no_live_provider_claims !== true ||

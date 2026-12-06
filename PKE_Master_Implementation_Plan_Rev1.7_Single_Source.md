@@ -13825,7 +13825,7 @@ The following changes were committed directly to the existing `main` branch:
 | PM Project 360 | Added source-verified evidence-volume bar chart; it reports record counts only and explicitly does not claim readiness or completion | `87e6a7243e2efe7bd4834898f67586d07a305aed` |
 | Schedule integrity | Added explicit `UNCONFIGURED` state when baseline and weighted accepted-progress model are absent; no invented On Track percentage or illustrative production values | `984322ded90bd68e82998fc8bf2d5ff13e4705a3` |
 | Control Tower navigation | Corrected Admin shortcut to jump to the actual P17 Control Tower dashboard panel rather than redirecting to Reports | `de27025f3fd298e4d0846680aa0bc10421d20b3a` |
-| Single-branch CI policy | Unit-test workflow now targets `main` only and no longer runs a separate Neon UAT branch integration step | `a6700ae16aa7463d7dcc6513eefbb2d5e3c38da9` |
+| Single-branch CI policy | Unit-test workflow targets `main` only; removed alternate Neon UAT URL, branch environment and database integration step | `a6700ae16aa7463d7dcc6513eefbb2d5e3c38da9`, final workflow correction `3c52d27ba55cc3c3ef339e95933907b1e7a8c9b5` |
 | Alternate Neon UAT retirement | Retired the hardcoded alternate-branch UAT runner; it fails closed without connecting to a database. Preflight/integration runners reject old PKE_UAT variables | `4139de64a8cadd357ff0067b83ea78b811e99b64`, `288418f5aa4f94db64311140a7b17833734d92f8`, `3e1eb7583e17b7a448149b1f856e61ddd4051d95` |
 | P66 contract tests | Added static contracts for active Admin dashboard mount, Admin-only portfolio endpoint, visual semantics, PM evidence chart and single-branch runner policy | `a8f9ea687781e3928769f0ad7e501cd0313a128a` |
 
@@ -13838,6 +13838,7 @@ The following changes were committed directly to the existing `main` branch:
 3. **Latest source validation:** commits after `b783...` add further chart panels and P66 contract tests. Their latest CI runs were queued/in progress at log time; final status must be refreshed before release.
 4. **Admin SQL/RLS query verification:** using the actual Production branch with `app_runtime_secure` and the linked Platform Admin principal, the exact new portfolio endpoint SELECT statements returned 2 active Projects, 0 work items and aggregate target volume 2,050 MT. Platform Admin context was recognized and the `project.tasks.view` permission allowlist returned true. This validates query shape and RLS visibility, not a deployed HTTP endpoint.
 5. **No deployment claim:** no Vercel deployment was triggered. Existing Production deployment is READY but points to older Git commit `97a947daaf2b28955f1f234c1fcf0fade91d1066`, not the current `main` source. Live UI therefore does not yet contain these P66 source changes.
+6. **UAT workflow correction:** the `a8f9ea...` CI run passed offline tests, P22/P23/P19 checks, migration package checks, P24/P25/P27 matrices, backend build/typecheck, Docker build, frontend typecheck/build and loopback Manual Trial browser acceptance, but then failed because the old workflow still invoked the retired alternate-Neon UAT runner. The workflow was corrected in `3c52d27...`; the new run is pending. This failure was a CI wiring issue, not a reason to restore the alternate branch.
 
 ### P67.3 — Neon Production read-only audit
 

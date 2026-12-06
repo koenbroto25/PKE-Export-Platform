@@ -9,3 +9,6 @@
 /* Phase C review queue responsive layout */
 .ux-review-queue-grid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:1rem;}
 @media(max-width:720px){.ux-review-queue-grid{grid-template-columns:1fr;}}
+
+/* Evidence-backed Project quantity achievement */
+.ux-project-progress-list{display:flex;flex-direction:column;gap:14px}.ux-project-progress{border:1px solid var(--border,#e5e9f0);border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:8px;min-width:0}.ux-project-progress-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.ux-project-progress-head>div{display:flex;flex-direction:column;gap:3px;min-width:0}.ux-project-progress-head strong{font-size:.9rem}.ux-project-progress-head span,.ux-project-progress-foot,.ux-project-progress-note{font-size:.76rem;color:var(--muted,#64748b)}.ux-project-progress-track{height:11px;background:var(--subtle,#eef2f7);border-radius:99px;overflow:hidden}.ux-project-progress-track>span{display:block;height:100%;background:var(--accent,#2563eb);border-radius:inherit;transition:width .2s ease}.ux-project-progress-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ux-project-progress-note{line-height:1.4}@media(max-width:560px){.ux-project-progress{padding:10px}.ux-project-progress-foot{flex-direction:column}}

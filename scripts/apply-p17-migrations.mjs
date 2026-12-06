@@ -106,7 +106,7 @@ function validateDatabaseUrl(raw) {
 
 async function verifyLiveLedger(client, manifest) {
   const result = await client.query("SELECT id,filename,sha256,status FROM public.migration_history ORDER BY id");
-  if (result.rows.length !== manifest.entries.length) fail("Live Production ledger count differs from manifest.");
+  if (result.rows.length < manifest.entries.length) fail("Live Production ledger is shorter than the historical P17 manifest prefix.");
   for (let i = 0; i < manifest.entries.length; i++) {
     if (!sameEntry(result.rows[i], manifest.entries[i], i)) fail("Live Production ledger mismatch at ID " + (i + 1));
   }
@@ -117,7 +117,7 @@ async function main() {
   const { baseline, current, release } = validateManifest();
   const packageHash = sha256(fs.readFileSync(RELEASE_PATH));
   console.log("Target: " + EXPECTED.projectId + " / " + EXPECTED.branchId + " / " + EXPECTED.database);
-  console.log("Production ledger: 001-071; P17 096-109 applied at IDs 57-70; P17-D 110 applied at ID 71.");
+  console.log("P17 historical Production baseline: ledger 001-071; P17 096-109 at IDs 57-70; P17-D 110 at ID 71. Later ledger rows are verified by their own release packages.");
   console.log("Release manifest SHA-256: " + packageHash);
   if (mode === "dry-run") {
     console.log("DRY-RUN PASS: P17 096-109 and corrective migration 110 match pinned source hashes and the reconciled Production ledger manifest.");
@@ -141,7 +141,7 @@ async function main() {
     await client.query("SELECT pg_advisory_lock(424242)");
     locked = true;
     const count = await verifyLiveLedger(client, current);
-    console.log("LIVE VERIFY PASS: " + count + " ledger rows match 001-071, including all P17 and corrective migration hashes.");
+    console.log("LIVE VERIFY PASS: P17 ledger prefix 001-071 matches the pinned manifest; current Production ledger contains " + count + " rows. Later migrations were left untouched.");
   } finally {
     if (locked) await client.query("SELECT pg_advisory_unlock(424242)").catch(() => {});
     await client.end();

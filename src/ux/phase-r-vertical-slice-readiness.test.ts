@@ -2,7 +2,7 @@ import{describe,it,expect}from"vitest";
 import{P27_VERTICAL_SLICES,p27VerticalSliceSummary}from"./phase-r-vertical-slice-readiness";
 describe("P27 cross-role operational vertical-slice evidence",()=>{
  it("reports slice statuses without overstating full readiness",()=>{
-  expect(p27VerticalSliceSummary()).toMatchObject({total:17,pass:2,partial:12,gap:0,blocked:1,outOfScope:2,allEvidencePresent:true});
+  expect(p27VerticalSliceSummary()).toMatchObject({total:17,pass:3,partial:11,gap:0,blocked:1,outOfScope:2,allEvidencePresent:true});
   expect(P27_VERTICAL_SLICES.some(x=>x.status==="gap"||x.status==="blocked")).toBe(true);
  });
  it("marks appointment-first PM flow as UAT pass and Field Capture as partial while recording the implemented API/upload/review boundary",()=>{
@@ -18,7 +18,7 @@ describe("P27 cross-role operational vertical-slice evidence",()=>{
  it("separates synthetic AIS capability from external provider licensing and bank execution",()=>{
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="ais-synthetic-feed-parser")?.status).toBe("pass");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="ais-provider-license")?.status).toBe("out-of-scope");
-  expect(P27_VERTICAL_SLICES.find(x=>x.id==="funder-manual-trial-report-share")?.status).toBe("partial");
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="funder-manual-trial-report-share")?.status).toBe("pass");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="funder-production-share-schema")?.status).toBe("blocked");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="funder-production-share-schema")?.evidence).toMatch(/Migration 056/i);
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="ais-provider-license")?.evidence).toMatch(/external onboarding inputs/i);

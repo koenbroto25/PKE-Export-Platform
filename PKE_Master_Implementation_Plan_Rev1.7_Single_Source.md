@@ -14333,3 +14333,52 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 **Remaining open blockers:** DASH-01 schedule baseline/weighted milestone model; DASH-02 accepted quantity evidence; OPS-01 synthetic shipment allocations and export docs; LOAD-01 reconciled loading evidence; SIM-01 Production-safe 23-persona training console; AIS-02 licensed provider; PM appointment-first synthetic UAT; regulatory and PKS-port catalogs; REL-GH-01 main protection; REL-NEON-01 Production protection/compensating controls; REL-DEPLOY-01 hosted deployment lag and hosted UAT; AUTH-01 Neon Auth webhook; owner manual role-by-role UAT. Payment execution remains outside the platform. None is automatically closed by Migration 110a.
 
 **Release decision:** AIS-01 SQL/policy correction PASS; full backend/frontend/UX/operational Production acceptance **NOT YET PASS**. No real business data onboarding or final release claim until remaining gates have independently verifiable evidence.
+
+
+---
+
+# P69.1 — AIS decoder foundation and live Production re-audit (6 December 2026)
+
+## Scope and branch discipline
+- Work was committed directly to the existing GitHub `main` branch. No new GitHub or Neon branch was created.
+- Neon audit target: project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr` (`production`), database `neondb`.
+- No Production business rows, source-rights decisions, AIS positions, shipment records, or payment records were inserted or changed during this audit.
+- No Vercel deployment was initiated.
+
+## Confirmed Production state
+- Migration ledger maximum ID: 85.
+- `110a_p17d_legacy_position_project_scope.sql`: status `applied`, applied at `2026-12-06T02:25:41.210Z`.
+- Recorded SHA-256: `7ec7e37721eca630ba04797e9e1f9bf4bdc5cc657d9692cad1a38e5e848c4a19`.
+- AIS registry `maritime_data_sources`: 0 rows.
+- AIS field-purpose registry `maritime_source_field_permissions`: 0 rows.
+- `vessel_tracking_positions`: 1 row; do not classify as an active provider feed or accepted operational position without row-level evidence and current source rights.
+- `voyages`: 1 row.
+- `project_work_items`: 0 rows.
+- `loading_operations`: 1 row.
+- Accepted `loading_operation_acceptances`: 0 rows.
+- `shipment_allocations`: 0 rows; `shipment_events`: 0 rows; `project_export_documents`: 0 rows.
+- AIS RLS catalog contains the expected seven policies after 110a: Admin pending SELECT, Admin review UPDATE, Project independent review UPDATE, Project pending review SELECT, Admin ingest INSERT, legacy Project-scoped SELECT, and accepted Project-scoped SELECT. The protected route remains fail-closed and requires the live runtime release gate to pass.
+
+## Code change: local AIS NMEA decoder foundation
+- Added `src/ais-nmea.ts` and `src/ais-nmea.test.ts`; added the test to the repository `npm test` command.
+- Decoder supports complete single-fragment AIVDM/AIVDO position reports for AIS message types 1/2/3, 18 and 27; validates NMEA checksum, payload armor, fill bits, MMSI and WGS84 bounds.
+- Multipart assembly is explicitly not implemented in this first decoder; the decoder rejects fragmented messages rather than silently decoding incomplete data.
+- AIS payloads do not provide an absolute UTC observation timestamp. The decoder records receiver time separately and returns `observedAt: null`; a provider adapter must supply a separately evidenced provider timestamp before ingestion.
+- Every decoded position remains `reviewStatus: pending` and `displayable: false`. This module does not insert data, grant source rights, or bypass independent review.
+- This is a parser foundation, not an active AIS data provider and not proof of live vessel coverage.
+
+## Remaining release gates
+1. Add and verify a replaceable server-side AIS feed adapter with provider timestamp, source reference, provider reference, attribution, and idempotency. Multipart NMEA reassembly remains required before using raw receiver streams.
+2. Select an actual data source and record its exact current terms/license, access method, commercial/internal/customer-display/redistribution/derivative/caching permissions, quota, retention and attribution. Until approved, keep source disabled and do not ingest real provider data.
+3. Run the decoder and adapter against provider-authorized sample messages; add negative cases for bad checksums, fragment ordering, unavailable coordinates, stale timestamps, duplicate observations and MMSI-to-vessel mismatch.
+4. Run runtime API acceptance for Admin ingest, maker-checker review, PM Project review, cross-Project isolation, and accepted-position projection using two independent simulated identities.
+5. Add a dated, weighted Project schedule baseline model before reporting schedule health or target adherence. Keep unconfigured values explicitly unconfigured.
+6. Populate only isolated, clearly labelled simulation fixtures for work items, accepted loading evidence, shipment allocations/events and export document evidence. Never represent fixture data as real business transactions.
+7. Complete PM appointment-first UAT, 23-role simulation isolation, regulatory rule verification, PKS-port mapping verification, Neon Auth webhook validation and all-role manual UAT.
+8. GitHub branch protection remains unconfigured: API reports `main.protected=false`; rulesets endpoint returns an empty list. The connected GitHub App can read/write repository contents but its managed installation does not expose Administration permission, so protection changes require owner-side GitHub settings or a connector permission update.
+9. Production deployment remains intentionally not performed. User instruction to avoid Vercel deployment remains in force.
+
+## Verification status
+- The previous commit `8e8af1f92246bef77851d49c4da4b380cbde8e32` had Unit Tests and Dependency Audit SUCCESS.
+- AIS decoder implementation and tests were committed directly to `main`; latest code checkpoint is `4b437ca20fdb48be46dbe94396371f6b469ac072`. Its CI runs were started and must be confirmed complete before this checkpoint is called PASS.
+- No overall Production readiness claim is made. Code-level parser tests, provider rights, live AIS feed, operational evidence chain, role UAT and deployment are separate acceptance gates.

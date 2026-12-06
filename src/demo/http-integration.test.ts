@@ -1482,7 +1482,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const debit = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/lines`, auth(admin, {
       method: "POST", body: JSON.stringify({ accountCode: "1100", debit: sd.accounting.debit, credit: 0, memo: "SD-176 debit" }),
     }));
-    const credit = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/lines`, auth(accounting, {
+    const credit = await request(`/api/v1/journal-entries/${entry.body.journalEntry.id}/lines`, auth(admin, {
       method: "POST", body: JSON.stringify({ accountCode: "4100", debit: 0, credit: sd.accounting.credit, memo: "SD-176 credit" }),
     }));
     expect(debit.status).toBe(201);

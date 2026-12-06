@@ -17,6 +17,24 @@ function isLocalTestDatabaseUrl(url) {
         return false;
     }
 }
+export function isAcceptanceTestDatabaseUrl(url) {
+    if (!url || process.env.PKE_ACCEPTANCE_TEST_MODE !== "true")
+        return false;
+    try {
+        const parsed = new URL(url);
+        const host = parsed.hostname.replace("-pooler.c-", ".c-");
+        const database = decodeURIComponent(parsed.pathname.startsWith("/") ? parsed.pathname.slice(1) : parsed.pathname);
+        const username = decodeURIComponent(parsed.username);
+        return (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") &&
+            host === "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech" &&
+            database === "pke_acceptance" &&
+            username === "app_runtime_secure" &&
+            ["require", "verify-ca", "verify-full"].includes(parsed.searchParams.get("sslmode") || "");
+    }
+    catch {
+        return false;
+    }
+}
 function getTestSigningKeyPair() {
     if (!testSigningKey || !testVerifyKey) {
         const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
@@ -26,18 +44,17 @@ function getTestSigningKeyPair() {
     return { signKey: testSigningKey, verifyKey: testVerifyKey };
 }
 export function isTestMode() {
-    const result = process.env.NODE_ENV === "test" && isLocalTestDatabaseUrl(process.env.LOCAL_TEST_DATABASE_URL);
-    if (process.env.NODE_ENV === "test") {
-        console.log("[AUTH DEBUG] isTestMode:", result, "NODE_ENV:", process.env.NODE_ENV, "LOCAL_TEST_DATABASE_URL:", process.env.LOCAL_TEST_DATABASE_URL ? "set" : "unset");
-    }
-    return result;
+    return process.env.NODE_ENV === "test" &&
+        (isLocalTestDatabaseUrl(process.env.LOCAL_TEST_DATABASE_URL) ||
+            isAcceptanceTestDatabaseUrl(process.env.DATABASE_URL));
 }
+
 function getNeonJwks() {
     // In test mode with a local test database, use a local JWT issuer
     if (isTestMode()) {
         return {
             jwks: null,
-            issuer: "http://localhost:54331/test-issuer",
+            issuer: "http://127.0.0.1:54331/test-issuer",
             isTest: true,
         };
     }
@@ -72,7 +89,7 @@ export async function createTestJwt(subject, role = "field_manager", isAdmin = f
     const { signKey } = getTestSigningKeyPair();
     const token = await new SignJWT({ sub: subject, role, isAdmin })
         .setProtectedHeader({ alg: "EdDSA", typ: "JWT" })
-        .setIssuer("http://localhost:54331/test-issuer")
+        .setIssuer("http://127.0.0.1:54331/test-issuer")
         .setIssuedAt(Math.floor(Date.now() / 1000) - 60)
         .setExpirationTime(Math.floor(Date.now() / 1000) + 3600)
         .sign(signKey);
@@ -86,7 +103,7 @@ async function verifyTestJwt(token) {
     try {
         const { verifyKey } = getTestSigningKeyPair();
         const { payload } = await jwtVerify(token, verifyKey, {
-            issuer: "http://localhost:54331/test-issuer",
+            issuer: "http://127.0.0.1:54331/test-issuer",
             algorithms: ["EdDSA"],
             clockTolerance: 5,
         });
@@ -109,7 +126,7 @@ async function resolvePkeUser(req, neonAuthUserId) {
         throw new Error("Database request context is unavailable.");
     // In test mode, construct user from JWT claims (no DB query needed due to RLS
     // context not yet being set on the pool connection at requireAuth time)
-    if (isTestMode()) {
+    if (process.env.NODE_ENV === "test" && isLocalTestDatabaseUrl(process.env.LOCAL_TEST_DATABASE_URL)) {
         return {
             id: neonAuthUserId,
             email: `${neonAuthUserId}@test.local`,

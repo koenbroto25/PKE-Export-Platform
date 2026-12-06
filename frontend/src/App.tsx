@@ -2260,7 +2260,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
   const [provisionEmail, setProvisionEmail] = useState('');
   const [provisionName, setProvisionName] = useState('');
   const [provisionReason, setProvisionReason] = useState('');
-  const [temporaryCredential, setTemporaryCredential] = useState<{ email: string; password: string } | null>(null);
+  const [inviteSentEmail, setInviteSentEmail] = useState('');
   const globallyAppointedPmIds = new Set(
     (globalPmAppointments.data?.appointments || [])
       .filter((appointment: AnyRecord) =>
@@ -2283,6 +2283,12 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       )
       .map((assignment: AnyRecord) => ({ member, assignment }))
   );
+
+  useEffect(() => {
+    // Keep the page-level project selector aligned with the global Project Context.
+    // This prevents governance requests from using a stale or empty project id.
+    if (projectId && selectedProjectId !== projectId) setSelectedProjectId(projectId);
+  }, [projectId, selectedProjectId]);
 
   useEffect(() => {
     const availableProjects = projects.data?.projects || [];
@@ -2313,14 +2319,18 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       onNotice('error', 'Email, nama, dan alasan minimal 5 karakter wajib diisi.');
       return;
     }
-    if (!window.confirm(`Buat akun PKE dan identitas Neon Auth untuk ${email}? Akun akan tetap nonaktif sampai Admin mengaktifkannya.`)) return;
+    if (!window.confirm(`Buat akun PM/pengguna untuk ${email} dan kirim tautan aktivasi melalui email?`)) return;
 
     setProvisionBusy(true);
-    setTemporaryCredential(null);
-    let pendingPkeCreated = false;
+    setInviteSentEmail('');
+    let pkeUserId = '';
     try {
-      await post('/admin/users/provision', { email, name, reason });
-      pendingPkeCreated = true;
+      const provisioned: any = await post('/admin/users/provision', { email, name, reason });
+      pkeUserId = String(provisioned?.user?.user_id || provisioned?.user?.id || '');
+      if (!pkeUserId) throw new Error('Akun PKE pending dibuat tanpa ID pengguna yang valid.');
+
+      // Neon Auth Admin requires an initial password. Generate it only in memory;
+      // never display, persist, log, or transmit it to the invited user.
       const temporaryPassword = makeTemporaryPassword();
       const authResult: any = await authClient.admin.createUser({
         email,
@@ -2328,20 +2338,42 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
         password: temporaryPassword,
         role: 'user',
       });
-      if (authResult?.error) {
-        throw new Error(authResult.error.message || 'Neon Auth menolak pembuatan identitas.');
+      if (authResult?.error) throw new Error(authResult.error.message || 'Neon Auth menolak pembuatan identitas.');
+
+      // Wait for the signed provider webhook to link the Auth identity to the pre-provisioned PKE user.
+      let linkedUser: AnyRecord | undefined;
+      for (let attempt = 0; attempt < 15; attempt += 1) {
+        const directory: any = await get('/users');
+        linkedUser = (directory?.users || []).find((user: AnyRecord) =>
+          String(user.id) === pkeUserId && Boolean(user.neon_auth_user_id)
+        );
+        if (linkedUser) break;
+        await new Promise(resolve => window.setTimeout(resolve, 1000));
       }
-      setTemporaryCredential({ email, password: temporaryPassword });
+      if (!linkedUser) {
+        throw new Error('Identitas Auth dibuat, tetapi webhook belum menghubungkan akun PKE. Akun tetap nonaktif; periksa delivery webhook sebelum mengulang.');
+      }
+
+      // Activate PKE only after the signed webhook has linked the provider identity.
+      await patch(`/admin/users/${encodeURIComponent(pkeUserId)}/status`, {
+        isActive: true,
+        reason: 'Aktivasi setelah identitas Neon Auth terverifikasi melalui webhook.',
+      });
+      // Send the password-setup link only after the identity is linked and the account is active.
+      await post(`/admin/users/${encodeURIComponent(pkeUserId)}/password-reset`, {
+        redirectTo: window.location.origin,
+      });
+
+      setInviteSentEmail(email);
       setProvisionEmail('');
       setProvisionName('');
       setProvisionReason('');
       users.refresh();
-      onNotice('success', 'Identitas Neon Auth berhasil dibuat. Pemetaan PKE menunggu webhook terverifikasi; akun tetap nonaktif.');
+      globalPmAppointments.refresh();
+      onNotice('success', `Tautan penyiapan password telah diminta untuk dikirim ke ${email}. Setelah pengguna menyelesaikan penyiapan, Admin dapat menunjuknya sebagai PM.`);
     } catch (e) {
-      onNotice('error', pendingPkeCreated
-        ? `Akun PKE pending telah dicatat, tetapi pembuatan/sinkronisasi Neon Auth belum selesai: ${e instanceof Error ? e.message : 'gagal'}`
-        : (e instanceof Error ? e.message : 'Provisioning akun gagal.'));
       users.refresh();
+      onNotice('error', e instanceof Error ? e.message : 'Provisioning atau pengiriman tautan aktivasi gagal.');
     } finally {
       setProvisionBusy(false);
     }
@@ -2517,16 +2549,12 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
           <FormField label="Alasan pembuatan akun"><input value={provisionReason} onChange={e => setProvisionReason(e.target.value)} required minLength={5} maxLength={500} placeholder="Dasar pemberian akses" /></FormField>
           <div className="form-actions"><button className="primary-button" disabled={provisionBusy}>{provisionBusy ? 'Membuat akun…' : 'Buat akun baru'}</button></div>
         </form>
-        <p className="muted">Password sementara dibuat acak dan hanya ditampilkan satu kali. Sampaikan kepada pengguna melalui kanal terpisah yang aman; jangan simpan di catatan PKE.</p>
+        <p className="muted">Pengguna akan menerima tautan penyiapan password melalui email setelah identitas Neon Auth tersinkron dan akun diaktifkan. Akun belum dapat digunakan sebelum proses ini selesai.</p>
       </>}
-      {temporaryCredential && <div className="identity-error" role="status">
-        <strong>Password sementara — tampil satu kali</strong>
-        <p>{temporaryCredential.email}</p>
-        <code>{temporaryCredential.password}</code>
-        <div className="form-actions"><button className="secondary-button" type="button" onClick={() => {
-          void navigator.clipboard.writeText(temporaryCredential.password).then(() => onNotice('success', 'Password sementara disalin.')).catch(() => onNotice('error', 'Clipboard tidak tersedia; salin password secara manual.'));
-        }}>Salin password</button><button className="secondary-button" type="button" onClick={() => setTemporaryCredential(null)}>Tutup</button></div>
-        <p className="muted">Akun masih nonaktif. Setelah identitas tersinkron, Admin harus mengaktifkan akun global dan menetapkan role pada masing-masing proyek.</p>
+      {inviteSentEmail && <div className="identity-success" role="status">
+        <strong>Tautan penyiapan password diminta</strong>
+        <p>{inviteSentEmail}</p>
+        <p className="muted">Periksa inbox dan folder spam. Pengguna akan dapat masuk setelah tautan diselesaikan.</p>
       </div>}
     </Card>
     <Card><PanelHeading title="Akun pengguna" description="Akun autentikasi global. Menonaktifkan membership proyek tidak menonaktifkan akun ini atau membership proyek lainnya." />{users.loading ? <Loading /> : users.error ? <ErrorState message={users.error} retry={users.refresh} /> : <DataTable rows={users.data?.users || []} columns={[

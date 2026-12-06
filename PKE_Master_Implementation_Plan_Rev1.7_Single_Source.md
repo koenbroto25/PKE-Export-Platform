@@ -14546,3 +14546,12 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - CI for this correction must be polled and recorded before marking Manual Trial browser acceptance PASS. No Production migration or business transaction was executed by this correction.
 - Read-only schema verification confirms Production index `idx_inventory_movement_idempotency` is unique on `(project_id, idempotency_key)` with the same partial predicate used by the API's `ON CONFLICT` clause.
 - Vercel deployment remains intentionally not authorized; inspect and cancel any automatic Git-connected deployment created by this push. Do not manually deploy.
+
+
+## Execution update — Manual Trial PM picker root-cause fix (6 December 2026)
+
+- Unit Tests run `47636299777` completed FAILED at browser acceptance step 36. The detailed Playwright log again showed the PM option `DEMO-USER-0041` was not visible. Dependency Audit run `47636325479` passed.
+- This time the source-level root cause was confirmed: the Manual Trial `GET /api/v1/users` response exposes the active flag as `is_active`, while the ProjectsPage Global PM Appointment picker filtered Manual Trial users using only `isActive`. The persona exists, is active, and has role `pm`; the UI was reading the wrong field casing.
+- Fixed `frontend/src/App.tsx` on the existing `main` branch, commit `55ad0eb9c88e95f85513c4349ad2a52607262e48`: the Manual Trial PM picker now accepts the canonical camelCase field or API snake_case field (`u.isActive ?? u.is_active`) while preserving the live-mode check for an active Neon-linked user.
+- CI runs `47636967651` (Unit Tests) and `47636967706` (Dependency Audit Evidence) were triggered for this commit. Results are pending; browser acceptance remains NOT PASS until confirmed.
+- Automatic Vercel deployment `dpl_Bs3ER8Mg8n1S9cUGcgmsGVgzwWts` for this commit was canceled. No manual deployment or Production migration was performed.

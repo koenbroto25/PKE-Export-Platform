@@ -22,7 +22,7 @@ const helperStart=api.indexOf("async function requireProjectPermission"),helperE
 if(helperStart<0||helperEnd<0||api.slice(helperStart,helperEnd).includes("req.user?.isAdmin"))fail("API Project permission middleware still has a Platform Admin bypass.");
 if(api.includes("SELECT code FROM permissions WHERE is_active = true ORDER BY code"))fail("API /me still exposes global permission catalogue to Platform Admin.");
 if(ui.includes("if (user.platformAdmin === true) return true;"))fail("Frontend still has a Platform Admin Project wildcard.");
-if(!workflow.includes("branches:\\n      - main") || workflow.includes("f1/project-scoped-cob-20261119"))fail("Unit Tests workflow must target the owner-designated main branch only.");
+if(!workflow.includes("branches:\n      - main") || workflow.includes("f1/project-scoped-cob-20261119"))fail("Unit Tests workflow must target the owner-designated main branch only.");
 if(process.exitCode)process.exit(process.exitCode);
 console.log("PASS: Migration 054 source SHA-256, canonical role count (39), SQL boundary markers, API/UI bypass checks and active-branch CI trigger verified.");
 console.log("NOTICE: static verification does not apply SQL or certify UAT/Production backtests.");

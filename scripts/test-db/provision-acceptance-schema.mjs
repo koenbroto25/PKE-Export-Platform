@@ -93,6 +93,38 @@ async function main() {
       targetRaw,
     ], dump);
 
+    // Only platform permission/catalog configuration is copied. No users,
+    // Projects, buyers, suppliers, inventory, shipments, finance, documents,
+    // audit history, or other operational business rows are exported.
+    const referenceTables = [
+      "public.role_catalog",
+      "public.permissions",
+      "public.pke_project_role_policy",
+      "public.pke_project_role_permission_allowlist",
+    ];
+    const dataArgs = ["--data-only", "--column-inserts", "--no-owner", "--no-privileges", "--no-comments", "--no-password"];
+    for (const table of referenceTables) dataArgs.push("--table=" + table);
+    dataArgs.push(sourceRaw);
+    const referenceDump = await run("pg_dump", dataArgs);
+    if (referenceDump.length) {
+      await run("psql", [
+        "--no-psqlrc",
+        "--set", "ON_ERROR_STOP=1",
+        "--single-transaction",
+        "--no-password",
+        targetRaw,
+      ], referenceDump);
+    }
+    const referenceCounts = {};
+    for (const table of referenceTables) {
+      const sourceCount = await sourcePool.query("SELECT count(*)::int AS n FROM " + table);
+      const targetCount = await targetPool.query("SELECT count(*)::int AS n FROM " + table);
+      referenceCounts[table] = { source: sourceCount.rows[0].n, target: targetCount.rows[0].n };
+      if (sourceCount.rows[0].n !== targetCount.rows[0].n) {
+        throw new Error("Platform reference/config data count mismatch for " + table + ".");
+      }
+    }
+
     const targetRelations = await relationCount(targetPool);
     const targetCounts = await targetPool.query(`
       SELECT
@@ -111,7 +143,8 @@ async function main() {
       sourceRelations,
       targetRelations,
       schemaObjects: targetCounts.rows[0],
-      dataRowsCopied: 0,
+      platformReferenceConfig: referenceCounts,
+      operationalBusinessRowsCopied: 0,
       excludedSchema: "neon_auth",
     }, null, 2));
   } finally {

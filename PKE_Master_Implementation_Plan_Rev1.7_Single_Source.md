@@ -14689,3 +14689,13 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Corrected the task-review step to use `pm_secondary`, the same persona appointed globally and assigned to the Project earlier in the same acceptance flow. Added a contract assertion to prevent the unassigned generic PM from being used for this project review.
 - Storage step was skipped because browser acceptance failed. The next combined CI must confirm the corrected PM review and then execute the real private-storage PUT/HEAD/GET/checksum round-trip.
 - Dependency Audit run `47642928468`: PASS. Unit run `47642928537`: FAIL at browser acceptance. Overall release status remains NOT READY FOR PRODUCTION.
+
+
+## Follow-up CI checkpoint — PM review persona correction (6 December 2026, 11:29 UTC)
+
+- Browser failure on run `47642928537` was confirmed at PM task review, where the test used generic `pm` after appointing and assigning `pm_secondary` / `DEMO-USER-0041`. This was a persona-scope mismatch in the acceptance script; no permission expansion was appropriate.
+- Updated `scripts/manual-trial-browser-acceptance.mjs` to use `pm_secondary` for PM task review and added a source contract asserting that the appointed/assigned PM persona is used. Code commit: `91b2d98de292677015ef73ec8288abd4c4fc7fa0`; contract commit: `29ddd9ca4f4903fe1cb9203cfa4b72d0894774b8`.
+- Fresh Unit Tests run `47643920435` (run #4597) is in progress. At checkpoint, backend checks and Docker build have passed, frontend typecheck/build have passed, Playwright/Chromium installation is in progress; browser acceptance and storage round-trip have not yet started.
+- Dependency Audit run `47643920465` (run #2944): PASS.
+- Git-triggered Vercel deployment for contract commit `29ddd9ca` was canceled (`dpl_6CE6tSrrTLbxWGDLTvuX7Z7EkkKV`). The follow-up master-document commit deployment was also canceled (`dpl_4ovNvZet4BM3YDkKPUALWBrmMHfc`). No deployment was promoted.
+- No Production migrations, writes, role grants, or payment execution were performed. Storage round-trip remains unverified until its CI step completes with checksum match and cleanup.

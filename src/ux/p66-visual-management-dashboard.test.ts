@@ -60,7 +60,7 @@ describe("P66 visual management dashboard contract", () => {
     const admin=read("frontend/src/AdminControlCenter.tsx");
     expect(admin).toContain("Verified target achievement");
     expect(admin).toContain("latest accepted quantity-reconciliation evidence");
-    expect(admin).toContain("schedule health: UNCONFIGURED");
+    expect(admin).toContain("Schedule health: UNCONFIGURED");
     expect(admin).toContain("projectProgress");
     expect(pmProject360).toContain("Verified quantity & delivery blockers");
     expect(pmProject360).toContain("progressSummary.target?.progressPercent");

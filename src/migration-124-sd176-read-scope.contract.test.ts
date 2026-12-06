@@ -6,7 +6,7 @@ describe("Migration 124 — SD-176 runtime read scope", () => {
 
   it("grants only SELECT visibility for the exact simulation record to app_runtime_secure", () => {
     expect(sql).toMatch(/CREATE POLICY p17b_simulation_sd176_runtime_read/i);
-    expect(sql).toMatch(/FOR SELECT\\s+TO app_runtime_secure/i);
+    expect(sql).toMatch(/FOR SELECT\s+TO app_runtime_secure/i);
     expect(sql).toMatch(/scenario_code\s*=\s*'SD-176-ALL-MODULES'/i);
     expect(sql).toMatch(/project_id\s*=\s*'d0000000-0000-4000-8000-000000000002'::uuid/i);
     expect(sql).toMatch(/simulation_only IS TRUE/i);

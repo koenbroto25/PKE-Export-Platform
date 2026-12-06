@@ -14736,3 +14736,13 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Dependency Audit run `47646847254` (#2952): **PASS**.
 - Vercel deployments triggered by commits `90849cd7`, `566f03e1`, `8ebee781`, and `435ca5fb` were canceled. No new branch was created. No Production business rows were written, no migration or role grant was applied, and payment execution remained out of scope.
 - Important boundary: the SD dataset is generated and backtested in the deterministic simulation/test harness; it was not persisted into Production tables. The owner-designated Production branch has no isolated UAT schema. Do not insert these test records into live operational tables merely to make the counts non-zero. The Production identity/ownership/reference-data gaps below remain genuine readiness blockers.
+
+
+## Expanded SD scenario-matrix acceptance — 6 December 2026
+
+- Extended SD namespace verification beyond the P22 10-Project lifecycle and 36 transaction fixtures: all 165 export scenario-catalog cases are now cloned with every `SIM-` identifier converted to `SD-`, and each case is evaluated against its original expected readiness gate. The 84-case stage × fault matrix is included.
+- Unit Tests run `47647173699` (#4607), commit `124ab6bb49850ccd16bd34e3bb52119ef634a6b4`: **SUCCESS**. Offline suite: 109 test files / 975 tests passed. This includes the 165-case SD scenario-matrix test, P22 11-test connected lifecycle suite, and 36-transaction SD fixture suite.
+- Same run: loopback Manual Trial browser acceptance **PASS**; Neon private storage real PUT → HEAD → GET + SHA-256 **PASS**; synthetic object cleanup **PASS**, with no retained object.
+- Dependency Audit run `47647173691` (#2954): **PASS**.
+- Vercel deployment triggered by commit `124ab6bb` was canceled. No new branch, Production write, migration, role grant, or payment execution occurred.
+- SD-prefix backtesting is now covered across 10 Project / 10 shipment / 120 lifecycle stage results, 36 transaction fixtures, and 165 scenario cases. These remain deterministic test-harness data, not persisted Production business records.

@@ -268,6 +268,10 @@ try{
  // The appointment-first acceptance assigns DEMO-USER-0041 (pm_secondary) to this Project; use that same persona for PM task review.
  await login(participantPage,"pm_secondary");
  await selectProject(participantPage);
+ await participantPage.goto(frontUrl+"/projects/DEMO-PROJECT-0001");
+ await participantPage.getByText("Verified quantity & delivery blockers",{exact:true}).waitFor({timeout:20000});
+ await participantPage.getByText("50%",{exact:true}).first().waitFor({timeout:15000});
+ await participantPage.getByText("Schedule health: UNCONFIGURED",{exact:false}).waitFor({timeout:15000});
  await participantPage.goto(frontUrl+"/my-work");
  await participantPage.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();
  const pmTask=participantPage.locator(".panel").filter({hasText:"Training task — Quality Control Officer"}).first();

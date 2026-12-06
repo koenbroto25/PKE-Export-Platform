@@ -1316,9 +1316,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
   it("supports the UI journal-entry line route and preserves accounting project scope", async () => {
     const accounting=await login("accounting");
-    const entry=await request("/api/v1/journal-entries",auth(admin,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",description:"Synthetic journal entry",reference:"SIM-JE-001",currencyCode:"IDR"})}));
+    const entry=await request("/api/v1/journal-entries",auth(accounting,{method:"POST",body:JSON.stringify({projectId:"DEMO-PROJECT-0001",description:"Synthetic journal entry",reference:"SIM-JE-001",currencyCode:"IDR"})}));
     expect(entry.status).toBe(201);
-    const line=await request("/api/v1/journal-entries/"+entry.body.journalEntry.id+"/lines",auth(admin,{method:"POST",body:JSON.stringify({accountCode:"1000",debit:1000,credit:0,memo:"Synthetic debit"})}));
+    const line=await request("/api/v1/journal-entries/"+entry.body.journalEntry.id+"/lines",auth(accounting,{method:"POST",body:JSON.stringify({accountCode:"1000",debit:1000,credit:0,memo:"Synthetic debit"})}));
     expect(line.status).toBe(201);
     expect(line.body.journalLine.journal_entry_id).toBe(entry.body.journalEntry.id);
   });

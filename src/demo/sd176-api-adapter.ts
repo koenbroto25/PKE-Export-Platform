@@ -72,7 +72,7 @@ export function mapSd176ScenarioToManualTrial(scenario: {
     if (typeof value === "string" && /(^id$|_id$|_ids$|_key$|_code$|_object_key$)/i.test(key)) identifierValues.push(value);
   };
   inspectIdentifiers(data);
-  if (identifierValues.length < 50 || identifierValues.some((value) => !value.startsWith("SD-"))) {
+  if (identifierValues.length < 10 || identifierValues.some((value) => !value.startsWith("SD-"))) {
     throw new Error("SD-176 payload rejected: one or more module identifiers are missing the SD- synthetic prefix.");
   }
 

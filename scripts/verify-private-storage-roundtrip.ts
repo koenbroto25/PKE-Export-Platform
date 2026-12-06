@@ -22,7 +22,7 @@ if (!status.available || status.bucket !== "pke-private-documents") {
   throw new Error(status.reason || "Private storage is unavailable or the configured bucket is incorrect.");
 }
 
-const objectKey = `uat-acceptance/storage-roundtrip/${randomUUID()}.txt`;
+const objectKey = `SD-UAT-ACCEPTANCE/storage-roundtrip/${randomUUID()}.txt`;
 const payload = Buffer.from("PKE synthetic private-storage acceptance payload; no business data.");
 const expectedSha256 = createHash("sha256").update(payload).digest("hex");
 let operationError: unknown;

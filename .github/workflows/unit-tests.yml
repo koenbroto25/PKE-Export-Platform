@@ -40,6 +40,8 @@ jobs:
         run: npx vitest run src/ux/phase-o-operational-readiness-matrix.test.ts
       - name: Run dedicated P19 operational assurance contracts
         run: npm run verify:p19-assurance
+      - name: Verify prepared P17-D Migration 110a AIS scope and independent review package
+        run: npm run verify:p17d-110a
       - name: Verify Production migration ledger and release gates
         run: npm run verify:release-migrations
       - name: Verify applied Migration 052 and pre-apply backup evidence

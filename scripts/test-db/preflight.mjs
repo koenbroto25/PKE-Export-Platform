@@ -46,6 +46,9 @@ export const LEGACY_BRANCH_IDS = [
   "br-lively-frog-b3om6oqr",
 ];
 const FORBIDDEN_ENV_VARS = [
+  "PKE_UAT_DATABASE_URL",
+  "PKE_UAT_PROJECT_ID",
+  "PKE_UAT_BRANCH_ID",
   "NEON_TEST_DATABASE_URL",
   "NEON_TEST_PROJECT_ID",
   "NEON_TEST_BRANCH_ID",

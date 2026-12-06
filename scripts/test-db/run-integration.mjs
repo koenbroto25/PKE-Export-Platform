@@ -24,6 +24,9 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, "..", "..");
 
 const FORBIDDEN_ENV_VARS = [
+  "PKE_UAT_DATABASE_URL",
+  "PKE_UAT_PROJECT_ID",
+  "PKE_UAT_BRANCH_ID",
   "NEON_TEST_DATABASE_URL",
   "NEON_TEST_PROJECT_ID",
   "NEON_TEST_BRANCH_ID",

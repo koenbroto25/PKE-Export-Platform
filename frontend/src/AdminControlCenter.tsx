@@ -56,7 +56,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, sel
         <div className="ux-dashboard-legend">{taskStatusBreakdown.map(([status,count],i)=><div key={status}><span className={'ux-dashboard-dot ux-dashboard-segment-'+(i%5)}/><span>{status.replaceAll('_',' ')}</span><strong>{count} ({(Number(count)/tasks.length*100).toFixed(0)}%)</strong></div>)}</div>
       </div>}
     </UXPanel>
-    <UXPanel title="Target vs actual schedule" subtitle="Status schedule belum dapat dihitung secara sah. Diperlukan baseline bertanggal, bobot milestone/work item, dan actual accepted progress."><UXStateBadge state="unknown" label="UNCONFIGURED · Baseline dan bobot aktual belum tersedia"/></UXPanel>
+    <UXPanel title="Target vs actual schedule" subtitle="Status schedule belum dapat dihitung secara sah. Diperlukan baseline bertanggal, bobot milestone/work item, dan actual accepted progress."/>
     
     <UXPanel title="Prioritas tindakan Admin" subtitle="Shortcut menuju sumber resmi untuk melakukan review atau tindakan; panel ini tidak mengubah status governance secara otomatis.">
       <div className="ux-exception-list">

@@ -30,6 +30,15 @@ describe("Inventory movement and hold API contracts", () => {
     expect(movementRoute).toContain('new Set(["posted", "reversed", "adjusted"])');
   });
 
+  it("requires a caller idempotency key and persists it on inventory movements", () => {
+    expect(movementRoute).toContain("normalizedKey.length < 8 || normalizedKey.length > 200");
+    expect(movementRoute).toContain("idempotency_key=$2::text");
+    expect(movementRoute).toContain("idempotentReplay: true");
+    expect(movementRoute).toContain("IDEMPOTENCY_KEY_CONFLICT");
+    expect(movementRoute).toContain("idempotency_key, created_at");
+    expect(movementRoute).toContain("ON CONFLICT (project_id, idempotency_key)");
+  });
+
   it("requires movement units to match the locked Project inventory lot", () => {
     expect(movementRoute).toContain("SELECT id, project_id, unit FROM inventory_lots WHERE id = $1::uuid FOR UPDATE");
     expect(movementRoute).toContain("Movement unit must match inventory lot unit.");

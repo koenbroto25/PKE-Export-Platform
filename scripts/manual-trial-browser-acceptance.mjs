@@ -112,7 +112,9 @@ try{
  // Exercise the actual Admin UI dropdown: Manual Trial personas do not use Neon Auth identities.
  await platformAdminPage.goto(frontUrl+"/access");
  await selectProject(platformAdminPage);
- await platformAdminPage.getByLabel("Persona PM simulasi").selectOption("DEMO-USER-0041");
+ const pmPersonaSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator('option[value="DEMO-USER-0041"]')});
+ await pmPersonaSelect.waitFor({state:"visible",timeout:15000});
+ await pmPersonaSelect.selectOption("DEMO-USER-0041");
  await platformAdminPage.getByLabel("Alasan penunjukan").fill("P55 UI project PM appointment acceptance");
  await platformAdminPage.getByRole("button",{name:"Tunjuk Project Manager"}).click();
  await platformAdminPage.getByText("Project Manager berhasil ditunjuk oleh Admin. Riwayat penunjukan tercatat.",{exact:true}).waitFor({timeout:15000});

@@ -12,7 +12,7 @@ describe("Migration 126 prepared warehouse receipt idempotency package", () => {
   it("records a prepared-only, unauthorized release state", () => {
     expect(manifest.production_application).toBe("not_authorized");
     expect(manifest.owner_approval.status).toBe("not_requested");
-    expect(manifest.uat_application.status).toBe("not_applied");
+    expect(manifest.uat_application.status).toBe("applied_and_verified");
     expect(manifest.migrations[0]).toMatchObject({
       migration_number: 126,
       filename: "126_warehouse_receipt_idempotency.sql",
@@ -51,6 +51,6 @@ describe("Migration 126 prepared warehouse receipt idempotency package", () => {
     expect(sql).toContain("PRE-APPLY READ-ONLY PREFLIGHT");
     expect(sql).toContain("ROLLBACK (only with separate approval");
     expect(manifest.production_schema_observation.status).toBe("idempotency_key_column_absent");
-    expect(manifest.production_schema_observation.existing_row_count).toBe(0);
+    expect(manifest.production_schema_observation.existing_row_count).toBe(1);
   });
 });

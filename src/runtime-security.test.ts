@@ -6,6 +6,7 @@ import {
   validateRuntimeRoleState,
   type RuntimeRoleState,
 } from "./runtime-security.ts";
+import { normalizePostgresSslMode as normalizePostgresSslModeJs } from "./runtime-security.js";
 import { validateSingleBranchDatabaseUrl, F0_VALIDATION_TARGET } from "../scripts/test-db/preflight.mjs";
 
 const safeRole: RuntimeRoleState = {
@@ -46,11 +47,13 @@ describe("Revision 028 runtime database guard", () => {
   });
 
   it("normalizes legacy PostgreSQL SSL aliases to the current strict behavior", () => {
-    const normalized = new URL(normalizePostgresSslMode(
-      "postgresql://app_runtime_secure:secret@host.example/db?sslmode=require&application_name=pke",
-    ));
+    const url = "postgresql://app_runtime_secure:secret@host.example/db?sslmode=require&application_name=pke";
+    const normalized = new URL(normalizePostgresSslMode(url));
+    const normalizedJs = new URL(normalizePostgresSslModeJs(url));
     expect(normalized.searchParams.get("sslmode")).toBe("verify-full");
     expect(normalized.searchParams.get("application_name")).toBe("pke");
+    expect(normalizedJs.searchParams.get("sslmode")).toBe("verify-full");
+    expect(normalizedJs.searchParams.get("application_name")).toBe("pke");
   });
 
   it("preserves explicit verify-full and URLs without an SSL alias", () => {
@@ -70,7 +73,6 @@ describe("Revision 028 runtime database guard", () => {
     expect(() => roleFromDatabaseUrl("not-a-url")).toThrow(/valid PostgreSQL/);
   });
 });
-
 
 describe("temporary F0 validation database exception", () => {
   const validationUrl = "postgresql://app_runtime_secure:secret@ep-lucky-credit-b3knh2t7.c-4.ap-southeast-1.aws.neon.tech/neondb?sslmode=require";

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.05 — Funder API/RLS lifecycle 14/14 PASS and finalization gate reconciliation
+# Master Implementation Plan Rev3.06 — Field Capture crash recovery and restart audit
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.05 (7 December 2026 — Funder API/RLS lifecycle 14/14 PASS; exact-main CI and readiness matrices PASS)  
+**Revision:** 3.06 (7 December 2026 — Field Capture interrupted-sync recovery; exact-main CI 992/992 PASS)  
 
 **Tanggal dokumen:** 7 December 2026  
 
@@ -15758,3 +15758,78 @@ Direct Production read-only query:
 - Remaining handover gates: approved deployment and exact-SHA production runtime smoke; Field Capture/mobile offline lifecycle; real operational multi-role acceptance across production/QC/warehouse/port/loading/customs/transport; quantity/document reconciliation; restore rehearsal/RTO/RPO runbook; external provider rights/credentials; live AI quality/calibration/human adjudication; and owner classification of existing Production data.
 - Continue on the single existing `main` branch. No branch creation, Vercel deploy, Production test fixture writes, payment execution, or unapproved migrations.
 
+
+
+## PHASE A27 — Restart audit, Field Capture crash-recovery fix, and exact-main CI (7 December 2026)
+
+**A27 supersedes stale implementation-status statements in A25/A26.** Earlier phases remain as historical checkpoints. This phase records only fresh evidence from the current main head and read-only Production checks.
+
+### A. Source audit and automatic correction
+
+- Work remained on the existing GitHub `main` branch. No Git branch was created.
+- Code head validated: `49f6cf5c4b664b4a2d4b72d73c3330b74a88a2fb`.
+- A real Field Capture recovery bug was found: if the browser closed or the page was interrupted after a local draft entered `syncing`, the draft could remain stuck because the retry queue only selected `queued` and `failed`.
+- Fixed `frontend/src/FieldCapturePage.tsx`:
+  - First load for each user/Project scope detects stale `syncing` drafts and recovers them to `failed` with a clear retry message.
+  - Active in-flight sync IDs are excluded from recovery, so a normal request is not incorrectly reset while it is running.
+  - Active sync markers are always cleared in `finally`.
+  - If IndexedDB status persistence fails, the in-flight marker remains recoverable at the next application load; the sync failure does not silently strand the draft.
+  - Retry continues to use the server idempotency key to avoid duplicate submissions after a response was lost.
+- Added contract coverage in `src/field-capture-upload-proxy.contract.test.ts` for interrupted sync recovery, active-sync protection, persistence failure and idempotent retry.
+- Reconciled the dashboard's Field Capture readiness text: authenticated server upload/sync, checksum, idempotent submission and maker-checker review are implemented; mobile UAT, offline recovery, conflict handling and authenticated Neon runtime validation remain partial; barcode and digital signature are still unavailable.
+- Updated the dashboard source-coverage test to assert the truthful new state rather than the obsolete blanket claim that server sync/upload was not integrated.
+- Updated P25/P27 evidence to distinguish the PM API acceptance 13/13 from the separate Funder lifecycle 14/14. Migrations 115/116/117 are already applied in Production; their remaining partial status concerns end-to-end runtime/mobile proof, not unapplied schema.
+
+### B. Exact-main validation — PASS
+
+- Unit Tests run `47847941360`: **SUCCESS** on code commit `49f6cf5c4b664b4a2d4b72d73c3330b74a88a2fb`.
+- `npm test`: **111 test files, 992/992 tests PASS**.
+- Dependency Audit run `47847941255`: **SUCCESS** on the same code commit.
+- P22 connected export lifecycle backtest: 11/11 PASS.
+- P23 operational readiness matrix, P25 security readiness matrix and P27 vertical-slice matrix contract tests: PASS.
+- Backend build and API typecheck: PASS.
+- Production Docker image build: PASS.
+- Frontend typecheck and production build: PASS.
+- Loopback Manual Trial browser acceptance: PASS. It exercised 42 role-dashboard renders, Buyer/Supplier/Funder scopes, synthetic Field Capture receipt, Transporter departure, Driver arrival, Checker verification, Warehouse receipt quantity tolerance, shared training, QC-to-PM hand-off and final-logout reset. This remains in-memory simulation evidence, not live operational Neon acceptance.
+- Neon private Object Storage provider PUT → HEAD → GET and SHA-256 verification: PASS; synthetic verification object cleaned up.
+- During the automatic revision cycle, the first CI run exposed stale dashboard assertions; those were updated. The next run exposed a missing `useRef` import; it was fixed. The final run above passed all gates.
+
+### C. Fresh Neon Production read-only verification
+
+- Target remains project `purple-base-63944903`, default Production branch `br-damp-shape-b3xlh4nr`, database `neondb`.
+- Production migration ledger:
+  - ID 78 — `115_project_field_capture_server_sync.sql`: applied.
+  - ID 79 — `116_project_field_capture_review_workflow.sql`: applied.
+  - ID 80 — `117_field_capture_review_privilege_hardening.sql`: applied.
+  - ID 87 — `056_project_context_and_funder_report_shares.sql`: applied.
+  - ID 88 — `125_project_role_permission_allowlist_runtime_read.sql`: applied.
+- Public table inventory: 184 tables; 182 have RLS enabled; 2 intentionally global role-configuration lookup tables have RLS disabled:
+  - `pke_project_role_permission_allowlist`: `app_runtime_secure` has SELECT only, no INSERT/UPDATE/DELETE.
+  - `pke_project_role_policy`: `app_runtime_secure` has no table privileges.
+- Field Capture `project_field_capture_submissions` and `project_field_capture_review_events` have RLS enabled and FORCE RLS. Runtime grants are SELECT/INSERT only on submissions and SELECT only on review events; UPDATE/DELETE are denied. Policies bind the actor to the request user, require Project task-update permission and an active assignment for submission, and require task-view permission for review visibility.
+- Read-only no-context probes as `app_runtime_secure` returned zero visible Field Capture submissions and zero review events. Production contains zero Field Capture submissions and zero Funder report shares. No Production business/test rows were inserted or changed during A27.
+- Existing Production inventory remains 24 users (0 SD-prefixed users), 3 Projects (1 SD-prefixed), and 2 Buyers (1 SD-prefixed). These pre-existing rows were not modified; the owner must classify them. Shipment/business records were not changed.
+- The only listed manual snapshot remains `PKE-production-post-migrations-056-125-20261207`, ID `snap-tiny-river-b3n5palp`, created 2026-12-07T14:15:42Z.
+
+### D. Infrastructure and protection constraints
+
+- Neon Production remains the default branch. Two older non-default branches remain: `pke-admin-rls-validation-20261204` and `pre-consolidation-production-recovery-20261204`. A27 did not create or delete any branch.
+- An attempt to enable Neon Production branch protection was rejected by Neon because protected branches are not available on the current plan. Production branch therefore remains `protected=false`; plan upgrade is required to enable this control. No workaround or destructive action was attempted.
+- Vercel Production domain `pke-export-platform.vercel.app` is verified and matches the Neon Auth trusted origin. Neon Auth email/password is enabled with self-signup disabled and email verification required; the `user.created` webhook is enabled.
+- Latest READY Vercel Production deployment still points to old commit `59bac12020daa795e7fe312b93e40e30ac220227`. Newer `main` deployment attempts are CANCELED by the configured Ignored Build Step. No deployment was triggered or retried under the standing no-deploy/quota constraint.
+
+### E. Readiness and release decision
+
+- P27 remains **17 total: 4 pass, 11 partial, 0 blocked, 2 out-of-scope**. Field Capture crash-recovery behavior is now improved and CI-tested, but authenticated live Neon/mobile/offline UAT is still partial.
+- P25 remains **1 pass, 7 partial, 0 gap, 2 blocked**. External provider rights/credentials and Production application release remain blocked; restore rehearsal and live role/browser acceptance remain partial.
+- Remaining operational partials include production/packing/QC/inventory; warehouse-to-port/vessel/loading tally; official customs/permit evidence; transporter/driver/checkpoint live handoff; cross-document quantity/BL/invoice reconciliation; Finance obligation/cash-plan live correlation; correction/handoff/escalation; full authenticated multi-role browser acceptance; and full API-to-Neon operational vertical slices.
+- External AIS/cross-check licensing and onboarding remain out-of-scope dependencies. Do not claim provider integration without legal rights, credentials, freshness and quota evidence.
+- **Final decision: NOT CUSTOMER-HANDOVER-READY YET.** Source/CI and isolated simulations are green, but the current code head is not deployed, live operational integrations and restore rehearsal remain incomplete, and branch protection is unavailable on the current Neon plan.
+
+### F. Guardrails retained
+
+- Continue only on the existing `main` branch; no branch creation.
+- No Vercel deployment/retry until the owner lifts the no-deploy/quota constraint.
+- No Production business-data writes, fixture insertion, identity edits/deletions, payment execution, bank transfer, live AIS ingestion or external emails.
+- No further Production migration without exact migration-specific approval, source SHA-256 verification, preflight and recovery evidence.
+- Continue synthetic backtests only with `SD-` data in isolated acceptance/simulation environments.

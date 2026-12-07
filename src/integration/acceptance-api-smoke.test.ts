@@ -134,8 +134,6 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
       if (pmPkeUserId) await owner.query("DELETE FROM public.users WHERE id=$1::uuid", [pmPkeUserId]);
       if (authUserId) await owner.query("DELETE FROM public.users WHERE neon_auth_user_id=$1::uuid", [authUserId]);
       await owner.end();
-    } else if (owner) {
-      await owner.end();
     }
   });
 

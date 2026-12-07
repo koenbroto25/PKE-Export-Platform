@@ -15430,3 +15430,26 @@ Direct Production read-only query:
 **Diagnostic change committed on `main`:** `373ab6a1a0c0119fae8308e1ac7266752e06b073`. The Pool constructor catch now emits safe error metadata (error type/code only) before the existing fail-closed startup path. It does not log connection strings, credentials, or raw connection options, and it does not bypass runtime checks. This is diagnostic instrumentation, not yet a confirmed root-cause fix.
 
 **Next gate:** run Unit Tests and Dependency Audit for the diagnostic commit, then dispatch isolated acceptance against this latest `main`. Use the safe metadata in the new run to identify why `new Pool(...)` throws. Do not loosen production startup security or claim API acceptance until the 13 scenarios execute and pass.
+
+
+## PHASE A14 — Acceptance Run #9: diagnostic metadata suppressed by logger formatter (2026-12-07)
+
+**Run evidence — FACT VERIFIED FROM GITHUB ACTION LOG:**
+- Acceptance run `47820349977` on commit `efc6e61e681de56cc534fc063141ed260a197799` failed at `Run isolated real API and RLS smoke tests` after schema-only provisioning and runtime-role preflight both passed.
+- Provisioning copied zero operational business rows and created only the synthetic fixture `SD-176-ALL-MODULES`. Schema inventory: 202 relations, 186 functions, 545 policies, 130 triggers.
+- Runtime preflight connected as `app_runtime_secure` with superuser=false, bypassRls=false, createDb=false, createRole=false; allowlist SELECT=true and INSERT/UPDATE/DELETE=false.
+- The API import still stopped in `src/index.ts` at the Pool constructor catch and exited before any API/RLS test was discovered (0 tests executed).
+
+**Why the previous diagnostic did not appear:**
+- The Pool catch passed safe metadata as Winston's second structured argument. The configured custom `printf` formatter emits only `timestamp`, `level`, and `message`, so `errorType` and `errorCode` were silently omitted from the GitHub log. The earlier claim that the next run would expose those fields was therefore not fulfilled.
+
+**Correction committed on main:**
+- Commit `563384c22855c505b4d80fc94fe379fd3ddad8a2` interpolates only the allowlisted `errorType` and `errorCode` into the log message so the current formatter preserves them.
+- No raw error message, connection URL, username, password, or connection options are logged. Startup remains fail-closed; no security validation is bypassed.
+
+**Next gates:**
+1. Require Unit Tests and Dependency Audit on commit `563384c2` to pass.
+2. Dispatch the isolated acceptance workflow against latest `main` and inspect the now-visible safe error type/code.
+3. Diagnose and fix the actual Pool-construction cause without weakening SSL, role, or single-branch checks; rerun all API/RLS scenarios.
+
+**Safety:** No Production database data, schema, grants, Auth settings, or identities were changed. Work remains on `main`; no new branch, Vercel deployment, or Production migration was performed. Customer handover remains NOT READY.

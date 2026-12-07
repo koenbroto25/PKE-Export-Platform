@@ -1,7 +1,7 @@
 import crypto, { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
-import app, { ensureRuntimeReady } from "../index.js";
+import app, { ensureRuntimeReady } from "../index.ts";
 import { createTestJwt } from "../auth.js";
 
 const ownerUrl = process.env.PKE_ACCEPTANCE_OWNER_DATABASE_URL;

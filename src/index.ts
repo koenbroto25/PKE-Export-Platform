@@ -6180,18 +6180,34 @@ app.get("/api/v1/inventory-lots", requireAuth, async (req: express.Request, res:
 });
 
 app.post("/api/v1/inventory-lots", requireAuth, async (req: express.Request, res: express.Response) => {
-  const { projectId, pksSiteId, quantity, unit, location, status } = req.body;
-  if (!projectId || quantity === undefined) return res.status(400).json({ error: "projectId, quantity required" });
+  const { projectId, pksSiteId, quantity, unit, location, status } = req.body ?? {};
+  const initialQuantity = quantity === undefined || quantity === null ? 0 : Number(quantity);
+  const normalizedUnit = typeof unit === "string" && unit.trim() ? unit.trim() : "MT";
+  const normalizedLocation = typeof location === "string" && location.trim() ? location.trim() : null;
+  if (typeof projectId !== "string" || !p16UuidPattern.test(projectId) ||
+      !Number.isFinite(initialQuantity) || initialQuantity < 0 ||
+      normalizedUnit.length > 20 ||
+      (pksSiteId !== undefined && pksSiteId !== null && (typeof pksSiteId !== "string" || !p16UuidPattern.test(pksSiteId))) ||
+      (normalizedLocation !== null && normalizedLocation.length > 200) ||
+      (status !== undefined && status !== "incoming")) {
+    return res.status(400).json({ error: "Valid Project, non-negative zero opening quantity, unit and incoming initial status are required.", code: "INVALID_INVENTORY_LOT" });
+  }
+  if (initialQuantity > 0) {
+    return res.status(409).json({ error: "New inventory lots must start at zero. Record opening stock through a verified warehouse receipt or inventory adjustment movement.", code: "OPENING_STOCK_MOVEMENT_REQUIRED" });
+  }
   if (!(await requireProjectPermission(req, res, projectId, "inventory.create"))) return;
   try {
     const { rows } = await req.db.query(
       `INSERT INTO inventory_lots (project_id, pks_site_id, quantity, unit, location, status, created_at, updated_at)
-       VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, now(), now()) RETURNING *`,
-      [projectId, pksSiteId || null, quantity, unit || "MT", location || null, status || "incoming"],
+       VALUES ($1::uuid, $2::uuid, 0, $3, $4, 'incoming', now(), now()) RETURNING *`,
+      [projectId, pksSiteId || null, normalizedUnit, normalizedLocation],
     );
-    res.status(201).json({ inventoryLot: rows[0] });
+    return res.status(201).json({ inventoryLot: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create inventory lot" });
+    req.logger?.error("Failed to create inventory lot", { code: (error as any)?.code || "UNKNOWN" });
+    if ((error as any)?.code === "42501") return res.status(403).json({ error: "Inventory lot creation permission was rejected.", code: "INVENTORY_LOT_FORBIDDEN" });
+    if ((error as any)?.code === "55000" || (error as any)?.code === "23514") return res.status(409).json({ error: "Inventory lot creation was rejected by the stock-ledger guard.", code: "INVENTORY_LOT_GUARD_REJECTED" });
+    return res.status(500).json({ error: "Failed to create inventory lot" });
   }
 });
 

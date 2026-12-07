@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "release": "PKE tracking event creator read policy",
+  "created_on": "2026-12-08",
+  "target_environment": "existing Production branch, database neondb",
+  "production_application": "not_applied",
+  "owner_approval": {
+    "status": "required",
+    "approved_by": null,
+    "approved_at": null,
+    "approval_reference": null
+  },
+  "migration": {
+    "number": 129,
+    "filename": "129_tracking_event_creator_read_policy.sql",
+    "sha256": "201fc39486d84aa689cbe81279a085231de9f1ece627c7953206894a628b3a71",
+    "status": "prepared",
+    "policy": "pke_tracking_events_select_own",
+    "effect": "Allows app_runtime_secure to SELECT only tracking events where checker_id equals the authenticated request principal. Existing project-wide logistics.view visibility remains unchanged."
+  },
+  "acceptance": {
+    "database": "pke_acceptance",
+    "status": "pending_real_api_validation",
+    "target_test": "Driver captures own tracking event without logistics.view and can read it back under RLS."
+  },
+  "safety": {
+    "no_existing_user_grants": true,
+    "no_existing_project_role_grants": true,
+    "no_production_business_data_mutation": true,
+    "no_payment_execution": true,
+    "no_vercel_deployment": true,
+    "requires_owner_approval_before_production_application": true
+  }
+}

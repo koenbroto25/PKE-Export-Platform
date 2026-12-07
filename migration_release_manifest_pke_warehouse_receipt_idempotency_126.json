@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "purpose": "pke_warehouse_receipt_idempotency_prepared_only",
+  "release": "PKE warehouse receipt durable idempotency",
+  "created_on": "2026-12-08",
+  "source_branch": "main",
+  "target_environment": "prepared only; Production application not authorized",
+  "production_application": "not_authorized",
+  "uat_application": {
+    "status": "not_applied",
+    "branch_id": null,
+    "ledger_id": null,
+    "applied_at": null
+  },
+  "owner_approval": {
+    "status": "not_requested",
+    "approved_by": null,
+    "approved_at": null,
+    "approval_reference": null
+  },
+  "migrations": [
+    {
+      "migration_number": 126,
+      "filename": "126_warehouse_receipt_idempotency.sql",
+      "sha256": "2588437e9f39f436defdc7a1e3a506ea62bf570692317bbcc2459c475572f8bf",
+      "status": "prepared",
+      "source_sha_verified": true,
+      "application_status": "not_applied"
+    }
+  ],
+  "acceptance_scenarios": [
+    "new receipt requires caller idempotency key between 8 and 200 characters",
+    "exact retry returns original receipt without creating another row",
+    "same key with different receipt payload returns conflict",
+    "concurrent same-key submissions create at most one receipt",
+    "existing legacy receipts remain valid with NULL idempotency key",
+    "duplicate non-null keys are prevented by project-scoped unique index",
+    "database check constraint validates idempotency key length",
+    "Production migration remains unapplied until exact owner approval"
+  ],
+  "safety": "Prepared release only; no Production/UAT migration application and no business data changes.",
+  "production_schema_observation": {
+    "observed_on": "2026-12-08",
+    "status": "idempotency_key_column_absent",
+    "table": "public.warehouse_receipts",
+    "existing_row_count": 0,
+    "migration_history_recorded": false,
+    "owner_approval_status": "not_requested",
+    "disposition": "Production schema has no idempotency_key column. Migration 126 is prepared only. Do not apply or deploy dependent code until exact owner approval and preflight."
+  }
+}

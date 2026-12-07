@@ -69,5 +69,7 @@ jobs:
         run: node scripts/test-db/apply-acceptance-migration-126.mjs
       - name: Apply checksum-pinned canonical permission migrations 127 and 128 to isolated acceptance database
         run: node scripts/test-db/apply-acceptance-migrations-127-128.mjs
+      - name: Apply checksum-pinned tracking creator-read policy Migration 129 to isolated acceptance database
+        run: node scripts/test-db/apply-acceptance-migration-129.mjs
       - name: Run isolated real API and RLS smoke tests
         run: npm run test:acceptance

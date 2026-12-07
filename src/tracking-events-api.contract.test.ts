@@ -14,6 +14,7 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
     expect(captureStart).toBeGreaterThanOrEqual(0);
     expect(captureRoute).toContain("idempotencyKey");
     expect(captureRoute).toContain("normalizedKey.length < 8 || normalizedKey.length > 200");
+    expect(captureRoute).toContain("!p16UuidPattern.test(truckTripId)");
     expect(captureRoute).toContain("idempotency_key");
     expect(captureRoute).toContain("ON CONFLICT (truck_trip_id, idempotency_key) DO NOTHING RETURNING *");
   });

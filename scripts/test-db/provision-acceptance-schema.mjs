@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import pg from "pg";
 
@@ -119,6 +120,12 @@ async function main() {
       throw new Error("Acceptance target schema inventory differs from the approved source; refusing destructive recovery.");
     }
 
+    // Apply the prepared, read-only runtime access overlay only to pke_acceptance.
+    // This keeps the acceptance DB aligned with the reviewed route-level permission fix
+    // without modifying the Production schema used as the source.
+    const roleAllowlistOverlay = readFileSync(new URL("../../migrations/125_project_role_permission_allowlist_runtime_read.sql", import.meta.url), "utf8");
+    await targetPool.query(roleAllowlistOverlay);
+
     // Only platform permission/catalog configuration is copied. No users,
     // Projects, buyers, suppliers, inventory, shipments, finance, documents,
     // audit history, or other operational business rows are exported.
@@ -237,6 +244,7 @@ async function main() {
       platformReferenceConfig: referenceCounts,
       syntheticAcceptanceFixtures: { projects: 1, scenarios: 1, scenarioCode: "SD-176-ALL-MODULES" },
       operationalBusinessRowsCopied: 0,
+      acceptanceOverlay: "125_project_role_permission_allowlist_runtime_read.sql",
       excludedSchema: "neon_auth",
     }, null, 2));
   } finally {

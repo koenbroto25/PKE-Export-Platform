@@ -60,7 +60,8 @@ describe("isolated acceptance database provisioning safety contract", () => {
 
   it("resumes only a complete schema restore and makes reference/config/SD fixtures idempotent", () => {
     expect(provisioner).toContain("if (existing === 0)");
-    expect(provisioner).toContain("existing < sourceRelations - 5");
+    expect(provisioner).toContain("existing !== sourceRelations");
+    expect(provisioner).toContain("relationInventoryDigest(targetPool)");
     expect(provisioner).toContain("ON CONFLICT DO NOTHING");
     expect(provisioner).toContain("tableDigest(sourcePool, table)");
     expect(provisioner).toContain("Existing SD acceptance Project fixture does not match");

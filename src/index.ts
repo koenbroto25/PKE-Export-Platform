@@ -6011,9 +6011,16 @@ app.post("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request,
 
   try {
     const { rows: schemaRows } = await req.db.query(
-      "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='warehouse_receipts' AND column_name='idempotency_key') AS ready",
+      `SELECT
+         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='warehouse_receipts' AND column_name='idempotency_key') AS column_ready,
+         EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND tablename='warehouse_receipts' AND indexname='warehouse_receipts_project_idempotency_key_uq') AS index_ready,
+         EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.warehouse_receipts'::regclass AND tgname='trg_pke_warehouse_receipt_idempotency' AND NOT tgisinternal) AS trigger_ready,
+         EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='warehouse_receipts' AND policyname='pke_warehouse_receipts_select_own') AS policy_ready`,
     );
-    if (schemaRows[0]?.ready !== true) {
+    const receiptIdempotencyReady = schemaRows[0]?.column_ready === true &&
+      schemaRows[0]?.index_ready === true && schemaRows[0]?.trigger_ready === true &&
+      schemaRows[0]?.policy_ready === true;
+    if (!receiptIdempotencyReady) {
       return res.status(503).json({ error: "Warehouse receipt idempotency schema is not installed; receipt capture is temporarily unavailable.", code: "WAREHOUSE_RECEIPT_IDEMPOTENCY_SCHEMA_REQUIRED" });
     }
     if (truckTripId) {

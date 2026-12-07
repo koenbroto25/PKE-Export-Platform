@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.08 — Tracking, warehouse and inventory ledger hardening
+# Master Implementation Plan Rev3.09 — Driver assignment RLS and isolated API acceptance hardening
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.08 (8 December 2026 — tracking, warehouse receipt and inventory ledger API hardening; Migration 126 prepared)  
+**Revision:** 3.09 (8 December 2026 — assigned Driver trip RLS correction; Migration 130 prepared; isolated API acceptance rerun pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16110,3 +16110,29 @@ Direct Production read-only query:
 ### D. Current release boundary
 - Production `neondb` has not received Migrations 126, 127, 128 or 129 from this work. Their release manifests explicitly state not applied and require approval before Production application.
 - No Production business data, payment execution, Vercel deployment, branch creation or destructive reset occurred.
+
+## PHASE A33 — Driver trip assignment and RLS correction (8 December 2026)
+
+### A. Isolated acceptance finding
+- The latest isolated API/RLS acceptance run 47925010833 failed 1 of 17 tests. The other 16 passed, including Admin/PM governance, Buyer-to-Project creation, Buyer and Finance role activation, Funder share/revocation, warehouse receipt/inventory movement, all 38 project-scoped canonical role templates, P17-B fixture read and request-scoped RLS finalization.
+- The single failure was the Driver tracking event path: HTTP 404 Truck trip not found. The test proved the Driver identity and project permission were valid, but truck_trips SELECT RLS allowed only logistics.view; the Driver template intentionally does not grant project-wide logistics visibility.
+- This is a real authorization-model gap, not a missing synthetic fixture. A Driver must be able to read only a trip explicitly assigned to that Driver, not every trip in the Project.
+
+### B. Corrective implementation prepared on main
+- Prepared Migration 130, 130_truck_trip_driver_assignment_rls.sql, SHA-256 b04d2b3f386c4db43aef51033932c08292cc56f240c48ffc1dfa2d25203dd30c.
+- Migration adds truck_trips.driver_user_id, a project/driver index, an active-Driver-membership validation helper and trigger, and a separate SELECT policy that permits a Driver to read only their own assigned trip while their record_truck_trips permission remains active. Existing project-wide logistics.view access is unchanged.
+- Updated the truck-trip API to assign only an active Driver member, use logistics.create for trip creation and logistics.update for trip updates. Legacy trip creation without an assigned Driver remains backward compatible until the new schema is released.
+- Updated Drizzle schema and the isolated real API test. The test now assigns the synthetic Driver to one trip and asserts that an unassigned trip remains hidden (404).
+- Added checksum-pinned acceptance-only runner, release manifest, migration contract test and CI workflow step. The runner is hard-pinned to pke_acceptance, owner role and TLS; it never targets Production neondb.
+- Updated legacy contract assertions to match the corrected logistics permission boundary. A fresh full CI and isolated API acceptance run is required before this correction can be marked green.
+
+### C. Acceptance database permission reconciliation
+- Read-only verification of pke_acceptance after the additive Migration 127/128 overlay: 235 permission metadata rows, 41 role policy mappings, 438 allowlist rows, zero allowlist references to missing permission codes, and zero non-Platform-Admin roles without an allowlist.
+- Migrations 127/128 were executed only against pke_acceptance on the existing Production branch. They add metadata/allowlist configuration only; they do not assign Project roles or grant permissions to users.
+- Production neondb remains unchanged. Its permission catalogue is still missing canonical entries until the separately approved Production release of Migrations 127/128.
+
+### D. Release and manual testing boundary
+- Manual Trial remains a loopback-only, in-memory simulation with 42 personas; its test activities do not write to Neon and the shared simulation state resets after the final session logs out. It is not a Production login mode and is deliberately blocked when NODE_ENV=production.
+- The isolated API acceptance suite is the automated substitute for manual pre-deployment simulation. User manual role testing is not a blocker for completing code-level revisions, but a final Production deployment still needs the separately authorized Production schema release and a configured, safe account strategy.
+- No Production migrations 126–130, Production business data, payment execution, Vercel deployment, branch creation or destructive reset was performed in A33.
+- Deployment remains on hold. The requested 24-hour freeze window begins only after normal CI and isolated API/RLS acceptance are green, all approved Production migrations are reconciled, and the final Vercel release candidate is verified. No deployment is being initiated by this revision.

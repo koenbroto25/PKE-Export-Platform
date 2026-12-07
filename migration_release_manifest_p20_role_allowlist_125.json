@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "purpose": "prepared_production_release_package_exact_sql_hash_owner_approval_required",
+  "release": "P20 Project role-template runtime allowlist read access",
+  "created_on": "2026-12-07",
+  "target_environment": "existing Production branch, database neondb",
+  "production_application": "not_authorized",
+  "owner_approval": {
+    "status": "pending",
+    "approved_by": null,
+    "approved_at": null,
+    "approval_reference": null
+  },
+  "acceptance_application": {
+    "status": "prepared_to_apply_only_inside_pke_acceptance_by_provisioner",
+    "database": "pke_acceptance",
+    "production_source_database_read_only": true
+  },
+  "migrations": [
+    {
+      "migration_number": 125,
+      "filename": "125_project_role_permission_allowlist_runtime_read.sql",
+      "sha256": "813b8acef992f11af927f443d4e1dec5c1d7776051927245151564efed8546fa",
+      "status": "prepared",
+      "source_sha_verified": true,
+      "grants": [
+        "SELECT on public.pke_project_role_permission_allowlist to app_runtime_secure"
+      ],
+      "prohibited_grants": [
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "ALL"
+      ]
+    }
+  ],
+  "acceptance_scenarios": [
+    "runtime role can SELECT canonical role_code/permission_code allowlist",
+    "runtime role cannot INSERT, UPDATE or DELETE allowlist rows",
+    "PM can activate Buyer Project role template and receives the four canonical Buyer permissions",
+    "PM can activate Finance Project role template using the same allowlist read path"
+  ],
+  "safety": "No Production schema or grants are changed by this prepared package. Production application requires separate explicit owner approval and exact SHA-256 verification."
+}

@@ -21,9 +21,6 @@ jobs:
       PKE_STORAGE_REGION: ${{ secrets.AWS_REGION }}
       PKE_STORAGE_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       PKE_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      PKE_ACCEPTANCE_SOURCE_DATABASE_URL: ${{ secrets.PKE_ACCEPTANCE_SOURCE_DATABASE_URL }}
-      PKE_ACCEPTANCE_OWNER_DATABASE_URL: ${{ secrets.PKE_ACCEPTANCE_OWNER_DATABASE_URL }}
-      PKE_ACCEPTANCE_RUNTIME_DATABASE_URL: ${{ secrets.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL }}
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -35,28 +32,8 @@ jobs:
           cache: npm
       - name: Install root dependencies (refreshed lockfiles)
         run: npm ci --include=dev --no-audit
-      - name: Validate isolated acceptance provisioning and runner scripts
+      - name: Verify acceptance harness syntax without opening database connections
         run: npm run verify:acceptance-scripts
-      - name: Install PostgreSQL 18 client for isolated acceptance schema provisioning
-        if: ${{ env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL != '' && env.PKE_ACCEPTANCE_OWNER_DATABASE_URL != '' && env.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL != '' }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ca-certificates curl gnupg
-          sudo install -d /usr/share/postgresql-common/pgdg
-          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/keyrings/postgresql.gpg
-          echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client-18
-          # Prefer the exact PostgreSQL 18 client binaries over runner defaults.
-          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
-          /usr/lib/postgresql/18/bin/pg_dump --version
-          /usr/lib/postgresql/18/bin/psql --version
-      - name: Provision schema-only pke_acceptance database
-        if: ${{ env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL != '' && env.PKE_ACCEPTANCE_OWNER_DATABASE_URL != '' && env.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL != '' }}
-        run: npm run provision:acceptance-schema
-      - name: Run real API, Neon identity, and RLS acceptance on pke_acceptance
-        if: ${{ env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL != '' && env.PKE_ACCEPTANCE_OWNER_DATABASE_URL != '' && env.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL != '' }}
-        run: npm run test:acceptance
       - name: Run offline security and unit tests
         run: npm test
       - name: Run connected P22 export lifecycle backtest
@@ -123,8 +100,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run loopback Manual Trial browser acceptance
         run: node scripts/manual-trial-browser-acceptance.mjs
-      # Multi-branch Neon UAT is retired. All database-connected acceptance must use
-      # the owner-designated Production branch under explicit read-only/simulation controls.
+      # Database-connected acceptance is read-only against the canonical Production database.
+      # SD fixtures remain contract/backtest-only until a transaction-isolated harness is approved.
       - name: Verify Neon private object storage real PUT HEAD GET checksum round-trip
         if: ${{ env.PKE_STORAGE_ENDPOINT != '' && env.PKE_STORAGE_REGION != '' && env.PKE_STORAGE_ACCESS_KEY_ID != '' && env.PKE_STORAGE_SECRET_ACCESS_KEY != '' }}
         env:

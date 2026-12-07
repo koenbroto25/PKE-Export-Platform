@@ -15977,3 +15977,10 @@ Direct Production read-only query:
 - The isolated acceptance workflow remains manual by default. A one-shot push trigger is restricted to the exact commit message `PKE isolated acceptance run`; ordinary commits do not execute database acceptance.
 - Current run evidence must be recorded after the workflow completes. Do not claim the new API tests passed until the workflow log and database checks confirm it.
 - Production migration 126 remains unapplied. Production business data, payment execution, Vercel deployment and branch creation/deletion remain prohibited under the current release guardrails.
+
+
+### A30 execution result and corrective rerun
+- First isolated acceptance run: Migration 126 applied and all 14 pre-existing real API/RLS scenarios passed. The two newly added operational scenarios exposed test setup/assertion gaps.
+- Tracking test initially used a Platform Admin token that did not carry the Project-scoped `record_truck_trips` permission. This correctly returned 403; the test now provisions two synthetic Project-assigned Transport Manager identities so capture and independent review exercise the intended permission boundary without weakening authorization.
+- Warehouse receipt create, exact idempotent replay, maker-checker rejection, independent verification and database-generated receipt movement all executed successfully. The initial assertion compared PostgreSQL numeric `10.00` to string `10`; assertions now compare numeric values.
+- The rerun must prove tracking event capture/replay/review, warehouse receipt verification, auto-posted receipt movement, inventory issue idempotency and final lot balance. No success claim until the rerun finishes.

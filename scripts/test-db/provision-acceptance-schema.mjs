@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import pg from "pg";
 import { stripPlatformOwnedDefaultPrivileges } from "./pg-dump-filter.mjs";
 import { validateSyntheticNamespace } from "./synthetic-namespace.mjs";
@@ -77,6 +78,75 @@ async function tableDigest(pool, table) {
 async function tableCount(pool, table) {
   const result = await pool.query("SELECT count(*)::int AS n FROM " + table);
   return result.rows[0].n;
+}
+
+function readPermissionMigrationOverlay() {
+  const sql = readFileSync(new URL("../../migrations/127_canonical_permission_catalog_completion.sql", import.meta.url), "utf8");
+  const rows = [...sql.matchAll(/\('([^']+)',\s*'([^']+)',\s*'([^']+)',true\)/g)];
+  return new Map(rows.map((row) => [row[2], { name: row[1], code: row[2], description: row[3], is_active: true }]));
+}
+
+function readRoleAllowlistMigrationOverlay() {
+  const sql = readFileSync(new URL("../../migrations/128_canonical_role_permission_allowlist_alignment.sql", import.meta.url), "utf8");
+  const rows = [...sql.matchAll(/\('([^']+)',\s*'([^']+)'\)/g)];
+  return new Set(rows.map((row) => row[1] + "|" + row[2]));
+}
+
+function rowsEqual(left, right) {
+  if (!left || !right) return false;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length && keys.every((key) => {
+    const a = left[key] instanceof Date ? left[key].toISOString() : left[key];
+    const b = right[key] instanceof Date ? right[key].toISOString() : right[key];
+    return JSON.stringify(a) === JSON.stringify(b);
+  });
+}
+
+async function verifyReferenceTable(sourcePool, targetPool, table) {
+  const sourceRows = (await sourcePool.query("SELECT * FROM " + table)).rows;
+  const targetRows = (await targetPool.query("SELECT * FROM " + table)).rows;
+  if (table === "public.permissions") {
+    const sourceByCode = new Map(sourceRows.map((row) => [row.code, row]));
+    const targetByCode = new Map(targetRows.map((row) => [row.code, row]));
+    for (const row of sourceRows) {
+      if (!rowsEqual(row, targetByCode.get(row.code))) {
+        throw new Error("Production permission reference row mismatch for " + row.code + ".");
+      }
+    }
+    const expected = readPermissionMigrationOverlay();
+    const extras = targetRows.filter((row) => !sourceByCode.has(row.code));
+    for (const row of extras) {
+      const approved = expected.get(row.code);
+      if (!approved || row.name !== approved.name || row.description !== approved.description || row.is_active !== true) {
+        throw new Error("Unapproved acceptance-only permission overlay detected for " + row.code + ".");
+      }
+    }
+    return { source: sourceRows.length, target: targetRows.length, approvedAcceptanceOverlay: extras.length };
+  }
+  if (table === "public.pke_project_role_permission_allowlist") {
+    const sourceByPair = new Map(sourceRows.map((row) => [row.role_code + "|" + row.permission_code, row]));
+    const targetByPair = new Map(targetRows.map((row) => [row.role_code + "|" + row.permission_code, row]));
+    for (const [pair, row] of sourceByPair) {
+      if (!rowsEqual(row, targetByPair.get(pair))) {
+        throw new Error("Production role allowlist reference row mismatch for " + pair + ".");
+      }
+    }
+    const expectedPairs = readRoleAllowlistMigrationOverlay();
+    const policies = (await targetPool.query("SELECT role_code,canonical_role_code FROM public.pke_project_role_policy")).rows;
+    const canonicalByRole = new Map(policies.map((row) => [row.role_code, row.canonical_role_code]));
+    const extras = targetRows.filter((row) => !sourceByPair.has(row.role_code + "|" + row.permission_code));
+    for (const row of extras) {
+      const canonicalRole = canonicalByRole.get(row.role_code);
+      if (!canonicalRole || !expectedPairs.has(canonicalRole + "|" + row.permission_code)) {
+        throw new Error("Unapproved acceptance-only role permission allowlist overlay detected for " + row.role_code + "|" + row.permission_code + ".");
+      }
+    }
+    return { source: sourceRows.length, target: targetRows.length, approvedAcceptanceOverlay: extras.length };
+  }
+  if (sourceRows.length !== targetRows.length || await tableDigest(sourcePool, table) !== await tableDigest(targetPool, table)) {
+    throw new Error("Platform reference/config data content mismatch for " + table + ".");
+  }
+  return { source: sourceRows.length, target: targetRows.length, approvedAcceptanceOverlay: 0 };
 }
 
 async function reconcileFunderPermissionIdentity(sourcePool, targetPool) {
@@ -199,9 +269,9 @@ async function main() {
         });
         return "(" + placeholders.join(",") + ")";
       });
-      // One bounded multi-row upsert per reference table avoids hundreds of
-      // serial Neon round-trips and reconciles prior isolated overlays to the exact
-      // approved Production reference/config snapshot.
+      // One bounded multi-row upsert per reference table reconciles the Production
+      // baseline. Approved Migration 127/128 overlays are verified as exact, additive
+      // acceptance-only supersets below; arbitrary reference/config drift still fails closed.
       let conflictClause = "ON CONFLICT DO NOTHING";
       if (table === "public.permissions") {
         conflictClause = "ON CONFLICT (code) DO UPDATE SET id=EXCLUDED.id,name=EXCLUDED.name,description=EXCLUDED.description,is_active=EXCLUDED.is_active,created_at=EXCLUDED.created_at,updated_at=EXCLUDED.updated_at";
@@ -225,13 +295,7 @@ async function main() {
 
     const referenceCounts = {};
     for (const table of referenceTables) {
-      const sourceCount = await tableCount(sourcePool, table);
-      const targetCount = await tableCount(targetPool, table);
-      referenceCounts[table] = { source: sourceCount, target: targetCount };
-      if (sourceCount !== targetCount ||
-          await tableDigest(sourcePool, table) !== await tableDigest(targetPool, table)) {
-        throw new Error("Platform reference/config data content mismatch for " + table + ".");
-      }
+      referenceCounts[table] = await verifyReferenceTable(sourcePool, targetPool, table);
     }
 
     const sdProjectId = "d0000000-0000-4000-8000-000000000002";

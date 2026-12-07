@@ -412,6 +412,29 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(persisted.rows[0].revoked_at).toBeTruthy();
   }, 60000);
 
+  it("accepts a tracking event through the real API and enforces independent review", async () => {
+    const reviewerAuthId = randomUUID();
+    const reviewer = await owner.query("INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id) VALUES ($1,$2,'admin'::public.user_role,true,$3::uuid) RETURNING id", ["SD-ACCEPTANCE-REVIEWER-" + reviewerAuthId + "@example.invalid", "SD-ACCEPTANCE-REVIEWER", reviewerAuthId]);
+    const reviewerToken = await createTestJwt(reviewerAuthId, "admin", true);
+    const leg = await owner.query("INSERT INTO public.transport_legs (project_id,origin,destination,distance_km,status) VALUES ($1::uuid,$2,$3,12.5,'planned') RETURNING id", [projectId, "SD-ORIGIN", "SD-WAREHOUSE"]);
+    const trip = await owner.query("INSERT INTO public.truck_trips (project_id,transport_leg_id,driver_name,license_plate,status) VALUES ($1::uuid,$2::uuid,$3,$4,'scheduled') RETURNING id", [projectId, leg.rows[0].id, "SD-DRIVER-01", "SD-TRK-001"]);
+    const truckTripId = trip.rows[0].id as string;
+    const payload = { truckTripId, eventType: "departure", latitude: -1.2654, longitude: 116.8312, gpsAccuracy: 8, source: "SD-acceptance-device", captureTimestamp: new Date(Date.now() - 1000).toISOString(), notes: "SD synthetic departure checkpoint", idempotencyKey: "SD-TRACK-" + randomUUID() };
+    const captured = await request("/api/v1/tracking-events", authToken, { method: "POST", body: payload });
+    expect(captured.status, JSON.stringify(captured.body)).toBe(201);
+    expect(captured.body.trackingEvent.status).toBe("unverified");
+    const replay = await request("/api/v1/tracking-events", authToken, { method: "POST", body: payload });
+    expect(replay.status).toBe(200);
+    expect(replay.body.idempotentReplay).toBe(true);
+    const selfReview = await request("/api/v1/tracking-events/" + captured.body.trackingEvent.id + "/review", authToken, { method: "PATCH", body: { status: "verified", reviewNote: "SD self review denied" } });
+    expect(selfReview.status).toBe(403);
+    expect(selfReview.body.code).toBe("MAKER_CHECKER_REQUIRED");
+    const review = await request("/api/v1/tracking-events/" + captured.body.trackingEvent.id + "/review", reviewerToken, { method: "PATCH", body: { status: "verified", reviewNote: "SD independent review passed" } });
+    expect(review.status, JSON.stringify(review.body)).toBe(200);
+    expect(review.body.trackingEvent.status).toBe("verified");
+    const persisted = await owner.query("SELECT status,checker_id FROM public.tracking_events WHERE id=$1::uuid", [captured.body.trackingEvent.id]);
+    expect(persisted.rows[0]).toMatchObject({ status: "verified", checker_id: pkeUserId });
+  }, 45000);
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
       method: "PATCH", body: { status: "suspended", reason: "SD acceptance suspension" },

@@ -432,8 +432,11 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const maker = await createProjectRoleUser("transport_manager", "TRACKING-MAKER");
     const reviewer = await createProjectRoleUser("transport_manager", "TRACKING-REVIEWER");
     const leg = await owner.query("INSERT INTO public.transport_legs (project_id,origin,destination,distance_km,status) VALUES ($1::uuid,$2,$3,12.5,'planned') RETURNING id", [projectId, "SD-ORIGIN", "SD-WAREHOUSE"]);
-    const trip = await owner.query("INSERT INTO public.truck_trips (project_id,transport_leg_id,driver_name,license_plate,status) VALUES ($1::uuid,$2::uuid,$3,$4,'scheduled') RETURNING id", [projectId, leg.rows[0].id, "SD-DRIVER-01", "SD-TRK-001"]);
+    const trip = await owner.query("INSERT INTO public.truck_trips (project_id,transport_leg_id,driver_name,driver_user_id,license_plate,status) VALUES ($1::uuid,$2::uuid,$3,$4::uuid,$5,'scheduled') RETURNING id", [projectId, leg.rows[0].id, "SD-DRIVER-01", driver.userId, "SD-TRK-001"]);
     const truckTripId = trip.rows[0].id as string;
+    const unassignedTrip = await owner.query("INSERT INTO public.truck_trips (project_id,transport_leg_id,driver_name,license_plate,status) VALUES ($1::uuid,$2::uuid,$3,$4,'scheduled') RETURNING id", [projectId, leg.rows[0].id, "SD-UNASSIGNED-DRIVER", "SD-TRK-UNASSIGNED"]);
+    const hiddenTripCapture = await request("/api/v1/tracking-events", driver.token, { method: "POST", body: { truckTripId: unassignedTrip.rows[0].id, eventType: "departure", latitude: -1.2654, longitude: 116.8312, gpsAccuracy: 8, source: "SD-driver-device", idempotencyKey: "SD-TRACK-UNASSIGNED-" + randomUUID() } });
+    expect(hiddenTripCapture.status).toBe(404);
     const driverPayload = { truckTripId, eventType: "departure", latitude: -1.2654, longitude: 116.8312, gpsAccuracy: 8, source: "SD-driver-device", captureTimestamp: new Date(Date.now() - 2000).toISOString(), notes: "SD driver own-event RLS readback", idempotencyKey: "SD-TRACK-DRIVER-" + randomUUID() };
     const driverCapture = await request("/api/v1/tracking-events", driver.token, { method: "POST", body: driverPayload });
     expect(driverCapture.status, JSON.stringify(driverCapture.body)).toBe(201);

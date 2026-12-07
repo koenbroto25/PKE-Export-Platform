@@ -36,6 +36,8 @@ describe("Migration 126 prepared warehouse receipt idempotency package", () => {
     expect(sql).toContain("pke_warehouse_receipt_idempotency_guard");
     expect(sql).toContain("CREATE TRIGGER trg_pke_warehouse_receipt_idempotency");
     expect(sql).toContain("NEW.idempotency_key IS NULL");
+    expect(sql).toContain("CREATE POLICY pke_warehouse_receipts_select_own");
+    expect(sql).toContain("checker_id = public.pke_current_user_id()");
   });
 
   it("uses one transaction and contains no destructive table operations", () => {

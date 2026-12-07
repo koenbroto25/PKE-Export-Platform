@@ -15114,3 +15114,38 @@ Direct Production read-only query:
 6. Keep all customer-facing claims at the evidence level. Current status remains **NOT APPLICATION COMPLETE** until these gates and the broader role/module acceptance matrix pass.
 
 **PRODUCTION SAFETY:** No Production operational rows were written, no Production schema/Auth settings were changed, no credentials were printed, no new Git/Neon branch was created, and no Vercel deployment was attempted in this phase.
+
+## PHASE A4 — Acceptance harness recovery and Auth/PM lifecycle coverage (7 December 2026)
+
+**SOURCE CHANGES — COMMITTED TO main:**
+- Acceptance API integration coverage now creates only SD- synthetic identities and exercises the production Express handlers against the isolated acceptance database.
+- Added Admin provisioning through POST /api/v1/admin/users/provision, signed EdDSA user.created webhook verification using an ephemeral test key/JWKS, identity-link replay behavior, and Admin activation. This validates the application's signed-webhook/linking path; it does NOT prove live Neon Auth account creation, provider webhook delivery, email verification, or browser login.
+- Added negative webhook cases for forged signature and mismatched event headers.
+- Added PM governance and project lifecycle coverage: non-appointed PM denied, Admin appointment, PM Buyer catalog, Project creation from Buyer agreement basis, DB read-back of Project/Contract Program/commercial basis/PM ownership/membership/PM role assignment/permission set, portfolio read, idempotent replay, suspend and restore, then revoke and verify creation is blocked.
+- Added controlled cleanup for the SD PM Project and related governance rows. Cleanup removes restrictive dependent rows before deleting the synthetic Project; no Production data is targeted.
+- Acceptance provisioner was changed from a hard target-must-remain-empty retry gate to a guarded resume: schema restore is performed only for an empty target and remains one transaction; a non-empty target is accepted only when relation inventory is near the source; partial/unexpected inventory is refused without destructive cleanup. Reference/config inserts are transactional and idempotent, then content digests are compared. Existing SD Project and SD-176 scenario fixture contents are validated before reuse.
+- Added unit contracts for manual-only workflow, concurrency serialization, no destructive DROP/TRUNCATE recovery, and idempotent fixture/config checks.
+- Fixed the TypeScript 7 CLI invocation used by verify:acceptance-scripts after CI exposed TS5112/TS5097 and a redundant unreachable cleanup branch. The current source uses Bundler resolution with allowImportingTsExtensions.
+
+**CI EVIDENCE — CURRENT CHECKPOINT:**
+- Earlier checkpoint commit 651874c2daf0231a8aa40a2c434cd962405abb35: Unit Tests and Dependency Audit both SUCCESS.
+- Commit b7d0a2e603b03be4bd3d741480c1c56b9ed0005c failed at acceptance script verification because TypeScript 7 rejects the previous CLI invocation (TS5112). Commit 0bd39d9f3a41b26b863b6044b3166acae63481f7 still failed because the isolated-file typecheck used NodeNext resolution and found TS5097/TS2835 plus an unreachable else-if owner type error. These failures occurred before the main test suite and caused later test steps to be skipped.
+- The CLI was corrected in commits aa6929b9b52a0f39cc87685c25e463864fbec6cd and 37455a0d7a2334dd6741cd80b1cb0bc0faaef53c; unreachable cleanup branch was removed in ed5296af5d32f687c3f0db41fa43f0f9b7071d4f.
+- Commit 433af06d Unit Tests run 47786063310: acceptance harness syntax/typecheck, offline security/unit tests, P22 lifecycle backtest, P23 UX gap matrix, P19 operational assurance, Migration 110a/Production ledger/release gates, migration contract checks, Field Capture contracts, P24 AI benchmark, P25 security matrix, P27 operational vertical-slice matrix, backend build/typecheck, and Docker build all passed at last inspection. Frontend typecheck had completed successfully; frontend build, browser Manual Trial and private storage round-trip were still running. Dependency Audit for this commit was also still in progress. Do not mark this run fully green until completed.
+- The latest change removing an unnecessary export-country dependency from the PM acceptance fixture is commit 433af06d; it preserves the SD fixture and uses the PM creation API's optional country field.
+
+**DATABASE ACCEPTANCE — STILL OPEN:**
+- The manual-only workflow .github/workflows/pke-acceptance-database.yml remains the only safe provision/run path. It requires explicit boolean confirmation, is serialized, and targets only pke_acceptance on the existing Production branch.
+- The workflow has NOT been dispatched in this checkpoint. The GitHub connection available to this execution supports reading workflow runs/logs and source updates but does not expose a workflow-dispatch action. Therefore the schema-only provisioner, live API integration tests, runtime-role least-privilege preflight and RLS read/write acceptance have not yet run against pke_acceptance.
+- The signed webhook test uses a local ephemeral Ed25519 test key and mocked JWKS response. It tests cryptographic verification and identity-link handler behavior, not actual Neon Auth provider delivery, Admin SDK account creation, verification email, sign-in or session revocation.
+- Full persisted lifecycle coverage across all 23 module groups remains OPEN. Current acceptance suite is a foundation for Auth/PM and one SD-176 logistics read, not a full customer handover acceptance.
+
+**NEXT GATES:**
+1. Complete and record Unit Tests + Dependency Audit on the latest main commit, including browser Manual Trial and storage verification.
+2. Manually dispatch PKE Isolated Database Acceptance with the explicit confirmation input, then inspect every step and repair only inside pke_acceptance. Do not reset/drop a non-empty target.
+3. After isolated database acceptance passes, extend real provider-backed Neon Auth tests (Admin SDK create, actual signed webhook delivery, email verification, login/JWT and session revocation). Keep public signup disabled.
+4. Expand persisted API/RLS/browser tests from the PM and SD-176 vertical slices to all 23 module groups and each role's permitted/denied operations.
+5. Trace and close the remaining RLS/grant anomalies with route/function-level evidence; do not apply blanket grants or policies.
+6. Update the customer handover gate only when all database, provider, role/module, browser, storage and security evidence is green.
+
+**SAFETY:** No Production operational business rows, Production schema, Production Auth configuration, or real customer identities were changed. No new Git/Neon branch was created and no Vercel deployment was performed. All new lifecycle fixtures use SD- synthetic labels.

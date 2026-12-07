@@ -15312,3 +15312,25 @@ Direct Production read-only query:
 5. Keep Migration 125 unapplied to Production pending explicit owner approval of the exact SQL and SHA-256. Keep all real Auth identity linking and Production operational data unchanged.
 
 **Safety:** No Production database schema, privileges, business rows, Auth configuration, or user identity links were changed. The fix only filters two verified Neon platform-owned default-privilege statements from the acceptance schema dump; it does not grant elevated privileges. No new Git/Neon branch or Vercel deployment was created.
+
+
+
+## PHASE A9 — CI verification after Neon default-ACL restore fix (7 December 2026)
+
+**GitHub CI — FACT VERIFIED:**
+- Unit Tests run `47795523592` (run number `4793`) completed with conclusion **SUCCESS** on the acceptance-filter code/package commit `27e3a10ff9746bf2d1068d80ad49db3c74699125`.
+- Dependency Audit run `47795523727` (run number `3140`) completed with conclusion **SUCCESS** on the same code state.
+- Unit run passed the acceptance harness syntax/typecheck and the filter regression tests, offline security/unit tests, P19/P22/P23 checks, migration release gates, backend build/typecheck, Docker build, frontend typecheck/build, loopback browser Manual Trial, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- The three dedicated pg_dump-filter regression cases were also run locally and passed 3/3.
+- This establishes the code/CI fix as green; it does not prove the isolated PostgreSQL schema restore or real API/RLS tests, because those belong to the separate manual database-acceptance workflow.
+
+**Database acceptance — STILL OPEN:**
+- Previous manual database run `47792368119` (run #4) remains **FAILURE** on the pre-fix commit `1a16b33acb76473242ab587d689562405797910f`. It failed on Neon platform-owned default privileges before the API/RLS step.
+- The new fix is committed after that run. A new `workflow_dispatch` run is required; the failed run is not automatically replayed on the new commit.
+- Next action: open [PKE Isolated Database Acceptance](https://github.com/koenbroto25/PKE-Export-Platform/actions/workflows/pke-acceptance-database.yml), select **Run workflow**, choose `main`, and set `confirm_acceptance_database=true`. Then inspect schema restore and continue through the real API/RLS tests. No credentials or secrets need to be entered into chat.
+
+**Production safety and handover:**
+- Production Migration 125 remains absent from `public.migration_history`; read-only privilege verification still shows `app_runtime_secure` has no SELECT/INSERT/UPDATE/DELETE on the allowlist. Do not apply Migration 125 without explicit owner approval.
+- Production still has 23 active users without linked Neon Auth IDs, 0 PM appointments, and 0 Project PM ownership records. These are unresolved customer-readiness gates, not CI failures.
+- No Production schema, grant, Auth setting, identity mapping, or operational row was changed in this phase. No explicit Vercel deployment or promotion was initiated; GitHub reports a pending Vercel status on pushed commits, which has not been opened or promoted.
+- No new Git/Neon branch was created. Customer handover remains NOT READY until isolated database acceptance and the separate Auth/PM/role gates pass.

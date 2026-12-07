@@ -30,6 +30,33 @@ describe("Inventory movement and hold API contracts", () => {
     expect(movementRoute).toContain('new Set(["posted", "reversed", "adjusted"])');
   });
 
+  it("defaults and validates movement status according to the immutable ledger rules", () => {
+    expect(movementRoute).toContain('status ?? (normalizedType === "adjustment" ? (hasReversal ? "reversed" : "adjusted") : "posted")');
+    expect(movementRoute).toContain("INVALID_ADJUSTMENT_STATUS");
+    expect(movementRoute).toContain("INVALID_POSTED_MOVEMENT_STATUS");
+    expect(movementRoute).toContain("INVALID_RECEIPT_MOVEMENT");
+    expect(movementRoute).toContain("INVALID_ISSUE_MOVEMENT");
+    expect(movementRoute).toContain("INVALID_TRANSFER_MOVEMENT");
+  });
+
+  it("supports only exact compensating reversals of posted movements", () => {
+    expect(movementRoute).toContain("reversalOfMovementId");
+    expect(movementRoute).toContain("SELECT id, project_id, lot_id, quantity, unit, movement_type, status, source_location, destination_location FROM inventory_movements");
+    expect(movementRoute).toContain("source.status !== \"posted\"");
+    expect(movementRoute).toContain("normalizedSource !== (source.destination_location ?? null)");
+    expect(movementRoute).toContain("normalizedDestination !== (source.source_location ?? null)");
+    expect(movementRoute).toContain("reversal_of_movement_id");
+    expect(movementRoute).toContain("INVALID_MOVEMENT_REVERSAL");
+  });
+
+  it("compares the complete movement payload on idempotent replay", () => {
+    expect(movementRoute).toContain("prior.source_location");
+    expect(movementRoute).toContain("prior.destination_location");
+    expect(movementRoute).toContain("prior.reversal_of_movement_id");
+    expect(movementRoute).toContain("prior.reason");
+    expect(movementRoute).toContain("prior.status === effectiveStatus");
+  });
+
   it("requires a caller idempotency key and persists it on inventory movements", () => {
     expect(movementRoute).toContain("normalizedKey.length < 8 || normalizedKey.length > 200");
     expect(movementRoute).toContain("idempotency_key=$2::text");

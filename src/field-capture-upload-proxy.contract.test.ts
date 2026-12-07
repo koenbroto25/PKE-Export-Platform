@@ -21,6 +21,15 @@ describe("P26 CORS-independent Field Capture evidence upload",()=>{
   expect(frontend).toContain("uploaded.verified");
   expect(frontend).toContain("uploaded.sha256.toLowerCase()");
  });
+ it("recovers interrupted syncing drafts on first load and keeps active retries idempotent",()=>{
+  expect(frontend).toContain("const draftScopeRef = useRef('')");
+  expect(frontend).toContain("const activeSyncIds = useRef<Set<string>>(new Set())");
+  expect(frontend).toContain("d.status === 'syncing' && !activeSyncIds.current.has(d.id)");
+  expect(frontend).toContain("status: 'failed'");
+  expect(frontend).toContain("idempotency key untuk mencegah submission ganda");
+  expect(frontend).toContain("activeSyncIds.current.add(draft.id)");
+  expect(frontend).toContain("activeSyncIds.current.delete(draft.id)");
+ });
  it("verifies payload locally and on the storage provider and cleans up verification failure",()=>{
   expect(storage).toContain("async uploadObject(objectKey: string, mimeType: string, body: Buffer, expectedSha256: string)");
   expect(storage).toContain("actualSha256.toLowerCase() !== expectedSha256.toLowerCase()");

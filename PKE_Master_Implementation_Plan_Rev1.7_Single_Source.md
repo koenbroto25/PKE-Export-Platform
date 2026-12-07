@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.06 — Field Capture crash recovery and restart audit
+# Master Implementation Plan Rev3.07 — Full restart audit and current release-gate reconciliation
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.06 (7 December 2026 — Field Capture interrupted-sync recovery; exact-main CI 992/992 PASS)  
+**Revision:** 3.07 (8 December 2026 — fresh main/CI/Neon/Vercel audit; interrupted-sync browser scenario)  
 
-**Tanggal dokumen:** 7 December 2026  
+**Tanggal dokumen:** 8 December 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -15833,3 +15833,62 @@ Direct Production read-only query:
 - No Production business-data writes, fixture insertion, identity edits/deletions, payment execution, bank transfer, live AIS ingestion or external emails.
 - No further Production migration without exact migration-specific approval, source SHA-256 verification, preflight and recovery evidence.
 - Continue synthetic backtests only with `SD-` data in isolated acceptance/simulation environments.
+
+
+## PHASE A28 — Full restart audit, current-main browser recovery acceptance, and Production/Vercel reconciliation (8 December 2026)
+
+**A28 is the current verified checkpoint and supersedes the current-status claims in A25–A27 where newer evidence is available. Historical phase records remain intact.**
+
+### A. Repository and exact-main CI — verified
+- Repository: `koenbroto25/PKE-Export-Platform`; default branch remains `main`; no Git branch was created.
+- Current main head at audit time: `31cfd3094a8e83863e34ae62a6953d8724c43544`.
+- Latest commit message: `test(field): verify interrupted sync draft recovery in browser`.
+- The commit modifies `scripts/manual-trial-browser-acceptance.mjs` and adds a browser scenario that seeds an `SD-INTERRUPTED-SYNC-RECOVERY` IndexedDB draft in `syncing` state, then exercises the recovery path. This is stronger than the earlier contract-only test, but remains loopback/manual-trial simulation, not live employee/mobile Production acceptance.
+- Exact-head Unit Tests workflow `47849181688`: completed **SUCCESS** on `31cfd309`. All 38 substantive workflow steps reported success, including offline security/unit tests, P22 backtest, P23/P25/P27 contracts, backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance and private Object Storage PUT/HEAD/GET checksum verification.
+- Exact-head Dependency Audit workflow `47849181632`: completed **SUCCESS** on `31cfd309`.
+- Current run's test count was not independently exposed in the workflow metadata read during A28; do not carry forward A27's 992/992 count as if it were measured on `31cfd309`. A27's 992/992 remains valid only for commit `49f6cf5c`.
+- Earlier failed attempts at `46036173` and `e752b532` are historical and superseded by the successful current-head workflows; retain them as audit history, not as current failures.
+
+### B. Neon Production — fresh read-only checks
+- Target confirmed: project `purple-base-63944903`, default branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`, region `aws-ap-southeast-1`.
+- Read-only Production catalog check as `app_runtime_secure`: **184 public tables; 182 RLS enabled; 2 RLS disabled**. The two exceptions are `pke_project_role_permission_allowlist` and `pke_project_role_policy`.
+- Runtime table grants: `pke_project_role_permission_allowlist` has SELECT only; `pke_project_role_policy` has no table grant. No write grant was observed for either global role-configuration table.
+- `project_field_capture_submissions`, `project_field_capture_review_events`, and `project_funder_report_shares` each have RLS enabled and FORCE RLS. The Field Capture grants remain submissions SELECT/INSERT and review-events SELECT. Funder-share grants are SELECT/INSERT/UPDATE; UPDATE is required by the revocation lifecycle and remains bounded by the table's RLS policy/guard contract. Policies are present for the runtime SELECT/INSERT/UPDATE paths.
+- No-context runtime row counts returned: Field Capture submissions **0**, review events **0**, Funder report shares **0**. These are visibility/count checks, not proof that every authenticated request path works.
+- Migration ledger read as owner (read-only) reconfirmed:
+  - ID 72 — `118_tracking_event_insert_permission_alignment.sql`, SHA-256 `aa50d4474ee2a6793cae73099a245cd3e8796b9e188858f36d7eee440d9f1976`, applied.
+  - ID 73 — `120_buyer_document_visibility_projection.sql`, SHA-256 `dd2089ac7b19add0ba2dcc07c65b15e056660290a787466e381ebd5d32be9200`, applied.
+  - ID 78 — `115_project_field_capture_server_sync.sql`, SHA-256 `e44fee778d82de372cc2b9ccb8cbb9f013bb625b175ee38d4f58177f6275fb07`, applied.
+  - ID 79 — `116_project_field_capture_review_workflow.sql`, SHA-256 `8cffff8b12079a5337cb61350051bc38e483a8bd19574e7f94d0f7dcb792d974`, applied.
+  - ID 80 — `117_field_capture_review_privilege_hardening.sql`, SHA-256 `0dbd066d24decb55bb3619aa6fa47047bd413027ea5bc6eb1c1b1049c281921b`, applied.
+  - ID 81 — `119_tracking_event_type_constraint_alignment.sql`, SHA-256 `f297e0950bd64bdd5672dea928e8a4a906492aa4a7afd08cc88b8f15ebd1b37a`, applied.
+  - ID 87 — `056_project_context_and_funder_report_shares.sql`, SHA-256 `51cf915b6f2db3bacdd7168f0dba35ae47e857e29c1bcec0c35b08766d420732`, applied.
+  - ID 88 — `125_project_role_permission_allowlist_runtime_read.sql`, SHA-256 `813b8acef992f11af927f443d4e1dec5c1d7776051927245151564efed8546fa`, applied.
+- Production Auth configuration: email/password enabled; self-signup disabled; email verification required; trusted origin is `https://pke-export-platform.vercel.app`; Auth webhook enabled. No secret values were read.
+- Snapshot inventory: exactly one manual snapshot is currently listed — `PKE-production-post-migrations-056-125-20261207`, ID `snap-tiny-river-b3n5palp`, created `2026-12-07T14:15:42Z`. No snapshot was created or deleted during A28.
+- Branch inventory: exactly three active branches. Default `production`; older children `pre-consolidation-production-recovery-20261204` (`br-ancient-sun-b34xn9ko`) and `pke-admin-rls-validation-20261204` (`br-holy-glitter-b3qtpqjy`). Both child branches remain retained. Do not delete either until their restore/validation purpose and retention approval are resolved. No branch was created/deleted.
+
+### C. Vercel Production — confirmed release mismatch
+- Canonical Production domain resolves to a READY deployment, but that deployment's source SHA is still `59bac12020daa795e7fe312b93e40e30ac220227`, not current `main` head `31cfd309`.
+- Recent Production deployment attempts for newer commits remain CANCELED; latest listed canceled attempt is commit `c384f0cb893399b621d307006cafa89fa1702395`. Other recent main attempts are also canceled. This is consistent with the configured Ignored Build Step noted in earlier phases.
+- No deployment, retry, project-setting change, or Vercel quota-consuming action was attempted under the standing owner constraint.
+- Therefore the public Production app is **not verified to run the current source**. The READY status of the older deployment must not be described as a current-main release pass.
+
+### D. Current readiness / remaining release blockers
+1. **Current-main release:** current `main` is ahead of the deployed READY Production source. Requires owner-lifted deployment/quota constraint, correction of the Ignored Build Step gate, exact-SHA release, and post-deploy smoke test.
+2. **Operational vertical slices:** the 11 P27 partial domains recorded in A27 remain partial; latest CI validates matrix contracts and loopback simulation, not every API-to-Neon-to-browser workflow. Continue by domain with authenticated isolated `SD-` fixtures and evidence for production/packing/QC/inventory, warehouse receipt, port/vessel/loading, customs/permit evidence, transport/checkpoints, cross-document quantity reconciliation, Finance correlation, handoff/escalation, and all-role acceptance.
+3. **Field Capture:** interrupted-sync browser scenario is now included and latest loopback acceptance passes. Mobile/offline field conditions, authenticated Production runtime sync, conflict resolution and employee UAT remain partial.
+4. **Recovery:** snapshot exists, but restore rehearsal, RTO/RPO measurement and tested runbook remain unproven. Do not replace Production or create a recovery branch without separate owner instruction.
+5. **External providers:** AIS/cross-check legal rights, credentials, quota and freshness remain external prerequisites; no fabricated data or provider status.
+6. **AI quality:** live-model quality/calibration, uncertainty, human adjudication and live source provenance remain unproven.
+7. **Data governance:** pre-existing Production records still require owner classification. Do not insert synthetic fixtures or edit/delete identities/business rows in Production.
+8. **Infrastructure protection:** Production Neon branch remains unprotected on the current plan. Record as infrastructure risk; do not claim protected-branch enforcement.
+
+### E. Next execution sequence
+- Continue only on the existing `main` branch and update this master file only for project status/decision records.
+- Inspect and close each P27 partial slice by tracing UI → API → service → SQL/RLS → audit/event → browser acceptance; use only `SD-` synthetic fixtures in the already-authorized isolated acceptance/simulation database. Do not infer live integration from unit/contract tests.
+- Prioritize Field Capture mobile/offline authenticated flow, then production/QC/warehouse/port/loading/transport quantity reconciliation, then Finance and all-role browser workflows.
+- Reconcile P25/P27 dashboard counts against the actual acceptance evidence before changing any status. Keep unresolved items PARTIAL/BLOCKED.
+- Keep Vercel deployment disabled under the standing constraint. Do not apply further Production migrations, execute payments, write Production test data, delete snapshots/branches, or ingest AIS.
+- **A28 release decision: NOT CUSTOMER-HANDOVER-READY.** CI and the browser recovery regression are green on current main; Production database security posture and migration ledger are freshly checked; however current-main deployment, complete operational acceptance and recovery rehearsal remain open.
+

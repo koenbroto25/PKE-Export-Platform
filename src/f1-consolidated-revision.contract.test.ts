@@ -63,8 +63,8 @@ describe("Consolidated PKE permission and integrity contracts", () => {
     expect(ui).toContain("projectPermissions.includes('accounting.update')");
   });
   it("aligns Truck Trip and Warehouse Receipt API guards with database RLS", () => {
-    expect(routeBlock("post", "/api/v1/truck-trips")).toContain('"record_truck_trips"');
-    expect(routeBlock("patch", "/api/v1/truck-trips/:id")).toContain('"record_truck_trips"');
+    expect(routeBlock("post", "/api/v1/truck-trips")).toContain('"logistics.create"');
+    expect(routeBlock("patch", "/api/v1/truck-trips/:id")).toContain('"logistics.update"');
     expect(routeBlock("post", "/api/v1/warehouse-receipts")).toContain('"warehouse.receipt.create"');
     expect(routeBlock("patch", "/api/v1/warehouse-receipts/:id")).toContain('"warehouse.update"');
     expect(migration).toContain("pke_truck_trips_insert");

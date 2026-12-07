@@ -5843,11 +5843,12 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
   const normalizedNotes = typeof notes === "string" && notes.trim() ? notes.trim().slice(0, 1000) : null;
 
   let acceptanceDiagnostic: Record<string, unknown> | null = null;
+  let requiredPermission = "record_truck_trips";
   try {
     const { rows: tripRows } = await req.db.query("SELECT id, project_id FROM truck_trips WHERE id = $1::uuid", [truckTripId]);
     if (tripRows.length === 0) return res.status(404).json({ error: "Truck trip not found" });
     const tripProjectId = tripRows[0].project_id as string;
-    const requiredPermission = normalizedEventType === "receipt" ? "warehouse.receipt.create" : normalizedEventType === "checkpoint" ? "verify_checkpoints" : "record_truck_trips";
+    requiredPermission = normalizedEventType === "receipt" ? "warehouse.receipt.create" : normalizedEventType === "checkpoint" ? "verify_checkpoints" : "record_truck_trips";
     if (!(await requireProjectPermission(req, res, tripProjectId, requiredPermission))) return;
     if (process.env.PKE_ACCEPTANCE_TEST_MODE === "true") {
       const { rows: contextRows } = await req.db.query(

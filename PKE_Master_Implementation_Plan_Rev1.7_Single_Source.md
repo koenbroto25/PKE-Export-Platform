@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.10 — Driver RLS, 38-role acceptance runtime and UAT separation
+# Master Implementation Plan Rev3.11 — 17/17 isolated API acceptance and full CI green
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.10 (8 December 2026 — Driver trip RLS correction; Migration 130 prepared; 38-role acceptance timeout extended; expanded CI contracts)  
+**Revision:** 3.11 (8 December 2026 — 1,025 offline tests green; 17/17 real API/RLS acceptance green; Migrations 126–130 acceptance-only applied)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16164,3 +16164,29 @@ Direct Production read-only query:
 - Production migrations 126, 127, 128, 129 and 130 remain unapplied. Migration 127/128 complete the canonical permission catalogue and role allowlist; 126 enables warehouse receipt idempotency; 129 enables creator-own tracking reads; 130 binds Driver trip visibility to explicit Driver assignment.
 - These migrations are additive/least-privilege packages and have passed acceptance-only application, but Production application remains an explicit release action requiring owner approval and exact SHA-256 verification.
 - No Production migrations, business-data writes, payments, Vercel deployment, branch creation or destructive reset occurred in A34.
+
+## PHASE A35 — Green release-candidate verification (8 December 2026)
+
+### A. Final code and CI evidence
+- Unit Tests workflow 47946182338: SUCCESS. Offline security/unit suite: 118/118 test files and 1,025/1,025 tests passed.
+- The same workflow passed the connected P22 export lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, P17-D Migration 110a package verification, migration ledger/release checks, prepared migration verifiers, backend build, API typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and private object storage PUT/HEAD/GET SHA-256 round-trip.
+- Dependency Audit workflow 47946182189: SUCCESS.
+- Isolated real API/RLS acceptance workflow 47946044462: SUCCESS. All 17/17 tests passed in 186.78 seconds. Migration 126, 127/128, 129 and 130 acceptance runners each verified their exact source checksum and reported Production database unchanged.
+- The 38 canonical Project role templates were activated through the real API and database RLS allowlist. The role-matrix test completed in 93.45 seconds after increasing its test timeout to 300 seconds.
+- Driver tracking acceptance passed: assigned Driver can read their own trip, capture/read back their own event, and have evidence independently reviewed; an unassigned trip remains invisible (404). Warehouse receipt and inventory movement API acceptance also passed.
+
+### B. Production migration preflight and release status
+- Production neondb read-only preflight confirms Migrations 126, 129 and 130 are absent: warehouse_receipts.idempotency_key=false, tracking-event creator-own SELECT policy=false, truck_trips.driver_user_id=false and Driver-own-trip SELECT policy=false.
+- Production canonical role catalogue has 155 permission codes: 100 currently present and active, 55 missing, 0 inactive. There are 41 role policy rows, 40 non-Platform-Admin roles, 326 current allowlist rows, 408 expected canonical pairs and 82 intended additive allowlist pairs.
+- Acceptance database pke_acceptance has the canonical permission/allowlist overlays and Migrations 126/129/130 applied and verified. The 17/17 real API/RLS acceptance suite passes there. Production neondb was not altered by these runners.
+- Production migrations 126–130 remain unapplied and require one explicit owner approval for the Production target plus exact SHA-256 verification. Do not deploy code that depends on these migrations before they are applied.
+
+### C. Production data correction and preservation
+- Production neondb already contains pre-existing test fixtures: 3 Projects, 24 users, 1 truck trip, 2 tracking events, 1 warehouse receipt, 1 inventory lot and 1 inventory movement. Project labels include SD-PROJECT-001 and two [TEST FIXTURE] projects; the warehouse receipt is linked to [TEST FIXTURE] PKE Alpha Export Project with fixture weighbridge ticket FIXTURE-WB-ALPHA-001.
+- These records predate this revision and were not created or changed by A35. Preserve them; no destructive cleanup or renaming is authorized. One user row is labelled Platform Admin; do not treat that row as a synthetic persona without further verification.
+
+### D. Manual role test and 24-hour freeze boundary
+- The existing 42-persona Manual Trial passed automated browser acceptance, including role dashboard renders, Buyer/Supplier/Funder portals, Field Capture receipt, Transporter departure, Driver arrival, independent Checker verification, Warehouse receipt tolerance, QC-to-PM hand-off and final-logout reset. It remains loopback-only and in-memory; it is not a persistent Vercel Production login directory.
+- Manual testing by the owner is not a blocker for code completion. For post-deployment all-role testing without contaminating Production, use a separate Vercel UAT/Preview deployment connected only to pke_acceptance with synthetic Auth identities and SD-prefixed fixtures. Do not point that environment at Production database or private storage.
+- The requested 24-hour freeze has not started. It starts only after the Production migrations are owner-approved/applied, Vercel release configuration and UAT environment are verified, and a release candidate SHA is frozen. No Vercel deployment occurred.
+- No Production migration, business-data write, payment execution, branch creation, destructive reset or Vercel deployment was performed in A35.

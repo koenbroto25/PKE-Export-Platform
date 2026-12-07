@@ -5877,13 +5877,13 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
       return res.status(200).json({ trackingEvent: priorRows[0], idempotentReplay: true });
     }
 
-    const { rows } = await req.db.query(
+    const inserted = await req.db.query(
       `INSERT INTO tracking_events (truck_trip_id, event_type, checker_id, latitude, longitude, gps_accuracy, source, capture_timestamp, notes, idempotency_key, created_at)
        VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8::timestamptz, $9, $10, now())
-       ON CONFLICT (truck_trip_id, idempotency_key) DO NOTHING RETURNING *`,
+       ON CONFLICT (truck_trip_id, idempotency_key) DO NOTHING`,
       [truckTripId, normalizedEventType, actorId, lat, lng, acc, normalizedSource, effectiveCapture.toISOString(), normalizedNotes, normalizedKey],
     );
-    if (!rows.length) {
+    if (inserted.rowCount === 0) {
       const { rows: concurrentRows } = await req.db.query(
         "SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
         [truckTripId, normalizedKey],
@@ -5893,8 +5893,15 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
       if (!matchesPrior(prior)) return res.status(409).json({ error: "Idempotency key was already used for a different tracking event.", code: "IDEMPOTENCY_KEY_CONFLICT" });
       return res.status(200).json({ trackingEvent: prior, idempotentReplay: true });
     }
+    // Avoid INSERT ... RETURNING: the SELECT RLS policy resolves project scope through the
+    // newly inserted row, so it cannot safely authorize RETURNING during the same INSERT.
+    const { rows: insertedRows } = await req.db.query(
+      "SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
+      [truckTripId, normalizedKey],
+    );
+    if (!insertedRows.length) return res.status(500).json({ error: "Tracking event was inserted but could not be read back under project RLS.", code: "TRACKING_EVENT_READBACK_FAILED" });
     // The database guard owns the initial state and audit event: captured evidence starts unverified.
-    return res.status(201).json({ trackingEvent: rows[0], idempotentReplay: false });
+    return res.status(201).json({ trackingEvent: insertedRows[0], idempotentReplay: false });
   } catch (error) {
     const trackingError = error as any;
     req.logger?.error("Failed to create tracking event", {

@@ -15180,3 +15180,48 @@ Direct Production read-only query:
 5. Continue the 23-module persisted API/RLS/browser matrix and trace the remaining migration_history/notification_deliveries access paths before classifying them as blockers.
 
 **SAFETY:** No Production table data, schema, grants, Auth settings, or customer identities were changed. Migration 125 is prepared only; the acceptance overlay will run only inside pke_acceptance. No new Git/Neon branch or Vercel deployment was created.
+
+
+## PHASE A5 — Runtime allowlist privilege blocker and final acceptance gates (7 December 2026)
+
+**CI — FACT VERIFIED:**
+- Commit `433af06dcd076267a0357a1ebd76102cb4971347`: Unit Tests run `47786063310` SUCCESS; Dependency Audit run `47786063387` SUCCESS. This includes acceptance harness syntax/typecheck, offline unit/security tests, P22/P23/P19 backtests/contracts, migration release checks, backend build/API typecheck, Docker build, frontend typecheck/build, loopback browser Manual Trial and private-storage round-trip.
+- Commit `adffa422ec0b2763ecfd6664003a793d027ecddf`: Unit Tests run `47786493537` SUCCESS; Dependency Audit run `47786493397` SUCCESS. The replay payload in the PM idempotency test now matches the original request exactly, and the provisioning status test asserts `ready=true`.
+- Commit `d56e6f6823efd4bdcc36431d9c2808ed7adafc0b` adds a real-API acceptance test for the PM activating the Buyer Project role template. At the time of this note, its Unit Tests run `47787171987` had passed acceptance harness verification, offline unit/security tests and P22/P23 checks; the full run was still in progress. Do not call this latest run fully green until its final conclusion is SUCCESS.
+
+**ADDITIONAL ACCEPTANCE COVERAGE:**
+- The isolated DB harness now exercises signed local Ed25519 webhook verification, pending user provisioning, identity-link replay, Admin activation, appointment-first PM, PM Buyer agreement Project creation, ownership/membership/permission checks, PM portfolio, idempotency, suspend/reactivate/revoke, and PM role-template activation via the runtime allowlist read path.
+- The PM Buyer role-template activation test requires the acceptance-only Migration 125 overlay below. It is a database acceptance test and has not yet run because the manual workflow remains undispatched.
+
+**FACT — PRODUCTION PRIVILEGE BLOCKER IDENTIFIED:**
+- Read-only Neon privilege check on Production shows `app_runtime_secure` has no SELECT, INSERT, UPDATE or DELETE privilege on `public.pke_project_role_permission_allowlist`.
+- The API route `POST /api/v1/projects/:id/role-templates/:roleCode/activate` in `src/index.ts` performs a direct `INSERT ... SELECT` from that table. The runtime principal therefore cannot execute this part of role-template activation under current grants.
+- Prepared Migration 125 `migrations/125_project_role_permission_allowlist_runtime_read.sql` grants **SELECT only** and includes assertions that INSERT/UPDATE/DELETE remain denied. This is a narrow read privilege, not a blanket grant.
+- Production migration ledger currently has no row for Migration 125. The migration has **not** been applied to Production. It is included only as a reviewed overlay in the `pke_acceptance` schema-provisioning workflow. Production application remains **BLOCKED_OWNER** pending explicit approval of this exact SQL and SHA-256. Do not apply it autonomously.
+
+**FACT — LIVE NEON AUTH CONFIG RECHECK:**
+- Production Neon Auth Better Auth endpoint and JWKS endpoint are configured over HTTPS.
+- Email/password authentication is enabled; public sign-up is disabled; email verification is required; trusted origin is the configured PKE hosted origin.
+- Provider webhook is enabled for `user.created` only, targeting the PKE webhook endpoint with a 10-second timeout.
+- This configuration inspection does not prove an actual provider-created user, webhook delivery, verification email, browser sign-in or session revocation. The isolated integration test uses a local ephemeral Ed25519 key/JWKS and is not a substitute for a real provider event.
+
+**FACT — PRODUCTION READ-ONLY SNAPSHOT:**
+- `public.users`: 24 total, 24 active, 23 without a linked Neon Auth identity.
+- `pm_appointments`: 0 rows; `project_pm_ownership`: 0 rows.
+- `projects` with `SD-` name: 1.
+- The 23 unlinked identities remain unfit for runtime login. Do not bulk-link them or weaken the signed-webhook/pending-approval checks.
+
+**DATABASE ACCEPTANCE — OPEN:**
+- `pke_acceptance` remains empty at this checkpoint (0 public tables / 0 application relations). No schema provisioning or database-backed integration run has occurred.
+- The manual workflow `.github/workflows/pke-acceptance-database.yml` is active and serialized. The current GitHub connection has no workflow-dispatch action, so it cannot start the manual run from this execution. The workflow requires the owner to open [PKE Isolated Database Acceptance](https://github.com/koenbroto25/PKE-Export-Platform/actions/workflows/pke-acceptance-database.yml), select **Run workflow**, and set `confirm_acceptance_database=true`. No secrets need to be copied into chat.
+- Once dispatched, inspect the schema-only restore, Migration 125 acceptance overlay, reference-table content digests, SD fixtures, runtime least-privilege preflight, real API/Auth/PM lifecycle and cleanup results. Any failure must be repaired only in `pke_acceptance`.
+
+**NEXT GATES:**
+1. Complete the manual `pke_acceptance` workflow and repair all failures in the isolated database only.
+2. Obtain explicit owner approval for exact Migration 125 SQL/hash before applying it to Production; then verify the role-template activation API with the runtime principal.
+3. Test actual Neon Auth Admin SDK account creation, provider-signed webhook delivery, email verification, browser login/JWT and session revocation without enabling public sign-up or bulk-linking existing fixtures.
+4. Extend persisted API/RLS/browser acceptance across all 23 module groups and role-specific allow/deny cases.
+5. Re-audit and close remaining RLS/grant anomalies by route/function call graph; no blanket grants or policies.
+6. Keep Application Complete and customer handover status **NOT READY** until the isolated database, provider, role/module and security acceptance gates have independent PASS evidence.
+
+**SAFETY:** No Production operational rows, Production schema, Production Auth configuration, or real customer identities were changed in this phase. Migration 125 remains unapplied. No new Git/Neon branch was created and no Vercel deployment was performed.

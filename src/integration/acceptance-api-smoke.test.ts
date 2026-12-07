@@ -172,7 +172,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(result.status, JSON.stringify(result.body)).toBe(201);
     projectId = result.body.project.id;
     expect(result.body.project).toMatchObject({ name: "SD-ACCEPTANCE-PM-PROJECT", status: "draft", settlement_unit: "MT", target_quantity: 125 });
-    expect(result.body.contractProgram).toMatchObject({ project_id: projectId, buyer_id: buyerId, target_quantity: "125" });
+    expect(result.body.contractProgram).toMatchObject({ project_id: projectId, buyer_id: buyerId, target_quantity: 125 });
     expect(result.body.pmOwnership).toMatchObject({ pmUserId: pmPkeUserId });
     const persisted = await owner.query(
       `SELECT p.id,p.contract_program_id,cp.id AS program_id,cb.buyer_id,o.pm_user_id,

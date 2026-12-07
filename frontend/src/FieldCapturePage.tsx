@@ -117,9 +117,9 @@ export default function FieldCapturePage({ projectId, activeUser, manualTrialMod
     if(draft.status==='synced') return 'synced';
     activeSyncIds.current.add(draft.id);
     let workingDraft:FieldDraft={...draft,status:'syncing',lastError:undefined};
-    await saveFieldDraft(workingDraft);
-    await refreshDrafts();
     try {
+      await saveFieldDraft(workingDraft);
+      await refreshDrafts();
       const fresh=await get<{workItems?:WorkItem[];scope?:string}>('/projects/'+encodeURIComponent(projectId)+'/work-items');
       const current=(fresh.workItems||[]).find(row=>row.id===draft.assignmentId&&row.assignee_user_id===activeUser.id&&!['resolved','closed','cancelled'].includes(String(row.status||'').toLowerCase()));
       if(!current) throw Object.assign(new Error('Assignment tidak lagi aktif atau tidak ditugaskan kepada akun ini.'),{status:403});

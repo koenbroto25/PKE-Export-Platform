@@ -152,15 +152,23 @@ async function main() {
     try {
       for (const table of referenceTables) {
         const sourceRows = await sourcePool.query("SELECT * FROM " + table);
-        for (const row of sourceRows.rows) {
-          const columns = Object.keys(row);
-          const quotedColumns = columns.map((column) => '"' + column.replace(/"/g, '""') + '"').join(",");
-          const placeholders = columns.map((_, index) => "$" + (index + 1)).join(",");
-          await targetPool.query(
-            "INSERT INTO " + table + " (" + quotedColumns + ") VALUES (" + placeholders + ") ON CONFLICT DO NOTHING",
-            columns.map((column) => row[column]),
-          );
-        }
+        if (sourceRows.rows.length === 0) continue;
+      const columns = Object.keys(sourceRows.rows[0]);
+      const quotedColumns = columns.map((column) => '"' + column.replace(/"/g, '""') + '"').join(",");
+      const values = [];
+      const rowPlaceholders = sourceRows.rows.map((row, rowIndex) => {
+        const placeholders = columns.map((column, columnIndex) => {
+          values.push(row[column]);
+          return "$" + (rowIndex * columns.length + columnIndex + 1);
+        });
+        return "(" + placeholders.join(",") + ")";
+      });
+      // One bounded multi-row INSERT per reference table avoids hundreds of
+      // serial Neon round-trips while retaining conflict-safe idempotency.
+      await targetPool.query(
+        "INSERT INTO " + table + " (" + quotedColumns + ") VALUES " + rowPlaceholders.join(",") + " ON CONFLICT DO NOTHING",
+        values,
+      );
       }
       await targetPool.query("COMMIT");
     } catch (error) {

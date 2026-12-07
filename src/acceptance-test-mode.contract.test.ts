@@ -80,8 +80,11 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(roleAllowlistMigration).not.toMatch(/GRANT\s+(INSERT|UPDATE|DELETE|ALL)\b/i);
     expect(provisioner).toContain("125_project_role_permission_allowlist_runtime_read.sql");
     expect(provisioner).toContain("056_project_context_and_funder_report_shares.sql");
-    expect(provisioner).toContain("await targetPool.query(funderShareOverlay)");
-    expect(provisioner).toContain("function acceptanceOverlayFilter(_table)");
+    expect(provisioner).not.toContain("await targetPool.query(funderShareOverlay)");
+    expect(provisioner).not.toContain("await targetPool.query(roleAllowlistOverlay)");
+    expect(provisioner).toContain("sourceAppliedMigrations");
+    expect(provisioner).toContain("ON CONFLICT (code) DO UPDATE");
+    expect(provisioner).toContain("ON CONFLICT (role_code,permission_code) DO UPDATE");
     expect(provisioner).toContain("relationInventoryDigest(targetPool)");
     expect(provisioner).not.toContain("relationInventoryDigest(targetPool, true)");
     expect(funderShareMigration).toContain("CREATE TABLE IF NOT EXISTS public.project_funder_report_shares");

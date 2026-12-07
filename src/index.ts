@@ -5887,7 +5887,13 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
     // The database guard owns the initial state and audit event: captured evidence starts unverified.
     return res.status(201).json({ trackingEvent: rows[0], idempotentReplay: false });
   } catch (error) {
-    req.logger?.error("Failed to create tracking event", { code: (error as any)?.code || "UNKNOWN" });
+    const trackingError = error as any;
+    req.logger?.error("Failed to create tracking event", {
+      code: trackingError?.code || "UNKNOWN",
+      ...(process.env.PKE_ACCEPTANCE_TEST_MODE === "true"
+        ? { detail: String(trackingError?.message || "").slice(0, 240), constraint: trackingError?.constraint || null }
+        : {}),
+    });
     return res.status(500).json({ error: "Failed to create tracking event" });
   }
 });

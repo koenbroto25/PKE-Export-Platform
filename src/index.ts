@@ -5955,9 +5955,13 @@ app.get("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request, 
 });
 
 app.post("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request, res: express.Response) => {
-  const { projectId, truckTripId, lotId, receivedQuantity, unit, conditionStatus, exceptionReason, weighbridgeTicketKey, checkTimestamp, status, gpsLatitude, gpsLongitude, gpsAccuracy } = req.body ?? {};
+  const { projectId, truckTripId, lotId, receivedQuantity, unit, conditionStatus, exceptionReason, weighbridgeTicketKey, checkTimestamp, status, gpsLatitude, gpsLongitude, gpsAccuracy, idempotencyKey } = req.body ?? {};
   const checkerId = req.user?.id;
   const receivedAmount = Number(receivedQuantity);
+  const normalizedKey = typeof idempotencyKey === "string" ? idempotencyKey.trim() : "";
+  const normalizedTicket = typeof weighbridgeTicketKey === "string" && weighbridgeTicketKey.trim() ? weighbridgeTicketKey.trim() : null;
+  const normalizedCondition = typeof conditionStatus === "string" && conditionStatus.trim() ? conditionStatus.trim() : null;
+  const normalizedReason = typeof exceptionReason === "string" && exceptionReason.trim() ? exceptionReason.trim() : null;
   const gpsProvided = [gpsLatitude, gpsLongitude, gpsAccuracy].some(value => value !== undefined && value !== null);
   const gpsValid = !gpsProvided || (
     gpsLatitude !== undefined && gpsLatitude !== null && typeof gpsLatitude !== "boolean" &&
@@ -5973,16 +5977,43 @@ app.post("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request,
       (truckTripId !== undefined && truckTripId !== null && (typeof truckTripId !== "string" || !p16UuidPattern.test(truckTripId))) ||
       (lotId !== undefined && lotId !== null && (typeof lotId !== "string" || !p16UuidPattern.test(lotId))) ||
       (status !== undefined && status !== "pending") || !gpsValid ||
-      (weighbridgeTicketKey !== undefined && weighbridgeTicketKey !== null && (typeof weighbridgeTicketKey !== "string" || weighbridgeTicketKey.trim().length > 200)) ||
-      (exceptionReason !== undefined && exceptionReason !== null && (typeof exceptionReason !== "string" || exceptionReason.length > 1000))) {
-    return res.status(400).json({ error: "Valid Project, positive measured quantity, unit and pending initial status are required; GPS evidence must be a complete valid tuple.", code: "INVALID_WAREHOUSE_RECEIPT" });
+      normalizedKey.length < 8 || normalizedKey.length > 200 ||
+      (conditionStatus !== undefined && conditionStatus !== null && (typeof conditionStatus !== "string" || conditionStatus.trim().length > 100)) ||
+      (exceptionReason !== undefined && exceptionReason !== null && (typeof exceptionReason !== "string" || exceptionReason.trim().length > 1000)) ||
+      (weighbridgeTicketKey !== undefined && weighbridgeTicketKey !== null && (typeof weighbridgeTicketKey !== "string" || weighbridgeTicketKey.trim().length > 200))) {
+    return res.status(400).json({ error: "Valid Project, positive measured quantity, unit, pending initial status and idempotencyKey (8-200 chars) are required; GPS evidence must be a complete valid tuple.", code: "INVALID_WAREHOUSE_RECEIPT" });
   }
   if (typeof checkerId !== "string") return res.status(401).json({ error: "Authenticated principal required" });
   if (!(await requireProjectPermission(req, res, projectId, "warehouse.receipt.create"))) return;
   const effectiveCheck = checkTimestamp === undefined || checkTimestamp === null || checkTimestamp === "" ? new Date() : new Date(String(checkTimestamp));
   if (Number.isNaN(effectiveCheck.getTime())) return res.status(400).json({ error: "checkTimestamp must be a valid date.", code: "INVALID_CHECK_TIMESTAMP" });
   if (effectiveCheck.getTime() > Date.now() + 5 * 60 * 1000) return res.status(400).json({ error: "checkTimestamp cannot be more than five minutes in the future.", code: "FUTURE_CHECK_TIMESTAMP" });
+  const normalizedGps = {
+    latitude: gpsProvided ? Number(gpsLatitude) : null,
+    longitude: gpsProvided ? Number(gpsLongitude) : null,
+    accuracy: gpsProvided ? Number(gpsAccuracy) : null,
+  };
+  const matchesPrior = (prior: any) =>
+    String(prior.checker_id) === String(checkerId) &&
+    String(prior.truck_trip_id || "") === String(truckTripId || "") &&
+    String(prior.lot_id || "") === String(lotId || "") &&
+    Number(prior.received_quantity) === receivedAmount &&
+    prior.unit === unit.trim() &&
+    String(prior.condition_status || "") === String(normalizedCondition || "") &&
+    String(prior.exception_reason || "") === String(normalizedReason || "") &&
+    String(prior.weighbridge_ticket_key || "") === String(normalizedTicket || "") &&
+    Number(prior.gps_latitude ?? NaN) === Number(normalizedGps.latitude ?? NaN) &&
+    Number(prior.gps_longitude ?? NaN) === Number(normalizedGps.longitude ?? NaN) &&
+    Number(prior.gps_accuracy ?? NaN) === Number(normalizedGps.accuracy ?? NaN) &&
+    new Date(prior.check_timestamp).getTime() === effectiveCheck.getTime();
+
   try {
+    const { rows: schemaRows } = await req.db.query(
+      "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='warehouse_receipts' AND column_name='idempotency_key') AS ready",
+    );
+    if (schemaRows[0]?.ready !== true) {
+      return res.status(503).json({ error: "Warehouse receipt idempotency schema is not installed; receipt capture is temporarily unavailable.", code: "WAREHOUSE_RECEIPT_IDEMPOTENCY_SCHEMA_REQUIRED" });
+    }
     if (truckTripId) {
       const { rows: tripRows } = await req.db.query("SELECT id, project_id FROM truck_trips WHERE id = $1::uuid", [truckTripId]);
       if (tripRows.length === 0) return res.status(400).json({ error: "Invalid truck trip" });
@@ -5994,18 +6025,35 @@ app.post("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request,
       if (lotRows[0].project_id !== projectId) return res.status(403).json({ error: "Forbidden" });
       if (lotRows[0].unit !== unit.trim()) return res.status(400).json({ error: "Receipt unit must match inventory lot unit.", code: "UNIT_MISMATCH" });
     }
+    const { rows: priorRows } = await req.db.query(
+      "SELECT * FROM warehouse_receipts WHERE project_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
+      [projectId, normalizedKey],
+    );
+    if (priorRows.length) {
+      if (!matchesPrior(priorRows[0])) return res.status(409).json({ error: "Idempotency key was already used for a different warehouse receipt.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      return res.status(200).json({ warehouseReceipt: priorRows[0], idempotentReplay: true });
+    }
     const { rows } = await req.db.query(
       `INSERT INTO warehouse_receipts
         (project_id, truck_trip_id, lot_id, received_quantity, unit, condition_status, exception_reason,
-         weighbridge_ticket_key, checker_id, gps_latitude, gps_longitude, gps_accuracy, check_timestamp, status, created_at, updated_at)
-       VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10, $11, $12, $13::timestamptz, 'pending', now(), now())
-       RETURNING *`,
-      [projectId, truckTripId || null, lotId || null, receivedAmount, unit.trim(), conditionStatus || null,
-       exceptionReason || null, typeof weighbridgeTicketKey === "string" ? weighbridgeTicketKey.trim() : null,
-       checkerId, gpsProvided ? Number(gpsLatitude) : null, gpsProvided ? Number(gpsLongitude) : null,
-       gpsProvided ? Number(gpsAccuracy) : null, effectiveCheck.toISOString()],
+         weighbridge_ticket_key, checker_id, gps_latitude, gps_longitude, gps_accuracy, check_timestamp, status, idempotency_key, created_at, updated_at)
+       VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10, $11, $12, $13::timestamptz, 'pending', $14, now(), now())
+       ON CONFLICT (project_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING RETURNING *`,
+      [projectId, truckTripId || null, lotId || null, receivedAmount, unit.trim(), normalizedCondition,
+       normalizedReason, normalizedTicket, checkerId, normalizedGps.latitude, normalizedGps.longitude,
+       normalizedGps.accuracy, effectiveCheck.toISOString(), normalizedKey],
     );
-    return res.status(201).json({ warehouseReceipt: rows[0] });
+    if (!rows.length) {
+      const { rows: concurrentRows } = await req.db.query(
+        "SELECT * FROM warehouse_receipts WHERE project_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
+        [projectId, normalizedKey],
+      );
+      const prior = concurrentRows[0];
+      if (!prior) return res.status(409).json({ error: "Warehouse receipt idempotency conflict; retry with a new key.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      if (!matchesPrior(prior)) return res.status(409).json({ error: "Idempotency key was already used for a different warehouse receipt.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      return res.status(200).json({ warehouseReceipt: prior, idempotentReplay: true });
+    }
+    return res.status(201).json({ warehouseReceipt: rows[0], idempotentReplay: false });
   } catch (error) {
     req.logger?.error("Failed to create warehouse receipt", { code: (error as any)?.code || "UNKNOWN" });
     return res.status(500).json({ error: "Failed to create warehouse receipt" });

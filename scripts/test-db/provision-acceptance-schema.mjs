@@ -44,24 +44,26 @@ function run(command, args, input) {
   });
 }
 
-async function relationCount(pool) {
+async function relationCount(pool, excludeFunderShareOverlay = false) {
   const result = await pool.query(`
     SELECT count(*)::int AS n
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth')
       AND n.nspname NOT LIKE 'pg_toast%'
       AND c.relkind IN ('r','p','v','m','f','S')
+      AND (${excludeFunderShareOverlay ? "n.nspname <> 'public' OR c.relname <> 'project_funder_report_shares'" : "true"})
   `);
   return result.rows[0].n;
 }
 
-async function relationInventoryDigest(pool) {
+async function relationInventoryDigest(pool, excludeFunderShareOverlay = false) {
   const result = await pool.query(`
     SELECT n.nspname || '.' || c.relname || ':' || c.relkind::text AS identity
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth')
       AND n.nspname NOT LIKE 'pg_toast%'
       AND c.relkind IN ('r','p','v','m','f','S')
+      AND (${excludeFunderShareOverlay ? "n.nspname <> 'public' OR c.relname <> 'project_funder_report_shares'" : "true"})
     ORDER BY identity
   `);
   return createHash("sha256").update(result.rows.map((row) => row.identity).join("\\n")).digest("hex");
@@ -92,7 +94,7 @@ async function main() {
         throw new Error("Schema provisioning identity proof failed for " + expected + " (owner must be non-superuser with explicit controlled BYPASSRLS).");
       }
     }
-    const existing = await relationCount(targetPool);
+    const existing = await relationCount(targetPool, true);
     const sourceRelations = await relationCount(sourcePool);
     if (sourceRelations < 100) throw new Error("Source schema inventory is unexpectedly small; refusing an incomplete export.");
 
@@ -120,15 +122,9 @@ async function main() {
         targetRaw,
       ], Buffer.from(filteredDump.sql, "utf8"));
     } else if (existing !== sourceRelations ||
-        await relationInventoryDigest(targetPool) !== await relationInventoryDigest(sourcePool)) {
+        await relationInventoryDigest(targetPool, true) !== await relationInventoryDigest(sourcePool)) {
       throw new Error("Acceptance target schema inventory differs from the approved source; refusing destructive recovery.");
     }
-
-    // Apply the prepared, read-only runtime access overlay only to pke_acceptance.
-    // This keeps the acceptance DB aligned with the reviewed route-level permission fix
-    // without modifying the Production schema used as the source.
-    const roleAllowlistOverlay = readFileSync(new URL("../../migrations/125_project_role_permission_allowlist_runtime_read.sql", import.meta.url), "utf8");
-    await targetPool.query(roleAllowlistOverlay);
 
     // Only platform permission/catalog configuration is copied. No users,
     // Projects, buyers, suppliers, inventory, shipments, finance, documents,
@@ -158,6 +154,17 @@ async function main() {
       await targetPool.query("ROLLBACK");
       throw error;
     }
+    // Apply the historical Project-context/Funder report-share migration only to
+    // the isolated acceptance database. Production has not received this migration.
+    // The relation inventory comparator explicitly excludes this one additive overlay.
+    const funderShareOverlay = readFileSync(new URL("../../migrations/056_project_context_and_funder_report_shares.sql", import.meta.url), "utf8");
+    await targetPool.query(funderShareOverlay);
+
+    // Migration 125 grants only SELECT on the canonical allowlist to runtime.
+    // It is also applied only to pke_acceptance; Production remains unchanged.
+    const roleAllowlistOverlay = readFileSync(new URL("../../migrations/125_project_role_permission_allowlist_runtime_read.sql", import.meta.url), "utf8");
+    await targetPool.query(roleAllowlistOverlay);
+
     const referenceCounts = {};
     for (const table of referenceTables) {
       const sourceCount = await sourcePool.query("SELECT count(*)::int AS n FROM " + table);
@@ -230,7 +237,7 @@ async function main() {
       throw new Error("Existing SD-176 scenario fixture does not match the approved fixture contract.");
     }
 
-    const targetRelations = await relationCount(targetPool);
+    const targetRelations = await relationCount(targetPool, true);
     const targetCounts = await targetPool.query(`
       SELECT
         (SELECT count(*)::int FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','neon_auth')) AS tables_and_views,
@@ -252,7 +259,7 @@ async function main() {
       platformReferenceConfig: referenceCounts,
       syntheticAcceptanceFixtures: { projects: 1, scenarios: 1, scenarioCode: "SD-176-ALL-MODULES" },
       operationalBusinessRowsCopied: 0,
-      acceptanceOverlay: "125_project_role_permission_allowlist_runtime_read.sql",
+      acceptanceOverlays: ["056_project_context_and_funder_report_shares.sql", "125_project_role_permission_allowlist_runtime_read.sql"],
       excludedSchema: "neon_auth",
     }, null, 2));
   } finally {

@@ -59,6 +59,7 @@ describe("isolated acceptance database provisioning safety contract", () => {
   const provisioner = readFileSync(join(process.cwd(), "scripts/test-db/provision-acceptance-schema.mjs"), "utf8");
   const workflow = readFileSync(join(process.cwd(), ".github/workflows/pke-acceptance-database.yml"), "utf8");
   const roleAllowlistMigration = readFileSync(join(process.cwd(), "migrations/125_project_role_permission_allowlist_runtime_read.sql"), "utf8");
+  const funderShareMigration = readFileSync(join(process.cwd(), "migrations/056_project_context_and_funder_report_shares.sql"), "utf8");
   const roleAllowlistManifest = JSON.parse(readFileSync(join(process.cwd(), "migration_release_manifest_p20_role_allowlist_125.json"), "utf8"));
 
   it("resumes only a complete schema restore and makes reference/config/SD fixtures idempotent", () => {
@@ -78,6 +79,11 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(roleAllowlistMigration).toContain("has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','INSERT')");
     expect(roleAllowlistMigration).not.toMatch(/GRANT\s+(INSERT|UPDATE|DELETE|ALL)\b/i);
     expect(provisioner).toContain("125_project_role_permission_allowlist_runtime_read.sql");
+    expect(provisioner).toContain("056_project_context_and_funder_report_shares.sql");
+    expect(provisioner).toContain("await targetPool.query(funderShareOverlay)");
+    expect(funderShareMigration).toContain("CREATE TABLE IF NOT EXISTS public.project_funder_report_shares");
+    expect(funderShareMigration).toContain("ALTER TABLE public.project_funder_report_shares FORCE ROW LEVEL SECURITY");
+    expect(funderShareMigration).toContain("pke_report_runs_funder_shared_select");
   });
 
   it("pins the prepared migration 125 source hash and keeps Production application unauthorized", () => {

@@ -20,6 +20,7 @@ let appointmentId = "";
 let projectId = "";
 let idempotencyKey = "";
 const webhookKid = "sd-acceptance-webhook-key";
+const acceptanceProjectName = "SD-ACCEPTANCE-PM-PROJECT-" + randomUUID().slice(0, 8).toUpperCase();
 const { publicKey: webhookPublicKey, privateKey: webhookPrivateKey } = crypto.generateKeyPairSync("ed25519");
 const webhookJwk = { ...(webhookPublicKey.export({ format: "jwk" }) as Record<string, unknown>), kid: webhookKid, alg: "EdDSA", use: "sig" };
 
@@ -98,43 +99,11 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
 
   afterAll(async () => {
     if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
-    if (owner) {
-      if (!projectId && buyerId && pmPkeUserId) {
-        const discovered = await owner.query(
-          `SELECT p.id FROM public.projects p
-             JOIN public.project_commercial_basis cb ON cb.project_id=p.id
-            WHERE p.name='SD-ACCEPTANCE-PM-PROJECT' AND cb.buyer_id=$1::uuid AND cb.recorded_by=$2::uuid
-            ORDER BY p.created_at DESC LIMIT 1`, [buyerId, pmPkeUserId],
-        );
-        projectId = discovered.rows[0]?.id ?? "";
-      }
-      if (projectId) {
-        await owner.query("DELETE FROM public.audit_events WHERE project_id=$1::uuid OR target_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.project_pm_ownership_events WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.project_pm_ownership WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.project_commercial_basis WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.pm_project_create_idempotency WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.project_role_assignments WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.project_members WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.project_role_permissions WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.project_roles WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.project_operating_profiles WHERE project_id=$1::uuid", [projectId]);
-        // Project deletion cascades its Contract Program and Contract rows after
-        // all restrictive PM/audit children have been removed above.
-        await owner.query("DELETE FROM public.projects WHERE id=$1::uuid", [projectId]);
-      }
-      if (appointmentId) await owner.query("DELETE FROM public.audit_events WHERE target_id=$1::uuid", [appointmentId]);
-      if (pmPkeUserId) {
-        await owner.query("DELETE FROM public.audit_events WHERE target_id=$1::uuid", [pmPkeUserId]);
-        await owner.query("DELETE FROM public.approval_events WHERE entity_type='user' AND entity_id=$1::uuid", [pmPkeUserId]);
-        await owner.query("DELETE FROM public.pm_appointment_events WHERE user_id=$1::uuid", [pmPkeUserId]);
-        await owner.query("DELETE FROM public.pm_appointments WHERE user_id=$1::uuid", [pmPkeUserId]);
-      }
-      if (buyerId) await owner.query("DELETE FROM public.buyers WHERE id=$1::uuid", [buyerId]);
-      if (pmPkeUserId) await owner.query("DELETE FROM public.users WHERE id=$1::uuid", [pmPkeUserId]);
-      if (authUserId) await owner.query("DELETE FROM public.users WHERE neon_auth_user_id=$1::uuid", [authUserId]);
-      await owner.end();
-    }
+    if (owner) await owner.end();
+    // The acceptance database preserves append-only audit_events, including their
+    // FK-linked SD actors and Projects. Keep each run's SD fixtures as auditable
+    // history instead of attempting prohibited DELETE operations. Every run uses
+    // unique identity IDs, Buyer codes, Project names and idempotency keys.
   });
 
   it("rejects anonymous and invalid-token access to the actual Admin API", async () => {
@@ -238,7 +207,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
 
   it("creates the SD Project atomically from Buyer commercial basis and assigns PM ownership", async () => {
     const payload = {
-      idempotencyKey, name: "SD-ACCEPTANCE-PM-PROJECT", description: "SD-only PM acceptance lifecycle",
+      idempotencyKey, name: acceptanceProjectName, description: "SD-only PM acceptance lifecycle",
       buyerId, basisType: "buyer_agreement", basisReference: "SD-AGREEMENT-001",
       settlementUnit: "MT", targetQuantity: 125,
       commercialTerms: { namespace: "SD-", scenario: "acceptance" },
@@ -246,7 +215,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const result = await request("/api/v1/pm/projects", pmToken, { method: "POST", body: payload });
     expect(result.status, JSON.stringify(result.body)).toBe(201);
     projectId = result.body.project.id;
-    expect(result.body.project).toMatchObject({ name: "SD-ACCEPTANCE-PM-PROJECT", status: "draft", settlement_unit: "MT", target_quantity: 125 });
+    expect(result.body.project).toMatchObject({ name: acceptanceProjectName, status: "draft", settlement_unit: "MT", target_quantity: 125 });
     expect(result.body.contractProgram).toMatchObject({ project_id: projectId, buyer_id: buyerId, target_quantity: 125 });
     expect(result.body.pmOwnership).toMatchObject({ pmUserId: pmPkeUserId });
     const persisted = await owner.query(
@@ -256,7 +225,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
               (SELECT count(*)::int FROM public.project_role_permissions rp JOIN public.project_roles r ON r.id=rp.project_role_id AND r.project_id=rp.project_id WHERE rp.project_id=p.id AND r.role_code='pm') AS pm_permissions
          FROM public.projects p JOIN public.contract_programs cp ON cp.project_id=p.id AND cp.id=p.contract_program_id
          JOIN public.project_commercial_basis cb ON cb.project_id=p.id
-         JOIN public.project_pm_ownership o ON o.project_id=p.id WHERE p.id=$1::uuid`, [projectId],
+         JOIN public.project_pm_ownership o ON o.project_id=p.id WHERE p.id=$1::uuid`, [projectId, pmPkeUserId],
     );
     expect(persisted.rowCount).toBe(1);
     expect(persisted.rows[0]).toMatchObject({ buyer_id: buyerId, pm_user_id: pmPkeUserId, active_pm_assignments: 1, active_pm_memberships: 1 });
@@ -279,7 +248,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
 
   it("replays the same PM project idempotently without creating a duplicate", async () => {
     const result = await request("/api/v1/pm/projects", pmToken, { method: "POST", body: {
-      idempotencyKey, name: "SD-ACCEPTANCE-PM-PROJECT", description: "SD-only PM acceptance lifecycle",
+      idempotencyKey, name: acceptanceProjectName, description: "SD-only PM acceptance lifecycle",
       buyerId, basisType: "buyer_agreement", basisReference: "SD-AGREEMENT-001",
       settlementUnit: "MT", targetQuantity: 125,
       commercialTerms: { namespace: "SD-", scenario: "acceptance" },
@@ -385,6 +354,6 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
   it("establishes and finalizes the real request-scoped RLS transaction on the API path", async () => {
     const result = await request("/api/v1/__sd_acceptance_transaction_probe__", authToken);
     expect(result.status).toBe(404);
-    expect(result.body).not.toHaveProperty("code", "RLS_TRANSACTION_SETUP_FAILED");
+    expect(result.body?.code).not.toBe("RLS_TRANSACTION_SETUP_FAILED");
   });
 });

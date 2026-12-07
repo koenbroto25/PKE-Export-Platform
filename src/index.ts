@@ -7720,11 +7720,18 @@ app.post("/api/v1/admin/pm-appointments", requireAuth, requireAdmin, async (req:
 });
 
 app.patch("/api/v1/admin/pm-appointments/:appointmentId", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
-  const appointmentId=req.params.appointmentId as string;
-  const status=req.body?.status;
+  const rawAppointmentId=req.params.appointmentId;
+  const appointmentId=typeof rawAppointmentId==="string"?rawAppointmentId.trim():"";
+  const status=typeof req.body?.status==="string"?req.body.status.trim():"";
   const reason=typeof req.body?.reason==="string"?req.body.reason.trim():"";
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i.test(appointmentId)||!["active","suspended","revoked"].includes(status)||reason.length<5)
-    return res.status(400).json({error:"Appointment ID, supported status, and audit reason are required.",code:"INVALID_PM_APPOINTMENT_STATUS"});
+  const invalidFields:string[]=[];
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appointmentId)) invalidFields.push("appointmentId");
+  if(!["active","suspended","revoked"].includes(status)) invalidFields.push("status");
+  if(reason.length<5) invalidFields.push("reason");
+  if(invalidFields.length>0) {
+    req.logger?.warn?.("Rejected PM appointment status input",{invalidFields,bodyPresent:!!req.body});
+    return res.status(400).json({error:"Appointment ID, supported status, and audit reason are required.",code:"INVALID_PM_APPOINTMENT_STATUS",invalidFields});
+  }
   try {
     const {rows}=await req.db.query("SELECT * FROM public.pke_admin_set_pm_appointment_status($1::uuid,$2::text,$3::text)",[appointmentId,status,reason]);
     return res.json({appointment:rows[0]});
@@ -7936,7 +7943,8 @@ app.post("/api/v1/projects/:id/role-templates/:roleCode/activate", requireAuth, 
       templateVersion: template.templateVersion,
       permissionCodes: grantedRows.map((row: any) => row.code),
     });
-  } catch {
+  } catch (error:any) {
+    req.logger?.error?.("Project role template activation failed",{code:typeof error?.code==="string"?error.code:"UNKNOWN"});
     return res.status(500).json(internalServerErrorPayload());
   }
 });

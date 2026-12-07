@@ -40,7 +40,7 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
     expect(insertColumns).not.toContain("status");
     expect(captureRoute).not.toContain("INSERT INTO tracking_events (truck_trip_id, event_type, checker_id, latitude, longitude, gps_accuracy, source, capture_timestamp, notes, idempotency_key, status");
     expect(captureRoute).toContain("SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1");
-    expect(captureRoute).toContain("Avoid INSERT ... RETURNING");
+    expect(captureRoute).toContain("Read in a separate statement so the row is visible");
     expect(captureRoute).toContain("database guard owns the initial state");
   });
 

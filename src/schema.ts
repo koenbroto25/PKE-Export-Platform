@@ -421,11 +421,15 @@ export const inventory_movements = pgTable("inventory_movements", {
   destination_location: text("destination_location"),
   reason: text("reason"),
   actor_id: uuid("actor_id").notNull().references(() => users.id),
-  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  timestamp: timestamp("timestamp", { withTimezone: true }).notNull().defaultNow(),
   reference_id: uuid("reference_id"),
   reference_type: text("reference_type"),
   status: text("status").notNull().default("posted"),
-  created_at: timestamp("created_at").defaultNow(),
+  reversal_of_movement_id: uuid("reversal_of_movement_id"),
+  idempotency_key: text("idempotency_key").notNull(),
+  movement_group_id: uuid("movement_group_id"),
+  evidence_object_key: text("evidence_object_key"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 // Finance entities (P07)

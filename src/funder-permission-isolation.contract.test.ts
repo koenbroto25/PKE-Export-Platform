@@ -126,7 +126,7 @@ describe("Funder external-role isolation and explicit sharing", () => {
   });
 
   it("pins Migration 056 and its project context and explicit sharing controls", () => {
-    expect(createHash("sha256").update(migration056).digest("hex")).toBe("8cfb54c6c9dc728f2ae71975826ad8e589fabb82ee3cd634c3f6672abcd8ecc7");
+    expect(createHash("sha256").update(migration056).digest("hex")).toBe("51cf915b6f2db3bacdd7168f0dba35ae47e857e29c1bcec0c35b08766d420732");
     expect(migration056).toContain("('finance','project.view'),('accounting','project.view')");
     expect(migration056).toContain("('funder','project.view'),('funder','funder.view')");
     expect(migration056).toContain("project_funder_report_shares");

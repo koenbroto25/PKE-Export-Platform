@@ -5815,7 +5815,7 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
   const { truckTripId, eventType, latitude, longitude, gpsAccuracy, source, captureTimestamp, notes, idempotencyKey } = req.body ?? {};
   const actorId = req.user?.id;
   const normalizedKey = typeof idempotencyKey === "string" ? idempotencyKey.trim() : "";
-  if (!truckTripId || !eventType || latitude === undefined || longitude === undefined || gpsAccuracy === undefined ||
+  if (typeof truckTripId !== "string" || !p16UuidPattern.test(truckTripId) || !eventType || latitude === undefined || longitude === undefined || gpsAccuracy === undefined ||
       typeof actorId !== "string" || normalizedKey.length < 8 || normalizedKey.length > 200) {
     return res.status(400).json({ error: "Required fields: truckTripId, eventType, latitude, longitude, gpsAccuracy and idempotencyKey (8-200 chars).", code: "INVALID_TRACKING_EVENT" });
   }

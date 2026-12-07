@@ -15334,3 +15334,37 @@ Direct Production read-only query:
 - Production still has 23 active users without linked Neon Auth IDs, 0 PM appointments, and 0 Project PM ownership records. These are unresolved customer-readiness gates, not CI failures.
 - No Production schema, grant, Auth setting, identity mapping, or operational row was changed in this phase. No explicit Vercel deployment or promotion was initiated; GitHub reports a pending Vercel status on pushed commits, which has not been opened or promoted.
 - No new Git/Neon branch was created. Customer handover remains NOT READY until isolated database acceptance and the separate Auth/PM/role gates pass.
+
+
+## PHASE A10 — Acceptance Run #5 synthetic namespace false-positive correction (7 December 2026)
+
+**Run #5 failure — FACT VERIFIED FROM GITHUB ACTION LOG:**
+- Manual workflow run 47796551483 (run #5), commit ab9289783d6e91764f3a1f88f8e669c7e2bf1826, branch main, completed with FAILURE.
+- PostgreSQL 18.7 client install/version verification, dependency install, acceptance runner syntax/typecheck, and all three existing pg_dump-filter tests passed.
+- Schema restore completed. Provisioning then stopped at: SD-176 acceptance fixture failed its synthetic namespace check. The API/RLS step was skipped.
+- This is distinct from the earlier Neon cloud_admin default-ACL failure; that earlier blocker was passed in run #5.
+
+**Root cause — FACT VERIFIED AGAINST THE SOURCE FIXTURE IN NEON:**
+- The approved source scenario SD-176-ALL-MODULES exists exactly once for synthetic project ID d0000000-0000-4000-8000-000000000002, is marked simulation_only=true and scenario_status=simulation.
+- Its graph node/edge IDs, project/module IDs, and backtest case IDs carry the SD- prefix.
+- The fixture deliberately contains export_documents.checksum = SIMULATED-NOT-A-REAL-HASH, a non-real checksum sentinel. The old validator searched the entire serialized graph/assumptions for any REAL- substring and incorrectly rejected this approved sentinel.
+- This was a validator false positive, not evidence of real business data in the fixture. No Production data or database state was modified during the read-only diagnosis.
+
+**Narrowly scoped code correction committed to main:**
+- Added scripts/test-db/synthetic-namespace.mjs with validateSyntheticNamespace(payload).
+- The validator requires exactly one exact approved checksum sentinel, normalizes only that sentinel for the namespace check, requires SD-, and rejects any remaining REAL- marker.
+- Added scripts/test-db/synthetic-namespace.test.mjs to cover approved sentinel acceptance, rejection of a real-looking identifier, rejection of a payload without SD namespace, and rejection of missing/duplicated checksum sentinel.
+- Updated scripts/test-db/provision-acceptance-schema.mjs to validate scenario identity, name, product, graph, source evidence, and assumptions through the dedicated helper instead of the broad substring check.
+- Updated package.json verify:acceptance-scripts to execute both the pg_dump filter and synthetic namespace regression suites.
+- Corrected the duplicate-sentinel test to place the second checksum under a nested object, since duplicate keys in a JavaScript object literal cannot be represented.
+- Commits: 2c8c82f7 (validator), 5719728a (initial regression suite), e5d598d2 (provisioner integration), 07c990a8 (CI wiring), b4e7c9c7 (nested duplicate-sentinel regression correction).
+- These changes are on the existing main branch. GitHub Actions must still execute them; do not claim the new regression suite or database acceptance is green until the new CI and manual acceptance runs complete.
+
+**Next gates:**
+1. Confirm Unit Tests / Dependency Audit run the new validator and its four regression cases successfully.
+2. Manually dispatch PKE Isolated Database Acceptance on main with confirm_acceptance_database=true.
+3. Confirm schema-only restore, source/target relation inventory digest, platform reference/config data digests, and the exact SD-176 fixture all pass.
+4. Continue to the actual app_runtime_secure least-privilege preflight and production-handler API/RLS smoke tests. Fix only the isolated pke_acceptance test environment.
+5. Do not apply Migration 125 to Production without the owner's explicit approval of the exact SQL and SHA-256. Keep real Auth identity linking and operational business rows untouched.
+
+**Safety:** No Production schema, grants, Auth configuration, customer identities, or operational business rows were changed. No new Git or Neon branch was created. No Vercel deployment was initiated. Customer handover remains NOT READY until database-backed API/RLS acceptance and the independent Auth/PM/role readiness gates have PASS evidence.

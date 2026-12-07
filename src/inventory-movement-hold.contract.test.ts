@@ -7,6 +7,13 @@ const holdRoute = api.slice(api.indexOf('app.post("/api/v1/inventory-holds"'), a
 const movementRoute = api.slice(api.indexOf('app.post("/api/v1/inventory-movements"'), api.indexOf("// ============================================\n// Inventory reservations"));
 
 describe("Inventory movement and hold API contracts", () => {
+  it("creates new inventory lots with zero balance and routes opening stock through the ledger", () => {
+    expect(lotCreateRoute).toContain("OPENING_STOCK_MOVEMENT_REQUIRED");
+    expect(lotCreateRoute).toContain("VALUES ($1::uuid, $2::uuid, 0, $3, $4, 'incoming'");
+    expect(lotCreateRoute).toContain("status !== \"incoming\"");
+    expect(lotCreateRoute).toContain("inventory.create");
+  });
+
   it("replays an identical inventory hold idempotently for the same actor", () => {
     expect(holdRoute).toContain("SELECT * FROM inventory_holds WHERE idempotency_key = $1::text LIMIT 1");
     expect(holdRoute).toContain("Number(prior.held_quantity ?? prior.quantity) === quantity");

@@ -73,7 +73,7 @@ describe("Project work item task engine contract", () => {
     expect(api).toContain('["assign","escalate","submit","block","resolve","close"].includes(action)');
     expect(api).toContain("Tugas menunggu review PM: ");
     expect(api).toContain("Tugas terblokir: ");
-    expect(api).toContain('eventType === "checkpoint" ? "verify_checkpoints"');
+    expect(api).toContain('normalizedEventType === "checkpoint" ? "verify_checkpoints"');
     expect(migration).toContain("event_type = 'checkpoint' AND public.pke_has_truck_trip_permission(truck_trip_id, 'verify_checkpoints')");
     expect(api).toContain('const targetRole = notifyPm ? "pm" : roleCode');
     expect(api).toContain("work_item_id, recipient_user_id");

@@ -67,5 +67,7 @@ jobs:
         run: npm run provision:acceptance-schema
       - name: Apply checksum-pinned Migration 126 only to isolated acceptance database
         run: node scripts/test-db/apply-acceptance-migration-126.mjs
+      - name: Apply additive canonical permission Migration 127 only to isolated acceptance database
+        run: psql "$PKE_ACCEPTANCE_OWNER_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/127_canonical_permission_catalog_completion.sql
       - name: Run isolated real API and RLS smoke tests
         run: npm run test:acceptance

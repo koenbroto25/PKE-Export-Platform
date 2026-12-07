@@ -15501,3 +15501,33 @@ Direct Production read-only query:
 **Next gate:** after manual dispatch, inspect the latest acceptance logs for the redacted `errorMessage` from Pool initialization; resolve the actual failure and repeat until API/RLS acceptance tests execute and pass.
 
 **Safety:** No Production DB writes, schema/grant/Auth/identity changes, migrations, new branches, or Vercel deployments were performed.
+
+
+## PHASE A18 — Acceptance Run #11: stale JavaScript runtime-security module fixed; Vercel Git auto-build paused (7 December 2026)
+
+**Run #11 evidence — GitHub Actions run 47823317209, commit 866fd1c03d820e7b13e31296a9c1910e559512a8:**
+- Schema-only acceptance provisioning passed: 202 relations, 186 functions, 545 policies, 130 triggers; platform reference/config row counts matched; exactly one synthetic fixture SD-176-ALL-MODULES; operational business rows copied = 0.
+- Runtime preflight passed against isolated pke_acceptance as app_runtime_secure: superuser=false, BYPASSRLS=false, CREATEDB=false, CREATEROLE=false; allowlist SELECT=true and INSERT/UPDATE/DELETE=false.
+- API/RLS test discovery failed before any scenario ran. The bounded/redacted diagnostic identifies the cause: (0 , __vite_ssr_import_10__.normalizePostgresSslMode) is not a function. This is not a Neon connection, SSL, grant, or quota error.
+
+**Root cause — confirmed from source and runtime evidence:**
+- src/index.ts imports normalizePostgresSslMode from ./runtime-security.js.
+- The authoritative TypeScript module src/runtime-security.ts exported this helper, but the checked-in JavaScript sibling src/runtime-security.js did not.
+- Vitest ESM resolution loaded the JavaScript sibling, so the named import was undefined and Pool setup threw a TypeError before opening a database connection.
+
+**Correction committed to existing main:**
+- Commit 1c7c2d60ea19c0a5c1dd6f465c1ff36c03d579de adds the same strict PostgreSQL SSL-mode normalization export to src/runtime-security.js, preserving URL validation and mapping legacy prefer, require, and verify-ca aliases to verify-full.
+- Commit e6383fc93c7989588a127c402dc604fb135548d1 adds a regression assertion exercising both TypeScript and JavaScript module exports, so the stale-sibling mismatch is detected by Unit Tests.
+- No SSL checks, role checks, RLS rules, or fail-closed startup controls were weakened.
+
+**Vercel deployment suppression:**
+- Team apphubsite is on Hobby. Vercel rejected the deployment-policy API with 403 pro_plan_required; deployment policies require Pro/Enterprise.
+- Applied the Hobby-compatible project setting commandForIgnoringBuildStep = exit 0 to project pke-export-platform. This makes Git-triggered builds skip rather than consume build executions. Project and domains were not deleted or paused. Verify this remains effective by checking the next Git event/deployment history; no new deployment was intentionally created.
+- No Vercel deployment or promotion was initiated.
+
+**Validation status at time of update:**
+- Unit Tests and Dependency Audit were queued/running for commits 1c7c2d60 and e6383fc9; they are not yet recorded as PASS here.
+- Acceptance run #11 remains failed on the older pre-fix commit. A new isolated acceptance dispatch against latest main is still required to prove that all 13 API/RLS scenarios execute and pass.
+- The connected GitHub action set has no workflow-dispatch operation; do not claim a new acceptance run was started by the assistant.
+
+**Safety:** No Production DB data, schema, grants, Auth configuration, customer identity mapping, or business rows were changed. No Production migration was applied. Work remains on main; no new branch was created. Customer handover remains NOT READY pending fresh CI and isolated acceptance evidence.

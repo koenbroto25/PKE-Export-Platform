@@ -26,6 +26,6 @@ test("rejects fixtures without SD namespace", () => {
 test("fails closed if the approved checksum sentinel is missing or duplicated", () => {
   const fixture = { scenario_code: "SD-176", checksum: "SIMULATED-NOT-A-REAL-HASH" };
   assert.equal(validateSyntheticNamespace(fixture), true);
-  fixture.other_checksum = "SIMULATED-NOT-A-REAL-HASH";
+  fixture.extra = { checksum: "SIMULATED-NOT-A-REAL-HASH" };
   assert.throws(() => validateSyntheticNamespace(fixture), /exactly one/);
 });

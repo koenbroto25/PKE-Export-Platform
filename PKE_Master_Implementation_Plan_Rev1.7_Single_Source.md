@@ -16071,3 +16071,11 @@ Direct Production read-only query:
 - A controlled direct diagnostic confirmed that the synthetic Transport Manager has `record_truck_trips`, the trip is active, and the policy helper returns true when evaluated independently under the runtime role. This does not prove the INSERT row check succeeds in the request transaction.
 - Added acceptance-only request context diagnostics (database role, session role, request GUC, resolved principal, checker-ID match and trip permission) immediately before the INSERT. The diagnostic is excluded from Production responses. The next isolated run must provide this context to determine whether the API principal and request transaction are aligned.
 - Normal Unit Tests and Dependency Audit passed on the diagnostic code commit `a91e5301db79af2ee44e1478c8ab9621a8cbd53e`; the earlier diagnostic attempt failed its static TypeScript check because the permission variable was out of scope. That scope error was corrected before this passing run.
+
+
+### A31 tracking RLS root cause and corrective patch (8 December 2026)
+- The request-context diagnostics proved the API request is using `app_runtime_secure`, the request GUC and resolved PKE principal match the maker identity, the maker/checker ID comparison is true, and the trip permission helper returns true for `record_truck_trips`.
+- A controlled runtime-role reproduction then isolated the issue: `INSERT ... RETURNING *` is rejected by the table's self-referential SELECT RLS policy, while the same INSERT without `RETURNING` succeeds and a separate SELECT after the insert reads the new row successfully.
+- Corrected the tracking API to insert without `RETURNING`, then perform a separate project-scoped SELECT using the idempotency key. Exact replay and conflicting-payload checks remain unchanged. This preserves RLS and does not weaken permissions.
+- Updated the tracking API contract test to prevent reintroducing the RLS-sensitive `RETURNING` pattern.
+- This is a code-level root cause with a successful isolated SQL reproduction. The next real API acceptance run must verify capture, replay, independent review, and persisted checker/audit data before the tracking slice can be marked passed.

@@ -15984,3 +15984,24 @@ Direct Production read-only query:
 - Tracking test initially used a Platform Admin token that did not carry the Project-scoped `record_truck_trips` permission. This correctly returned 403; the test now provisions two synthetic Project-assigned Transport Manager identities so capture and independent review exercise the intended permission boundary without weakening authorization.
 - Warehouse receipt create, exact idempotent replay, maker-checker rejection, independent verification and database-generated receipt movement all executed successfully. The initial assertion compared PostgreSQL numeric `10.00` to string `10`; assertions now compare numeric values.
 - The rerun must prove tracking event capture/replay/review, warehouse receipt verification, auto-posted receipt movement, inventory issue idempotency and final lot balance. No success claim until the rerun finishes.
+
+
+## PHASE A31 — Canonical permission catalogue reconciliation (8 December 2026)
+
+### Finding
+- Compared every `permissionCode` referenced by all 39 source-controlled canonical role templates with `public.permissions` in Production `neondb`.
+- The catalogue contains 155 distinct canonical permission codes; only 56 were present. **99 were missing**, including dispatch, audit findings, HSE, PKS, shipping, warehouse, regulatory and other role permissions.
+- This is a real role-activation blocker, not a test-only issue. Do not grant Admin permissions as a workaround.
+
+### Corrective package
+- Prepared `migrations/127_canonical_permission_catalog_completion.sql`.
+- Migration 127 inserts the complete 155-code catalogue with `ON CONFLICT (code) DO NOTHING`; existing rows and active flags are preserved.
+- It creates no project roles, project memberships, user grants or role-permission assignments. Therefore it adds permission metadata only and does not grant any account new access by itself.
+- Added a contract test proving every canonical role permission is represented and the migration contains no grant or delete/update statements.
+- Isolated acceptance workflow applies Migration 127 only to `pke_acceptance` after Migration 126, then reruns the real tracking, warehouse and inventory API tests.
+- Production `neondb` has **not** been changed. Migration 127 remains prepared and requires controlled Production release application before role activation in Production can be considered complete.
+
+### Evidence
+- Latest full unit/build/browser CI on commit `0e08c7c0abe6551194bbe89dede77f4df888f260`: SUCCESS (42 CI steps).
+- Latest real API acceptance before Migration 127: 15/16 tests passed; warehouse receipt and inventory issue lifecycle passed, tracking was blocked because the canonical `transport_manager` role could not activate while six of its permission codes were absent. This finding is part of the 99-code gap above.
+- Next isolated acceptance rerun is expected to prove all 16 scenarios after Migration 127; no pass claim until its final log and DB checks complete.

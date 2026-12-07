@@ -16063,3 +16063,11 @@ Direct Production read-only query:
 - A direct runtime-role RLS diagnostic reports that the policy predicate's permission helper returns true, yet the insert is still rejected by the tracking_events INSERT policy. This narrows the issue to the actual request-scoped principal/context or row-check path, not missing catalogue entries.
 - Added a response diagnostic payload that is emitted only when `PKE_ACCEPTANCE_TEST_MODE=true`; production responses remain generic and do not expose database details. The next isolated run must capture the exact SQLSTATE/constraint/table/column before a code correction is selected.
 - Acceptance evidence after the migration update: all role-template activation checks passed; warehouse receipt/inventory scenario passed; tracking remains the sole failing test in this API smoke suite. Do not mark API acceptance green yet.
+
+
+### A31 tracking RLS acceptance — latest evidence
+- The latest isolated run passed the canonical role-template activation matrix (all 38 project-scoped templates), PM governance lifecycle, Funder report-share lifecycle, warehouse receipt, and inventory issue flow.
+- Tracking POST still fails with SQLSTATE `42501`: `new row violates row-level security policy for table tracking_events`. The failure is inside the actual API transaction; it is not an absent permission catalogue or a missing trip.
+- A controlled direct diagnostic confirmed that the synthetic Transport Manager has `record_truck_trips`, the trip is active, and the policy helper returns true when evaluated independently under the runtime role. This does not prove the INSERT row check succeeds in the request transaction.
+- Added acceptance-only request context diagnostics (database role, session role, request GUC, resolved principal, checker-ID match and trip permission) immediately before the INSERT. The diagnostic is excluded from Production responses. The next isolated run must provide this context to determine whether the API principal and request transaction are aligned.
+- Normal Unit Tests and Dependency Audit passed on the diagnostic code commit `a91e5301db79af2ee44e1478c8ab9621a8cbd53e`; the earlier diagnostic attempt failed its static TypeScript check because the permission variable was out of scope. That scope error was corrected before this passing run.

@@ -16199,7 +16199,7 @@ Direct Production read-only query:
 - Dependency Audit workflow 47947320992: SUCCESS.
 - Isolated API/RLS acceptance workflow 47946044462: SUCCESS, 17/17 tests in 186.78 seconds. It applied checksum-pinned Migrations 126/127/128/129/130 only to pke_acceptance and confirmed Production database unchanged. The 38 canonical Project role templates activated through the real API/RLS path.
 - The acceptance path verified assigned Driver trip visibility, own tracking event capture/readback, independent review, denial of an unassigned trip, warehouse receipt idempotency, immutable inventory movement, PM appointment-first project creation, Buyer/Finance/Funder scope and request-scoped RLS.
-- The latest main commit after the complete CI is 8426675d4c0b68c8fd896e9b5b8c928814ce1d34. Changes after the completed test run are release-manifest wording only; no application source or migration SQL changed.
+- The application source/test commit verified by the complete CI is f3ece68f485da0455bf5b8b4ebfad455b34c9fd1. Subsequent commits 8426675d4c0b68c8fd896e9b5b8c928814ce1d34 and 08c3e85a3ce0ec6426623ee31246c0c2275b66e6 changed only release-manifest/master-plan documentation; no application source or migration SQL changed after the green run.
 
 ### B. Updated P27 vertical-slice evidence
 - P27 remains 17 slices: 4 pass, 11 partial, 0 gap, 0 blocked, 2 out-of-scope. The matrix has been updated with the new 17/17 real API/RLS evidence for Warehouse receipt/inventory and Driver assigned-trip tracking, plus the full 42-persona loopback browser coverage.

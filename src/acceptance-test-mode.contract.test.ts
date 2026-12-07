@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { isAcceptanceTestDatabaseUrl, isTestMode } from "./auth.js";
 
 const original = {
@@ -48,5 +50,31 @@ describe("acceptance-only ephemeral JWT boundary", () => {
     process.env.NODE_ENV = "test";
     process.env.PKE_ACCEPTANCE_TEST_MODE = "false";
     expect(isTestMode()).toBe(false);
+  });
+});
+
+
+describe("isolated acceptance database provisioning safety contract", () => {
+  const provisioner = readFileSync(join(process.cwd(), "scripts/test-db/provision-acceptance-schema.mjs"), "utf8");
+  const workflow = readFileSync(join(process.cwd(), ".github/workflows/pke-acceptance-database.yml"), "utf8");
+
+  it("resumes only a complete schema restore and makes reference/config/SD fixtures idempotent", () => {
+    expect(provisioner).toContain("if (existing === 0)");
+    expect(provisioner).toContain("existing < sourceRelations - 5");
+    expect(provisioner).toContain("ON CONFLICT DO NOTHING");
+    expect(provisioner).toContain("tableDigest(sourcePool, table)");
+    expect(provisioner).toContain("Existing SD acceptance Project fixture does not match");
+    expect(provisioner).toContain("Existing SD-176 scenario fixture does not match");
+    expect(provisioner).not.toMatch(/\\b(DROP\\s+SCHEMA|DROP\\s+TABLE|TRUNCATE)\\b/i);
+  });
+
+  it("keeps database acceptance manual, serialized, and isolated from normal CI pushes", () => {
+    expect(workflow).toContain("workflow_dispatch:");
+    expect(workflow).toContain("confirm_acceptance_database");
+    expect(workflow).toContain("cancel-in-progress: false");
+    expect(workflow).not.toMatch(/^\\s{2}(push|pull_request):/m);
+    expect(workflow).toContain("PKE_ACCEPTANCE_SOURCE_DATABASE_URL");
+    expect(workflow).toContain("PKE_ACCEPTANCE_OWNER_DATABASE_URL");
+    expect(workflow).toContain("PKE_ACCEPTANCE_RUNTIME_DATABASE_URL");
   });
 });

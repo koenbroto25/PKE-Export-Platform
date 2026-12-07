@@ -5437,31 +5437,28 @@ app.get("/api/v1/truck-trips", requireAuth, async (req: express.Request, res: ex
 });
 
 app.post("/api/v1/truck-trips", requireAuth, async (req: express.Request, res: express.Response) => {
-  const { projectId, transportLegId, licensePlate, driverName, pksSiteId, vehicleId, departureTime, arrivalTime } = req.body;
-  if (!projectId || !transportLegId || !licensePlate) {
-    return res.status(400).json({ error: "Required fields: projectId, transportLegId, licensePlate" });
-  }
-  if (!(await requireProjectPermission(req, res, projectId, "record_truck_trips"))) return;
+  const { projectId, transportLegId, licensePlate, driverName, driverUserId, pksSiteId, vehicleId, departureTime, arrivalTime } = req.body;
+  if (!projectId || !transportLegId || !licensePlate) return res.status(400).json({ error: "Required fields: projectId, transportLegId, licensePlate" });
+  if (!(await requireProjectPermission(req, res, projectId, "logistics.create"))) return;
+  if (driverUserId !== undefined && driverUserId !== null && (typeof driverUserId !== "string" || !p16UuidPattern.test(driverUserId))) return res.status(400).json({ error: "driverUserId must be a valid UUID.", code: "INVALID_DRIVER_ASSIGNMENT" });
   try {
-    // Validate that the transport leg exists and belongs to the same project
-    const { rows: legRows } = await req.db.query(
-      `SELECT id, project_id FROM transport_legs WHERE id = $1::uuid`,
-      [transportLegId],
-    );
-    if (legRows.length === 0) {
-      return res.status(400).json({ error: "Invalid transport leg: transport leg not found" });
-    }
-    if (legRows[0].project_id !== projectId) {
-      return res.status(400).json({ error: "Invalid transport leg: transport leg does not belong to the specified project" });
+    const { rows: legRows } = await req.db.query("SELECT id, project_id FROM transport_legs WHERE id = $1::uuid", [transportLegId]);
+    if (legRows.length === 0) return res.status(400).json({ error: "Invalid transport leg: transport leg not found" });
+    if (legRows[0].project_id !== projectId) return res.status(400).json({ error: "Invalid transport leg: transport leg does not belong to the specified project" });
+    if (driverUserId) {
+      const { rows: helperRows } = await req.db.query("SELECT public.pke_is_active_project_role_member($1::uuid,$2::uuid,$3::text) AS assigned", [projectId, driverUserId, "driver"]);
+      if (helperRows[0]?.assigned !== true) return res.status(422).json({ error: "Selected user does not have an active Driver assignment in this Project.", code: "DRIVER_ASSIGNMENT_REQUIRED" });
     }
     const { rows } = await req.db.query(
-      `INSERT INTO truck_trips (project_id, transport_leg_id, license_plate, driver_name, pks_site_id, vehicle_id, departure_time, arrival_time, status, created_at, updated_at)
-       VALUES ($1::uuid, $2::uuid, $3, $4, $5::uuid, $6::uuid, $7::timestamptz, $8::timestamptz, 'scheduled', now(), now()) RETURNING *`,
-      [projectId, transportLegId, licensePlate, driverName || null, pksSiteId || null, vehicleId || null, departureTime || null, arrivalTime || null],
+      "INSERT INTO truck_trips (project_id,transport_leg_id,license_plate,driver_name,driver_user_id,pks_site_id,vehicle_id,departure_time,arrival_time,status,created_at,updated_at) VALUES ($1::uuid,$2::uuid,$3,$4,$5::uuid,$6::uuid,$7::uuid,$8::timestamptz,$9::timestamptz,$10,now(),now()) RETURNING *",
+      [projectId, transportLegId, licensePlate, driverName || null, driverUserId || null, pksSiteId || null, vehicleId || null, departureTime || null, arrivalTime || null, "scheduled"],
     );
-    res.status(201).json({ truckTrip: rows[0] });
+    return res.status(201).json({ truckTrip: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create truck trip" });
+    const dbError = error as any;
+    if (dbError?.code === "42703" || dbError?.code === "42883") return res.status(503).json({ error: "Assigned Driver trip schema is not installed.", code: "DRIVER_ASSIGNMENT_SCHEMA_REQUIRED" });
+    if (dbError?.code === "23514" || dbError?.code === "23503") return res.status(422).json({ error: "Driver assignment is invalid for this Project.", code: "DRIVER_ASSIGNMENT_REQUIRED" });
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -5497,7 +5494,7 @@ app.patch("/api/v1/truck-trips/:id", requireAuth, async (req: express.Request, r
       [req.params.id],
     );
     if (scopeRows.length === 0) return res.status(404).json({ error: "Truck trip not found." });
-    if (!(await requireProjectPermission(req, res, scopeRows[0].project_id, "record_truck_trips"))) return;
+    if (!(await requireProjectPermission(req, res, scopeRows[0].project_id, "logistics.update"))) return;
     const projectId = scopeRows[0].project_id as string;
     const { rows } = await req.db.query(
       `UPDATE truck_trips

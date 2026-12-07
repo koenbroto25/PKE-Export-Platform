@@ -15651,3 +15651,14 @@ Direct Production read-only query:
 
 **Remaining operational note:** Neon manual snapshot creation remains blocked by the project's snapshot limit; the available manual snapshot predates these migrations. Do not represent it as a fresh pre-migration backup. No Vercel deployment, payment execution, real identity linking, or Production business-data test write was performed.
 
+
+
+## PHASE A24 — Neon Production snapshot rotation completed (7 December 2026)
+
+- Removed the previous manual snapshot `P35-current-production-110-20261128` (`snap-dark-lake-b3mzs0ro`) after owner instruction to replace the old snapshot.
+- Created a fresh manual snapshot from the verified Production branch `br-damp-shape-b3xlh4nr` in project `purple-base-63944903`.
+- New snapshot: `PKE-production-post-migrations-056-125-20261207` (`snap-tiny-river-b3n5palp`).
+- Created at `2026-12-07T14:15:42Z` (UTC), after successful Production application and verification of Migrations 056 and 125.
+- Post-creation inventory verification returned exactly this one manual snapshot, confirming the previous snapshot was removed and the replacement is present.
+- This snapshot is the new post-migration recovery point. It does not retroactively provide a pre-migration recovery point; the prior snapshot was deliberately removed as requested.
+

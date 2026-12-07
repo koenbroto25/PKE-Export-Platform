@@ -23,11 +23,27 @@ export default function FieldCapturePage({ projectId, activeUser, manualTrialMod
   const [canReviewSubmissions,setCanReviewSubmissions]=useState(false);
   const [busy, setBusy] = useState(false);
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : false);
+  const draftScopeRef = useRef('');
+  const activeSyncIds = useRef<Set<string>>(new Set());
 
   const refreshDrafts = async () => {
-    if (!activeUser?.id || !projectId) { setDrafts([]); return; }
-    try { setDrafts(await listFieldDrafts(String(activeUser.id), projectId)); }
-    catch (e) { onNotice('error', e instanceof Error ? e.message : 'Draft lokal tidak dapat dibaca.'); }
+    const principalId = String(activeUser?.id ?? '');
+    const currentProjectId = String(projectId ?? '');
+    if (!principalId || !currentProjectId) { draftScopeRef.current = ''; setDrafts([]); return; }
+    const scopeKey = `${principalId}:${currentProjectId}`;
+    const firstLoadForScope = draftScopeRef.current !== scopeKey;
+    if (firstLoadForScope) draftScopeRef.current = scopeKey;
+    try {
+      let rows = await listFieldDrafts(principalId, currentProjectId);
+      if (firstLoadForScope) {
+        const interrupted = rows.filter(d => d.status === 'syncing' && !activeSyncIds.current.has(d.id));
+        for (const draft of interrupted) {
+          await saveFieldDraft({ ...draft, status: 'failed', lastError: 'Sync sebelumnya terputus sebelum receipt lokal tersimpan. Retry aman: server menggunakan idempotency key untuk mencegah submission ganda.' });
+        }
+        if (interrupted.length) rows = await listFieldDrafts(principalId, currentProjectId);
+      }
+      if (draftScopeRef.current === scopeKey) setDrafts(rows);
+    } catch (e) { onNotice('error', e instanceof Error ? e.message : 'Draft lokal tidak dapat dibaca.'); }
   };
 
   useEffect(() => {
@@ -99,6 +115,7 @@ export default function FieldCapturePage({ projectId, activeUser, manualTrialMod
     if(!online) throw new Error('Tidak dapat sync saat offline.');
     if(!activeUser?.id||!projectId) throw new Error('User dan Project aktif diperlukan.');
     if(draft.status==='synced') return 'synced';
+    activeSyncIds.current.add(draft.id);
     let workingDraft:FieldDraft={...draft,status:'syncing',lastError:undefined};
     await saveFieldDraft(workingDraft);
     await refreshDrafts();
@@ -129,6 +146,8 @@ export default function FieldCapturePage({ projectId, activeUser, manualTrialMod
       const message=e instanceof Error?e.message:'Sync gagal.';
       await saveFieldDraft({...workingDraft,status,lastError:message});
       return status;
+    } finally {
+      activeSyncIds.current.delete(draft.id);
     }
   };
   const syncOne = async (draft:FieldDraft) => {

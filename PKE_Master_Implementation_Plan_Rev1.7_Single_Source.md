@@ -16025,3 +16025,14 @@ Direct Production read-only query:
 ### Release status
 - Production still has 32 canonical permission codes missing and 112 allowlist pairs missing. Migrations 127 and 128 are prepared but not applied to Production.
 - Until both are applied in the controlled Production release window, Production role activation is not complete. Do not work around this by broadening Admin permissions.
+
+
+## PHASE A33 — Acceptance overlay-aware provisioning and all-role activation proof
+
+- The first rerun after Migrations 127/128 was blocked before tests because the schema provisioner required exact equality for reference tables and rejected the approved additive acceptance overlays.
+- Updated the provisioner to reconcile every Production baseline row exactly while permitting only:
+  - Migration 127 permission rows whose code, name, description and active flag match the migration package.
+  - Migration 128 allowlist pairs that map through `pke_project_role_policy` to a canonical role permission pair in the migration package.
+- Any missing or changed Production reference row, unknown permission overlay, unknown allowlist pair or unexpected schema difference still fails closed. Existing synthetic business fixtures are preserved.
+- Added an API acceptance loop for all **38 project-scoped canonical role templates**. It verifies the PM can activate each template through the real API and that every canonical permission is persisted; the platform-only Admin template is deliberately excluded.
+- Next acceptance run includes Migrations 126/127/128, tracking capture/replay/maker-checker, warehouse receipt/auto-posted stock, inventory issue/replay/final balance, and all 38 project role template activations.

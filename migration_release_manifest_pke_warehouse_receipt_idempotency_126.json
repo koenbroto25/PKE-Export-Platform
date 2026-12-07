@@ -22,7 +22,7 @@
     {
       "migration_number": 126,
       "filename": "126_warehouse_receipt_idempotency.sql",
-      "sha256": "81924327f0b1e70d35c58f77a9f25571f12cf758681b701401d3d1268671385e",
+      "sha256": "51a6d7cd75baa1d6b18fb38c1257d883ef9c9b3d83a62c22025bc079e0ea8a98",
       "status": "prepared",
       "source_sha_verified": true,
       "application_status": "not_applied"
@@ -37,7 +37,8 @@
     "duplicate non-null keys are prevented by project-scoped unique index",
     "database check constraint validates idempotency key length",
     "Production migration remains unapplied until exact owner approval",
-    "database BEFORE INSERT guard rejects missing, blank and out-of-range idempotency keys"
+    "database BEFORE INSERT guard rejects missing, blank and out-of-range idempotency keys",
+    "receipt creator can read only their own receipt for idempotent replay without broadening Project visibility"
   ],
   "safety": "Prepared release only; no Production/UAT migration application and no business data changes.",
   "production_schema_observation": {

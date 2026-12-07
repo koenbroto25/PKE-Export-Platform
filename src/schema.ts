@@ -382,6 +382,9 @@ export const warehouse_receipts = pgTable("warehouse_receipts", {
   check_timestamp: timestamp("check_timestamp").notNull(),
   received_at: timestamp("received_at").notNull().defaultNow(),
   status: text("status").notNull().default("pending"),
+  reviewed_by: uuid("reviewed_by").references(() => users.id),
+  reviewed_at: timestamp("reviewed_at"),
+  idempotency_key: text("idempotency_key"),
   created_at: timestamp("created_at").defaultNow(),
   updated_at: timestamp("updated_at").defaultNow(),
 });

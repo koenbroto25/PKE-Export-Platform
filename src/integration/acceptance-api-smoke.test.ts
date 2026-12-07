@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import crypto, { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import app, { ensureRuntimeReady } from "../index.js";
@@ -12,19 +12,44 @@ let authToken = "";
 let authUserId = "";
 let pkeUserId = "";
 let pmAuthUserId = "";
+let pmEmail = "";
 let pmPkeUserId = "";
 let pmToken = "";
 let buyerId = "";
 let appointmentId = "";
 let projectId = "";
 let idempotencyKey = "";
+const webhookKid = "sd-acceptance-webhook-key";
+const { publicKey: webhookPublicKey, privateKey: webhookPrivateKey } = crypto.generateKeyPairSync("ed25519");
+const webhookJwk = { ...(webhookPublicKey.export({ format: "jwk" }) as Record<string, unknown>), kid: webhookKid, alg: "EdDSA", use: "sig" };
 
-async function request(path: string, token?: string, options: { method?: string; body?: unknown } = {}) {
+function signedWebhook(payload: Record<string, unknown>) {
+  const rawBody = JSON.stringify(payload);
+  const timestamp = String(Date.now());
+  const protectedHeader = Buffer.from(JSON.stringify({ alg: "EdDSA", typ: "JWS", kid: webhookKid })).toString("base64url");
+  const payloadB64 = Buffer.from(rawBody, "utf8").toString("base64url");
+  const signaturePayloadB64 = Buffer.from(`${timestamp}.${payloadB64}`, "utf8").toString("base64url");
+  const signingInput = `${protectedHeader}.${signaturePayloadB64}`;
+  const signature = crypto.sign(null, Buffer.from(signingInput), webhookPrivateKey).toString("base64url");
+  return {
+    rawBody,
+    headers: {
+      "x-neon-signature": `${protectedHeader}..${signature}`,
+      "x-neon-signature-kid": webhookKid,
+      "x-neon-timestamp": timestamp,
+      "x-neon-event-type": String(payload.event_type),
+      "x-neon-event-id": String(payload.event_id),
+    },
+  };
+}
+
+async function request(path: string, token?: string, options: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) {
   const response = await fetch(baseUrl + path, {
     method: options.method ?? "GET",
     headers: {
       ...(token ? { authorization: "Bearer " + token } : {}),
       ...(options.body !== undefined ? { "content-type": "application/json" } : {}),
+      ...(options.headers ?? {}),
     },
     ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
   });
@@ -52,13 +77,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     authToken = await createTestJwt(authUserId, "admin", true);
 
     pmAuthUserId = randomUUID();
-    const pmInserted = await owner.query(
-      `INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id)
-       VALUES ($1,$2,'pm'::public.user_role,true,$3::uuid) RETURNING id`,
-      [`SD-ACCEPTANCE-PM-${pmAuthUserId}@example.invalid`, "SD-ACCEPTANCE-PM", pmAuthUserId],
-    );
-    pmPkeUserId = pmInserted.rows[0].id;
-    pmToken = await createTestJwt(pmAuthUserId, "pm", false);
+    pmEmail = `sd-acceptance-pm-${pmAuthUserId}@example.invalid`;
     const buyer = await owner.query(
       `INSERT INTO public.buyers (name,code,is_active)
        VALUES ($1,$2,true) RETURNING id`,
@@ -106,11 +125,13 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
       }
       if (appointmentId) await owner.query("DELETE FROM public.audit_events WHERE target_id=$1::uuid", [appointmentId]);
       if (pmPkeUserId) {
+        await owner.query("DELETE FROM public.audit_events WHERE target_id=$1::uuid", [pmPkeUserId]);
+        await owner.query("DELETE FROM public.approval_events WHERE entity_type='user' AND entity_id=$1::uuid", [pmPkeUserId]);
         await owner.query("DELETE FROM public.pm_appointment_events WHERE user_id=$1::uuid", [pmPkeUserId]);
         await owner.query("DELETE FROM public.pm_appointments WHERE user_id=$1::uuid", [pmPkeUserId]);
       }
       if (buyerId) await owner.query("DELETE FROM public.buyers WHERE id=$1::uuid", [buyerId]);
-      if (pmAuthUserId) await owner.query("DELETE FROM public.users WHERE neon_auth_user_id=$1::uuid", [pmAuthUserId]);
+      if (pmPkeUserId) await owner.query("DELETE FROM public.users WHERE id=$1::uuid", [pmPkeUserId]);
       if (authUserId) await owner.query("DELETE FROM public.users WHERE neon_auth_user_id=$1::uuid", [authUserId]);
       await owner.end();
     } else if (owner) {
@@ -130,6 +151,53 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(result.status, JSON.stringify(result.body)).toBe(200);
     expect(result.body).toHaveProperty("ready");
     expect(pkeUserId).toMatch(/^[0-9a-f-]{36}$/i);
+  });
+
+  it("provisions an SD PM, verifies a signed Auth webhook, and activates the linked identity", async () => {
+    const provisioned = await request("/api/v1/admin/users/provision", authToken, {
+      method: "POST", body: { email: pmEmail, name: "SD-ACCEPTANCE-PM", reason: "SD acceptance user provisioning" },
+    });
+    expect(provisioned.status, JSON.stringify(provisioned.body)).toBe(201);
+    pmPkeUserId = provisioned.body.user.user_id;
+    expect(provisioned.body.user).toMatchObject({ email: pmEmail, role: "viewer", is_active: false, neon_auth_user_id: null, provisioning_state: "pending_auth" });
+
+    const payload = {
+      event_id: randomUUID(), event_type: "user.created", timestamp: new Date().toISOString(),
+      user: { id: pmAuthUserId, email: pmEmail, name: "SD-ACCEPTANCE-PM" },
+    };
+    const signed = signedWebhook(payload);
+    const nativeFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === "https://acceptance.invalid/.well-known/jwks.json") {
+        return new Response(JSON.stringify({ keys: [webhookJwk] }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return nativeFetch(input, init);
+    }) as typeof fetch;
+    let linked;
+    try {
+      linked = await request("/api/v1/webhooks/neon-auth", undefined, {
+        method: "POST", body: payload, headers: signed.headers,
+      });
+      expect(linked.status, JSON.stringify(linked.body)).toBe(200);
+      expect(linked.body).toMatchObject({ ok: true, linkState: "linked" });
+      const replay = await request("/api/v1/webhooks/neon-auth", undefined, {
+        method: "POST", body: payload, headers: signed.headers,
+      });
+      expect(replay.status, JSON.stringify(replay.body)).toBe(200);
+      expect(replay.body).toMatchObject({ ok: true, linkState: "already_linked" });
+    } finally {
+      globalThis.fetch = nativeFetch;
+    }
+
+    const linkedUser = await owner.query("SELECT is_active,neon_auth_user_id,password_hash FROM public.users WHERE id=$1::uuid", [pmPkeUserId]);
+    expect(linkedUser.rows[0]).toMatchObject({ is_active: false, neon_auth_user_id: pmAuthUserId, password_hash: null });
+    const activated = await request(`/api/v1/admin/users/${pmPkeUserId}/status`, authToken, {
+      method: "PATCH", body: { isActive: true, reason: "SD acceptance verified identity activation" },
+    });
+    expect(activated.status, JSON.stringify(activated.body)).toBe(200);
+    expect(activated.body.user).toMatchObject({ user_id: pmPkeUserId, is_active: true, neon_auth_user_id: pmAuthUserId });
+    pmToken = await createTestJwt(pmAuthUserId, "viewer", false);
   });
 
   it("blocks PM project creation before the global appointment and blocks PM access to Admin governance", async () => {

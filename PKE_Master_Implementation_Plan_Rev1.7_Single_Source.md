@@ -15593,3 +15593,13 @@ Direct Production read-only query:
 2. If 13 API/RLS tests execute, diagnose each first failure, fix only on `main`, and repeat acceptance. If the run is still bound to old source or cannot be trusted as current-head, obtain a new dispatch on `main`.
 3. Recover authoritative Migration 056 SQL/release manifest and owner approval; until then keep the Funder Production share feature gated.
 4. Keep Production read-only for this audit. Do not apply Migration 056/125, normalize existing identities, delete business records, or create test fixtures in Production without exact reviewed SQL and explicit migration/data-change authorization.
+
+
+## PHASE A21 — Correction: Migration 056 source recovered (7 December 2026)
+
+**Correction to PHASE A20**
+- The earlier statement that Migration 056 SQL was absent was incorrect. The exact source exists at `migrations/056_project_context_and_funder_report_shares.sql`; it was missed because the filename differs from the initially queried path.
+- The historical verified baseline manifest `migration_history_manifest_001_056.json` records Production ledger IDs 1–56, but ID 56 is `083_p2b_port_warehouse_governance_prod.sql`; it does not record `056_project_context_and_funder_report_shares.sql`.
+- The live Production ledger and P27's read-only probe both confirm the Funder report-share table/function are absent. Thus the blocker is not missing source; it is an unapplied migration/release-approval boundary.
+- Migration 056 creates a Funder report-share table, adds permission allowlist entries, grants SELECT/INSERT/UPDATE to `app_runtime_secure` under forced RLS, creates SELECT/INSERT/UPDATE policies and a SECURITY DEFINER guard trigger, and changes report_runs Funder SELECT policy. This is a Production authorization/schema change and must receive exact checksum review, dependency validation, UAT, backup evidence and explicit owner approval before Production application.
+- No Migration 056 change was applied by this audit. Keep Funder Production report sharing feature-gated until the migration has been independently verified and approved.

@@ -15453,3 +15453,26 @@ Direct Production read-only query:
 3. Diagnose and fix the actual Pool-construction cause without weakening SSL, role, or single-branch checks; rerun all API/RLS scenarios.
 
 **Safety:** No Production database data, schema, grants, Auth settings, or identities were changed. Work remains on `main`; no new branch, Vercel deployment, or Production migration was performed. Customer handover remains NOT READY.
+
+
+## PHASE A15 — Acceptance Run #10: Pool constructor TypeError (7 December 2026)
+
+**Run evidence — FACT VERIFIED FROM GITHUB ACTION LOG:**
+- Acceptance run `47821362138` on commit `59bac12020daa795e7fe312b93e40e30ac220227` passed schema-only provisioning and runtime least-privilege preflight, then failed while importing the API module.
+- Provisioning reported 202 source/target relations, 186 functions, 545 policies, 130 triggers; operational business rows copied = 0; synthetic fixture = `SD-176-ALL-MODULES`.
+- Runtime identity was `app_runtime_secure`, non-superuser, no BYPASSRLS/CREATEDB/CREATEROLE; allowlist SELECT=true and INSERT/UPDATE/DELETE=false.
+- The Pool catch now logs its safe metadata, proving the prior formatter issue is corrected. The observed diagnostic is `errorType=TypeError`, `errorCode=UNKNOWN`; zero API/RLS tests ran.
+
+**Interpretation:**
+- This narrows the failure to a JavaScript TypeError thrown inside the guarded pool-initialization block (which includes URL normalization and Pool construction). The error message is not yet available, so the precise cause is not established. Do not assume it is a Neon credential, TLS, grant, or database-connectivity failure; the constructor can throw before a connection is attempted.
+
+**Diagnostic correction committed on main:**
+- Commit `10e47c2662620d2541a28799c48f59ded7d8b6fd` adds a bounded, redacted error message to the existing allowlisted metadata. PostgreSQL URLs and common password/token/secret assignments are redacted; output is limited to 300 characters. It continues to omit raw connection options and never prints the DATABASE_URL directly.
+- The fail-closed startup behavior and all database role/TLS/single-branch validation remain unchanged.
+
+**Next gates:**
+1. Require Unit Tests and Dependency Audit for the diagnostic commit to pass.
+2. Run isolated acceptance against latest `main`; inspect the redacted TypeError message.
+3. Fix the precise cause and rerun acceptance until all API/RLS scenarios execute and pass.
+
+**Safety:** No Production database data, schema, grants, Auth settings, or identities were changed. No Production migration, new branch, or Vercel deployment was performed. Customer handover remains NOT READY.

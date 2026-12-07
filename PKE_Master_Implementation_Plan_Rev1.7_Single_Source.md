@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.09 — Driver assignment RLS and isolated API acceptance hardening
+# Master Implementation Plan Rev3.10 — Driver RLS, 38-role acceptance runtime and UAT separation
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.09 (8 December 2026 — assigned Driver trip RLS correction; Migration 130 prepared; isolated API acceptance rerun pending)  
+**Revision:** 3.10 (8 December 2026 — Driver trip RLS correction; Migration 130 prepared; 38-role acceptance timeout extended; expanded CI contracts)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16136,3 +16136,31 @@ Direct Production read-only query:
 - The isolated API acceptance suite is the automated substitute for manual pre-deployment simulation. User manual role testing is not a blocker for completing code-level revisions, but a final Production deployment still needs the separately authorized Production schema release and a configured, safe account strategy.
 - No Production migrations 126–130, Production business data, payment execution, Vercel deployment, branch creation or destructive reset was performed in A33.
 - Deployment remains on hold. The requested 24-hour freeze window begins only after normal CI and isolated API/RLS acceptance are green, all approved Production migrations are reconciled, and the final Vercel release candidate is verified. No deployment is being initiated by this revision.
+
+## PHASE A34 — Role-matrix runtime, test coverage and UAT separation (8 December 2026)
+
+### A. Latest API acceptance evidence and timeout correction
+- Isolated real API acceptance run 47944897062 passed 16/17 tests. Driver assigned-trip visibility, unassigned-trip denial, tracking capture/replay/review, warehouse receipt, inventory movement, PM governance, Funder sharing and request-scoped RLS all passed.
+- The only failure was the 38-role canonical activation matrix exceeding its fixed 120-second test timeout. The trace shows all 38 activation requests were reached, but the test's 120-second limit expired at the end of the loop. This was a test harness timeout, not an authorization denial.
+- Increased the role-matrix test timeout to 300 seconds. The next isolated acceptance run must confirm 17/17 green; do not claim this until the run completes.
+
+### B. Expanded offline test coverage
+- Added Migration 126–130 contract tests and Tracking Events/Warehouse Receipts API contracts to the root npm test command.
+- Corrected stale contract assertions to match the actual RLS-safe INSERT/readback implementation, independent review UPDATE statement and timezone-aware Drizzle receipt timestamp.
+- The first expanded run exposed only stale test expectations; the next run passed the offline unit/security tests, P22 backtest and P23 UX matrix. The latest complete workflow result remains pending until backend/frontend builds, browser acceptance and storage round-trip finish.
+
+### C. Production data audit correction
+- A fresh read-only audit of Production neondb found pre-existing records: 3 Projects, 24 users, 1 truck trip, 2 tracking events, 1 warehouse receipt, 1 inventory lot and 1 inventory movement. This corrects earlier notes that had described Production as empty.
+- The visible Project labels are SD-PROJECT-001 and two [TEST FIXTURE] Projects; operational user labels are predominantly [TEST FIXTURE] personas. One user row is labelled Platform Admin. No new Production rows were written by A34.
+- Preserve these existing rows pending an explicit data-cleanup plan. Do not delete or rename them as part of this revision; audit/foreign-key history may depend on them.
+
+### D. Manual role testing after deployment — supported path
+- The existing 42-persona Manual Trial is intentionally loopback-only and in-memory. It is suitable for local automated Playwright and developer simulation, but it is not exposed on Vercel Production and must not be enabled with NODE_ENV=production.
+- To let the owner manually test every role after Vercel release without writing trial activity into Production, the safe architecture is a separate Vercel UAT/Preview deployment connected only to pke_acceptance (or a dedicated UAT database), with SD-prefixed fixtures and synthetic Auth identities. It must not share Production DATABASE_URL or private object storage.
+- A Production deployment can still be manually tested with properly provisioned customer/owner accounts, but it must not use the in-memory Manual Trial persona directory as if it were a persistent multi-user Vercel simulator.
+- This UAT Preview is a post-code-completion validation environment and can be prepared during the requested 24-hour freeze. No Vercel deployment is being performed now.
+
+### E. Production release prerequisites still separate from code completion
+- Production migrations 126, 127, 128, 129 and 130 remain unapplied. Migration 127/128 complete the canonical permission catalogue and role allowlist; 126 enables warehouse receipt idempotency; 129 enables creator-own tracking reads; 130 binds Driver trip visibility to explicit Driver assignment.
+- These migrations are additive/least-privilege packages and have passed acceptance-only application, but Production application remains an explicit release action requiring owner approval and exact SHA-256 verification.
+- No Production migrations, business-data writes, payments, Vercel deployment, branch creation or destructive reset occurred in A34.

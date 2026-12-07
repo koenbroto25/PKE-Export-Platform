@@ -30,7 +30,12 @@
     "database": "pke_acceptance",
     "migrations_127_128": "applied_with_sha256_verification",
     "all_38_project_role_templates": "real_api_activation_passed",
-    "production_source_database_read_only": true
+    "production_source_database_read_only": true,
+    "verified_permission_rows": 235,
+    "verified_role_policy_rows": 41,
+    "verified_allowlist_rows": 438,
+    "orphan_allowlist_permission_codes": 0,
+    "roles_without_allowlist": 0
   },
   "safety": {
     "no_existing_user_grants": true,
@@ -39,5 +44,18 @@
     "no_payment_execution": true,
     "no_vercel_deployment": true,
     "requires_owner_approval_before_production_application": true
+  },
+  "preflight": {
+    "canonical_permission_codes": 155,
+    "currently_present_in_production": 100,
+    "missing_permission_codes": 55,
+    "inactive_canonical_permission_codes": 0,
+    "project_role_policy_rows": 41,
+    "non_platform_role_policies": 40,
+    "existing_allowlist_rows": 326,
+    "expected_canonical_role_permission_pairs": 408,
+    "intended_new_allowlist_pairs": 82,
+    "existing_allowlist_orphan_permission_codes": 0,
+    "source": "Read-only comparison of src/role-catalogue.ts with Production public.permissions and pke_project_role_permission_allowlist on 2026-12-08"
   }
 }

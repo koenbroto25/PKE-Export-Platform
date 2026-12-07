@@ -25,6 +25,7 @@ describe("PKE warehouse receipt API follows Production evidence guards", () => {
     expect(createRoute).toContain("WAREHOUSE_RECEIPT_IDEMPOTENCY_SCHEMA_REQUIRED");
     expect(createRoute).toContain("column_ready");
     expect(createRoute).toContain("index_ready");
+    expect(createRoute).toContain("constraint_ready");
     expect(createRoute).toContain("trigger_ready");
     expect(createRoute).toContain("policy_ready");
     expect(createRoute).toContain("receiptIdempotencyReady");

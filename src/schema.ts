@@ -379,14 +379,14 @@ export const warehouse_receipts = pgTable("warehouse_receipts", {
   gps_latitude: numeric("gps_latitude", { precision: 9, scale: 6 }),
   gps_longitude: numeric("gps_longitude", { precision: 10, scale: 6 }),
   gps_accuracy: numeric("gps_accuracy", { precision: 5, scale: 2 }),
-  check_timestamp: timestamp("check_timestamp").notNull(),
-  received_at: timestamp("received_at").notNull().defaultNow(),
+  check_timestamp: timestamp("check_timestamp", { withTimezone: true }).notNull(),
+  received_at: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
   status: text("status").notNull().default("pending"),
   reviewed_by: uuid("reviewed_by").references(() => users.id),
-  reviewed_at: timestamp("reviewed_at"),
+  reviewed_at: timestamp("reviewed_at", { withTimezone: true }),
   idempotency_key: text("idempotency_key"),
-  created_at: timestamp("created_at").defaultNow(),
-  updated_at: timestamp("updated_at").defaultNow(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
 
 export const inventory_lots = pgTable("inventory_lots", {

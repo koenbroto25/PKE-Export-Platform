@@ -15531,3 +15531,40 @@ Direct Production read-only query:
 - The connected GitHub action set has no workflow-dispatch operation; do not claim a new acceptance run was started by the assistant.
 
 **Safety:** No Production DB data, schema, grants, Auth configuration, customer identity mapping, or business rows were changed. No Production migration was applied. Work remains on main; no new branch was created. Customer handover remains NOT READY pending fresh CI and isolated acceptance evidence.
+
+
+## PHASE A19 — Marathon audit checkpoint A01–A06 (7 December 2026)
+
+**Scope and source control**
+- Audited canonical repository `main`; no work branch created.
+- Latest source at audit start: `3f67f3f4d0babf2b0f41377c35bb3cc65d0fb838`.
+- Latest Unit Tests run `47829728316`: SUCCESS. All 38 job steps completed, including backend/frontend build and typecheck, Docker build, P19/P22/P23/P24/P25/P27 checks, loopback browser Manual Trial, and private storage PUT/HEAD/GET checksum round-trip.
+- Latest Dependency Audit run `47829728307`: SUCCESS.
+- The JS/TS SSL helper synchronization fix is present in both source modules and the regression test imports both implementations.
+
+**A01 — isolated acceptance**
+- Acceptance workflow remains active and is explicitly `workflow_dispatch`, requiring `confirm_acceptance_database=true`.
+- Latest available acceptance run `47823317209` is on pre-fix commit `866fd1c`, failed during module import, and executed zero API/RLS tests.
+- The GitHub connector exposed GET/read and rerun-job operations but no workflow-dispatch operation. Rerunning the old failed job would only retest the old commit and is not valid evidence for current `main`. Therefore no current-head acceptance run is claimed. A repository actor with Actions dispatch permission must start the workflow on `main` with the explicit confirmation.
+- The workflow source and acceptance runner are otherwise configured to provision/test only `pke_acceptance`; Production schema/data are not the test target.
+
+**A02/A05 — read-only Neon Production audit**
+- Neon project `purple-base-63944903`; canonical Production branch `br-damp-shape-b3xlh4nr`; database `neondb`. Audit queries were SELECT-only; no Production data, schema, grants, Auth, or migration state was changed.
+- Current inventory: 183 public tables/partitioned tables; RLS enabled on 181 and disabled on 2.
+- The two RLS-disabled relations are `pke_project_role_permission_allowlist` and `pke_project_role_policy`. Both are platform permission/configuration catalog relations, but their effective exposure still requires explicit privilege and access-path review; do not blindly enable RLS without checking runtime behavior.
+- Public policy inventory: 545 policies across 179 tables. Four relations have no named policies: `migration_history`, `notification_deliveries`, and the two permission/configuration relations above. `migration_history` and notification access need explicit owner/runtime exposure review.
+- Migration ledger: 86 records total; 70 `applied`, 16 `baselined`; latest applied migration is `124_sd176_simulation_catalog_read_scope.sql`. Migration 125 does not appear in Production ledger and remains prepared-only. Do not apply Migration 125 without separate owner approval.
+- Runtime role `app_runtime_secure` exists, LOGIN=true, SUPERUSER=false, BYPASSRLS=false, CREATEDB=false, CREATEROLE=false. Owner role remains privileged as expected.
+- Operational table counts observed: 24 users, 3 Projects, 2 Buyers, 1 Shipment. 23 of 24 user emails use the reserved `.invalid` domain; one Admin identity does not. None of the 24 users had an `SD-` name/email prefix under the checked predicate. This is a data-governance finding: classify these identities as synthetic/demo or operational before handover; do not rewrite or delete identities automatically.
+- Of 3 Projects and 2 Buyers, only 1 in each category is explicitly SD-prefixed. This conflicts with the strict SD namespace convention if the remaining records are intended to be simulation fixtures. Shipment count is 1; its synthetic classification was not proven in this read-only pass.
+
+**A03/A04 — role and browser coverage**
+- Latest Unit Tests contain role UX/readiness contracts and loopback Manual Trial browser acceptance, all passing.
+- Isolated real API acceptance currently has 13 tests covering Admin authentication/provisioning, signed Neon Auth webhook and replay, PM appointment-first lifecycle, PM Project creation/idempotency/ownership, Finance/Buyer template permissions, PM suspension/reactivation/revocation, SD-176 read scope, and request-scoped RLS transaction setup.
+- This is not yet full browser acceptance for every operational persona. The current acceptance file does not prove complete end-to-end Buyer, Supplier, Funder, Transporter, Master of Loading, Finance, and Accounting journeys.
+- Role-by-role browser and API coverage remains an open release gate.
+
+**A06 — handover gate**
+- Customer handover remains NOT READY.
+- Hard blockers: fresh current-head isolated acceptance (13/13); identity and business fixture namespace classification; RLS-disabled catalog and notification exposure review; full role-by-role API/browser acceptance; production runtime environment and Vercel build-suppression verification.
+- Safety constraints: remain on `main`; no new branches; no Vercel deployment; no Production migrations or destructive data cleanup; all newly created test identities and business fixtures must carry `SD-` markers and be confined to the isolated acceptance database.

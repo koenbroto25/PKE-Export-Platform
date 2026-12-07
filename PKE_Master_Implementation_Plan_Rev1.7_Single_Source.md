@@ -15487,3 +15487,17 @@ Direct Production read-only query:
 **Next:** wait for Unit Tests and Dependency Audit on this commit. Then re-run isolated acceptance on latest main to retrieve the redacted TypeError message. The exact Pool-constructor cause remains unknown until that run. Customer handover remains NOT READY.
 
 **Safety:** No Production DB, grants, Auth, business rows, or identities changed; no migration, branch creation, or Vercel deployment.
+
+
+## PHASE A17 — CI green after safe diagnostic test correction (7 December 2026)
+
+**Verified GitHub Actions evidence on `main`, commit `d3366d565e962e6476094c75b79c126c6691c812`:**
+- Unit Tests run `47822534967`: completed SUCCESS. All job steps succeeded, including offline security/unit tests, connected P22 export lifecycle backtest, P23 operational UX gap matrix, P19 operational assurance contracts, migration/release package checks, backend build, backend typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and Neon private object storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence run `47822534908`: completed SUCCESS.
+- The previous failing contract assertion was updated to validate bounded and redacted diagnostic content rather than forbidding all use of an exception message.
+
+**Acceptance remains outstanding:** latest isolated acceptance workflow is still run `47821362138` on older commit `59bac120`, conclusion FAILURE. No newer acceptance run exists in the inspected Actions history. The current GitHub connection exposes read and rerun-job actions but no workflow-dispatch action. The isolated acceptance workflow is explicitly `workflow_dispatch` with required boolean `confirm_acceptance_database=true`; a repository user must start it on branch `main` using that confirmation. Do not treat CI green as isolated database acceptance.
+
+**Next gate:** after manual dispatch, inspect the latest acceptance logs for the redacted `errorMessage` from Pool initialization; resolve the actual failure and repeat until API/RLS acceptance tests execute and pass.
+
+**Safety:** No Production DB writes, schema/grant/Auth/identity changes, migrations, new branches, or Vercel deployments were performed.

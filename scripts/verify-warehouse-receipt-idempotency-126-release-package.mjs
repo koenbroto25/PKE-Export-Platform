@@ -44,6 +44,8 @@ for (const required of [
   "warehouse_receipts_project_idempotency_key_uq",
   "WHERE idempotency_key IS NOT NULL",
   "VALIDATE CONSTRAINT",
+  "CREATE POLICY pke_warehouse_receipts_select_own",
+  "checker_id = public.pke_current_user_id()",
   "pke_warehouse_receipt_idempotency_guard",
   "CREATE TRIGGER trg_pke_warehouse_receipt_idempotency"
 ]) {

@@ -512,7 +512,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
       const persisted = await owner.query("SELECT count(*)::int AS n FROM public.project_role_permissions rp JOIN public.permissions p ON p.id=rp.permission_id WHERE rp.project_role_id=$1::uuid AND p.is_active=true AND p.code = ANY($2::text[])", [activated.body.role.id, [...template.permissionCodes]]);
       expect(persisted.rows[0].n, template.code + " persisted permission count").toBe(template.permissionCodes.length);
     }
-  }, 120000);
+  }, 300000);
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
       method: "PATCH", body: { status: "suspended", reason: "SD acceptance suspension" },

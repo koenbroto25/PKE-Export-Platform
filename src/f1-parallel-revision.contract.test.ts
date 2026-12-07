@@ -42,7 +42,7 @@ describe("Parallel revision security contracts", () => {
 
   it("requires operational project permissions before operational writes", () => {
     const tripCreate = routeBlock("post", "/api/v1/truck-trips");
-    expect(tripCreate).toContain('requireProjectPermission(req, res, projectId, "record_truck_trips")');
+    expect(tripCreate).toContain('requireProjectPermission(req, res, projectId, "logistics.create")');
     const receiptCreate = routeBlock("post", "/api/v1/warehouse-receipts");
     expect(receiptCreate).toContain('requireProjectPermission(req, res, projectId, "warehouse.receipt.create")');
     const lotCreate = routeBlock("post", "/api/v1/inventory-lots");

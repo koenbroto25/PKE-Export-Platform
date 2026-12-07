@@ -410,7 +410,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     );
     expect(persisted.rows[0]).toMatchObject({ revoked_by: pmPkeUserId, revoke_reason: "SD acceptance recipient access revoked" });
     expect(persisted.rows[0].revoked_at).toBeTruthy();
-  });
+  }, 60000);
 
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {

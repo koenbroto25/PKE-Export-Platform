@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.03 — Production Migrations 056/125 applied and acceptance 13/13 PASS
+# Master Implementation Plan Rev3.04 — Finalization audit, 991/991 CI, browser and storage acceptance PASS
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.03 (7 December 2026 — Migrations 056/125 Production application and isolated API acceptance PASS)  
+**Revision:** 3.04 (7 December 2026 — Finalization audit, readiness matrices reconciled, exact-main CI PASS)  
 
-**Tanggal dokumen:** 6 December 2026  
+**Tanggal dokumen:** 7 December 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -15661,4 +15661,59 @@ Direct Production read-only query:
 - Created at `2026-12-07T14:15:42Z` (UTC), after successful Production application and verification of Migrations 056 and 125.
 - Post-creation inventory verification returned exactly this one manual snapshot, confirming the previous snapshot was removed and the replacement is present.
 - This snapshot is the new post-migration recovery point. It does not retroactively provide a pre-migration recovery point; the prior snapshot was deliberately removed as requested.
+
+
+
+## PHASE A25 — Product finalization audit and release-gate reconciliation (7 December 2026)
+
+**Current source of truth:** repository `koenbroto25/PKE-Export-Platform`, branch `main`, exact head `4c871a9f50a882aea0b9c12b80d9acb000cf9954`. No Git or Neon branch was created.
+
+### A. Verified software and CI acceptance — PASS
+- GitHub Actions Unit Tests run `47840910741` on exact main SHA above: **SUCCESS**.
+- Dependency Audit run `47840910629` on the same SHA: **SUCCESS**.
+- Offline/unit suite: **111 test files, 991/991 tests PASS**.
+- P22 full export lifecycle synthetic backtest: **11/11 PASS**.
+- P23/P25/P27 readiness matrix contracts: PASS after reconciling stale Migration 056/125, snapshot and browser evidence.
+- Backend application build, API typecheck, production Docker build, frontend typecheck and frontend production build: PASS.
+- Loopback Playwright Manual Trial browser acceptance: PASS.
+- Neon private Object Storage real provider PUT → HEAD → GET with SHA-256 verification: PASS.
+- Migration runner dry-run and release package verifiers: PASS; dry-run made no database changes and did not open a target connection.
+- Dependency Audit: PASS. No runtime errors were returned by Vercel's 24-hour error query.
+
+### B. Isolated real API and RLS acceptance — PASS
+- Manual workflow `PKE Isolated Database Acceptance`, run `47823317209`, attempt 8: SUCCESS; exact test output **13/13 PASS**.
+- Workflow checks out `refs/remotes/origin/main` explicitly. At execution time it used the then-current `main` source (the run's dispatch head SHA is historical and is not the checked-out source SHA).
+- Covered Auth-linked SD PM provisioning and signed webhook, Admin appointment-first lifecycle, PM Project creation/ownership/idempotency, Finance and Buyer role-template activation through runtime SELECT-only allowlist, PM suspension/reactivation, SD-176 API read scope and request-scoped RLS transaction.
+- All fixtures are `SD-` synthetic data in isolated `pke_acceptance`; no Production business test rows were created.
+- This API acceptance does not yet prove every operational domain or the complete authenticated Funder share create/revoke lifecycle.
+
+### C. Readiness matrices — current truth
+- **P25 Security (10 controls):** 1 pass, 7 partial, 0 gap, 2 blocked. Backup snapshot is present but restore rehearsal is not evidenced. Browser loopback E2E and private-storage PUT/HEAD/GET are proven, while production-mode multi-role/session, responsive/accessibility and full Field Capture lifecycle remain partial. External provider rights and customer Production release remain blocked.
+- **P27 Vertical slices (17):** 3 pass, 12 partial, 0 blocked, 2 out-of-scope. Funder Production schema is no longer marked blocked: M056/M125 are applied and schema/RLS/guard checks pass, but the authenticated Funder share create/revoke lifecycle still needs live API acceptance. AIS provider licensing and bank execution remain out-of-scope, not application defects.
+- **P23 Operational UX (9 gaps):** 7 partial and 1 blocked-external plus 1 out-of-scope. Critical unfinished operational integrations remain Field Capture authoritative sync, production/packing/QC, port/loading, official customs/permit evidence, transporter/driver live handoff and end-to-end quantity reconciliation. Browser Manual Trial success is not a substitute for those live workflows.
+- **P24 AI readiness:** fixture/knowledge and offline safety benchmarks pass, but live model quality, calibration/uncertainty, adjudicated human feedback and live UI/API provenance remain unproven.
+
+### D. Production infrastructure — verified, application release still pending
+- Neon Production target remains project `purple-base-63944903`, branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`.
+- Migrations 056 and 125 remain applied in Production (ledger IDs 87 and 88); post-migration manual snapshot `PKE-production-post-migrations-056-125-20261207` (`snap-tiny-river-b3n5palp`) is the only listed manual snapshot.
+- Neon Auth Production configuration: email/password enabled, self-signup disabled, email verification required, trusted origin `https://pke-export-platform.vercel.app`, webhook enabled. Production Vercel environment variable names for database, Auth, JWT and private storage are present; values were not read or disclosed.
+- Vercel Hobby project: the last READY Production deployment found is commit `59bac12020daa795e7fe312b93e40e30ac220227`. Newer `main` deployment attempts are CANCELED by the configured Ignored Build Step (`The deployment was canceled because the Ignored Build Step command is configured to skip this build`). Current main SHA `4c871a9f` is therefore **not deployed**. No deploy/retry was attempted because the current operating constraint is to avoid Vercel deployments and quota use.
+- Vercel runtime error query returned no errors for the selected 24-hour window; this only describes the older live deployment and does not certify the new main build.
+- No Production business records, identities, payments or provider data were created/changed by this finalization audit.
+
+### E. Final product release blockers — not to be falsely marked PASS
+1. **Production application release:** current main code has not been deployed; deployment/runtime smoke on the exact release SHA and owner release sign-off remain outstanding. Existing READY deployment is older than current main.
+2. **Operational end-to-end acceptance:** Field Capture server sync/offline recovery and employee/mobile UAT; production/packing/QC/inventory integration; warehouse-to-port/vessel/loading tally; official customs/permit status evidence; transporter/driver/checkpoint API-to-Neon handoff; cross-document quantity/BL/invoice reconciliation; Finance obligations/cash-plan full live correlation.
+3. **Funder sharing:** Production schema/RLS is installed; run authenticated API tests for create, explicit recipient isolation, idempotent replay, revoke and post-revoke denial before marking complete.
+4. **Recovery:** retain the new snapshot, then conduct a restore rehearsal and verify RTO/RPO/runbook on a controlled recovery target. Do not replace Production or create a new Neon branch without separate approval.
+5. **External dependencies:** AIS and independent cross-check provider credentials, rights/license, freshness/quota and customer-specific terms. Official customs/permit data can alternatively be handled through a reviewed human-evidence workflow; do not fabricate authority status.
+6. **AI quality:** live-model evaluation, calibration/uncertainty, human adjudication feedback and live UI/API/source provenance.
+7. **Production data governance:** classify existing operational identities and master records versus demo/synthetic rows with owner approval; do not rename/delete records or insert test fixtures in Production.
+
+### F. Execution guardrails and release decision
+- Keep work on the existing `main` branch; no branch creation.
+- Do not deploy/retry Vercel under the current quota/no-deploy constraint.
+- Do not apply any other pending migration (including 115/119) without exact migration-specific owner approval and checksum/preflight.
+- Continue all backtests with `SD-` fixtures only in isolated acceptance/simulation environments. No payments, bank transfers, live AIS ingestion, external emails or Production business test writes.
+- **Finalization decision: NOT CUSTOMER-HANDOVER-READY YET.** The source build, regression, isolated API/RLS slice, loopback browser trial, storage provider round-trip, M056/M125 Production schema and post-migration snapshot are verified. The outstanding release blockers above remain explicit and visible; no evidence is inferred from static contracts.
 

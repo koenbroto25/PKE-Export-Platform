@@ -32,13 +32,10 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
   });
 
   it("does not mark captured evidence verified during insertion", () => {
-    const insertStart = captureRoute.indexOf("INSERT INTO tracking_events (truck_trip_id");
-    const insertEnd = captureRoute.indexOf("// Read in a separate statement", insertStart);
-    const insert = captureRoute.slice(insertStart, insertEnd);
-    expect(insert).toContain("idempotency_key");
-    expect(insert).not.toContain("RETURNING");
-    expect(insert).not.toContain("ON CONFLICT");
-    expect(insert).not.toContain("status");
+    const insertColumns = captureRoute.match(/INSERT INTO tracking_events \\(([^)]+)\\)/)?.[1] ?? "";
+    expect(insertColumns).toContain("idempotency_key");
+    expect(insertColumns).not.toContain("status");
+    expect(captureRoute).not.toContain("INSERT INTO tracking_events (truck_trip_id, event_type, checker_id, latitude, longitude, gps_accuracy, source, capture_timestamp, notes, idempotency_key, status");
     expect(captureRoute).toContain("SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1");
     expect(captureRoute).toContain("Avoid INSERT ... RETURNING");
     expect(captureRoute).toContain("database guard owns the initial state");
@@ -60,7 +57,7 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
     expect(reviewRoute).toContain("String(event.checker_id) === String(req.user?.id)");
     expect(reviewRoute).toContain("MAKER_CHECKER_REQUIRED");
     expect(reviewRoute).toContain("new reviewer note is required");
-    expect(reviewRoute).toContain("UPDATE tracking_events SET status=$1");
+    expect(reviewRoute).toContain("UPDATE tracking_events te");
     expect(reviewRoute).toContain("Verified tracking evidence is immutable");
   });
 

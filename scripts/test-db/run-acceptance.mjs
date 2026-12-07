@@ -63,6 +63,8 @@ async function main() {
       DATABASE_URL: runtimeUrl,
       PKE_ACCEPTANCE_OWNER_DATABASE_URL: ownerUrl,
       PKE_ACCEPTANCE_TEST_MODE: "true",
+      NEON_AUTH_ADMIN_PROVISIONING_READY: "true",
+      NEON_AUTH_WEBHOOK_ENABLED: "true",
       NODE_ENV: "test",
       NEON_AUTH_BASE_URL: "https://acceptance.invalid",
       NEON_AUTH_JWKS_URL: "https://acceptance.invalid/.well-known/jwks.json",

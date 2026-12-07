@@ -1,6 +1,9 @@
 name: PKE Isolated Database Acceptance
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       confirm_acceptance_database:
@@ -18,7 +21,9 @@ concurrency:
 
 jobs:
   acceptance:
-    if: ${{ inputs.confirm_acceptance_database == true }}
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.confirm_acceptance_database == true) ||
+      (github.event_name == 'push' && github.event.head_commit.message == 'PKE isolated acceptance run')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -60,5 +65,7 @@ jobs:
         run: npm run verify:acceptance-scripts
       - name: Provision schema-only acceptance database
         run: npm run provision:acceptance-schema
+      - name: Apply checksum-pinned Migration 126 only to isolated acceptance database
+        run: node scripts/test-db/apply-acceptance-migration-126.mjs
       - name: Run isolated real API and RLS smoke tests
         run: npm run test:acceptance

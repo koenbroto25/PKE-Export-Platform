@@ -5993,6 +5993,8 @@ app.post("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request,
     longitude: gpsProvided ? Number(gpsLongitude) : null,
     accuracy: gpsProvided ? Number(gpsAccuracy) : null,
   };
+  const sameNullableNumber = (existing: unknown, incoming: number | null) =>
+    existing === null || existing === undefined ? incoming === null : incoming !== null && Number(existing) === incoming;
   const matchesPrior = (prior: any) =>
     String(prior.checker_id) === String(checkerId) &&
     String(prior.truck_trip_id || "") === String(truckTripId || "") &&
@@ -6002,9 +6004,9 @@ app.post("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request,
     String(prior.condition_status || "") === String(normalizedCondition || "") &&
     String(prior.exception_reason || "") === String(normalizedReason || "") &&
     String(prior.weighbridge_ticket_key || "") === String(normalizedTicket || "") &&
-    Number(prior.gps_latitude ?? NaN) === Number(normalizedGps.latitude ?? NaN) &&
-    Number(prior.gps_longitude ?? NaN) === Number(normalizedGps.longitude ?? NaN) &&
-    Number(prior.gps_accuracy ?? NaN) === Number(normalizedGps.accuracy ?? NaN) &&
+    sameNullableNumber(prior.gps_latitude, normalizedGps.latitude) &&
+    sameNullableNumber(prior.gps_longitude, normalizedGps.longitude) &&
+    sameNullableNumber(prior.gps_accuracy, normalizedGps.accuracy) &&
     new Date(prior.check_timestamp).getTime() === effectiveCheck.getTime();
 
   try {

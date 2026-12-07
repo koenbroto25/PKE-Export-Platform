@@ -132,6 +132,20 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(pkeUserId).toMatch(/^[0-9a-f-]{36}$/i);
   });
 
+  it("blocks PM project creation before the global appointment and blocks PM access to Admin governance", async () => {
+    const unauthorized = await request("/api/v1/admin/pm-appointments", pmToken, {
+      method: "POST", body: { userId: pmPkeUserId, reason: "SD unauthorized appointment" },
+    });
+    expect(unauthorized.status).toBe(403);
+    const denied = await request("/api/v1/pm/projects", pmToken, { method: "POST", body: {
+      idempotencyKey: randomUUID(), name: "SD-PRE-APPOINTMENT-BLOCKED", buyerId,
+      basisType: "buyer_agreement", basisReference: "SD-AGREEMENT-BLOCKED",
+      settlementUnit: "MT", targetQuantity: 10,
+    } });
+    expect(denied.status).toBe(403);
+    expect(denied.body.code).toBe("PM_APPOINTMENT_REQUIRED");
+  });
+
   it("appoints an Auth-linked SD PM through the real Admin governance API", async () => {
     const result = await request("/api/v1/admin/pm-appointments", authToken, {
       method: "POST", body: { userId: pmPkeUserId, reason: "SD acceptance PM appointment" },
@@ -162,13 +176,16 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(result.body.pmOwnership).toMatchObject({ pmUserId: pmPkeUserId });
     const persisted = await owner.query(
       `SELECT p.id,p.contract_program_id,cp.id AS program_id,cb.buyer_id,o.pm_user_id,
-              (SELECT count(*)::int FROM public.project_role_assignments a JOIN public.project_roles r ON r.id=a.project_role_id WHERE a.project_id=p.id AND r.role_code='pm' AND a.is_active=true AND a.revoked_at IS NULL) AS active_pm_assignments
+              (SELECT count(*)::int FROM public.project_role_assignments a JOIN public.project_roles r ON r.id=a.project_role_id WHERE a.project_id=p.id AND r.role_code='pm' AND a.is_active=true AND a.revoked_at IS NULL) AS active_pm_assignments,
+              (SELECT count(*)::int FROM public.project_members m WHERE m.project_id=p.id AND m.user_id=$2::uuid AND m.is_active=true) AS active_pm_memberships,
+              (SELECT count(*)::int FROM public.project_role_permissions rp JOIN public.project_roles r ON r.id=rp.project_role_id AND r.project_id=rp.project_id WHERE rp.project_id=p.id AND r.role_code='pm') AS pm_permissions
          FROM public.projects p JOIN public.contract_programs cp ON cp.project_id=p.id AND cp.id=p.contract_program_id
          JOIN public.project_commercial_basis cb ON cb.project_id=p.id
          JOIN public.project_pm_ownership o ON o.project_id=p.id WHERE p.id=$1::uuid`, [projectId],
     );
     expect(persisted.rowCount).toBe(1);
-    expect(persisted.rows[0]).toMatchObject({ buyer_id: buyerId, pm_user_id: pmPkeUserId, active_pm_assignments: 1 });
+    expect(persisted.rows[0]).toMatchObject({ buyer_id: buyerId, pm_user_id: pmPkeUserId, active_pm_assignments: 1, active_pm_memberships: 1 });
+    expect(persisted.rows[0].pm_permissions).toBeGreaterThan(40);
     const portfolio = await request("/api/v1/pm/portfolio", pmToken);
     expect(portfolio.status).toBe(200);
     expect(portfolio.body.projects).toContainEqual(expect.objectContaining({ project_id: projectId, pm_user_id: pmPkeUserId }));
@@ -196,6 +213,13 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(suspended.body.appointment.status).toBe("suspended");
     const blocked = await request("/api/v1/pm/appointment/me", pmToken);
     expect(blocked.body.canCreateProject).toBe(false);
+    const blockedCreate = await request("/api/v1/pm/projects", pmToken, { method: "POST", body: {
+      idempotencyKey: randomUUID(), name: "SD-SUSPENDED-PM-BLOCKED", buyerId,
+      basisType: "buyer_agreement", basisReference: "SD-SUSPENDED-AGREEMENT",
+      settlementUnit: "MT", targetQuantity: 10,
+    } });
+    expect(blockedCreate.status).toBe(403);
+    expect(blockedCreate.body.code).toBe("PM_APPOINTMENT_REQUIRED");
     const reactivated = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
       method: "PATCH", body: { status: "active", reason: "SD acceptance reactivation" },
     });

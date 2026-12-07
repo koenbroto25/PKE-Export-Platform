@@ -44,36 +44,33 @@ function run(command, args, input) {
   });
 }
 
-async function relationCount(pool, excludeFunderShareOverlay = false) {
+async function relationCount(pool) {
   const result = await pool.query(`
     SELECT count(*)::int AS n
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth')
       AND n.nspname NOT LIKE 'pg_toast%'
       AND c.relkind IN ('r','p','v','m','f','S')
-      AND (${excludeFunderShareOverlay ? "n.nspname <> 'public' OR c.relname <> 'project_funder_report_shares'" : "true"})
+      AND true
   `);
   return result.rows[0].n;
 }
 
-async function relationInventoryDigest(pool, excludeFunderShareOverlay = false) {
+async function relationInventoryDigest(pool) {
   const result = await pool.query(`
     SELECT n.nspname || '.' || c.relname || ':' || c.relkind::text AS identity
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth')
       AND n.nspname NOT LIKE 'pg_toast%'
       AND c.relkind IN ('r','p','v','m','f','S')
-      AND (${excludeFunderShareOverlay ? "n.nspname <> 'public' OR c.relname <> 'project_funder_report_shares'" : "true"})
+      AND true
     ORDER BY identity
   `);
   return createHash("sha256").update(result.rows.map((row) => row.identity).join("\\n")).digest("hex");
 }
 
-function acceptanceOverlayFilter(table) {
-  if (table === "public.permissions") return " WHERE code <> 'funder.view'";
-  if (table === "public.pke_project_role_permission_allowlist") {
-    return " WHERE NOT ((role_code='finance' AND permission_code='project.view') OR (role_code='accounting' AND permission_code='project.view') OR (role_code='funder' AND permission_code IN ('project.view','funder.view')))";
-  }
+function acceptanceOverlayFilter(_table) {
+  // Production now includes M056 and M125; compare the complete source and target catalogs.
   return "";
 }
 
@@ -107,7 +104,7 @@ async function main() {
         throw new Error("Schema provisioning identity proof failed for " + expected + " (owner must be non-superuser with explicit controlled BYPASSRLS).");
       }
     }
-    const existing = await relationCount(targetPool, true);
+    const existing = await relationCount(targetPool);
     const sourceRelations = await relationCount(sourcePool);
     if (sourceRelations < 100) throw new Error("Source schema inventory is unexpectedly small; refusing an incomplete export.");
 
@@ -135,7 +132,7 @@ async function main() {
         targetRaw,
       ], Buffer.from(filteredDump.sql, "utf8"));
     } else if (existing !== sourceRelations ||
-        await relationInventoryDigest(targetPool, true) !== await relationInventoryDigest(sourcePool)) {
+        await relationInventoryDigest(targetPool) !== await relationInventoryDigest(sourcePool)) {
       throw new Error("Acceptance target schema inventory differs from the approved source; refusing destructive recovery.");
     }
 
@@ -175,14 +172,14 @@ async function main() {
       await targetPool.query("ROLLBACK");
       throw error;
     }
-    // Apply the historical Project-context/Funder report-share migration only to
-    // the isolated acceptance database. Production has not received this migration.
-    // The relation inventory comparator explicitly excludes this one additive overlay.
+    // Reapply the additive Project-context/Funder report-share migration idempotently
+    // in the isolated acceptance database. Production already has the same migration;
+    // source and target relation/reference inventories are compared without exclusions.
     const funderShareOverlay = readFileSync(new URL("../../migrations/056_project_context_and_funder_report_shares.sql", import.meta.url), "utf8");
     await targetPool.query(funderShareOverlay);
 
-    // Migration 125 grants only SELECT on the canonical allowlist to runtime.
-    // It is also applied only to pke_acceptance; Production remains unchanged.
+    // Reapply Migration 125 idempotently in the isolated acceptance database.
+    // Production already has the same SELECT-only runtime grant.
     const roleAllowlistOverlay = readFileSync(new URL("../../migrations/125_project_role_permission_allowlist_runtime_read.sql", import.meta.url), "utf8");
     await targetPool.query(roleAllowlistOverlay);
 
@@ -258,7 +255,7 @@ async function main() {
       throw new Error("Existing SD-176 scenario fixture does not match the approved fixture contract.");
     }
 
-    const targetRelations = await relationCount(targetPool, true);
+    const targetRelations = await relationCount(targetPool);
     const targetCounts = await targetPool.query(`
       SELECT
         (SELECT count(*)::int FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','neon_auth')) AS tables_and_views,

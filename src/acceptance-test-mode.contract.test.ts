@@ -116,5 +116,6 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(workflow).toContain("PKE_ACCEPTANCE_SOURCE_DATABASE_URL");
     expect(workflow).toContain("PKE_ACCEPTANCE_OWNER_DATABASE_URL");
     expect(workflow).toContain("PKE_ACCEPTANCE_RUNTIME_DATABASE_URL");
+    expect(workflow).toContain("migrations/127_canonical_permission_catalog_completion.sql");
   });
 });

@@ -32,6 +32,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS warehouse_receipts_project_idempotency_key_uq
   ON public.warehouse_receipts (project_id, idempotency_key)
   WHERE idempotency_key IS NOT NULL;
 
+CREATE OR REPLACE FUNCTION public.pke_warehouse_receipt_idempotency_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO pg_catalog, public
+AS $function$
+BEGIN
+  IF NEW.idempotency_key IS NULL
+     OR length(btrim(NEW.idempotency_key)) NOT BETWEEN 8 AND 200 THEN
+    RAISE EXCEPTION 'Warehouse receipt requires an idempotency key between 8 and 200 characters.'
+      USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_pke_warehouse_receipt_idempotency ON public.warehouse_receipts;
+CREATE TRIGGER trg_pke_warehouse_receipt_idempotency
+  BEFORE INSERT ON public.warehouse_receipts
+  FOR EACH ROW EXECUTE FUNCTION public.pke_warehouse_receipt_idempotency_guard();
+
 COMMIT;
 
 -- PRE-APPLY READ-ONLY PREFLIGHT:
@@ -50,9 +70,13 @@ COMMIT;
 -- AND conname='warehouse_receipts_idempotency_key_length';
 -- SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public'
 -- AND tablename='warehouse_receipts' AND indexname='warehouse_receipts_project_idempotency_key_uq';
+-- SELECT tgname,pg_get_triggerdef(oid) FROM pg_trigger
+-- WHERE tgrelid='public.warehouse_receipts'::regclass AND tgname='trg_pke_warehouse_receipt_idempotency';
 --
--- ROLLBACK (only with separate approval and only after proving no non-null keys exist):
+-- ROLLBACK (only with separate approval and after proving no non-null keys exist):
 -- BEGIN;
+-- DROP TRIGGER IF EXISTS trg_pke_warehouse_receipt_idempotency ON public.warehouse_receipts;
+-- DROP FUNCTION IF EXISTS public.pke_warehouse_receipt_idempotency_guard();
 -- DROP INDEX IF EXISTS public.warehouse_receipts_project_idempotency_key_uq;
 -- ALTER TABLE public.warehouse_receipts DROP CONSTRAINT IF EXISTS warehouse_receipts_idempotency_key_length;
 -- ALTER TABLE public.warehouse_receipts DROP COLUMN IF EXISTS idempotency_key;

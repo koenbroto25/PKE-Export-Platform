@@ -45,6 +45,8 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
   it("provides an independent reviewer transition with project permission and maker-checker enforcement", () => {
     expect(reviewStart).toBeGreaterThanOrEqual(0);
     expect(reviewRoute).toContain('requireProjectPermission(req, res, event.project_id, "logistics.update")');
+    expect(reviewRoute).toContain("JOIN truck_trips tt ON tt.id=te.truck_trip_id");
+    expect(reviewRoute).toContain("tt.project_id=$4::uuid");
     expect(reviewRoute).toContain("String(event.checker_id) === String(req.user?.id)");
     expect(reviewRoute).toContain("MAKER_CHECKER_REQUIRED");
     expect(reviewRoute).toContain("new reviewer note is required");

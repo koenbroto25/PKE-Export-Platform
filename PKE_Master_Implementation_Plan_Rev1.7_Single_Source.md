@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.11 — 17/17 isolated API acceptance and full CI green
+# Master Implementation Plan Rev3.12 — final CI green, 17/17 API acceptance and Production release gate
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.11 (8 December 2026 — 1,025 offline tests green; 17/17 real API/RLS acceptance green; Migrations 126–130 acceptance-only applied)  
+**Revision:** 3.12 (8 December 2026 — 1,025/1,025 tests green; full CI green; 17/17 real API/RLS acceptance; Production release authorization pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16190,3 +16190,32 @@ Direct Production read-only query:
 - Manual testing by the owner is not a blocker for code completion. For post-deployment all-role testing without contaminating Production, use a separate Vercel UAT/Preview deployment connected only to pke_acceptance with synthetic Auth identities and SD-prefixed fixtures. Do not point that environment at Production database or private storage.
 - The requested 24-hour freeze has not started. It starts only after the Production migrations are owner-approved/applied, Vercel release configuration and UAT environment are verified, and a release candidate SHA is frozen. No Vercel deployment occurred.
 - No Production migration, business-data write, payment execution, branch creation, destructive reset or Vercel deployment was performed in A35.
+## PHASE A36 — Final code verification and handover boundary (8 December 2026)
+
+### A. Latest complete CI on main
+- Unit Tests workflow 47947320990: SUCCESS on the source line containing the final PKE API/schema, Migration 126 verifier and P27 evidence updates.
+- Offline security/unit suite: 118/118 test files and 1,025/1,025 tests passed.
+- P22 connected export lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, P17-D 110a release verifier, Production migration-ledger checks, applied Migration 052 checks, Migration 126 release verifier, backend build, API typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance and private object storage PUT/HEAD/GET SHA-256 round-trip all passed.
+- Dependency Audit workflow 47947320992: SUCCESS.
+- Isolated API/RLS acceptance workflow 47946044462: SUCCESS, 17/17 tests in 186.78 seconds. It applied checksum-pinned Migrations 126/127/128/129/130 only to pke_acceptance and confirmed Production database unchanged. The 38 canonical Project role templates activated through the real API/RLS path.
+- The acceptance path verified assigned Driver trip visibility, own tracking event capture/readback, independent review, denial of an unassigned trip, warehouse receipt idempotency, immutable inventory movement, PM appointment-first project creation, Buyer/Finance/Funder scope and request-scoped RLS.
+- The latest main commit after the complete CI is 8426675d4c0b68c8fd896e9b5b8c928814ce1d34. Changes after the completed test run are release-manifest wording only; no application source or migration SQL changed.
+
+### B. Updated P27 vertical-slice evidence
+- P27 remains 17 slices: 4 pass, 11 partial, 0 gap, 0 blocked, 2 out-of-scope. The matrix has been updated with the new 17/17 real API/RLS evidence for Warehouse receipt/inventory and Driver assigned-trip tracking, plus the full 42-persona loopback browser coverage.
+- The 11 partial slices are not test-run failures. They mean the complete live API-to-Neon-to-frontend vertical path is not yet proven for Field Capture offline/conflict UX, production/QC, port/vessel loading, customs issuer review, cross-document quantity reconciliation, Finance reporting, task hand-off and persistent multi-role Vercel UAT.
+- AIS provider licensing/credentials and bank execution remain explicitly out-of-scope external inputs; synthetic AIS parsing and Finance reporting/cash-planning scope are tested without claiming real provider or bank execution.
+- Owner manual testing is deferred until after deployment as requested. This does not change the P27 evidence status and must not be reported as 100% end-to-end customer acceptance.
+
+### C. Production database and migration gate
+- Production neondb remains unchanged by A36. Read-only verification still shows 203 permission metadata rows, 41 role policy rows, 326 allowlist rows, 3 pre-existing Projects, 24 users, 1 truck trip, 2 tracking events, 1 warehouse receipt, 1 inventory lot and 1 inventory movement.
+- Of the 155 canonical role-catalogue permission codes, 100 are present and active, 55 are missing; 0 canonical codes are inactive. The Production allowlist has 326 rows versus 408 expected canonical role/permission pairs, leaving 82 additive pairs for Migration 128.
+- Production still lacks warehouse_receipts.idempotency_key, the tracking-event creator-own SELECT policy, truck_trips.driver_user_id and the assigned-Driver SELECT policy. Therefore Production migrations 126–130 must be applied before releasing the corresponding API paths to Production.
+- Production migrations 126–130 are prepared with exact SHA-256 manifests and acceptance-only application evidence. They remain unapplied to Production because explicit owner authorization for this batch has not yet been recorded. Do not bypass this gate.
+- Preserve the existing [TEST FIXTURE] and SD-prefixed Production rows. No destructive cleanup or rename is authorized.
+
+### D. Post-deployment manual role testing
+- The 42-persona Manual Trial passed loopback browser acceptance, including API login/read/logout for each seeded persona, assigned role dashboard rendering, Admin PM appointment/project assignment, PM project creation, Buyer portal isolation, QC-to-PM hand-off, Transporter departure, Driver arrival, Checker verification, Warehouse receipt tolerance and final logout reset.
+- Manual Trial remains in-memory and loopback-only; it is not a persistent Vercel Production account directory. To manually test every role after deployment without polluting Production, use a dedicated Vercel UAT/Preview deployment connected only to pke_acceptance and provision real synthetic Neon Auth identities there. The current acceptance users are synthetic test identities, not ready-to-login customer accounts.
+- No Vercel deployment has been performed. The 24-hour freeze has not started; start it only after Production migrations 126–130 are explicitly approved/applied, the isolated Vercel UAT/Preview account strategy is configured, and a release-candidate SHA is frozen.
+- No Production migration, Production business-data write, payment execution, branch creation or destructive reset was performed in A36.

@@ -32,6 +32,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS warehouse_receipts_project_idempotency_key_uq
   ON public.warehouse_receipts (project_id, idempotency_key)
   WHERE idempotency_key IS NOT NULL;
 
+DROP POLICY IF EXISTS pke_warehouse_receipts_select_own ON public.warehouse_receipts;
+CREATE POLICY pke_warehouse_receipts_select_own
+  ON public.warehouse_receipts
+  FOR SELECT TO app_runtime_secure
+  USING (checker_id = public.pke_current_user_id());
+
 CREATE OR REPLACE FUNCTION public.pke_warehouse_receipt_idempotency_guard()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -70,12 +76,14 @@ COMMIT;
 -- AND conname='warehouse_receipts_idempotency_key_length';
 -- SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public'
 -- AND tablename='warehouse_receipts' AND indexname='warehouse_receipts_project_idempotency_key_uq';
+-- SELECT policyname,qual FROM pg_policies WHERE schemaname='public' AND tablename='warehouse_receipts' AND policyname='pke_warehouse_receipts_select_own';
 -- SELECT tgname,pg_get_triggerdef(oid) FROM pg_trigger
 -- WHERE tgrelid='public.warehouse_receipts'::regclass AND tgname='trg_pke_warehouse_receipt_idempotency';
 --
 -- ROLLBACK (only with separate approval and after proving no non-null keys exist):
 -- BEGIN;
 -- DROP TRIGGER IF EXISTS trg_pke_warehouse_receipt_idempotency ON public.warehouse_receipts;
+-- DROP POLICY IF EXISTS pke_warehouse_receipts_select_own ON public.warehouse_receipts;
 -- DROP FUNCTION IF EXISTS public.pke_warehouse_receipt_idempotency_guard();
 -- DROP INDEX IF EXISTS public.warehouse_receipts_project_idempotency_key_uq;
 -- ALTER TABLE public.warehouse_receipts DROP CONSTRAINT IF EXISTS warehouse_receipts_idempotency_key_length;

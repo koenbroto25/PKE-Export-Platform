@@ -5955,86 +5955,159 @@ app.get("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request, 
 });
 
 app.post("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request, res: express.Response) => {
-  const { projectId, truckTripId, lotId, receivedQuantity, unit, conditionStatus, exceptionReason, weighbridgeTicketKey, checkTimestamp, status } = req.body ?? {};
+  const { projectId, truckTripId, lotId, receivedQuantity, unit, conditionStatus, exceptionReason, weighbridgeTicketKey, checkTimestamp, status, gpsLatitude, gpsLongitude, gpsAccuracy } = req.body ?? {};
   const checkerId = req.user?.id;
   const receivedAmount = Number(receivedQuantity);
-  const receiptStatuses = new Set(["pending", "verified", "partial"]);
-  if (!projectId || receivedQuantity === undefined || !Number.isFinite(receivedAmount) || receivedAmount <= 0 ||
-      typeof unit !== "string" || !unit.trim() ||
-      (status !== undefined && (typeof status !== "string" || !receiptStatuses.has(status)))) {
-    return res.status(400).json({ error: "Required fields: projectId, positive receivedQuantity and unit.", code: "INVALID_WAREHOUSE_RECEIPT" });
+  const gpsProvided = [gpsLatitude, gpsLongitude, gpsAccuracy].some(value => value !== undefined && value !== null);
+  const gpsValid = !gpsProvided || (
+    gpsLatitude !== undefined && gpsLatitude !== null && typeof gpsLatitude !== "boolean" &&
+    gpsLongitude !== undefined && gpsLongitude !== null && typeof gpsLongitude !== "boolean" &&
+    gpsAccuracy !== undefined && gpsAccuracy !== null && typeof gpsAccuracy !== "boolean" &&
+    Number.isFinite(Number(gpsLatitude)) && Number(gpsLatitude) >= -90 && Number(gpsLatitude) <= 90 &&
+    Number.isFinite(Number(gpsLongitude)) && Number(gpsLongitude) >= -180 && Number(gpsLongitude) <= 180 &&
+    Number.isFinite(Number(gpsAccuracy)) && Number(gpsAccuracy) > 0
+  );
+  if (typeof projectId !== "string" || !p16UuidPattern.test(projectId) ||
+      receivedQuantity === undefined || !Number.isFinite(receivedAmount) || receivedAmount <= 0 ||
+      typeof unit !== "string" || !unit.trim() || unit.trim().length > 20 ||
+      (truckTripId !== undefined && truckTripId !== null && (typeof truckTripId !== "string" || !p16UuidPattern.test(truckTripId))) ||
+      (lotId !== undefined && lotId !== null && (typeof lotId !== "string" || !p16UuidPattern.test(lotId))) ||
+      (status !== undefined && status !== "pending") || !gpsValid ||
+      (weighbridgeTicketKey !== undefined && weighbridgeTicketKey !== null && (typeof weighbridgeTicketKey !== "string" || weighbridgeTicketKey.trim().length > 200)) ||
+      (exceptionReason !== undefined && exceptionReason !== null && (typeof exceptionReason !== "string" || exceptionReason.length > 1000))) {
+    return res.status(400).json({ error: "Valid Project, positive measured quantity, unit and pending initial status are required; GPS evidence must be a complete valid tuple.", code: "INVALID_WAREHOUSE_RECEIPT" });
   }
-  if (typeof checkerId !== "string") {
-    return res.status(401).json({ error: "Authenticated principal required" });
-  }
+  if (typeof checkerId !== "string") return res.status(401).json({ error: "Authenticated principal required" });
   if (!(await requireProjectPermission(req, res, projectId, "warehouse.receipt.create"))) return;
+  const effectiveCheck = checkTimestamp === undefined || checkTimestamp === null || checkTimestamp === "" ? new Date() : new Date(String(checkTimestamp));
+  if (Number.isNaN(effectiveCheck.getTime())) return res.status(400).json({ error: "checkTimestamp must be a valid date.", code: "INVALID_CHECK_TIMESTAMP" });
+  if (effectiveCheck.getTime() > Date.now() + 5 * 60 * 1000) return res.status(400).json({ error: "checkTimestamp cannot be more than five minutes in the future.", code: "FUTURE_CHECK_TIMESTAMP" });
   try {
     if (truckTripId) {
-      const { rows: tripRows } = await req.db.query(`SELECT id, project_id FROM truck_trips WHERE id = $1::uuid`, [truckTripId]);
+      const { rows: tripRows } = await req.db.query("SELECT id, project_id FROM truck_trips WHERE id = $1::uuid", [truckTripId]);
       if (tripRows.length === 0) return res.status(400).json({ error: "Invalid truck trip" });
       if (tripRows[0].project_id !== projectId) return res.status(403).json({ error: "Forbidden" });
     }
     if (lotId) {
-      const { rows: lotRows } = await req.db.query(`SELECT id, project_id, unit FROM inventory_lots WHERE id = $1::uuid FOR UPDATE`, [lotId]);
+      const { rows: lotRows } = await req.db.query("SELECT id, project_id, unit FROM inventory_lots WHERE id = $1::uuid FOR UPDATE", [lotId]);
       if (lotRows.length === 0) return res.status(400).json({ error: "Invalid inventory lot" });
       if (lotRows[0].project_id !== projectId) return res.status(403).json({ error: "Forbidden" });
       if (lotRows[0].unit !== unit.trim()) return res.status(400).json({ error: "Receipt unit must match inventory lot unit.", code: "UNIT_MISMATCH" });
     }
-    const effectiveCheck = checkTimestamp || new Date().toISOString();
     const { rows } = await req.db.query(
-      `INSERT INTO warehouse_receipts (project_id, truck_trip_id, lot_id, received_quantity, unit, condition_status, exception_reason, weighbridge_ticket_key, checker_id, check_timestamp, status, created_at, updated_at)
-       VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10::timestamptz, $11, now(), now()) RETURNING *`,
-      [projectId, truckTripId || null, lotId || null, receivedAmount, unit.trim(), conditionStatus || null, exceptionReason || null, weighbridgeTicketKey || null, checkerId, effectiveCheck, status || "pending"],
+      `INSERT INTO warehouse_receipts
+        (project_id, truck_trip_id, lot_id, received_quantity, unit, condition_status, exception_reason,
+         weighbridge_ticket_key, checker_id, gps_latitude, gps_longitude, gps_accuracy, check_timestamp, status, created_at, updated_at)
+       VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10, $11, $12, $13::timestamptz, 'pending', now(), now())
+       RETURNING *`,
+      [projectId, truckTripId || null, lotId || null, receivedAmount, unit.trim(), conditionStatus || null,
+       exceptionReason || null, typeof weighbridgeTicketKey === "string" ? weighbridgeTicketKey.trim() : null,
+       checkerId, gpsProvided ? Number(gpsLatitude) : null, gpsProvided ? Number(gpsLongitude) : null,
+       gpsProvided ? Number(gpsAccuracy) : null, effectiveCheck.toISOString()],
     );
-    res.status(201).json({ warehouseReceipt: rows[0] });
+    return res.status(201).json({ warehouseReceipt: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create warehouse receipt" });
+    req.logger?.error("Failed to create warehouse receipt", { code: (error as any)?.code || "UNKNOWN" });
+    return res.status(500).json({ error: "Failed to create warehouse receipt" });
   }
 });
 
 app.patch("/api/v1/warehouse-receipts/:id", requireAuth, async (req: express.Request, res: express.Response) => {
-  const { status, receivedQuantity, unit, conditionStatus, exceptionReason } = req.body ?? {};
-  const receiptStatuses = new Set(["pending", "verified", "partial"]);
-  if (receivedQuantity !== undefined && (!Number.isFinite(Number(receivedQuantity)) || Number(receivedQuantity) <= 0)) {
-    return res.status(400).json({ error: "receivedQuantity must be a positive finite number.", code: "INVALID_RECEIVED_QUANTITY" });
+  const receiptId = String(req.params.id || "");
+  if (!p16UuidPattern.test(receiptId)) return res.status(400).json({ error: "Valid warehouse receipt id is required." });
+  const { status, receivedQuantity, unit, conditionStatus, exceptionReason, weighbridgeTicketKey, gpsLatitude, gpsLongitude, gpsAccuracy } = req.body ?? {};
+  const reviewStatuses = new Set(["verified", "partial", "rejected"]);
+  if (receivedQuantity !== undefined || unit !== undefined) {
+    return res.status(409).json({ error: "Measured receipt quantity and unit are immutable; record a separate inventory adjustment for corrections.", code: "RECEIPT_MEASUREMENT_IMMUTABLE" });
   }
-  if (status !== undefined && (typeof status !== "string" || !receiptStatuses.has(status))) {
-    return res.status(400).json({ error: "Invalid warehouse receipt status.", code: "INVALID_RECEIPT_STATUS" });
+  if (status !== undefined && (typeof status !== "string" || !reviewStatuses.has(status))) {
+    return res.status(400).json({ error: "Review status must be verified, partial or rejected.", code: "INVALID_RECEIPT_STATUS" });
   }
-  if (unit !== undefined && (typeof unit !== "string" || !unit.trim())) {
-    return res.status(400).json({ error: "unit must be a non-empty string.", code: "INVALID_RECEIPT_UNIT" });
+  if (conditionStatus !== undefined && (typeof conditionStatus !== "string" || conditionStatus.length > 100)) {
+    return res.status(400).json({ error: "conditionStatus must be a string of at most 100 characters.", code: "INVALID_RECEIPT_CONDITION" });
   }
+  if (exceptionReason !== undefined && exceptionReason !== null && (typeof exceptionReason !== "string" || exceptionReason.trim().length > 1000)) {
+    return res.status(400).json({ error: "exceptionReason must be at most 1000 characters.", code: "INVALID_RECEIPT_REASON" });
+  }
+  if (weighbridgeTicketKey !== undefined && weighbridgeTicketKey !== null && (typeof weighbridgeTicketKey !== "string" || weighbridgeTicketKey.trim().length > 200)) {
+    return res.status(400).json({ error: "weighbridgeTicketKey must be at most 200 characters.", code: "INVALID_WEIGHBRIDGE_TICKET" });
+  }
+  const gpsProvided = [gpsLatitude, gpsLongitude, gpsAccuracy].some(value => value !== undefined && value !== null);
+  const gpsValid = !gpsProvided || (
+    gpsLatitude !== undefined && gpsLatitude !== null && typeof gpsLatitude !== "boolean" &&
+    gpsLongitude !== undefined && gpsLongitude !== null && typeof gpsLongitude !== "boolean" &&
+    gpsAccuracy !== undefined && gpsAccuracy !== null && typeof gpsAccuracy !== "boolean" &&
+    Number.isFinite(Number(gpsLatitude)) && Number(gpsLatitude) >= -90 && Number(gpsLatitude) <= 90 &&
+    Number.isFinite(Number(gpsLongitude)) && Number(gpsLongitude) >= -180 && Number(gpsLongitude) <= 180 &&
+    Number.isFinite(Number(gpsAccuracy)) && Number(gpsAccuracy) > 0
+  );
+  if (!gpsValid) return res.status(400).json({ error: "GPS evidence must be a complete valid latitude/longitude/accuracy tuple.", code: "INVALID_RECEIPT_GPS" });
+  if (status === "partial" && (typeof exceptionReason !== "string" || exceptionReason.trim().length < 5)) {
+    return res.status(400).json({ error: "Partial receipt review requires a variance reason of at least five characters.", code: "RECEIPT_VARIANCE_REASON_REQUIRED" });
+  }
+  if (status === "rejected" && (typeof exceptionReason !== "string" || exceptionReason.trim().length < 5)) {
+    return res.status(400).json({ error: "Rejected receipt review requires a reason of at least five characters.", code: "RECEIPT_REJECTION_REASON_REQUIRED" });
+  }
+  if (status === undefined && conditionStatus === undefined && exceptionReason === undefined && weighbridgeTicketKey === undefined && !gpsProvided) {
+    return res.status(400).json({ error: "Provide review status or receipt evidence fields.", code: "EMPTY_RECEIPT_UPDATE" });
+  }
+  const actorId = req.user?.id;
+  if (typeof actorId !== "string") return res.status(401).json({ error: "Authenticated principal required" });
   try {
     const { rows: scopeRows } = await req.db.query(
-      "SELECT project_id, lot_id FROM warehouse_receipts WHERE id = $1::uuid",
-      [req.params.id],
+      "SELECT project_id, lot_id, checker_id, status, reviewed_by, weighbridge_ticket_key, gps_latitude, gps_longitude, gps_accuracy FROM warehouse_receipts WHERE id=$1::uuid",
+      [receiptId],
     );
-    if (scopeRows.length === 0) return res.status(404).json({ error: "Warehouse receipt not found." });
-    if (!(await requireProjectPermission(req, res, scopeRows[0].project_id, "warehouse.update"))) return;
-    if (unit !== undefined && scopeRows[0].lot_id) {
-      const { rows: lotRows } = await req.db.query(
-        "SELECT unit FROM inventory_lots WHERE id = $1::uuid AND project_id = $2::uuid",
-        [scopeRows[0].lot_id, scopeRows[0].project_id],
-      );
-      if (lotRows.length !== 1 || lotRows[0].unit !== unit.trim()) {
-        return res.status(400).json({ error: "Receipt unit must match inventory lot unit.", code: "UNIT_MISMATCH" });
+    if (!scopeRows.length) return res.status(404).json({ error: "Warehouse receipt not found." });
+    const receipt = scopeRows[0];
+    if (!(await requireProjectPermission(req, res, receipt.project_id, "warehouse.update"))) return;
+    if (status !== undefined) {
+      if (receipt.status !== "pending") {
+        if (receipt.status === status && String(receipt.reviewed_by) === String(actorId)) {
+          return res.status(200).json({ warehouseReceipt: receipt, idempotentReplay: true });
+        }
+        return res.status(409).json({ error: "Reviewed warehouse receipts are immutable; create a controlled adjustment for corrections.", code: "RECEIPT_ALREADY_REVIEWED" });
       }
+      if (String(receipt.checker_id) === String(actorId)) {
+        return res.status(403).json({ error: "Warehouse receipt must be reviewed by a different authorized user.", code: "RECEIPT_MAKER_CHECKER_REQUIRED" });
+      }
+      if (status === "verified" || status === "partial") {
+        const ticket = typeof weighbridgeTicketKey === "string" ? weighbridgeTicketKey.trim() : String(receipt.weighbridge_ticket_key || "");
+        const lat = gpsProvided ? Number(gpsLatitude) : Number(receipt.gps_latitude);
+        const lng = gpsProvided ? Number(gpsLongitude) : Number(receipt.gps_longitude);
+        const accuracy = gpsProvided ? Number(gpsAccuracy) : Number(receipt.gps_accuracy);
+        if (!receipt.lot_id || !ticket || !Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(accuracy)) {
+          return res.status(422).json({ error: "Receipt verification requires a Project lot, weighbridge ticket and complete GPS evidence.", code: "RECEIPT_VERIFICATION_EVIDENCE_REQUIRED" });
+        }
+      }
+    } else if (receipt.status !== "pending") {
+      return res.status(409).json({ error: "Reviewed warehouse receipts are immutable.", code: "RECEIPT_ALREADY_REVIEWED" });
     }
     const { rows } = await req.db.query(
       `UPDATE warehouse_receipts
-          SET status = COALESCE($2, status),
-              received_quantity = COALESCE($3, received_quantity),
-              unit = COALESCE($4, unit),
-              condition_status = COALESCE($5, condition_status),
-              exception_reason = COALESCE($6, exception_reason),
-              updated_at = now()
-        WHERE id = $1::uuid AND project_id = $7::uuid RETURNING *`,
-      [req.params.id, status ?? null, receivedQuantity === undefined ? null : Number(receivedQuantity), unit === undefined ? null : unit.trim(), conditionStatus ?? null, exceptionReason ?? null, scopeRows[0].project_id],
+          SET status=COALESCE($2::text,status),
+              condition_status=COALESCE($3::text,condition_status),
+              exception_reason=COALESCE($4::text,exception_reason),
+              weighbridge_ticket_key=COALESCE($5::text,weighbridge_ticket_key),
+              gps_latitude=COALESCE($6::numeric,gps_latitude),
+              gps_longitude=COALESCE($7::numeric,gps_longitude),
+              gps_accuracy=COALESCE($8::numeric,gps_accuracy),
+              reviewed_by=CASE WHEN $2::text IS NOT NULL THEN $9::uuid ELSE reviewed_by END,
+              reviewed_at=CASE WHEN $2::text IS NOT NULL THEN now() ELSE reviewed_at END,
+              updated_at=now()
+        WHERE id=$1::uuid AND project_id=$10::uuid RETURNING *`,
+      [receiptId, status ?? null, conditionStatus ?? null, exceptionReason === undefined ? null : exceptionReason,
+       typeof weighbridgeTicketKey === "string" ? weighbridgeTicketKey.trim() : null,
+       gpsProvided ? Number(gpsLatitude) : null, gpsProvided ? Number(gpsLongitude) : null,
+       gpsProvided ? Number(gpsAccuracy) : null, actorId, receipt.project_id],
     );
-    if (rows.length === 0) return res.status(404).json({ error: "Warehouse receipt not found" });
-    res.json({ warehouseReceipt: rows[0] });
+    if (!rows.length) return res.status(404).json({ error: "Warehouse receipt not found" });
+    return res.json({ warehouseReceipt: rows[0], idempotentReplay: false });
   } catch (error) {
-    res.status(500).json({ error: "Failed to update warehouse receipt" });
+    req.logger?.error("Failed to update warehouse receipt", { code: (error as any)?.code || "UNKNOWN" });
+    if ((error as any)?.code === "42501") return res.status(403).json({ error: "Independent warehouse reviewer permission is required.", code: "RECEIPT_REVIEW_FORBIDDEN" });
+    if ((error as any)?.code === "55000" || (error as any)?.code === "23514") return res.status(409).json({ error: "Warehouse receipt transition was rejected by the database evidence guard.", code: "RECEIPT_REVIEW_REJECTED" });
+    return res.status(500).json({ error: "Failed to update warehouse receipt" });
   }
 });
 

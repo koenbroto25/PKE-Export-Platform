@@ -52,6 +52,18 @@ async function relationCount(pool) {
   return result.rows[0].n;
 }
 
+async function relationInventoryDigest(pool) {
+  const result = await pool.query(`
+    SELECT n.nspname || '.' || c.relname || ':' || c.relkind AS identity
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth')
+      AND n.nspname NOT LIKE 'pg_toast%'
+      AND c.relkind IN ('r','p','v','m','f','S')
+    ORDER BY identity
+  `);
+  return createHash("sha256").update(result.rows.map((row) => row.identity).join("\\n")).digest("hex");
+}
+
 async function tableDigest(pool, table) {
   const result = await pool.query("SELECT * FROM " + table);
   const canonicalRows = result.rows.map((row) => JSON.stringify(row)).sort();
@@ -102,8 +114,9 @@ async function main() {
         "--no-password",
         targetRaw,
       ], dump);
-    } else if (existing < sourceRelations - 5) {
-      throw new Error("Acceptance target contains a partial or unexpected schema; refusing destructive recovery.");
+    } else if (existing !== sourceRelations ||
+        await relationInventoryDigest(targetPool) !== await relationInventoryDigest(sourcePool)) {
+      throw new Error("Acceptance target schema inventory differs from the approved source; refusing destructive recovery.");
     }
 
     // Only platform permission/catalog configuration is copied. No users,
@@ -210,8 +223,9 @@ async function main() {
         (SELECT count(*)::int FROM pg_policies WHERE schemaname NOT IN ('pg_catalog','information_schema','neon_auth')) AS policies,
         (SELECT count(*)::int FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth') AND NOT t.tgisinternal) AS triggers
     `);
-    if (targetRelations < sourceRelations - 5) {
-      throw new Error("Schema verification failed: target relation count is materially below source.");
+    if (targetRelations !== sourceRelations ||
+        await relationInventoryDigest(targetPool) !== await relationInventoryDigest(sourcePool)) {
+      throw new Error("Schema verification failed: target relation inventory does not exactly match source.");
     }
     console.log(JSON.stringify({
       status: "SCHEMA_ONLY_PROVISIONED",

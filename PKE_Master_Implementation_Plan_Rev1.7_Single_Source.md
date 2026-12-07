@@ -15568,3 +15568,28 @@ Direct Production read-only query:
 - Customer handover remains NOT READY.
 - Hard blockers: fresh current-head isolated acceptance (13/13); identity and business fixture namespace classification; RLS-disabled catalog and notification exposure review; full role-by-role API/browser acceptance; production runtime environment and Vercel build-suppression verification.
 - Safety constraints: remain on `main`; no new branches; no Vercel deployment; no Production migrations or destructive data cleanup; all newly created test identities and business fixtures must carry `SD-` markers and be confined to the isolated acceptance database.
+
+
+## PHASE A20 — Role-matrix and vertical-slice blocker reconciliation (7 December 2026)
+
+**P23/P27 source-of-truth review**
+- P27 currently reports 17 vertical slices: 3 pass, 11 partial, 1 blocked, 2 out-of-scope. The passing slices are PM appointment-first lifecycle, synthetic AIS parser, and Funder Manual Trial report-share tests.
+- The blocked P27 slice is `funder-production-share-schema`: Production does not contain `public.project_funder_report_shares` or `public.pke_guard_project_funder_report_share()`; Migration 056 is not present in the inspected repository path and is not recorded as applied in Production. The exact release SQL and owner approval must be recovered before any schema change. Do not invent or recreate the migration from a test description.
+- P27 partial slices still requiring real acceptance include Field Capture; production/packing/QC/inventory; PKS warehouse receipt; port/vessel/loading tally; customs/permit document trace; quantity cross-document reconciliation; Finance obligations/cash-plan reporting; correction/handoff/escalation; all-role browser E2E; authenticated live API-to-Neon operational vertical slice; and transporter/driver/checkpoint handoff.
+- Two out-of-scope items remain correctly excluded: commercial AIS provider licensing (external onboarding) and bank transfer execution (explicitly outside approved PKE Finance scope).
+
+**P23 gap matrix**
+- P23 has 8 open items: 7 partial and 1 blocked-external (external cross-check provider rights/freshness/credentials). These are not contradicted by the green Unit Tests; the tests assert that the gaps remain visible and not falsely marked complete.
+- Critical partial items: Field Capture server sync acceptance; production/packing/quality integration; port/loading readiness; official customs/permit status; transporter/driver/checkpoint live evidence.
+- High partial items: quantity/document reconciliation and browser multi-role operational E2E.
+- Bank execution is out-of-scope, not a defect. External provider onboarding remains a customer/owner dependency, not a code-only blocker.
+
+**Manual Trial evidence boundary**
+- The Playwright loopback suite authenticates all seeded personas, renders assigned role dashboards, and exercises synthetic Buyer/Supplier/Funder, QC-to-PM, Transporter, Driver, Checker and Warehouse Officer flows with in-memory simulation state and logout reset.
+- This is valuable browser evidence but does not establish live Neon persistence, real provider connectivity, official authority status, or Production role acceptance. Keep these distinctions explicit.
+
+**Next execution gates**
+1. Complete the queued rerun of isolated Acceptance run `47823317209`; its workflow checks out `main` explicitly, so inspect checkout logs and resulting source SHA before interpreting it as current-head evidence.
+2. If 13 API/RLS tests execute, diagnose each first failure, fix only on `main`, and repeat acceptance. If the run is still bound to old source or cannot be trusted as current-head, obtain a new dispatch on `main`.
+3. Recover authoritative Migration 056 SQL/release manifest and owner approval; until then keep the Funder Production share feature gated.
+4. Keep Production read-only for this audit. Do not apply Migration 056/125, normalize existing identities, delete business records, or create test fixtures in Production without exact reviewed SQL and explicit migration/data-change authorization.

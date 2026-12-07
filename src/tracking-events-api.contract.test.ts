@@ -16,7 +16,8 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
     expect(captureRoute).toContain("normalizedKey.length < 8 || normalizedKey.length > 200");
     expect(captureRoute).toContain("!p16UuidPattern.test(truckTripId)");
     expect(captureRoute).toContain("idempotency_key");
-    expect(captureRoute).toContain("ON CONFLICT (truck_trip_id, idempotency_key) DO NOTHING RETURNING *");
+    expect(captureRoute).toContain("ON CONFLICT (truck_trip_id, idempotency_key) DO NOTHING");
+    expect(captureRoute).toContain("TRACKING_EVENT_READBACK_FAILED");
   });
 
   it("returns the prior event for an exact replay and rejects key reuse with different evidence", () => {
@@ -30,7 +31,10 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
   it("does not mark captured evidence verified during insertion", () => {
     const insert = captureRoute.slice(captureRoute.indexOf("INSERT INTO tracking_events"), captureRoute.indexOf("RETURNING *"));
     expect(insert).toContain("idempotency_key");
+    expect(insert).not.toContain("RETURNING");
     expect(insert).not.toContain("status");
+    expect(captureRoute).toContain("SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1");
+    expect(captureRoute).toContain("Avoid INSERT ... RETURNING");
     expect(captureRoute).toContain("database guard owns the initial state");
   });
 

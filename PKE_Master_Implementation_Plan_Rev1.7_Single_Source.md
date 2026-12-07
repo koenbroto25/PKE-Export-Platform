@@ -15251,3 +15251,33 @@ Direct Production read-only query:
 **Production impact:** Migration 125 remains the only currently verified narrow grant blocker for the role-template activation endpoint. The route performs a direct runtime `INSERT ... SELECT` from the allowlist table; current Production runtime SELECT privilege is false. Do not claim role-template activation is Production-ready until exact Migration 125 receives owner approval, is applied, and is verified with the runtime principal.
 
 **Safety:** No Production grants/schema were changed. The migration is applied by the provisioner only as an acceptance overlay after schema restore, not to the Production source database. The manual workflow remains the next required database acceptance action.
+
+
+
+## PHASE A7 — Live Production read-only re-audit while isolated acceptance is provisioning (7 December 2026)
+
+**Current isolated acceptance workflow — FACT VERIFIED:**
+- GitHub Actions workflow: `.github/workflows/pke-acceptance-database.yml`.
+- Manual run #4: `47792368119`, source commit `1a16b33acb76473242ab587d689562405797910f`, branch `main`.
+- Setup, checkout, Node.js, PostgreSQL 18 client installation/version checks, dependency installation, and acceptance runner syntax/typecheck have all completed successfully.
+- The job remains in `Provision schema-only acceptance database`; the API/RLS integration step has not started. A read-only query of `pg_stat_activity` on `pke_acceptance` repeatedly observed the single `psql` session in an open transaction executing schema DDL, RLS policies, and role grants. This is evidence of active provisioning, not yet evidence of a committed/restored schema.
+- Do not classify run #4 as PASS until the workflow concludes SUCCESS and the API/RLS step is green. If provisioning fails, use its actual error/logs and repair only the isolated acceptance database/runner.
+
+**Fresh Production read-only inventory — FACT VERIFIED:**
+- Production branch remains `br-damp-shape-b3xlh4nr`; source database `neondb`.
+- Production inventory: 184 public tables, 545 public RLS policies, and 177 public functions.
+- Runtime role `app_runtime_secure`: LOGIN, non-superuser, no BYPASSRLS, no CREATEDB, no CREATEROLE.
+- Controlled owner `neondb_owner`: non-superuser, BYPASSRLS enabled, CREATEDB and CREATEROLE enabled. The owner is used only for controlled schema/fixture provisioning in the isolated database.
+- User mapping: 24 total users, 24 active; only 1 active user has a linked `neon_auth_user_id`; 23 active users remain unlinked. Do not infer or match identities by email, bulk-link them, or weaken webhook/approval checks.
+- PM lifecycle: 0 active/suspended/revoked PM appointments; 0 Project PM ownership records.
+- Projects: 3 total, including 1 Project whose name is in the `SD-` synthetic namespace.
+- Neon Auth Production settings were inspected read-only: Better Auth integration and HTTPS base/JWKS URLs exist; email/password is enabled; public sign-up is disabled; email verification is required; trusted origin is the configured PKE hosted origin; the `user.created` webhook is enabled. Configuration presence does not prove real provider account creation, webhook delivery, email verification, browser login, JWT acceptance, or session revocation.
+
+**Acceptance boundary and outstanding gates:**
+1. Continue run #4 to completion and inspect actual schema inventory/content digests, SD fixtures, runtime least-privilege proof, API/Auth/PM lifecycle, and RLS results.
+2. Migration 125 remains prepared only, pinned at SHA-256 `813b8acef992f11af927f443d4e1dec5c1d7776051927245151564efed8546fa`; Production application is not authorized. Its SELECT-only runtime grant remains an owner-approval gate.
+3. Real Neon Auth provider lifecycle and the 23 unlinked Production users remain separate handover blockers; do not represent isolated local webhook tests as proof of provider delivery.
+4. Extend persisted API/RLS/browser coverage across all 23 module groups and role allow/deny cases after the first database-backed acceptance is stable.
+5. Customer handover remains NOT READY until the database acceptance, Migration 125 authorization/application/verification, real Auth lifecycle, and module/role acceptance gates have independent PASS evidence.
+
+**Safety and scope:** This addendum records read-only Production observations only. No Production business rows, schema, grants, Auth settings, or customer identities were changed. All provisioning observed in this phase is scoped to `pke_acceptance`. No new Git or Neon branch was created; no Vercel deployment was performed.

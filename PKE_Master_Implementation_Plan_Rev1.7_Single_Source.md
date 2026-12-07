@@ -15011,3 +15011,12 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - Corrected `.github/workflows/unit-tests.yml` on `main` in commit `a4c49189b4092ae2b98b0fcd5f25725d9cd628b8`: explicitly prepend `/usr/lib/postgresql/18/bin` to GitHub Actions PATH and print client versions before provisioning. This avoids relying on Ubuntu alternatives/default PATH.
 - Next gate: confirm the rerun reports pg_dump/psql 18.x, complete schema-only provisioning, run real P17-B DB/API identity/RLS smoke test, then inspect actual schema and fixture counts. Full 23-module real-handler persisted write/read-back acceptance remains open and must be implemented after this first DB gate.
 - Safety: no Neon branch created, no Vercel deployment, no Production operational business-row write, no Production migration or role/grant modification. Acceptance target only is eligible for SD-prefixed test fixtures.
+
+
+### HDO-23API CI safety correction — 7 December 2026
+- Audit runs #47775651695 and #47775677415: both jobs passed acceptance-script syntax and PostgreSQL 18 client installation, then simultaneously entered `Provision schema-only pke_acceptance database`. API/RLS acceptance and all later tests had not begun at audit time.
+- Source inspection of `scripts/test-db/provision-acceptance-schema.mjs` confirmed it performs schema restore, copies platform reference/config rows, and inserts an SD Project/scenario fixture. It is not read-only and concurrent runs may race during empty-target checks and schema/data setup.
+- Corrective commit `5c4c25da6c9367ea74ce0605c3091042d7800b2f` removes the three acceptance DB URLs from the workflow environment, removes automatic PostgreSQL client installation and automatic `provision:acceptance-schema` / `test:acceptance` steps, and keeps syntax validation only. Existing unit, contract, simulation, browser, build, migration dry-run and storage checks remain configured.
+- The three repository secrets are not deleted, rotated, or read. The provisioning scripts remain in the repository but are no longer executed automatically by push/PR CI.
+- No database-backed acceptance pass is claimed. HDO-23API stays OPEN pending explicit serialized execution and a robust cleanup/rollback contract for the approved `pke_acceptance` database, followed by full real-handler write/read-back acceptance across all 23 module groups.
+- No new Git branch, Neon branch, Vercel deployment, Production migration, or canonical Production business-row write was performed during this correction.

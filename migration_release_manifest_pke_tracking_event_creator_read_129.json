@@ -20,8 +20,10 @@
   },
   "acceptance": {
     "database": "pke_acceptance",
-    "status": "pending_real_api_validation",
-    "target_test": "Driver captures own tracking event without logistics.view and can read it back under RLS."
+    "status": "applied_and_verified",
+    "run_id": 47946044462,
+    "tests": "17/17",
+    "target_test": "Driver captures and reads back own tracking event without logistics.view; independent reviewer transitions evidence; Production database unchanged."
   },
   "safety": {
     "no_existing_user_grants": true,

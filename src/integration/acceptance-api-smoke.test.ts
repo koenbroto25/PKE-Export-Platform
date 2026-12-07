@@ -240,7 +240,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const payload = {
       idempotencyKey, name: "SD-ACCEPTANCE-PM-PROJECT", description: "SD-only PM acceptance lifecycle",
       buyerId, basisType: "buyer_agreement", basisReference: "SD-AGREEMENT-001",
-      settlementUnit: "MT", targetQuantity: 125, exportCountryCode: "MY",
+      settlementUnit: "MT", targetQuantity: 125,
       commercialTerms: { namespace: "SD-", scenario: "acceptance" },
     };
     const result = await request("/api/v1/pm/projects", pmToken, { method: "POST", body: payload });

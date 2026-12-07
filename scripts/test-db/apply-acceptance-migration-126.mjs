@@ -10,10 +10,10 @@ const EXPECTED_SHA256 = "51a6d7cd75baa1d6b18fb38c1257d883ef9c9b3d83a62c22025bc07
 function validateAcceptanceUrl(raw) {
   if (!raw) throw new Error("PKE_ACCEPTANCE_OWNER_DATABASE_URL is required.");
   const url = new URL(raw);
-  const host = url.hostname.replace(/-pooler(?=\\.)/, "");
+  const host = url.hostname.replace(/-pooler(?=\.)/, "");
   if (!["postgres:", "postgresql:"].includes(url.protocol) ||
       host !== EXPECTED_HOST ||
-      decodeURIComponent(url.pathname.replace(/^\\//, "")) !== "pke_acceptance" ||
+      decodeURIComponent(url.pathname.replace(/^\//, "")) !== "pke_acceptance" ||
       decodeURIComponent(url.username) !== "neondb_owner" ||
       !["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode") || "")) {
     throw new Error("Migration 126 target must be the approved pke_acceptance database on the existing branch using neondb_owner and TLS.");

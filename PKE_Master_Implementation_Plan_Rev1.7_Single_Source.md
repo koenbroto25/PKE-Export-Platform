@@ -15225,3 +15225,9 @@ Direct Production read-only query:
 6. Keep Application Complete and customer handover status **NOT READY** until the isolated database, provider, role/module and security acceptance gates have independent PASS evidence.
 
 **SAFETY:** No Production operational rows, Production schema, Production Auth configuration, or real customer identities were changed in this phase. Migration 125 remains unapplied. No new Git/Neon branch was created and no Vercel deployment was performed.
+
+**A5 ADDENDUM — Acceptance preflight and source verification:**
+- Commit 58eb176d extends scripts/test-db/run-acceptance.mjs to verify the acceptance runtime principal has SELECT on the Project role permission allowlist and explicitly has no INSERT/UPDATE/DELETE privileges. The preflight reports only boolean privilege facts, never credential values.
+- Commit fd1afe2a clarifies the provisioner resume guard: non-empty target must have an exact source relation inventory before idempotent fixture/config steps resume. No DROP, TRUNCATE, or destructive recovery was added.
+- Live Production verification confirmed the allowlist contains only role_code, permission_code and created_at; its canonical Buyer role has four permission entries matching the Buyer role template. Trigger guards that read pke_project_role_policy and the allowlist are SECURITY DEFINER, owned by neondb_owner with fixed search_path; therefore no direct runtime grant to pke_project_role_policy is required.
+- The isolated acceptance workflow still has not been dispatched; the privilege overlay and the Admin/PM/Buyer/Finance acceptance cases remain prepared, not live-DB passed.

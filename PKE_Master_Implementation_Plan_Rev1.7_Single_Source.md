@@ -15990,7 +15990,7 @@ Direct Production read-only query:
 
 ### Finding
 - Compared every `permissionCode` referenced by all 39 source-controlled canonical role templates with `public.permissions` in Production `neondb`.
-- The catalogue contains 155 distinct canonical permission codes; only 56 were present. **99 were missing**, including dispatch, audit findings, HSE, PKS, shipping, warehouse, regulatory and other role permissions.
+- The catalogue contains 155 distinct canonical permission codes. A full untruncated Production query found **123/155 present and 32 missing**. Before Migration 127, the acceptance database had 56/155 present and 99 missing; after applying Migration 127 to acceptance it has 155/155. The earlier 99-missing Production count came from a 100-row-truncated query and is superseded.
 - This is a real role-activation blocker, not a test-only issue. Do not grant Admin permissions as a workaround.
 
 ### Corrective package

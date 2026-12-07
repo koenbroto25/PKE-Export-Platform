@@ -211,7 +211,9 @@ if (!manualTrialMode.enabled) {
         max: 20,
         idleTimeoutMillis: 30000,
       });
-    } catch {
+    } catch (error) {
+      // Emit only safe error metadata; never log DATABASE_URL, credentials, or raw connection options.
+      logger.error("Failed to create database pool.", safeErrorMetadata(error));
       recordRuntimeStartupFailure("DATABASE_POOL_INIT_FAILED", "Failed to create database pool. API startup cancelled.");
     }
   }

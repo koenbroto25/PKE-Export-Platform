@@ -435,6 +435,43 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const persisted = await owner.query("SELECT status,checker_id FROM public.tracking_events WHERE id=$1::uuid", [captured.body.trackingEvent.id]);
     expect(persisted.rows[0]).toMatchObject({ status: "verified", checker_id: pkeUserId });
   }, 45000);
+  it("accepts a synthetic warehouse receipt and immutable inventory issue through the real API", async () => {
+    const reviewerAuthId = randomUUID();
+    const reviewer = await owner.query("INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id) VALUES ($1,$2,'admin'::public.user_role,true,$3::uuid) RETURNING id", ["SD-ACCEPTANCE-WH-REVIEWER-" + reviewerAuthId + "@example.invalid", "SD-ACCEPTANCE-WH-REVIEWER", reviewerAuthId]);
+    const reviewerUserId = reviewer.rows[0].id as string;
+    const reviewerToken = await createTestJwt(reviewerAuthId, "admin", true);
+    const lot = await request("/api/v1/inventory-lots", authToken, { method: "POST", body: { projectId, quantity: 0, unit: "MT", location: "SD-WH-01" } });
+    expect(lot.status, JSON.stringify(lot.body)).toBe(201);
+    const lotId = lot.body.inventoryLot.id as string;
+    const badOpening = await request("/api/v1/inventory-lots", authToken, { method: "POST", body: { projectId, quantity: 5, unit: "MT", location: "SD-WH-01" } });
+    expect(badOpening.status).toBe(409);
+    expect(badOpening.body.code).toBe("OPENING_STOCK_MOVEMENT_REQUIRED");
+    const receiptPayload = { projectId, lotId, receivedQuantity: 10, unit: "MT", conditionStatus: "SD-condition-good", weighbridgeTicketKey: "SD-WB-" + randomUUID(), checkTimestamp: new Date(Date.now() - 500).toISOString(), gpsLatitude: -1.2654, gpsLongitude: 116.8312, gpsAccuracy: 8, idempotencyKey: "SD-RECEIPT-" + randomUUID() };
+    const receipt = await request("/api/v1/warehouse-receipts", authToken, { method: "POST", body: receiptPayload });
+    expect(receipt.status, JSON.stringify(receipt.body)).toBe(201);
+    expect(receipt.body.warehouseReceipt.status).toBe("pending");
+    expect(receipt.body.warehouseReceipt.idempotency_key).toBe(receiptPayload.idempotencyKey);
+    const replay = await request("/api/v1/warehouse-receipts", authToken, { method: "POST", body: receiptPayload });
+    expect(replay.status).toBe(200);
+    expect(replay.body.idempotentReplay).toBe(true);
+    const selfReview = await request("/api/v1/warehouse-receipts/" + receipt.body.warehouseReceipt.id, authToken, { method: "PATCH", body: { status: "verified" } });
+    expect(selfReview.status).toBe(403);
+    expect(selfReview.body.code).toBe("RECEIPT_MAKER_CHECKER_REQUIRED");
+    const review = await request("/api/v1/warehouse-receipts/" + receipt.body.warehouseReceipt.id, reviewerToken, { method: "PATCH", body: { status: "verified" } });
+    expect(review.status, JSON.stringify(review.body)).toBe(200);
+    expect(review.body.warehouseReceipt).toMatchObject({ status: "verified", reviewed_by: reviewerUserId, lot_id: lotId });
+    const receiptLedger = await owner.query("SELECT l.quantity,l.location,m.movement_type,m.status AS movement_status FROM public.inventory_lots l JOIN public.inventory_movements m ON m.lot_id=l.id WHERE l.id=$1::uuid AND m.warehouse_receipt_id=$2::uuid", [lotId, receipt.body.warehouseReceipt.id]);
+    expect(receiptLedger.rows[0]).toMatchObject({ quantity: "10", location: "SD-WH-01", movement_type: "receipt", movement_status: "posted" });
+    const issuePayload = { projectId, lotId, movementType: "issue", quantity: 2, unit: "MT", sourceLocation: "SD-WH-01", reason: "SD synthetic dispatch", idempotencyKey: "SD-ISSUE-" + randomUUID() };
+    const issue = await request("/api/v1/inventory-movements", authToken, { method: "POST", body: issuePayload });
+    expect(issue.status, JSON.stringify(issue.body)).toBe(201);
+    expect(issue.body.inventoryMovement).toMatchObject({ movement_type: "issue", status: "posted", idempotency_key: issuePayload.idempotencyKey });
+    const issueReplay = await request("/api/v1/inventory-movements", authToken, { method: "POST", body: issuePayload });
+    expect(issueReplay.status).toBe(200);
+    expect(issueReplay.body.idempotentReplay).toBe(true);
+    const finalBalance = await owner.query("SELECT quantity,held_quantity,reserved_quantity FROM public.inventory_lots WHERE id=$1::uuid", [lotId]);
+    expect(finalBalance.rows[0]).toMatchObject({ quantity: "8", held_quantity: "0", reserved_quantity: "0" });
+  }, 60000);
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
       method: "PATCH", body: { status: "suspended", reason: "SD acceptance suspension" },

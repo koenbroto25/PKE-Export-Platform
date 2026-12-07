@@ -15161,7 +15161,7 @@ Direct Production read-only query:
 **PREPARED FIX — NOT APPLIED TO PRODUCTION:**
 - Added migrations/125_project_role_permission_allowlist_runtime_read.sql. It grants only SELECT on the non-sensitive canonical allowlist to app_runtime_secure and verifies that INSERT/UPDATE/DELETE remain unavailable.
 - Updated the isolated acceptance provisioner to apply migration 125 only to pke_acceptance after schema restore. It does not run this overlay against source database neondb.
-- Added a DB-backed acceptance case that activates the Finance Project role through the actual API, asserts runtime SELECT is available but INSERT is not, and verifies the canonical finance.view permission is returned. This test will exercise the fix after the manual acceptance workflow runs.
+- Added DB-backed acceptance cases that activate the Finance and Buyer Project role templates through the actual API, assert the runtime role can SELECT but cannot INSERT into the allowlist, and verify the canonical permission codes are persisted/read back. Production allowlist contains the four canonical Buyer permissions. These tests will exercise the fix after the manual acceptance workflow runs.
 - Production migration 125 remains PREPARED / NOT APPLIED. The live Production grant state remains unchanged until the owner reviews and explicitly authorizes the migration.
 
 **SCHEMA RESUME SAFETY HARDENING:**

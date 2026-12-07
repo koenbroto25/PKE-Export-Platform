@@ -74,7 +74,7 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(roleAllowlistMigration).toContain("GRANT SELECT ON public.pke_project_role_permission_allowlist TO app_runtime_secure");
     expect(roleAllowlistMigration).toContain("has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','SELECT')");
     expect(roleAllowlistMigration).toContain("has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','INSERT')");
-    expect(roleAllowlistMigration).not.toMatch(/GRANT\\s+(INSERT|UPDATE|DELETE|ALL)\\b/i);
+    expect(roleAllowlistMigration).not.toMatch(/GRANT\s+(INSERT|UPDATE|DELETE|ALL)\b/i);
     expect(provisioner).toContain("125_project_role_permission_allowlist_runtime_read.sql");
   });
 

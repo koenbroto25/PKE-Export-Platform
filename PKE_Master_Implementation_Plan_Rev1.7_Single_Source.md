@@ -15408,3 +15408,14 @@ Direct Production read-only query:
 4. Require production-handler API/RLS smoke tests to complete successfully before claiming database acceptance.
 
 **Safety:** The run used the isolated pke_acceptance target. No Production business rows, schema, grants, Auth settings, or customer identities were changed. No new Git/Neon branch or Vercel deployment was created. Handover remains NOT READY.
+
+
+## PHASE A12 — Acceptance Run #7: stale JavaScript module selected by integration test (2026-12-07)
+
+**Run evidence:** GitHub Actions run #7, ID `47801572820`, commit `60e1d5babd02c2311b51f893fda21f6d0dfc969f`, failed in `Run isolated real API and RLS smoke tests`. Schema-only provisioning succeeded: 202 relations, 186 functions, 545 policies; platform reference configuration matched; one synthetic project and scenario fixture `SD-176-ALL-MODULES` were present; operational business rows copied = 0. The acceptance preflight also passed under `app_runtime_secure` with least-privilege checks.
+
+**Root cause:** `src/integration/acceptance-api-smoke.test.ts` imported `../index.js`. The repository contains a stale legacy `src/index.js` alongside the authoritative `src/index.ts`. Vitest resolved the explicit `.js` path to the stale JavaScript module, which does not export `ensureRuntimeReady`; therefore suite setup failed before all 13 API/RLS scenarios ran. This was not a Neon permission, secret, schema restore, or runtime role failure.
+
+**Fix committed to production branch `main`:** commit `30ba1a9d471773e91d0267ebf34db9802cef1674`. Changed the acceptance test import to `../index.ts`, ensuring Vitest loads the current TypeScript API implementation and its exported `ensureRuntimeReady`. No branch created, no Vercel deployment, no production data or permissions modified, and no production migration applied.
+
+**Next validation gate:** rerun Unit Tests, Dependency Audit, then manually dispatch **PKE Isolated Database Acceptance** on `main` with `confirm_acceptance_database=true`. The acceptance workflow must execute all 13 API/RLS scenarios; only a full green run counts as acceptance PASS. If it fails, diagnose the first failing scenario from the new run logs. Do not claim readiness until this gate and the remaining customer-readiness blockers are closed.

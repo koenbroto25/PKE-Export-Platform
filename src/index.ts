@@ -5877,13 +5877,21 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
       return res.status(200).json({ trackingEvent: priorRows[0], idempotentReplay: true });
     }
 
-    const inserted = await req.db.query(
-      `INSERT INTO tracking_events (truck_trip_id, event_type, checker_id, latitude, longitude, gps_accuracy, source, capture_timestamp, notes, idempotency_key, created_at)
-       VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8::timestamptz, $9, $10, now())
-       ON CONFLICT (truck_trip_id, idempotency_key) DO NOTHING`,
-      [truckTripId, normalizedEventType, actorId, lat, lng, acc, normalizedSource, effectiveCapture.toISOString(), normalizedNotes, normalizedKey],
-    );
-    if (inserted.rowCount === 0) {
+    // PostgreSQL applies the self-referential SELECT RLS policy to INSERT ... ON CONFLICT
+    // even when no conflicting row exists. Use a savepoint and handle the unique race explicitly.
+    await req.db.query("SAVEPOINT tracking_event_capture");
+    try {
+      await req.db.query(
+        `INSERT INTO tracking_events (truck_trip_id, event_type, checker_id, latitude, longitude, gps_accuracy, source, capture_timestamp, notes, idempotency_key, created_at)
+         VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8::timestamptz, $9, $10, now())`,
+        [truckTripId, normalizedEventType, actorId, lat, lng, acc, normalizedSource, effectiveCapture.toISOString(), normalizedNotes, normalizedKey],
+      );
+      await req.db.query("RELEASE SAVEPOINT tracking_event_capture");
+    } catch (insertError) {
+      await req.db.query("ROLLBACK TO SAVEPOINT tracking_event_capture");
+      await req.db.query("RELEASE SAVEPOINT tracking_event_capture");
+      const pgError = insertError as any;
+      if (pgError?.code !== "23505" || pgError?.constraint !== "tracking_events_trip_idempotency_unique") throw insertError;
       const { rows: concurrentRows } = await req.db.query(
         "SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
         [truckTripId, normalizedKey],
@@ -5893,8 +5901,7 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
       if (!matchesPrior(prior)) return res.status(409).json({ error: "Idempotency key was already used for a different tracking event.", code: "IDEMPOTENCY_KEY_CONFLICT" });
       return res.status(200).json({ trackingEvent: prior, idempotentReplay: true });
     }
-    // Avoid INSERT ... RETURNING: the SELECT RLS policy resolves project scope through the
-    // newly inserted row, so it cannot safely authorize RETURNING during the same INSERT.
+    // Read in a separate statement so the row is visible to the self-referential SELECT RLS policy.
     const { rows: insertedRows } = await req.db.query(
       "SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
       [truckTripId, normalizedKey],

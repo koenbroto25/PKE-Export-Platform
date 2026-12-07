@@ -293,6 +293,125 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(persisted.rows[0].n).toBeGreaterThanOrEqual(11);
   });
 
+  it("proves the authenticated Funder report-share lifecycle, recipient isolation, and revocation through the real API and RLS", async () => {
+    const activated = await request(`/api/v1/projects/${projectId}/role-templates/funder/activate`, pmToken, {
+      method: "POST", body: {},
+    });
+    expect(activated.status, JSON.stringify(activated.body)).toBe(200);
+    expect(activated.body).toMatchObject({ activated: true, role: { project_id: projectId, role_code: "funder" } });
+    expect(activated.body.permissionCodes).toContain("funder.view");
+
+    const role = await owner.query(
+      "SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code='funder' AND is_active=true",
+      [projectId],
+    );
+    expect(role.rowCount).toBe(1);
+    const funderRoleId = role.rows[0].id;
+
+    async function createFunderFixture(label: string) {
+      const authId = randomUUID();
+      const user = await owner.query(
+        `INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id)
+         VALUES ($1,$2,'viewer'::public.user_role,true,$3::uuid) RETURNING id`,
+        [`sd-acceptance-${label.toLowerCase()}-${authId}@example.invalid`, `SD-ACCEPTANCE-${label}`, authId],
+      );
+      const userId = user.rows[0].id as string;
+      const member = await owner.query(
+        `INSERT INTO public.project_members (project_id,user_id,project_role_id,is_active)
+         VALUES ($1::uuid,$2::uuid,$3::uuid,true) RETURNING id`,
+        [projectId, userId, funderRoleId],
+      );
+      await owner.query(
+        `INSERT INTO public.project_role_assignments
+           (project_id,project_member_id,user_id,project_role_id,is_active,assigned_by)
+         VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,true,$5::uuid)`,
+        [projectId, member.rows[0].id, userId, funderRoleId, pmPkeUserId],
+      );
+      return { userId, token: await createTestJwt(authId, "viewer", false) };
+    }
+
+    const funder = await createFunderFixture("FUNDER-PRIMARY");
+    const otherFunder = await createFunderFixture("FUNDER-OTHER");
+    const report = await owner.query(
+      `INSERT INTO public.report_runs
+         (template_id,template_version,cutoff_at,requested_by,audience,project_id,status,idempotency_key,file_reference,report_payload)
+       VALUES ('SD-ACCEPTANCE-FUNDER-REPORT',1,now(),$1::uuid,'funder',$2::uuid,'completed',$3,$4,$5::jsonb)
+       RETURNING id`,
+      [pmPkeUserId, projectId, randomUUID(), `SD-ACCEPTANCE/private-reports/${randomUUID()}.json`, JSON.stringify({ namespace: "SD-", report: "synthetic acceptance artifact" })],
+    );
+    const reportRunId = report.rows[0].id as string;
+    const draft = await owner.query(
+      `INSERT INTO public.report_runs
+         (template_id,template_version,cutoff_at,requested_by,audience,project_id,status,idempotency_key,report_payload)
+       VALUES ('SD-ACCEPTANCE-DRAFT-REPORT',1,now(),$1::uuid,'funder',$2::uuid,'draft',$3,$4::jsonb)
+       RETURNING id`,
+      [pmPkeUserId, projectId, randomUUID(), JSON.stringify({ namespace: "SD-", draft: true })],
+    );
+
+    const invalidRecipient = await request(`/api/v1/projects/${projectId}/funder/report-shares`, pmToken, {
+      method: "POST", body: { reportRunId, funderUserId: pmPkeUserId },
+    });
+    expect(invalidRecipient.status).toBe(400);
+    expect(invalidRecipient.body.code).toBe("FUNDER_ASSIGNMENT_REQUIRED");
+
+    const draftShare = await request(`/api/v1/projects/${projectId}/funder/report-shares`, pmToken, {
+      method: "POST", body: { reportRunId: draft.rows[0].id, funderUserId: funder.userId },
+    });
+    expect(draftShare.status).toBe(409);
+    expect(draftShare.body.code).toBe("REPORT_NOT_SHAREABLE");
+
+    const created = await request(`/api/v1/projects/${projectId}/funder/report-shares`, pmToken, {
+      method: "POST", body: { reportRunId, funderUserId: funder.userId },
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body.share).toMatchObject({ project_id: projectId, report_run_id: reportRunId, funder_user_id: funder.userId });
+    const shareId = created.body.share.id as string;
+
+    const duplicate = await request(`/api/v1/projects/${projectId}/funder/report-shares`, pmToken, {
+      method: "POST", body: { reportRunId, funderUserId: funder.userId },
+    });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.code).toBe("FUNDER_REPORT_ALREADY_SHARED");
+
+    const adminList = await request(`/api/v1/projects/${projectId}/funder/report-shares`, pmToken);
+    expect(adminList.status).toBe(200);
+    expect(adminList.body.shares).toContainEqual(expect.objectContaining({ id: shareId, report_run_id: reportRunId }));
+
+    const visible = await request(`/api/v1/funder/shared-reports?projectId=${projectId}`, funder.token);
+    expect(visible.status, JSON.stringify(visible.body)).toBe(200);
+    expect(visible.body.reports).toHaveLength(1);
+    expect(visible.body.reports[0]).toMatchObject({ id: reportRunId, projectId, fileReference: expect.stringMatching(/^SD-ACCEPTANCE\//) });
+
+    const isolated = await request(`/api/v1/funder/shared-reports?projectId=${projectId}`, otherFunder.token);
+    expect(isolated.status, JSON.stringify(isolated.body)).toBe(200);
+    expect(isolated.body.reports).toHaveLength(0);
+
+    const managerDenied = await request(`/api/v1/projects/${projectId}/funder/report-shares`, funder.token);
+    expect(managerDenied.status).toBe(403);
+
+    const revoked = await request(`/api/v1/projects/${projectId}/funder/report-shares/${shareId}/revoke`, pmToken, {
+      method: "PATCH", body: { reason: "SD acceptance recipient access revoked" },
+    });
+    expect(revoked.status, JSON.stringify(revoked.body)).toBe(200);
+    expect(revoked.body).toMatchObject({ revoked: true, share: { id: shareId, revoked_by: pmPkeUserId } });
+
+    const hiddenAfterRevoke = await request(`/api/v1/funder/shared-reports?projectId=${projectId}`, funder.token);
+    expect(hiddenAfterRevoke.status).toBe(200);
+    expect(hiddenAfterRevoke.body.reports).toHaveLength(0);
+
+    const repeatedRevoke = await request(`/api/v1/projects/${projectId}/funder/report-shares/${shareId}/revoke`, pmToken, {
+      method: "PATCH", body: { reason: "SD duplicate revoke attempt" },
+    });
+    expect(repeatedRevoke.status).toBe(404);
+
+    const persisted = await owner.query(
+      "SELECT revoked_at,revoked_by,revoke_reason FROM public.project_funder_report_shares WHERE id=$1::uuid",
+      [shareId],
+    );
+    expect(persisted.rows[0]).toMatchObject({ revoked_by: pmPkeUserId, revoke_reason: "SD acceptance recipient access revoked" });
+    expect(persisted.rows[0].revoked_at).toBeTruthy();
+  });
+
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
       method: "PATCH", body: { status: "suspended", reason: "SD acceptance suspension" },

@@ -46,8 +46,14 @@ jobs:
             | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
           sudo apt-get install --yes postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+          export PATH="/usr/lib/postgresql/18/bin:$PATH"
+          command -v pg_dump
+          command -v psql
           pg_dump --version
           psql --version
+          pg_dump --version | grep -E ' 18\\.'
+          psql --version | grep -E ' 18\\.'
       - name: Install dependencies
         run: npm ci --include=dev --no-audit
       - name: Verify acceptance runner syntax

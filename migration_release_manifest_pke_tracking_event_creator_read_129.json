@@ -13,10 +13,10 @@
   "migration": {
     "number": 129,
     "filename": "129_tracking_event_creator_read_policy.sql",
-    "sha256": "201fc39486d84aa689cbe81279a085231de9f1ece627c7953206894a628b3a71",
+    "sha256": "b9e655ec4fa9bcb7452c9690ecc9aa9d28aad86c87ad024857a1d5509e8495c0",
     "status": "prepared",
     "policy": "pke_tracking_events_select_own",
-    "effect": "Allows app_runtime_secure to SELECT only tracking events where checker_id equals the authenticated request principal. Existing project-wide logistics.view visibility remains unchanged."
+    "effect": "Allows app_runtime_secure to SELECT only tracking events created by the authenticated principal while the event-type-specific Project permission remains active. Existing project-wide logistics.view visibility remains unchanged."
   },
   "acceptance": {
     "database": "pke_acceptance",

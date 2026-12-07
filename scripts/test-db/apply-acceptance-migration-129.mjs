@@ -5,7 +5,7 @@ import pg from "pg";
 
 const { Pool } = pg;
 const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
-const EXPECTED_SHA256 = "201fc39486d84aa689cbe81279a085231de9f1ece627c7953206894a628b3a71";
+const EXPECTED_SHA256 = "b9e655ec4fa9bcb7452c9690ecc9aa9d28aad86c87ad024857a1d5509e8495c0";
 
 function validateAcceptanceUrl(raw) {
   if (!raw) throw new Error("PKE_ACCEPTANCE_OWNER_DATABASE_URL is required.");

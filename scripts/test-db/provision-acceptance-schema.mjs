@@ -94,9 +94,9 @@ async function main() {
     const sourceRelations = await relationCount(sourcePool);
     if (sourceRelations < 100) throw new Error("Source schema inventory is unexpectedly small; refusing an incomplete export.");
 
-    // pg_dump restore is atomic. A non-empty target with a near-complete relation
-    // inventory therefore represents a previously committed schema restore; resume
-    // data/config/fixture steps idempotently instead of dropping or resetting it.
+    // pg_dump restore is atomic. A non-empty target is accepted only when its
+    // complete relation inventory exactly matches the source; then resume the
+    // idempotent data/config/fixture steps without dropping or resetting anything.
     if (existing === 0) {
       const dump = await run("pg_dump", [
       "--schema-only",

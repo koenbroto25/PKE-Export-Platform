@@ -16036,3 +16036,22 @@ Direct Production read-only query:
 - Any missing or changed Production reference row, unknown permission overlay, unknown allowlist pair or unexpected schema difference still fails closed. Existing synthetic business fixtures are preserved.
 - Added an API acceptance loop for all **38 project-scoped canonical role templates**. It verifies the PM can activate each template through the real API and that every canonical permission is persisted; the platform-only Admin template is deliberately excluded.
 - Next acceptance run includes Migrations 126/127/128, tracking capture/replay/maker-checker, warehouse receipt/auto-posted stock, inventory issue/replay/final balance, and all 38 project role template activations.
+
+
+## PHASE A31 — Canonical permission catalogue and API acceptance closure (8 December 2026)
+
+### A. Root cause from real acceptance
+- The first rerun confirmed the warehouse receipt/inventory vertical slice end-to-end: receipt creation, exact replay, maker-checker enforcement, independent verification, trigger-generated receipt movement, inventory issue and final balance all passed against the isolated Neon database.
+- Tracking's first attempt failed at role-template activation, not at the tracking API: six canonical permissions for Transport Manager were absent from `public.permissions`. The test correctly received `ROLE_TEMPLATE_PERMISSION_CATALOG_INCOMPLETE`; no authorization bypass was added.
+- Read-only comparison of `src/role-catalogue.ts` with the Production permission catalogue showed the catalogue was missing canonical entries. The source already contains Migration 127 (permission metadata only) and Migration 128 (canonical role allowlist alignment), but neither had been applied to the acceptance database.
+
+### B. Isolated acceptance preparation
+- Added `scripts/test-db/apply-acceptance-migrations-127-128.mjs`, with SHA-256 pins for both migrations, strict target identity checks for the existing `pke_acceptance` database, TLS validation, and post-apply catalogue coverage checks.
+- Updated `.github/workflows/pke-acceptance-database.yml` to run migrations 127 and 128 only through this checksum-pinned runner after schema-only provisioning and Migration 126.
+- The runner seeds metadata and allowlist rows only. It does not grant role permissions to existing users or project role assignments. Explicit role activation remains required.
+- Production `neondb` has not been modified by this A31 work. Production permission catalog and allowlist remain pending a separately authorized release migration.
+
+### C. Next acceptance evidence
+- The next one-shot isolated workflow must prove all 16 real API/RLS scenarios, including Transport Manager role activation, tracking capture/replay/independent review, warehouse receipt, inventory ledger, PM governance and Funder report-share lifecycle.
+- Only after the isolated API workflow and normal CI both pass should the acceptance database be treated as technically ready for this set of API slices.
+- No Vercel deployment, Production migration, Production business-data mutation, branch creation, payment execution, or destructive reset is part of A31.

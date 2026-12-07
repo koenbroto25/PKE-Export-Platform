@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import pg from "pg";
 
 const { Pool } = pg;
@@ -51,6 +52,12 @@ async function relationCount(pool) {
   return result.rows[0].n;
 }
 
+async function tableDigest(pool, table) {
+  const result = await pool.query("SELECT * FROM " + table);
+  const canonicalRows = result.rows.map((row) => JSON.stringify(row)).sort();
+  return createHash("sha256").update(canonicalRows.join("\\n")).digest("hex");
+}
+
 async function main() {
   const sourceRaw = process.env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL;
   const targetRaw = process.env.PKE_ACCEPTANCE_OWNER_DATABASE_URL;
@@ -71,11 +78,14 @@ async function main() {
       }
     }
     const existing = await relationCount(targetPool);
-    if (existing !== 0) throw new Error("Acceptance target is not empty; refusing to overwrite existing schema or data.");
     const sourceRelations = await relationCount(sourcePool);
     if (sourceRelations < 100) throw new Error("Source schema inventory is unexpectedly small; refusing an incomplete export.");
 
-    const dump = await run("pg_dump", [
+    // pg_dump restore is atomic. A non-empty target with a near-complete relation
+    // inventory therefore represents a previously committed schema restore; resume
+    // data/config/fixture steps idempotently instead of dropping or resetting it.
+    if (existing === 0) {
+      const dump = await run("pg_dump", [
       "--schema-only",
       "--no-owner",
       "--no-comments",
@@ -84,14 +94,17 @@ async function main() {
       "--no-password",
       sourceRaw,
     ]);
-    if (!dump.length) throw new Error("Schema-only export returned no SQL.");
-    await run("psql", [
-      "--no-psqlrc",
-      "--set", "ON_ERROR_STOP=1",
-      "--single-transaction",
-      "--no-password",
-      targetRaw,
-    ], dump);
+      if (!dump.length) throw new Error("Schema-only export returned no SQL.");
+      await run("psql", [
+        "--no-psqlrc",
+        "--set", "ON_ERROR_STOP=1",
+        "--single-transaction",
+        "--no-password",
+        targetRaw,
+      ], dump);
+    } else if (existing < sourceRelations - 5) {
+      throw new Error("Acceptance target contains a partial or unexpected schema; refusing destructive recovery.");
+    }
 
     // Only platform permission/catalog configuration is copied. No users,
     // Projects, buyers, suppliers, inventory, shipments, finance, documents,
@@ -102,26 +115,33 @@ async function main() {
       "public.pke_project_role_policy",
       "public.pke_project_role_permission_allowlist",
     ];
-    const dataArgs = ["--data-only", "--column-inserts", "--no-owner", "--no-privileges", "--no-comments", "--no-password"];
-    for (const table of referenceTables) dataArgs.push("--table=" + table);
-    dataArgs.push(sourceRaw);
-    const referenceDump = await run("pg_dump", dataArgs);
-    if (referenceDump.length) {
-      await run("psql", [
-        "--no-psqlrc",
-        "--set", "ON_ERROR_STOP=1",
-        "--single-transaction",
-        "--no-password",
-        targetRaw,
-      ], referenceDump);
+    await targetPool.query("BEGIN");
+    try {
+      for (const table of referenceTables) {
+        const sourceRows = await sourcePool.query("SELECT * FROM " + table);
+        for (const row of sourceRows.rows) {
+          const columns = Object.keys(row);
+          const quotedColumns = columns.map((column) => '"' + column.replace(/"/g, '""') + '"').join(",");
+          const placeholders = columns.map((_, index) => "$" + (index + 1)).join(",");
+          await targetPool.query(
+            "INSERT INTO " + table + " (" + quotedColumns + ") VALUES (" + placeholders + ") ON CONFLICT DO NOTHING",
+            columns.map((column) => row[column]),
+          );
+        }
+      }
+      await targetPool.query("COMMIT");
+    } catch (error) {
+      await targetPool.query("ROLLBACK");
+      throw error;
     }
     const referenceCounts = {};
     for (const table of referenceTables) {
       const sourceCount = await sourcePool.query("SELECT count(*)::int AS n FROM " + table);
       const targetCount = await targetPool.query("SELECT count(*)::int AS n FROM " + table);
       referenceCounts[table] = { source: sourceCount.rows[0].n, target: targetCount.rows[0].n };
-      if (sourceCount.rows[0].n !== targetCount.rows[0].n) {
-        throw new Error("Platform reference/config data count mismatch for " + table + ".");
+      if (sourceCount.rows[0].n !== targetCount.rows[0].n ||
+          await tableDigest(sourcePool, table) !== await tableDigest(targetPool, table)) {
+        throw new Error("Platform reference/config data content mismatch for " + table + ".");
       }
     }
 
@@ -135,25 +155,44 @@ async function main() {
       [sdProjectId],
     );
     if (sdScenario.rowCount !== 1) throw new Error("The approved SD-176 synthetic scenario must exist exactly once in the source catalog.");
-    await targetPool.query(
-      `INSERT INTO public.projects (id,name,description,status,settlement_unit,target_quantity,is_active)
-       VALUES ($1::uuid,'SD-ACCEPTANCE-PROJECT','SD-only acceptance fixture','draft'::public.project_status,'MT',250,true)`,
+    const existingProject = await targetPool.query(
+      "SELECT name,description,status::text AS status,settlement_unit,target_quantity,is_active FROM public.projects WHERE id=$1::uuid",
       [sdProjectId],
     );
+    if (existingProject.rowCount === 0) {
+      await targetPool.query(
+        `INSERT INTO public.projects (id,name,description,status,settlement_unit,target_quantity,is_active)
+         VALUES ($1::uuid,'SD-ACCEPTANCE-PROJECT','SD-only acceptance fixture','draft'::public.project_status,'MT',250,true)`,
+        [sdProjectId],
+      );
+    } else {
+      const row = existingProject.rows[0];
+      if (row.name !== "SD-ACCEPTANCE-PROJECT" || row.description !== "SD-only acceptance fixture" || row.status !== "draft" || row.settlement_unit !== "MT" || Number(row.target_quantity) !== 250 || row.is_active !== true) {
+        throw new Error("Existing SD acceptance Project fixture does not match the approved fixture contract.");
+      }
+    }
     const scenario = sdScenario.rows[0];
     const identifiers = JSON.stringify({ graph: scenario.graph, assumptions: scenario.assumptions });
     if (!identifiers.includes("SD-") || identifiers.includes("REAL-")) {
       throw new Error("SD-176 acceptance fixture failed its synthetic namespace check.");
     }
-    await targetPool.query(
-      `INSERT INTO public.p17b_logistics_simulation_scenarios
-        (id,project_id,scenario_code,scenario_name,product_code,graph,source_evidence,assumptions,
-         simulation_only,scenario_status,created_by,updated_by,created_at,updated_at)
-       VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9,$10,NULL,NULL,$11,$12)`,
-      [scenario.id, scenario.project_id, scenario.scenario_code, scenario.scenario_name, scenario.product_code,
-       JSON.stringify(scenario.graph), JSON.stringify(scenario.source_evidence), JSON.stringify(scenario.assumptions),
-       scenario.simulation_only, scenario.scenario_status, scenario.created_at, scenario.updated_at],
+    const existingScenario = await targetPool.query(
+      "SELECT id,project_id,scenario_code,simulation_only,scenario_status FROM public.p17b_logistics_simulation_scenarios WHERE id=$1::uuid",
+      [scenario.id],
     );
+    if (existingScenario.rowCount === 0) {
+      await targetPool.query(
+        `INSERT INTO public.p17b_logistics_simulation_scenarios
+          (id,project_id,scenario_code,scenario_name,product_code,graph,source_evidence,assumptions,
+           simulation_only,scenario_status,created_by,updated_by,created_at,updated_at)
+         VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9,$10,NULL,NULL,$11,$12)`,
+        [scenario.id, scenario.project_id, scenario.scenario_code, scenario.scenario_name, scenario.product_code,
+         JSON.stringify(scenario.graph), JSON.stringify(scenario.source_evidence), JSON.stringify(scenario.assumptions),
+         scenario.simulation_only, scenario.scenario_status, scenario.created_at, scenario.updated_at],
+      );
+    } else if (existingScenario.rows[0].project_id !== sdProjectId || existingScenario.rows[0].scenario_code !== "SD-176-ALL-MODULES" || existingScenario.rows[0].simulation_only !== true || existingScenario.rows[0].scenario_status !== "simulation") {
+      throw new Error("Existing SD-176 scenario fixture does not match the approved fixture contract.");
+    }
 
     const targetRelations = await relationCount(targetPool);
     const targetCounts = await targetPool.query(`

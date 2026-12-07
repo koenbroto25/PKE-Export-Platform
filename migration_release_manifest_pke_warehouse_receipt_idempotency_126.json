@@ -7,10 +7,19 @@
   "target_environment": "prepared only; Production application not authorized",
   "production_application": "not_authorized",
   "uat_application": {
-    "status": "not_applied",
-    "branch_id": null,
+    "status": "applied_and_verified",
+    "database": "pke_acceptance",
+    "branch_id": "br-damp-shape-b3xlh4nr",
     "ledger_id": null,
-    "applied_at": null
+    "applied_at": "2026-12-07T23:37:54.447Z",
+    "sha256_verified": true,
+    "post_apply_checks": {
+      "column_ready": true,
+      "constraint_ready": true,
+      "index_ready": true,
+      "trigger_ready": true,
+      "policy_ready": true
+    }
   },
   "owner_approval": {
     "status": "not_requested",
@@ -45,9 +54,17 @@
     "observed_on": "2026-12-08",
     "status": "idempotency_key_column_absent",
     "table": "public.warehouse_receipts",
-    "existing_row_count": 0,
+    "existing_row_count": 1,
     "migration_history_recorded": false,
     "owner_approval_status": "not_requested",
-    "disposition": "Production schema has no idempotency_key column. Migration 126 is prepared only. Do not apply or deploy dependent code until exact owner approval and preflight."
+    "disposition": "Production warehouse_receipts contains one pre-existing verified receipt linked to [TEST FIXTURE] PKE Alpha Export Project (fixture ticket FIXTURE-WB-ALPHA-001). idempotency_key remains absent. Preserve this record; Migration 126 remains prepared only until exact owner approval.",
+    "existing_rows_are_preexisting_test_fixtures": true
+  },
+  "acceptance_run": {
+    "run_id": 47946044462,
+    "status": "passed",
+    "tests": "17/17",
+    "warehouse_receipt_idempotency_api": "passed",
+    "production_database_changed": false
   }
 }

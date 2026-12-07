@@ -21,7 +21,7 @@ describe("P27 cross-role operational vertical-slice evidence",()=>{
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="funder-manual-trial-report-share")?.status).toBe("pass");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="funder-production-share-schema")?.status).toBe("pass");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="funder-production-share-schema")?.evidence).toMatch(/Migration 056 is applied/i);
-  expect(P27_VERTICAL_SLICES.find(x=>x.id==="funder-production-share-schema")?.evidence).toMatch(/13\/13/i);
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="funder-production-share-schema")?.evidence).toMatch(/14\/14/i);
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="ais-provider-license")?.evidence).toMatch(/external onboarding inputs/i);
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="external-bank-execution")?.status).toBe("out-of-scope");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="external-bank-execution")?.evidence).toMatch(/outside the approved PKE Finance scope/i);

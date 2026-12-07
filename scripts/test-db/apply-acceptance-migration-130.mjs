@@ -10,10 +10,10 @@ const EXPECTED_SHA256 = "b04d2b3f386c4db43aef51033932c08292cc56f240c48ffc1dfa2d2
 function validateAcceptanceUrl(raw) {
   if (!raw) throw new Error("PKE_ACCEPTANCE_OWNER_DATABASE_URL is required.");
   const url = new URL(raw);
-  const host = url.hostname.replace(/-pooler(?=\\.)/, "");
+  const host = url.hostname.replace("-pooler", "");
   if (!["postgres:", "postgresql:"].includes(url.protocol) ||
       host !== EXPECTED_HOST ||
-      decodeURIComponent(url.pathname.replace(/^\\//, "")) !== "pke_acceptance" ||
+      decodeURIComponent(url.pathname.slice(1)) !== "pke_acceptance" ||
       decodeURIComponent(url.username) !== "neondb_owner" ||
       !["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode") || "")) {
     throw new Error("Migration 130 is restricted to pke_acceptance on the existing Neon branch, neondb_owner and TLS.");

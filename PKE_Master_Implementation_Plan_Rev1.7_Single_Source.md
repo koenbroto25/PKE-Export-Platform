@@ -16087,3 +16087,26 @@ Direct Production read-only query:
 - The tracking API now uses a transaction savepoint and a plain INSERT. On the named unique index violation `tracking_events_trip_idempotency_unique`, it rolls back only to the savepoint, reads the prior event under SELECT RLS, and returns exact replay or 409 for a changed payload. It then reads a newly inserted row in a separate statement.
 - This preserves idempotency, concurrency handling, project permissions, and RLS; it does not disable or bypass any policy.
 - The next acceptance run is the required confirmation of the corrected route through the real API, including capture, replay, conflict, independent review and audit persistence.
+
+
+## PHASE A32 — Real API acceptance green and tracking creator-read hardening (8 December 2026)
+
+### A. Real API acceptance result
+- Isolated acceptance run `47923977366` completed **SUCCESS**: `src/integration/acceptance-api-smoke.test.ts` passed **17/17** tests.
+- The successful run exercised the actual Express API handlers, `app_runtime_secure`, request-scoped RLS transaction and existing Neon `pke_acceptance` database.
+- Passed scenarios included Admin authentication/identity resolution, signed Auth webhook identity linking, PM appointment and suspension/reactivation, atomic Buyer-to-Project creation, idempotent PM project replay, Buyer/Finance role templates, Funder report-share lifecycle and revocation, tracking capture/replay/maker-checker/independent review, warehouse receipt idempotency/maker-checker, inventory lot/movement ledger and final balance, all 38 project-scoped role-template activations, P17-B persisted fixture read and RLS transaction finalization.
+- Acceptance applied checksum-pinned Migration 126 and permission catalog migrations 127/128 only to `pke_acceptance`. Production `neondb` remained unchanged.
+
+### B. Tracking RLS root cause closed for Transport Manager path
+- The final working fix uses a plain INSERT inside a savepoint, no `ON CONFLICT` and no `RETURNING`; a unique-index violation is rolled back to the savepoint and resolved through an RLS-authorized read of the existing event.
+- Direct runtime-role reproduction proved `ON CONFLICT DO NOTHING` itself caused the self-referential tracking RLS rejection. The corrected API flow passed the 17/17 real API acceptance suite.
+
+### C. Least-privilege own-event read for Driver and Warehouse roles
+- Role-catalogue inspection found Driver, Warehouse Manager and Warehouse Officer can create certain tracking events but do not have project-wide `logistics.view`.
+- Prepared Migration 129, `129_tracking_event_creator_read_policy.sql`, to add a separate SELECT policy for a creator's own event only while their event-type-specific Project permission remains active. Existing project-wide visibility remains controlled by `pke_tracking_events_select`.
+- Added a checksum-pinned acceptance-only Migration 129 runner, CI step, release manifest and contract test. The real API acceptance test is expanded to create/read/replay a Driver-owned tracking event without `logistics.view`.
+- Migration 129 is prepared and not applied to Production. Its API-to-Neon result is pending the next isolated acceptance run.
+
+### D. Current release boundary
+- Production `neondb` has not received Migrations 126, 127, 128 or 129 from this work. Their release manifests explicitly state not applied and require approval before Production application.
+- No Production business data, payment execution, Vercel deployment, branch creation or destructive reset occurred.

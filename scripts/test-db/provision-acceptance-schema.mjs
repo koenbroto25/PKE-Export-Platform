@@ -177,7 +177,7 @@ async function main() {
       throw new Error("SD-176 acceptance fixture failed its synthetic namespace check.");
     }
     const existingScenario = await targetPool.query(
-      "SELECT id,project_id,scenario_code,simulation_only,scenario_status FROM public.p17b_logistics_simulation_scenarios WHERE id=$1::uuid",
+      "SELECT id,project_id,scenario_code,scenario_name,product_code,graph,source_evidence,assumptions,simulation_only,scenario_status,created_at,updated_at FROM public.p17b_logistics_simulation_scenarios WHERE id=$1::uuid",
       [scenario.id],
     );
     if (existingScenario.rowCount === 0) {
@@ -190,7 +190,15 @@ async function main() {
          JSON.stringify(scenario.graph), JSON.stringify(scenario.source_evidence), JSON.stringify(scenario.assumptions),
          scenario.simulation_only, scenario.scenario_status, scenario.created_at, scenario.updated_at],
       );
-    } else if (existingScenario.rows[0].project_id !== sdProjectId || existingScenario.rows[0].scenario_code !== "SD-176-ALL-MODULES" || existingScenario.rows[0].simulation_only !== true || existingScenario.rows[0].scenario_status !== "simulation") {
+    } else if (existingScenario.rows[0].project_id !== sdProjectId ||
+        existingScenario.rows[0].scenario_code !== "SD-176-ALL-MODULES" ||
+        existingScenario.rows[0].scenario_name !== scenario.scenario_name ||
+        existingScenario.rows[0].product_code !== scenario.product_code ||
+        JSON.stringify(existingScenario.rows[0].graph) !== JSON.stringify(scenario.graph) ||
+        JSON.stringify(existingScenario.rows[0].source_evidence) !== JSON.stringify(scenario.source_evidence) ||
+        JSON.stringify(existingScenario.rows[0].assumptions) !== JSON.stringify(scenario.assumptions) ||
+        existingScenario.rows[0].simulation_only !== true ||
+        existingScenario.rows[0].scenario_status !== "simulation") {
       throw new Error("Existing SD-176 scenario fixture does not match the approved fixture contract.");
     }
 

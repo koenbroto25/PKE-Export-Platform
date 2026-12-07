@@ -15476,3 +15476,14 @@ Direct Production read-only query:
 3. Fix the precise cause and rerun acceptance until all API/RLS scenarios execute and pass.
 
 **Safety:** No Production database data, schema, grants, Auth settings, or identities were changed. No Production migration, new branch, or Vercel deployment was performed. Customer handover remains NOT READY.
+
+
+## PHASE A16 — CI regression: redaction regex escaping corrected (7 December 2026)
+
+**CI evidence:** Unit Tests for commits `10e47c26` and `88942093` failed TypeScript compilation at `src/index.ts:97` and `:98` with TS1127 Invalid character. Dependency Audit passed. The defect was introduced in the new diagnostic redaction regex: backslashes were over-escaped in the committed TypeScript source, making the regex literals invalid.
+
+**Correction committed on main:** `56d3d1317a01356509dd09ed5862c015b323cc43`. Rewrote the two regex source lines with valid TypeScript regex literals. No behavior or security gate was loosened.
+
+**Next:** wait for Unit Tests and Dependency Audit on this commit. Then re-run isolated acceptance on latest main to retrieve the redacted TypeError message. The exact Pool-constructor cause remains unknown until that run. Customer handover remains NOT READY.
+
+**Safety:** No Production DB, grants, Auth, business rows, or identities changed; no migration, branch creation, or Vercel deployment.

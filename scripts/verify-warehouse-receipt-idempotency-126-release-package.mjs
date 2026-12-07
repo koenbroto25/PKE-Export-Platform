@@ -35,7 +35,7 @@ if ((sql.match(/^BEGIN;$/gim) || []).length !== 1 ||
     (sql.match(/^COMMIT;$/gim) || []).length !== 1) {
   fail("Migration transaction boundary is invalid.");
 }
-if (/^\\s*(DROP\\s+TABLE|DROP\\s+SCHEMA|TRUNCATE)\\b/im.test(sql)) {
+if (/^\s*(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/im.test(sql)) {
   fail("Destructive DDL is not allowed in Migration 126.");
 }
 for (const required of [

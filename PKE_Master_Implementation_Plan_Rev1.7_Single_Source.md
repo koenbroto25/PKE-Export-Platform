@@ -15281,3 +15281,34 @@ Direct Production read-only query:
 5. Customer handover remains NOT READY until the database acceptance, Migration 125 authorization/application/verification, real Auth lifecycle, and module/role acceptance gates have independent PASS evidence.
 
 **Safety and scope:** This addendum records read-only Production observations only. No Production business rows, schema, grants, Auth settings, or customer identities were changed. All provisioning observed in this phase is scoped to `pke_acceptance`. No new Git or Neon branch was created; no Vercel deployment was performed.
+
+
+
+## PHASE A8 — Acceptance Run #4 root cause and narrowly scoped pg_dump restore fix (7 December 2026)
+
+**Run #4 failure — FACT VERIFIED FROM GITHUB ACTION LOG:**
+- Run `47792368119` on commit `1a16b33acb76473242ab587d689562405797910f` passed checkout, Node.js setup, PostgreSQL 18.7 client install/version checks, dependency install, and acceptance runner syntax/typecheck.
+- Schema restore failed with `psql failed (3): ERROR: permission denied to change default privileges`. The API/RLS step was skipped.
+- The restore is invoked with `psql --single-transaction`. A read-only post-failure check found 0 application relations and 0 RLS policies in `pke_acceptance`; no partially restored application schema was left behind.
+
+**Root cause — FACT VERIFIED FROM PRODUCTION CATALOGS:**
+- Production `pg_default_acl` has two public-schema default ACL entries owned by Neon platform role `cloud_admin` (default privileges for tables and sequences) and granting to `neon_superuser`.
+- The controlled `neondb_owner` role is not a member of `cloud_admin`; it cannot execute `ALTER DEFAULT PRIVILEGES FOR ROLE cloud_admin`. It is a member of `app_runtime_secure` with admin option and `neon_superuser` without admin option.
+- This is a Neon platform-owned default-privilege boundary, not a PostgreSQL client-version problem and not a reason to grant superuser or cloud_admin membership.
+
+**Code remediation committed on main:**
+- Added `scripts/test-db/pg-dump-filter.mjs` to omit only the two `ALTER DEFAULT PRIVILEGES FOR ROLE cloud_admin` statements from the schema-only dump. It fails closed if the expected count changes or a statement is incomplete.
+- Object-level GRANT/REVOKE statements, all default privileges for other owners (including `neondb_owner`), schema objects, policies, functions, and triggers remain in the restore stream.
+- Added `scripts/test-db/pg-dump-filter.test.mjs` with regression coverage for preserving runtime object grants and non-platform default ACLs, rejecting inventory drift, and rejecting incomplete statements.
+- Wired this regression test into `verify:acceptance-scripts`.
+- Commits: `301c88f4` (filter module), `70a47637` (tests), `ed3fc772` (provisioner integration), `27e3a10f` (CI verification command).
+- The three filter regression tests were executed locally in Node.js and passed 3/3. GitHub CI must still verify the committed implementation.
+
+**Next acceptance gate:**
+1. Confirm the new commit's CI checks pass.
+2. Manually dispatch `PKE Isolated Database Acceptance` again with `confirm_acceptance_database=true`; the prior run is failed and does not automatically restart after this fix.
+3. Verify the filtered schema restore succeeds and the source/target relation inventory and application object-level grants remain aligned.
+4. Run the isolated API/RLS/Auth/PM lifecycle tests; fix failures only in `pke_acceptance`.
+5. Keep Migration 125 unapplied to Production pending explicit owner approval of the exact SQL and SHA-256. Keep all real Auth identity linking and Production operational data unchanged.
+
+**Safety:** No Production database schema, privileges, business rows, Auth configuration, or user identity links were changed. The fix only filters two verified Neon platform-owned default-privilege statements from the acceptance schema dump; it does not grant elevated privileges. No new Git/Neon branch or Vercel deployment was created.

@@ -11,8 +11,10 @@ const fail = (message) => { console.error("BLOCKED: " + message); process.exit(1
 
 if (manifest.production_application !== "not_authorized" ||
     manifest.owner_approval?.status !== "not_requested" ||
-    manifest.uat_application?.status !== "not_applied") {
-  fail("Migration 126 must remain prepared and unapplied.");
+    manifest.uat_application?.status !== "applied_and_verified" ||
+    manifest.uat_application?.database !== "pke_acceptance" ||
+    manifest.uat_application?.sha256_verified !== true) {
+  fail("Migration 126 must remain unapplied to Production and verified only in isolated pke_acceptance.");
 }
 if (manifest.migrations?.length !== 1 ||
     migration?.migration_number !== 126 ||

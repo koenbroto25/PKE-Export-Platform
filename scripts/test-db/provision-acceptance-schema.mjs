@@ -79,6 +79,48 @@ async function tableCount(pool, table) {
   return result.rows[0].n;
 }
 
+async function reconcileFunderPermissionIdentity(sourcePool, targetPool) {
+  const source = await sourcePool.query("SELECT id FROM public.permissions WHERE code='funder.view'");
+  const target = await targetPool.query("SELECT id FROM public.permissions WHERE code='funder.view'");
+  if (source.rowCount !== 1 || target.rowCount !== 1) return;
+  const sourceId = source.rows[0].id;
+  const targetId = target.rows[0].id;
+  if (sourceId === targetId) return;
+
+  const references = await targetPool.query(`
+    SELECT quote_ident(ns.nspname) || '.' || quote_ident(rel.relname) AS relation_name,
+           quote_ident(att.attname) AS column_name
+    FROM pg_constraint fk
+    JOIN pg_class rel ON rel.oid=fk.conrelid
+    JOIN pg_namespace ns ON ns.oid=rel.relnamespace
+    JOIN unnest(fk.conkey) WITH ORDINALITY local_key(attnum, ord) ON true
+    JOIN unnest(fk.confkey) WITH ORDINALITY referenced_key(attnum, ord) USING (ord)
+    JOIN pg_attribute att ON att.attrelid=rel.oid AND att.attnum=local_key.attnum
+    JOIN pg_attribute referenced_att ON referenced_att.attrelid=fk.confrelid AND referenced_att.attnum=referenced_key.attnum
+    WHERE fk.contype='f'
+      AND fk.confrelid='public.permissions'::regclass
+      AND referenced_att.attname='id'
+  `);
+
+  await targetPool.query("BEGIN");
+  try {
+    for (const reference of references.rows) {
+      await targetPool.query(
+        "UPDATE " + reference.relation_name + " SET " + reference.column_name + "=$1 WHERE " + reference.column_name + "=$2",
+        [sourceId, targetId],
+      );
+    }
+    await targetPool.query(
+      "UPDATE public.permissions SET id=$1 WHERE id=$2 AND code='funder.view'",
+      [sourceId, targetId],
+    );
+    await targetPool.query("COMMIT");
+  } catch (error) {
+    await targetPool.query("ROLLBACK");
+    throw error;
+  }
+}
+
 async function main() {
   const sourceRaw = process.env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL;
   const targetRaw = process.env.PKE_ACCEPTANCE_OWNER_DATABASE_URL;
@@ -139,6 +181,9 @@ async function main() {
       "public.pke_project_role_policy",
       "public.pke_project_role_permission_allowlist",
     ];
+    // Reconcile the isolated legacy overlay's generated funder.view UUID to the
+    // exact Production UUID, updating only FK references inside pke_acceptance.
+    await reconcileFunderPermissionIdentity(sourcePool, targetPool);
     await targetPool.query("BEGIN");
     try {
       for (const table of referenceTables) {
@@ -159,7 +204,7 @@ async function main() {
       // approved Production reference/config snapshot.
       let conflictClause = "ON CONFLICT DO NOTHING";
       if (table === "public.permissions") {
-        conflictClause = "ON CONFLICT (code) DO UPDATE SET name=EXCLUDED.name,description=EXCLUDED.description,is_active=EXCLUDED.is_active,created_at=EXCLUDED.created_at,updated_at=EXCLUDED.updated_at";
+        conflictClause = "ON CONFLICT (code) DO UPDATE SET id=EXCLUDED.id,name=EXCLUDED.name,description=EXCLUDED.description,is_active=EXCLUDED.is_active,created_at=EXCLUDED.created_at,updated_at=EXCLUDED.updated_at";
       } else if (table === "public.pke_project_role_permission_allowlist") {
         conflictClause = "ON CONFLICT (role_code,permission_code) DO UPDATE SET created_at=EXCLUDED.created_at";
       }

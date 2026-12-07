@@ -16,8 +16,11 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
     expect(captureRoute).toContain("normalizedKey.length < 8 || normalizedKey.length > 200");
     expect(captureRoute).toContain("!p16UuidPattern.test(truckTripId)");
     expect(captureRoute).toContain("idempotency_key");
-    expect(captureRoute).toContain("ON CONFLICT (truck_trip_id, idempotency_key) DO NOTHING");
+    expect(captureRoute).toContain("SAVEPOINT tracking_event_capture");
+    expect(captureRoute).toContain("tracking_events_trip_idempotency_unique");
+    expect(captureRoute).toContain("ROLLBACK TO SAVEPOINT tracking_event_capture");
     expect(captureRoute).toContain("TRACKING_EVENT_READBACK_FAILED");
+    expect(captureRoute).toContain("self-referential SELECT RLS policy to INSERT ... ON CONFLICT");
   });
 
   it("returns the prior event for an exact replay and rejects key reuse with different evidence", () => {
@@ -30,10 +33,11 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
 
   it("does not mark captured evidence verified during insertion", () => {
     const insertStart = captureRoute.indexOf("INSERT INTO tracking_events");
-    const insertEnd = captureRoute.indexOf("if (inserted.rowCount === 0)", insertStart);
+    const insertEnd = captureRoute.indexOf("// Read in a separate statement", insertStart);
     const insert = captureRoute.slice(insertStart, insertEnd);
     expect(insert).toContain("idempotency_key");
     expect(insert).not.toContain("RETURNING");
+    expect(insert).not.toContain("ON CONFLICT");
     expect(insert).not.toContain("status");
     expect(captureRoute).toContain("SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1");
     expect(captureRoute).toContain("Avoid INSERT ... RETURNING");

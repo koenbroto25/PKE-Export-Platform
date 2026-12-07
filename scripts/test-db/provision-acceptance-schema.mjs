@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import pg from "pg";
 import { stripPlatformOwnedDefaultPrivileges } from "./pg-dump-filter.mjs";
@@ -69,19 +68,14 @@ async function relationInventoryDigest(pool) {
   return createHash("sha256").update(result.rows.map((row) => row.identity).join("\\n")).digest("hex");
 }
 
-function acceptanceOverlayFilter(_table) {
-  // Production now includes M056 and M125; compare the complete source and target catalogs.
-  return "";
-}
-
 async function tableDigest(pool, table) {
-  const result = await pool.query("SELECT * FROM " + table + acceptanceOverlayFilter(table));
+  const result = await pool.query("SELECT * FROM " + table);
   const canonicalRows = result.rows.map((row) => JSON.stringify(row)).sort();
   return createHash("sha256").update(canonicalRows.join("\\n")).digest("hex");
 }
 
 async function tableCount(pool, table) {
-  const result = await pool.query("SELECT count(*)::int AS n FROM " + table + acceptanceOverlayFilter(table));
+  const result = await pool.query("SELECT count(*)::int AS n FROM " + table);
   return result.rows[0].n;
 }
 
@@ -160,10 +154,17 @@ async function main() {
         });
         return "(" + placeholders.join(",") + ")";
       });
-      // One bounded multi-row INSERT per reference table avoids hundreds of
-      // serial Neon round-trips while retaining conflict-safe idempotency.
+      // One bounded multi-row upsert per reference table avoids hundreds of
+      // serial Neon round-trips and reconciles prior isolated overlays to the exact
+      // approved Production reference/config snapshot.
+      let conflictClause = "ON CONFLICT DO NOTHING";
+      if (table === "public.permissions") {
+        conflictClause = "ON CONFLICT (code) DO UPDATE SET name=EXCLUDED.name,description=EXCLUDED.description,is_active=EXCLUDED.is_active,created_at=EXCLUDED.created_at,updated_at=EXCLUDED.updated_at";
+      } else if (table === "public.pke_project_role_permission_allowlist") {
+        conflictClause = "ON CONFLICT (role_code,permission_code) DO UPDATE SET created_at=EXCLUDED.created_at";
+      }
       await targetPool.query(
-        "INSERT INTO " + table + " (" + quotedColumns + ") VALUES " + rowPlaceholders.join(",") + " ON CONFLICT DO NOTHING",
+        "INSERT INTO " + table + " (" + quotedColumns + ") VALUES " + rowPlaceholders.join(",") + " " + conflictClause,
         values,
       );
       }
@@ -172,16 +173,10 @@ async function main() {
       await targetPool.query("ROLLBACK");
       throw error;
     }
-    // Reapply the additive Project-context/Funder report-share migration idempotently
-    // in the isolated acceptance database. Production already has the same migration;
-    // source and target relation/reference inventories are compared without exclusions.
-    const funderShareOverlay = readFileSync(new URL("../../migrations/056_project_context_and_funder_report_shares.sql", import.meta.url), "utf8");
-    await targetPool.query(funderShareOverlay);
-
-    // Reapply Migration 125 idempotently in the isolated acceptance database.
-    // Production already has the same SELECT-only runtime grant.
-    const roleAllowlistOverlay = readFileSync(new URL("../../migrations/125_project_role_permission_allowlist_runtime_read.sql", import.meta.url), "utf8");
-    await targetPool.query(roleAllowlistOverlay);
+    // Production already contains M056 and M125. The schema-only dump carries
+    // their table, RLS policies, function, trigger and ACLs; reference rows above
+    // are copied/upserted from the same approved Production source. Do not replay
+    // M056 here because its permission UPSERT intentionally changes updated_at.
 
     const referenceCounts = {};
     for (const table of referenceTables) {
@@ -277,7 +272,8 @@ async function main() {
       platformReferenceConfig: referenceCounts,
       syntheticAcceptanceFixtures: { projects: 1, scenarios: 1, scenarioCode: "SD-176-ALL-MODULES" },
       operationalBusinessRowsCopied: 0,
-      acceptanceOverlays: ["056_project_context_and_funder_report_shares.sql", "125_project_role_permission_allowlist_runtime_read.sql"],
+      acceptanceOverlays: [],
+      sourceAppliedMigrations: ["056_project_context_and_funder_report_shares.sql", "125_project_role_permission_allowlist_runtime_read.sql"],
       excludedSchema: "neon_auth",
     }, null, 2));
   } finally {

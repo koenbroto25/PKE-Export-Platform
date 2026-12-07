@@ -57,6 +57,7 @@ describe("acceptance-only ephemeral JWT boundary", () => {
 describe("isolated acceptance database provisioning safety contract", () => {
   const provisioner = readFileSync(join(process.cwd(), "scripts/test-db/provision-acceptance-schema.mjs"), "utf8");
   const workflow = readFileSync(join(process.cwd(), ".github/workflows/pke-acceptance-database.yml"), "utf8");
+  const roleAllowlistMigration = readFileSync(join(process.cwd(), "migrations/125_project_role_permission_allowlist_runtime_read.sql"), "utf8");
 
   it("resumes only a complete schema restore and makes reference/config/SD fixtures idempotent", () => {
     expect(provisioner).toContain("if (existing === 0)");
@@ -67,6 +68,14 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(provisioner).toContain("Existing SD acceptance Project fixture does not match");
     expect(provisioner).toContain("Existing SD-176 scenario fixture does not match");
     expect(provisioner).not.toMatch(/\b(DROP\s+SCHEMA|DROP\s+TABLE|TRUNCATE)\b/i);
+  });
+
+  it("grants only read access required by the Project role-template activation route", () => {
+    expect(roleAllowlistMigration).toContain("GRANT SELECT ON public.pke_project_role_permission_allowlist TO app_runtime_secure");
+    expect(roleAllowlistMigration).toContain("has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','SELECT')");
+    expect(roleAllowlistMigration).toContain("has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','INSERT')");
+    expect(roleAllowlistMigration).not.toMatch(/GRANT\\s+(INSERT|UPDATE|DELETE|ALL)\\b/i);
+    expect(provisioner).toContain("125_project_role_permission_allowlist_runtime_read.sql");
   });
 
   it("keeps database acceptance manual, serialized, and isolated from normal CI pushes", () => {

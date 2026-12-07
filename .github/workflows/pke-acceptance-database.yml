@@ -35,10 +35,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install PostgreSQL client
+      - name: Install PostgreSQL 18 client
         run: |
           sudo apt-get update
-          sudo apt-get install --yes postgresql-client
+          sudo apt-get install --yes postgresql-client-18
+          pg_dump --version
+          psql --version
       - name: Install dependencies
         run: npm ci --include=dev --no-audit
       - name: Verify acceptance runner syntax

@@ -43,7 +43,9 @@ for (const required of [
   "warehouse_receipts_idempotency_key_length",
   "warehouse_receipts_project_idempotency_key_uq",
   "WHERE idempotency_key IS NOT NULL",
-  "VALIDATE CONSTRAINT"
+  "VALIDATE CONSTRAINT",
+  "pke_warehouse_receipt_idempotency_guard",
+  "CREATE TRIGGER trg_pke_warehouse_receipt_idempotency"
 ]) {
   if (!sql.includes(required)) fail("Migration 126 is missing required clause: " + required);
 }

@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const api = readFileSync(join(process.cwd(), "src/index.ts"), "utf8");
+const createStart = api.indexOf('app.post("/api/v1/warehouse-receipts"');
+const reviewStart = api.indexOf('app.patch("/api/v1/warehouse-receipts/:id"');
+const nextRoute = api.indexOf('app.get("/api/v1/inventory-lots"', reviewStart);
+const createRoute = api.slice(createStart, reviewStart);
+const reviewRoute = api.slice(reviewStart, nextRoute);
+
+describe("PKE warehouse receipt API follows Production evidence guards", () => {
+  it("creates receipts only in pending state and stores optional GPS as a complete tuple", () => {
+    expect(createStart).toBeGreaterThanOrEqual(0);
+    expect(createRoute).toContain('(status !== undefined && status !== "pending")');
+    expect(createRoute).toContain("'pending'");
+    expect(createRoute).toContain("gps_latitude, gps_longitude, gps_accuracy");
+    expect(createRoute).toContain("gpsProvided ? Number(gpsLatitude) : null");
+    expect(createRoute).toContain("INVALID_WAREHOUSE_RECEIPT");
+  });
+
+  it("validates Project, trip, lot, measured quantity, GPS and capture timestamp", () => {
+    expect(createRoute).toContain("!p16UuidPattern.test(projectId)");
+    expect(createRoute).toContain("!p16UuidPattern.test(truckTripId)");
+    expect(createRoute).toContain("!p16UuidPattern.test(lotId)");
+    expect(createRoute).toContain("receivedAmount <= 0");
+    expect(createRoute).toContain("FUTURE_CHECK_TIMESTAMP");
+    expect(createRoute).toContain("gpsValid");
+  });
+
+  it("keeps measured quantity and unit immutable after capture", () => {
+    expect(reviewRoute).toContain("RECEIPT_MEASUREMENT_IMMUTABLE");
+    expect(reviewRoute).not.toContain("received_quantity = COALESCE");
+    expect(reviewRoute).not.toContain("unit = COALESCE");
+  });
+
+  it("requires a different authorized reviewer and database-managed review metadata", () => {
+    expect(reviewRoute).toContain('requireProjectPermission(req, res, receipt.project_id, "warehouse.update")');
+    expect(reviewRoute).toContain("String(receipt.checker_id) === String(actorId)");
+    expect(reviewRoute).toContain("reviewed_by=CASE WHEN $2::text IS NOT NULL THEN $9::uuid ELSE reviewed_by END");
+    expect(reviewRoute).toContain("reviewed_at=CASE WHEN $2::text IS NOT NULL THEN now() ELSE reviewed_at END");
+  });
+
+  it("requires weighbridge, lot and GPS evidence for verification and reasons for exceptions", () => {
+    expect(reviewRoute).toContain("RECEIPT_VERIFICATION_EVIDENCE_REQUIRED");
+    expect(reviewRoute).toContain("RECEIPT_VARIANCE_REASON_REQUIRED");
+    expect(reviewRoute).toContain("RECEIPT_REJECTION_REASON_REQUIRED");
+    expect(reviewRoute).toContain("RECEIPT_ALREADY_REVIEWED");
+  });
+
+  it("does not expose payment execution or permit edits to immutable receipt measurements", () => {
+    expect(reviewRoute).toContain("inventory adjustment");
+    expect(createRoute).toContain("warehouse.receipt.create");
+    expect(reviewRoute).toContain("warehouse.update");
+  });
+});

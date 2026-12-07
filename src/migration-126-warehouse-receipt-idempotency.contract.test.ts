@@ -33,6 +33,9 @@ describe("Migration 126 prepared warehouse receipt idempotency package", () => {
     expect(sql).toContain("length(btrim(idempotency_key)) BETWEEN 8 AND 200");
     expect(sql).toContain("warehouse_receipts_project_idempotency_key_uq");
     expect(sql).toContain("ON public.warehouse_receipts (project_id, idempotency_key)");
+    expect(sql).toContain("pke_warehouse_receipt_idempotency_guard");
+    expect(sql).toContain("CREATE TRIGGER trg_pke_warehouse_receipt_idempotency");
+    expect(sql).toContain("NEW.idempotency_key IS NULL");
   });
 
   it("uses one transaction and contains no destructive table operations", () => {

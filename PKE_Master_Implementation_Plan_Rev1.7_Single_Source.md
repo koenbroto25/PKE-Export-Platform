@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.07 — Full restart audit and current release-gate reconciliation
+# Master Implementation Plan Rev3.08 — Tracking, warehouse and inventory ledger hardening
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.07 (8 December 2026 — fresh main/CI/Neon/Vercel audit; interrupted-sync browser scenario)  
+**Revision:** 3.08 (8 December 2026 — tracking, warehouse receipt and inventory ledger API hardening; Migration 126 prepared)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -15891,4 +15891,63 @@ Direct Production read-only query:
 - Reconcile P25/P27 dashboard counts against the actual acceptance evidence before changing any status. Keep unresolved items PARTIAL/BLOCKED.
 - Keep Vercel deployment disabled under the standing constraint. Do not apply further Production migrations, execute payments, write Production test data, delete snapshots/branches, or ingest AIS.
 - **A28 release decision: NOT CUSTOMER-HANDOVER-READY.** CI and the browser recovery regression are green on current main; Production database security posture and migration ledger are freshly checked; however current-main deployment, complete operational acceptance and recovery rehearsal remain open.
+
+
+
+## PHASE A29 — Tracking, warehouse receipt and inventory ledger API hardening (8 December 2026)
+
+**A29 records fresh code/schema findings and the automatic corrections made after A28. Historical phases remain intact. Current code head before this documentation commit: `15cf69d8895b2110a1b117b16416ed6ca0965e0d`.**
+
+### A. API/database contract defects found and corrected
+
+1. **Tracking events**
+   - Production `tracking_events.idempotency_key` is NOT NULL and uniquely scoped to `truck_trip_id`; the old API insert omitted it. The route now requires an 8–200 character caller key, persists it, uses the database unique boundary, compares the complete immutable payload on retry, returns the original row for an exact replay and rejects key reuse for different evidence.
+   - Production guard initializes captured events as `unverified`; the old API attempted to mark them `verified`. The insert now leaves state to the database guard.
+   - Added `PATCH /api/v1/tracking-events/:eventId/review` with `logistics.update`, different-actor maker-checker enforcement, supported review states, reason validation and immutable verified-state handling.
+   - Added route contract coverage for idempotency, replay conflict, GPS/capture timestamp validation and reviewer independence.
+
+2. **Warehouse receipts**
+   - Production receipt guard requires initial `pending`, immutable measured quantity/unit, valid evidence for verification, and reviewer metadata. The previous API accepted non-pending creation states and did not set `reviewed_by`/`reviewed_at`; the revised API creates pending only, validates GPS/ticket/timestamp, requires a different reviewer and supplies database-required review metadata.
+   - The review endpoint no longer attempts to edit immutable measured quantity/unit. Verification/partial/rejection require the evidence and reason expected by the database guard.
+   - Fresh schema inspection proved `warehouse_receipts` has no `idempotency_key` column. Migration 126 was prepared (not applied) with a nullable legacy-compatible key, validated length check, project-scoped unique index, insert guard trigger and least-privilege own-receipt SELECT policy. SHA-256: `51a6d7cd75baa1d6b18fb38c1257d883ef9c9b3d83a62c22025bc079e0ea8a98`.
+   - The receipt-create API now requires a stable key and fails closed with `WAREHOUSE_RECEIPT_IDEMPOTENCY_SCHEMA_REQUIRED` unless the column, validated constraint, unique index, trigger and own-row policy are all present. This prevents a partially migrated deployment from accepting non-idempotent receipt writes.
+   - Added manifest, checksum verifier, CI verification step and contract tests for Migration 126. The manifest explicitly keeps Production/UAT application unauthorized and not applied.
+
+3. **Inventory movements and lots**
+   - Production movement guard requires movement-specific statuses. Manual adjustments must be `adjusted`, while receipts/issues/transfers must be `posted`; compensating reversals must be adjustment movements with `reversed` status and exactly reverse a posted source movement. The old API defaulted every movement to `posted` and did not expose the reversal reference.
+   - API now derives the correct status, validates movement-specific source/destination/receipt requirements, supports exact compensating reversals, validates source movement/project/lot/quantity/unit/location, compares the full payload on idempotent replay and maps ledger guard rejections to explicit conflict responses.
+   - Production inventory-lot guard requires new lots to start at zero; opening stock must be recorded through a receipt or adjustment movement. The API now creates zero-balance `incoming` lots only and rejects positive opening quantity with `OPENING_STOCK_MOVEMENT_REQUIRED`.
+   - Drizzle models were reconciled with Production inventory lot and movement columns, including quality/hold/reservation quantities, reversal/idempotency metadata, movement group/evidence keys and timezone-aware timestamps.
+
+### B. Production and acceptance database — read-only verification
+- Production target remains project `purple-base-63944903`, default branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`.
+- Production public table inventory remains **184 tables / 182 RLS enabled / 2 global role-configuration tables without RLS**.
+- Read-only Production checks as `app_runtime_secure`: `tracking_events`, `warehouse_receipts` and `inventory_movements` each have RLS enabled; their visible row counts were all **0**. No Production business rows were written or changed during A29.
+- Separate `pke_acceptance` database exists on the same Production branch and contains **184 public tables / 182 RLS enabled / 2 without RLS**. Read-only runtime counts were **0 projects, 0 users, 0 truck trips, 0 tracking events, 0 warehouse receipts, 0 inventory lots and 0 inventory movements**. It is currently empty; no fixtures were inserted during A29.
+- Production `warehouse_receipts` has no `idempotency_key` column and Migration 126 is absent from the applied ledger. This is expected: Migration 126 is prepared only, owner approval is not requested, and no migration was applied.
+- The existing post-M056/M125 snapshot and three Neon branches were not changed. No snapshot or branch was created or deleted.
+
+### C. CI and backtest evidence
+- Exact-code Unit Tests run `47875395627` on `15cf69d8`: offline security/unit tests, connected P22 export lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, P25 security matrix, P27 vertical-slice matrix, prepared Migration 126 verifier, backend build/typecheck, Docker build, frontend typecheck and frontend build all reported **SUCCESS** at the latest step inspection. Browser install/manual-trial and private-storage round-trip were still running/pending at the time A29 was recorded; do not infer their result.
+- Exact-code Dependency Audit run `47875395444` on `15cf69d8`: **SUCCESS**.
+- Previous fully completed CI baseline run `47872842827` on `a724a151`: **111 test files / 992 tests PASS**, P22 **11/11 PASS**, P23/P19/P25/P27, backend/frontend build/typecheck, Docker, loopback browser Manual Trial and private storage PUT/HEAD/GET checksum round-trip all **PASS**. This is previous-commit evidence, not a substitute for completion of run `47875395627`.
+- Intermediate CI failures during A29 exposed stale source-contract assertions and missing Drizzle references to model declarations that do not exist in `src/schema.ts`; assertions were updated and unresolved references removed. Do not carry those intermediate failures as current-head failures.
+
+### D. Remaining blockers and release decision
+1. **Migration 126:** not applied. Receipt creation deliberately returns 503 until all idempotency schema components are installed. Do not apply to Production without exact owner approval, source checksum/preflight, backup/recovery review and post-apply verification.
+2. **Live API-to-Neon acceptance:** the new tracking/warehouse/inventory routes have contract and build coverage, but A29 did not execute authenticated end-to-end API acceptance against `pke_acceptance`. That database is empty. Run the isolated acceptance workflow with `SD-` fixtures before claiming these new routes operationally proven.
+3. **Operational vertical slices:** P27 remains **17 total: 4 pass, 11 partial, 0 blocked, 2 out-of-scope** until new authenticated end-to-end evidence closes the 11 partial domains. The 11 partial slices include Field Capture/mobile/offline, production/packing/QC/inventory, warehouse, port/vessel/loading, customs/permit evidence, quantity/document reconciliation, Finance correlation, correction/handoff/escalation, all-role browser acceptance, full API-to-Neon operational workflow and transporter/driver/checkpoint handoff.
+4. **Production release:** current main is not deployed. The last verified READY Vercel Production deployment still points to old source SHA `59bac12020daa795e7fe312b93e40e30ac220227`; newer main attempts were canceled by the Ignored Build Step. No deployment/retry was attempted under the standing no-deploy/quota constraint.
+5. **Recovery:** manual snapshot exists, but restore rehearsal, measured RTO/RPO and tested runbook remain unproven.
+6. **External dependencies:** AIS/cross-check provider rights, credentials, freshness and quota remain external prerequisites; no provider status is fabricated.
+7. **AI quality and Production data governance:** live model calibration/human adjudication and owner classification of existing Production identities/master records remain outstanding.
+8. **Neon branch protection:** Production remains unprotected on the current plan.
+
+### E. Guardrails retained
+- Continue only on the existing GitHub `main` branch; no branch creation.
+- Do not deploy/retry Vercel under the current no-deploy/quota constraint.
+- Do not apply Migration 126 or any other pending Production migration without exact migration-specific approval.
+- No Production business-data writes, test fixtures, identity edits/deletions, payment execution, bank transfer, live AIS ingestion or external emails.
+- Use `SD-` synthetic fixtures only in the isolated acceptance/simulation environment. Do not treat loopback Manual Trial or static contract tests as live API-to-Neon acceptance.
+- **A29 release decision: NOT CUSTOMER-HANDOVER-READY.** API/database contracts have been hardened and the prepared receipt idempotency package is checksum-verified; however the migration is unapplied, authenticated API acceptance remains open, the 11 P27 partial slices remain, current main is not deployed, and restore rehearsal is unproven.
 

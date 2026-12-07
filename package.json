@@ -48,7 +48,7 @@
     "verify:p17d-110a": "node scripts/verify-p17d-110a.mjs",
     "provision:acceptance-schema": "node scripts/test-db/provision-acceptance-schema.mjs",
     "test:acceptance": "node scripts/test-db/run-acceptance.mjs",
-    "verify:acceptance-scripts": "node --check scripts/test-db/provision-acceptance-schema.mjs && node --check scripts/test-db/run-acceptance.mjs && node --test scripts/test-db/pg-dump-filter.test.mjs scripts/test-db/synthetic-namespace.test.mjs && npx tsc --ignoreConfig --noEmit --skipLibCheck --target ES2022 --module preserve --moduleResolution bundler --allowImportingTsExtensions --esModuleInterop --types node src/integration/acceptance-api-smoke.test.ts"
+    "verify:acceptance-scripts": "node --check scripts/test-db/provision-acceptance-schema.mjs && node --check scripts/test-db/run-acceptance.mjs && node --check scripts/test-db/apply-acceptance-migration-126.mjs && node --test scripts/test-db/pg-dump-filter.test.mjs scripts/test-db/synthetic-namespace.test.mjs && npx tsc --ignoreConfig --noEmit --skipLibCheck --target ES2022 --module preserve --moduleResolution bundler --allowImportingTsExtensions --esModuleInterop --types node src/integration/acceptance-api-smoke.test.ts"
   },
   "keywords": [],
   "author": "",

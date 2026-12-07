@@ -397,8 +397,16 @@ export const inventory_lots = pgTable("inventory_lots", {
   unit: text("unit").notNull().default("MT"),
   location: text("location"),
   status: text("status").notNull().default("incoming"),
-  created_at: timestamp("created_at").defaultNow(),
-  updated_at: timestamp("updated_at").defaultNow(),
+  product_id: uuid("product_id").references(() => product_catalog.id),
+  product_variant_id: uuid("product_variant_id").references(() => product_variants.id),
+  production_batch_id: uuid("production_batch_id").references(() => production_batches.id),
+  owner_organization_id: uuid("owner_organization_id").references(() => partner_organizations.id),
+  packaging_mode: text("packaging_mode"),
+  quality_status: text("quality_status").notNull().default("pending"),
+  held_quantity: numeric("held_quantity", { precision: 15, scale: 2 }).notNull().default("0"),
+  reserved_quantity: numeric("reserved_quantity", { precision: 15, scale: 2 }).notNull().default("0"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
 
 export const inventory_movements = pgTable("inventory_movements", {

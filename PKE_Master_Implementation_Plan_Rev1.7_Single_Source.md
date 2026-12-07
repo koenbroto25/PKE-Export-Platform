@@ -16079,3 +16079,11 @@ Direct Production read-only query:
 - Corrected the tracking API to insert without `RETURNING`, then perform a separate project-scoped SELECT using the idempotency key. Exact replay and conflicting-payload checks remain unchanged. This preserves RLS and does not weaken permissions.
 - Updated the tracking API contract test to prevent reintroducing the RLS-sensitive `RETURNING` pattern.
 - This is a code-level root cause with a successful isolated SQL reproduction. The next real API acceptance run must verify capture, replay, independent review, and persisted checker/audit data before the tracking slice can be marked passed.
+
+
+### A31 second tracking RLS isolation — ON CONFLICT is the actual failing clause
+- The first correction (removing `RETURNING`) was insufficient. The subsequent real API run still failed with SQLSTATE 42501 even though request principal, checker match and trip permission all evaluated true.
+- A direct runtime-role reproduction isolated the remaining cause: a plain INSERT without `ON CONFLICT` succeeds, but adding `ON CONFLICT (truck_trip_id,idempotency_key) DO NOTHING` triggers the self-referential RLS rejection even with no duplicate row.
+- The tracking API now uses a transaction savepoint and a plain INSERT. On the named unique index violation `tracking_events_trip_idempotency_unique`, it rolls back only to the savepoint, reads the prior event under SELECT RLS, and returns exact replay or 409 for a changed payload. It then reads a newly inserted row in a separate statement.
+- This preserves idempotency, concurrency handling, project permissions, and RLS; it does not disable or bypass any policy.
+- The next acceptance run is the required confirmation of the corrected route through the real API, including capture, replay, conflict, independent review and audit persistence.

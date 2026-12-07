@@ -86,13 +86,13 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(funderShareMigration).toContain("pke_report_runs_funder_shared_select");
   });
 
-  it("pins the prepared migration 125 source hash and keeps Production application unauthorized", () => {
+  it("pins the applied migration 125 source hash and records the Production release", () => {
     const actual = createHash("sha256").update(roleAllowlistMigration).digest("hex");
     expect(roleAllowlistManifest.migrations[0]).toMatchObject({
       migration_number: 125,
       filename: "125_project_role_permission_allowlist_runtime_read.sql",
       sha256: actual,
-      status: "prepared",
+      status: "applied",
       source_sha_verified: true,
     });
     expect(roleAllowlistManifest.production_application).toBe("not_authorized");

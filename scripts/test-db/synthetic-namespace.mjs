@@ -10,7 +10,7 @@ export function validateSyntheticNamespace(payload) {
   if (sentinelCount !== 1) {
     throw new Error("Expected exactly one approved simulated checksum sentinel.");
   }
-  const normalized = serialized.replace(sentinel, '"checksum":"SD-SYNTHETIC-CHECKSUM"');
+  const normalized = serialized.replace(sentinel, '"checksum":"APPROVED-SYNTHETIC-CHECKSUM"');
   if (!normalized.includes("SD-") || normalized.includes("REAL-")) {
     throw new Error("Acceptance fixture contains a non-synthetic identifier or lacks SD- namespace.");
   }

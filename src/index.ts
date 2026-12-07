@@ -87,13 +87,20 @@ if (manualTrialMode.enabled) {
 // ============================================
 // Logging setup (Winston)
 // ============================================
-function safeErrorMetadata(error: unknown): { errorType: string; errorCode: string } {
+function safeErrorMetadata(error: unknown): { errorType: string; errorCode: string; errorMessage: string } {
   const candidate = error && typeof error === "object"
-    ? error as { name?: unknown; code?: unknown }
+    ? error as { name?: unknown; code?: unknown; message?: unknown }
     : {};
+  // Keep the diagnostic actionable while redacting connection URLs and common credential forms.
+  const rawMessage = typeof candidate.message === "string" ? candidate.message : "No error message available";
+  const errorMessage = rawMessage
+    .replace(/(?:postgres(?:ql)?:\\/\\/)[^\\s"'<>]+/gi, "[REDACTED_DATABASE_URL]")
+    .replace(/(password|passwd|pwd|token|secret)(\\s*[=:]\\s*)[^\\s,;]+/gi, "$1$2[REDACTED]")
+    .slice(0, 300);
   return {
     errorType: typeof candidate.name === "string" ? candidate.name : "UnknownError",
     errorCode: typeof candidate.code === "string" ? candidate.code : "UNKNOWN",
+    errorMessage,
   };
 }
 

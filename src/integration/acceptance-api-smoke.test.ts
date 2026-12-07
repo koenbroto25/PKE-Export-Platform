@@ -80,6 +80,15 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
   afterAll(async () => {
     if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
     if (owner) {
+      if (!projectId && buyerId && pmPkeUserId) {
+        const discovered = await owner.query(
+          `SELECT p.id FROM public.projects p
+             JOIN public.project_commercial_basis cb ON cb.project_id=p.id
+            WHERE p.name='SD-ACCEPTANCE-PM-PROJECT' AND cb.buyer_id=$1::uuid AND cb.recorded_by=$2::uuid
+            ORDER BY p.created_at DESC LIMIT 1`, [buyerId, pmPkeUserId],
+        );
+        projectId = discovered.rows[0]?.id ?? "";
+      }
       if (projectId) {
         await owner.query("DELETE FROM public.audit_events WHERE project_id=$1::uuid OR target_id=$1::uuid", [projectId]);
         await owner.query("DELETE FROM public.project_pm_ownership_events WHERE project_id=$1::uuid", [projectId]);
@@ -95,9 +104,10 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
         await owner.query("DELETE FROM public.contracts WHERE project_id=$1::uuid", [projectId]);
         await owner.query("DELETE FROM public.projects WHERE id=$1::uuid", [projectId]);
       }
-      if (appointmentId) {
-        await owner.query("DELETE FROM public.pm_appointment_events WHERE appointment_id=$1::uuid", [appointmentId]);
-        await owner.query("DELETE FROM public.pm_appointments WHERE id=$1::uuid", [appointmentId]);
+      if (appointmentId) await owner.query("DELETE FROM public.audit_events WHERE target_id=$1::uuid", [appointmentId]);
+      if (pmPkeUserId) {
+        await owner.query("DELETE FROM public.pm_appointment_events WHERE user_id=$1::uuid", [pmPkeUserId]);
+        await owner.query("DELETE FROM public.pm_appointments WHERE user_id=$1::uuid", [pmPkeUserId]);
       }
       if (buyerId) await owner.query("DELETE FROM public.buyers WHERE id=$1::uuid", [buyerId]);
       if (pmAuthUserId) await owner.query("DELETE FROM public.users WHERE neon_auth_user_id=$1::uuid", [pmAuthUserId]);
@@ -147,7 +157,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const result = await request("/api/v1/pm/projects", pmToken, { method: "POST", body: payload });
     expect(result.status, JSON.stringify(result.body)).toBe(201);
     projectId = result.body.project.id;
-    expect(result.body.project).toMatchObject({ name: "SD-ACCEPTANCE-PM-PROJECT", status: "draft", settlement_unit: "MT", target_quantity: "125" });
+    expect(result.body.project).toMatchObject({ name: "SD-ACCEPTANCE-PM-PROJECT", status: "draft", settlement_unit: "MT", target_quantity: 125 });
     expect(result.body.contractProgram).toMatchObject({ project_id: projectId, buyer_id: buyerId, target_quantity: "125" });
     expect(result.body.pmOwnership).toMatchObject({ pmUserId: pmPkeUserId });
     const persisted = await owner.query(

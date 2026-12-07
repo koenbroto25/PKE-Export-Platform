@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const api = readFileSync(join(process.cwd(), "src/index.ts"), "utf8");
+const schema = readFileSync(join(process.cwd(), "src/schema.ts"), "utf8");
 const createStart = api.indexOf('app.post("/api/v1/warehouse-receipts"');
 const reviewStart = api.indexOf('app.patch("/api/v1/warehouse-receipts/:id"');
 const nextRoute = api.indexOf('app.get("/api/v1/inventory-lots"', reviewStart);
@@ -36,6 +37,15 @@ describe("PKE warehouse receipt API follows Production evidence guards", () => {
     expect(createRoute).toContain("receivedAmount <= 0");
     expect(createRoute).toContain("FUTURE_CHECK_TIMESTAMP");
     expect(createRoute).toContain("gpsValid");
+  });
+
+  it("keeps the Drizzle receipt model aligned with Production review and idempotency fields", () => {
+    const modelStart = schema.indexOf('export const warehouse_receipts = pgTable("warehouse_receipts"');
+    const modelEnd = schema.indexOf('export const inventory_lots = pgTable("inventory_lots"', modelStart);
+    const model = schema.slice(modelStart, modelEnd);
+    expect(model).toContain('reviewed_by: uuid("reviewed_by")');
+    expect(model).toContain('reviewed_at: timestamp("reviewed_at")');
+    expect(model).toContain('idempotency_key: text("idempotency_key")');
   });
 
   it("keeps measured quantity and unit immutable after capture", () => {

@@ -3,11 +3,27 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const api = readFileSync(join(process.cwd(), "src/index.ts"), "utf8");
+const schema = readFileSync(join(process.cwd(), "src/schema.ts"), "utf8");
 const lotCreateRoute = api.slice(api.indexOf('app.post("/api/v1/inventory-lots"'), api.indexOf('app.get("/api/v1/inventory-movements"'));
 const holdRoute = api.slice(api.indexOf('app.post("/api/v1/inventory-holds"'), api.indexOf("// ============================================\n// Shipment allocations"));
 const movementRoute = api.slice(api.indexOf('app.post("/api/v1/inventory-movements"'), api.indexOf("// ============================================\n// Inventory reservations"));
 
 describe("Inventory movement and hold API contracts", () => {
+  it("keeps inventory lot and movement Drizzle models aligned with Production columns", () => {
+    const lotStart = schema.indexOf('export const inventory_lots = pgTable("inventory_lots"');
+    const movementStart = schema.indexOf('export const inventory_movements = pgTable("inventory_movements"');
+    const lotModel = schema.slice(lotStart, movementStart);
+    const movementEnd = schema.indexOf("// Finance entities", movementStart);
+    const movementModel = schema.slice(movementStart, movementEnd);
+    expect(lotModel).toContain('quality_status: text("quality_status")');
+    expect(lotModel).toContain('held_quantity: numeric("held_quantity"');
+    expect(lotModel).toContain('reserved_quantity: numeric("reserved_quantity"');
+    expect(movementModel).toContain('reversal_of_movement_id: uuid("reversal_of_movement_id")');
+    expect(movementModel).toContain('idempotency_key: text("idempotency_key").notNull()');
+    expect(movementModel).toContain('movement_group_id: uuid("movement_group_id")');
+    expect(movementModel).toContain('evidence_object_key: text("evidence_object_key")');
+  });
+
   it("creates new inventory lots with zero balance and routes opening stock through the ledger", () => {
     expect(lotCreateRoute).toContain("OPENING_STOCK_MOVEMENT_REQUIRED");
     expect(lotCreateRoute).toContain("VALUES ($1::uuid, $2::uuid, 0, $3, $4, 'incoming'");

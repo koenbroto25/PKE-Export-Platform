@@ -19,8 +19,10 @@
   },
   "acceptance": {
     "database": "pke_acceptance",
-    "status": "pending_real_api_validation",
-    "test": "Driver can read and submit tracking only for their own assigned truck trip; an unassigned trip remains hidden."
+    "status": "applied_and_verified",
+    "run_id": 47946044462,
+    "tests": "17/17",
+    "test": "Driver can read and submit tracking only for their own assigned truck trip; an unassigned trip remains hidden (404). 38 canonical project role templates activated through real API/RLS; Production database unchanged."
   },
   "safety": {
     "no_existing_user_grants": true,

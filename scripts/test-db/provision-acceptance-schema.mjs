@@ -69,10 +69,23 @@ async function relationInventoryDigest(pool, excludeFunderShareOverlay = false) 
   return createHash("sha256").update(result.rows.map((row) => row.identity).join("\\n")).digest("hex");
 }
 
+function acceptanceOverlayFilter(table) {
+  if (table === "public.permissions") return " WHERE code <> 'funder.view'";
+  if (table === "public.pke_project_role_permission_allowlist") {
+    return " WHERE NOT ((role_code='finance' AND permission_code='project.view') OR (role_code='accounting' AND permission_code='project.view') OR (role_code='funder' AND permission_code IN ('project.view','funder.view')))";
+  }
+  return "";
+}
+
 async function tableDigest(pool, table) {
-  const result = await pool.query("SELECT * FROM " + table);
+  const result = await pool.query("SELECT * FROM " + table + acceptanceOverlayFilter(table));
   const canonicalRows = result.rows.map((row) => JSON.stringify(row)).sort();
   return createHash("sha256").update(canonicalRows.join("\\n")).digest("hex");
+}
+
+async function tableCount(pool, table) {
+  const result = await pool.query("SELECT count(*)::int AS n FROM " + table + acceptanceOverlayFilter(table));
+  return result.rows[0].n;
 }
 
 async function main() {
@@ -167,10 +180,10 @@ async function main() {
 
     const referenceCounts = {};
     for (const table of referenceTables) {
-      const sourceCount = await sourcePool.query("SELECT count(*)::int AS n FROM " + table);
-      const targetCount = await targetPool.query("SELECT count(*)::int AS n FROM " + table);
-      referenceCounts[table] = { source: sourceCount.rows[0].n, target: targetCount.rows[0].n };
-      if (sourceCount.rows[0].n !== targetCount.rows[0].n ||
+      const sourceCount = await tableCount(sourcePool, table);
+      const targetCount = await tableCount(targetPool, table);
+      referenceCounts[table] = { source: sourceCount, target: targetCount };
+      if (sourceCount !== targetCount ||
           await tableDigest(sourcePool, table) !== await tableDigest(targetPool, table)) {
         throw new Error("Platform reference/config data content mismatch for " + table + ".");
       }

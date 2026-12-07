@@ -5894,7 +5894,18 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
         ? { detail: String(trackingError?.message || "").slice(0, 240), constraint: trackingError?.constraint || null }
         : {}),
     });
-    return res.status(500).json({ error: "Failed to create tracking event" });
+    return res.status(500).json({
+      error: "Failed to create tracking event",
+      ...(process.env.PKE_ACCEPTANCE_TEST_MODE === "true" ? {
+        debug: {
+          code: trackingError?.code || "UNKNOWN",
+          detail: String(trackingError?.message || "").slice(0, 500),
+          constraint: trackingError?.constraint || null,
+          table: trackingError?.table || null,
+          column: trackingError?.column || null,
+        },
+      } : {}),
+    });
   }
 });
 

@@ -15149,3 +15149,34 @@ Direct Production read-only query:
 6. Update the customer handover gate only when all database, provider, role/module, browser, storage and security evidence is green.
 
 **SAFETY:** No Production operational business rows, Production schema, Production Auth configuration, or real customer identities were changed. No new Git/Neon branch was created and no Vercel deployment was performed. All new lifecycle fixtures use SD- synthetic labels.
+
+## PHASE A5 — Project role-template runtime permission boundary (7 December 2026)
+
+**FACT — VERIFIED FROM LIVE PRODUCTION ACL AND APPLICATION SOURCE:**
+- The Admin/PM Project role-template activation route in src/index.ts performs an INSERT ... SELECT directly from public.pke_project_role_permission_allowlist when synchronizing the canonical extension allowlist.
+- The live Production table contains only role_code, permission_code and created_at; it has no RLS policies and app_runtime_secure had no SELECT/INSERT/UPDATE/DELETE grant on it. The route therefore cannot read this table under the intended least-privilege runtime identity. The failure is isolated to the extension-allowlist insert step; the route currently catches the database error as a generic 500.
+- public.pke_project_role_policy is also not directly granted to app_runtime_secure, but the inspected references are inside SECURITY DEFINER trigger functions; no direct application route read was found. Do not grant it as part of this fix.
+- migration_history has runtime SELECT grant but RLS enabled with zero policies; notification_deliveries has runtime CRUD grants but RLS enabled with zero policies. A read-only search of public function/trigger definitions found no references to either table, and src/index.ts has no direct references. These remain conditional access-path observations, not confirmed user-facing defects; trace actual call sites before policy changes.
+
+**PREPARED FIX — NOT APPLIED TO PRODUCTION:**
+- Added migrations/125_project_role_permission_allowlist_runtime_read.sql. It grants only SELECT on the non-sensitive canonical allowlist to app_runtime_secure and verifies that INSERT/UPDATE/DELETE remain unavailable.
+- Updated the isolated acceptance provisioner to apply migration 125 only to pke_acceptance after schema restore. It does not run this overlay against source database neondb.
+- Added a DB-backed acceptance case that activates the Finance Project role through the actual API, asserts runtime SELECT is available but INSERT is not, and verifies the canonical finance.view permission is returned. This test will exercise the fix after the manual acceptance workflow runs.
+- Production migration 125 remains PREPARED / NOT APPLIED. The live Production grant state remains unchanged until the owner reviews and explicitly authorizes the migration.
+
+**SCHEMA RESUME SAFETY HARDENING:**
+- The acceptance provisioner now requires exact equality of source and target relation counts and relation inventory digest before resuming a non-empty target. It no longer accepts a near-match threshold. Any mismatch is refused without DROP/TRUNCATE recovery.
+- The safety contract now checks the exact-inventory resume rule and the migration 125 read-only grant boundary.
+
+**CI CHECKPOINT:**
+- Commit 58137d971acb2984d92758424efacea2d7c196d7 Unit Tests run 47786340733 and Dependency Audit run 47786340747 both completed SUCCESS. This checkpoint predates the latest migration 125 and exact-inventory resume changes.
+- Latest inspected Unit Tests run 47786836388 for commit ab2534a0fd582f737aeef47638f793eee3ab2de0 had passed acceptance harness syntax/typecheck, offline security/unit tests, P22, P23, P19, migration release gates, Field Capture contracts, P24, P25, P27, backend build/typecheck, and Docker build was in progress. Dependency Audit and later commits are still to be rechecked. Do not label the latest HEAD green until its own runs complete.
+
+**OPEN GATES:**
+1. Finish CI for the latest main commit and fix any regression before advancing.
+2. Manually dispatch the serialized PKE Isolated Database Acceptance workflow with the explicit confirmation input. This execution environment can inspect GitHub workflow runs but does not expose a workflow-dispatch action; the workflow has not been run, and pke_acceptance remains empty.
+3. Verify the provisioner, migration 125 acceptance overlay, signed-webhook Admin provisioning, PM appointment-first lifecycle, Finance role-template activation, and RLS read/write cases in pke_acceptance.
+4. Only after acceptance passes, review migration 125 for a separate Production authorization decision. No Production schema/grant changes have been made.
+5. Continue the 23-module persisted API/RLS/browser matrix and trace the remaining migration_history/notification_deliveries access paths before classifying them as blockers.
+
+**SAFETY:** No Production table data, schema, grants, Auth settings, or customer identities were changed. Migration 125 is prepared only; the acceptance overlay will run only inside pke_acceptance. No new Git/Neon branch or Vercel deployment was created.

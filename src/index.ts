@@ -5905,7 +5905,10 @@ app.patch("/api/v1/tracking-events/:eventId/review", requireAuth, async (req: ex
   }
   try {
     const { rows: eventRows } = await req.db.query(
-      "SELECT id, project_id, checker_id, status, notes FROM tracking_events WHERE id=$1::uuid",
+      `SELECT te.id, tt.project_id, te.checker_id, te.status, te.notes
+         FROM tracking_events te
+         JOIN truck_trips tt ON tt.id=te.truck_trip_id
+        WHERE te.id=$1::uuid`,
       [eventId],
     );
     if (!eventRows.length) return res.status(404).json({ error: "Tracking event not found." });
@@ -5921,8 +5924,12 @@ app.patch("/api/v1/tracking-events/:eventId/review", requireAuth, async (req: ex
       return res.status(400).json({ error: "A new reviewer note is required to verify a location-mismatch event.", code: "TRACKING_REVIEW_NOTE_REQUIRED" });
     }
     const { rows } = await req.db.query(
-      "UPDATE tracking_events SET status=$1, notes=CASE WHEN $2::text IS NULL THEN notes ELSE $2::text END WHERE id=$3::uuid RETURNING *",
-      [status, note || null, eventId],
+      `UPDATE tracking_events te
+          SET status=$1, notes=CASE WHEN $2::text IS NULL THEN te.notes ELSE $2::text END
+         WHERE te.id=$3::uuid
+           AND EXISTS (SELECT 1 FROM truck_trips tt WHERE tt.id=te.truck_trip_id AND tt.project_id=$4::uuid)
+         RETURNING te.*`,
+      [status, note || null, eventId, event.project_id],
     );
     if (!rows.length) return res.status(404).json({ error: "Tracking event not found." });
     return res.json({ trackingEvent: rows[0], idempotentReplay: false });

@@ -5812,53 +5812,125 @@ app.get("/api/v1/tracking-events", requireAuth, async (req: express.Request, res
 });
 
 app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, res: express.Response) => {
-  const { truckTripId, eventType, latitude, longitude, gpsAccuracy, source, captureTimestamp, notes } = req.body ?? {};
-  const checkerId = req.user?.id;
-  if (!truckTripId || !eventType || latitude === undefined || longitude === undefined || gpsAccuracy === undefined) {
-    return res.status(400).json({ error: "Required fields: truckTripId, eventType, latitude, longitude, gpsAccuracy" });
-  }
-  if (typeof checkerId !== "string") {
-    return res.status(401).json({ error: "Authenticated principal required" });
+  const { truckTripId, eventType, latitude, longitude, gpsAccuracy, source, captureTimestamp, notes, idempotencyKey } = req.body ?? {};
+  const actorId = req.user?.id;
+  const normalizedKey = typeof idempotencyKey === "string" ? idempotencyKey.trim() : "";
+  if (!truckTripId || !eventType || latitude === undefined || longitude === undefined || gpsAccuracy === undefined ||
+      typeof actorId !== "string" || normalizedKey.length < 8 || normalizedKey.length > 200) {
+    return res.status(400).json({ error: "Required fields: truckTripId, eventType, latitude, longitude, gpsAccuracy and idempotencyKey (8-200 chars).", code: "INVALID_TRACKING_EVENT" });
   }
   const allowedEventTypes = new Set(["departure", "checkpoint", "arrival", "weighbridge", "receipt", "exception"]);
-  if (!allowedEventTypes.has(String(eventType))) {
-    return res.status(400).json({ error: "Invalid eventType" });
-  }
+  const normalizedEventType = String(eventType).trim();
+  if (!allowedEventTypes.has(normalizedEventType)) return res.status(400).json({ error: "Invalid eventType", code: "INVALID_TRACKING_EVENT_TYPE" });
 
-  // Server-side GPS validation
+  // Server-side GPS and evidence validation.
   if (typeof latitude === "boolean" || typeof longitude === "boolean" || typeof gpsAccuracy === "boolean") {
     return res.status(400).json({ error: "GPS values must be numbers, not booleans" });
   }
   const lat = Number(latitude);
   const lng = Number(longitude);
   const acc = Number(gpsAccuracy);
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-    return res.status(400).json({ error: "Invalid latitude: must be between -90 and 90" });
-  }
-  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
-    return res.status(400).json({ error: "Invalid longitude: must be between -180 and 180" });
-  }
-  if (!Number.isFinite(acc) || acc <= 0) {
-    return res.status(400).json({ error: "Invalid gpsAccuracy: must be a finite number greater than 0" });
-  }
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) return res.status(400).json({ error: "Invalid latitude: must be between -90 and 90" });
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) return res.status(400).json({ error: "Invalid longitude: must be between -180 and 180" });
+  if (!Number.isFinite(acc) || acc <= 0) return res.status(400).json({ error: "Invalid gpsAccuracy: must be a finite number greater than 0" });
+
+  const effectiveCapture = captureTimestamp === undefined || captureTimestamp === null || captureTimestamp === ""
+    ? new Date()
+    : new Date(String(captureTimestamp));
+  if (Number.isNaN(effectiveCapture.getTime())) return res.status(400).json({ error: "captureTimestamp must be a valid date.", code: "INVALID_CAPTURE_TIMESTAMP" });
+  if (effectiveCapture.getTime() > Date.now() + 5 * 60 * 1000) return res.status(400).json({ error: "captureTimestamp cannot be more than five minutes in the future.", code: "FUTURE_CAPTURE_TIMESTAMP" });
+  const normalizedSource = typeof source === "string" && source.trim() ? source.trim().slice(0, 100) : "checker_device";
+  const normalizedNotes = typeof notes === "string" && notes.trim() ? notes.trim().slice(0, 1000) : null;
 
   try {
-    const { rows: tripRows } = await req.db.query(`SELECT id, project_id FROM truck_trips WHERE id = $1::uuid`, [truckTripId]);
-    if (tripRows.length === 0) {
-      return res.status(404).json({ error: "Truck trip not found" });
-    }
+    const { rows: tripRows } = await req.db.query("SELECT id, project_id FROM truck_trips WHERE id = $1::uuid", [truckTripId]);
+    if (tripRows.length === 0) return res.status(404).json({ error: "Truck trip not found" });
     const tripProjectId = tripRows[0].project_id as string;
-    const requiredPermission = eventType === "receipt" ? "warehouse.receipt.create" : eventType === "checkpoint" ? "verify_checkpoints" : "record_truck_trips";
+    const requiredPermission = normalizedEventType === "receipt" ? "warehouse.receipt.create" : normalizedEventType === "checkpoint" ? "verify_checkpoints" : "record_truck_trips";
     if (!(await requireProjectPermission(req, res, tripProjectId, requiredPermission))) return;
-    const effectiveCapture = captureTimestamp || new Date().toISOString();
-    const { rows } = await req.db.query(
-      `INSERT INTO tracking_events (truck_trip_id, event_type, checker_id, latitude, longitude, gps_accuracy, source, capture_timestamp, status, notes, created_at)
-       VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8::timestamptz, 'verified', $9, now()) RETURNING *`,
-      [truckTripId, eventType, checkerId, lat, lng, acc, source || "checker_device", effectiveCapture, notes || null],
+
+    const matchesPrior = (prior: any) =>
+      String(prior.checker_id) === String(actorId) &&
+      prior.event_type === normalizedEventType &&
+      Number(prior.latitude) === lat &&
+      Number(prior.longitude) === lng &&
+      Number(prior.gps_accuracy) === acc &&
+      prior.source === normalizedSource &&
+      new Date(prior.capture_timestamp).getTime() === effectiveCapture.getTime() &&
+      String(prior.notes ?? "") === String(normalizedNotes ?? "");
+
+    const { rows: priorRows } = await req.db.query(
+      "SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
+      [truckTripId, normalizedKey],
     );
-    res.status(201).json({ trackingEvent: rows[0] });
+    if (priorRows.length) {
+      if (!matchesPrior(priorRows[0])) return res.status(409).json({ error: "Idempotency key was already used for a different tracking event.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      return res.status(200).json({ trackingEvent: priorRows[0], idempotentReplay: true });
+    }
+
+    const { rows } = await req.db.query(
+      `INSERT INTO tracking_events (truck_trip_id, event_type, checker_id, latitude, longitude, gps_accuracy, source, capture_timestamp, notes, idempotency_key, created_at)
+       VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8::timestamptz, $9, $10, now())
+       ON CONFLICT (truck_trip_id, idempotency_key) DO NOTHING RETURNING *`,
+      [truckTripId, normalizedEventType, actorId, lat, lng, acc, normalizedSource, effectiveCapture.toISOString(), normalizedNotes, normalizedKey],
+    );
+    if (!rows.length) {
+      const { rows: concurrentRows } = await req.db.query(
+        "SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
+        [truckTripId, normalizedKey],
+      );
+      const prior = concurrentRows[0];
+      if (!prior) return res.status(409).json({ error: "Tracking event idempotency conflict; retry with a new key.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      if (!matchesPrior(prior)) return res.status(409).json({ error: "Idempotency key was already used for a different tracking event.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      return res.status(200).json({ trackingEvent: prior, idempotentReplay: true });
+    }
+    // The database guard owns the initial state and audit event: captured evidence starts unverified.
+    return res.status(201).json({ trackingEvent: rows[0], idempotentReplay: false });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create tracking event" });
+    req.logger?.error("Failed to create tracking event", { code: (error as any)?.code || "UNKNOWN" });
+    return res.status(500).json({ error: "Failed to create tracking event" });
+  }
+});
+
+app.patch("/api/v1/tracking-events/:eventId/review", requireAuth, async (req: express.Request, res: express.Response) => {
+  const eventId = String(req.params.eventId || "");
+  if (!p16UuidPattern.test(eventId)) return res.status(400).json({ error: "Valid tracking event id is required." });
+  const { status, reviewNote } = req.body ?? {};
+  const allowedReviewStates = new Set(["verified", "needs_review", "location_mismatch"]);
+  const note = typeof reviewNote === "string" ? reviewNote.trim() : "";
+  if (typeof status !== "string" || !allowedReviewStates.has(status) ||
+      ((status === "needs_review" || status === "location_mismatch") && note.length < 5) ||
+      note.length > 1000) {
+    return res.status(400).json({ error: "A supported review status is required; needs_review and location_mismatch require a note of at least five characters.", code: "INVALID_TRACKING_REVIEW" });
+  }
+  try {
+    const { rows: eventRows } = await req.db.query(
+      "SELECT id, project_id, checker_id, status, notes FROM tracking_events WHERE id=$1::uuid",
+      [eventId],
+    );
+    if (!eventRows.length) return res.status(404).json({ error: "Tracking event not found." });
+    const event = eventRows[0];
+    if (!(await requireProjectPermission(req, res, event.project_id, "logistics.update"))) return;
+    if (String(event.checker_id) === String(req.user?.id)) return res.status(403).json({ error: "Tracking evidence must be reviewed by a different authorized user.", code: "MAKER_CHECKER_REQUIRED" });
+    if (event.status === "verified") {
+      if (status === "verified" && (!note || note === String(event.notes ?? ""))) return res.status(200).json({ trackingEvent: event, idempotentReplay: true });
+      return res.status(409).json({ error: "Verified tracking evidence is immutable.", code: "TRACKING_EVENT_ALREADY_VERIFIED" });
+    }
+    if (event.status === status && (!note || note === String(event.notes ?? ""))) return res.status(200).json({ trackingEvent: event, idempotentReplay: true });
+    if (event.status === "location_mismatch" && status === "verified" && (!note || note === String(event.notes ?? ""))) {
+      return res.status(400).json({ error: "A new reviewer note is required to verify a location-mismatch event.", code: "TRACKING_REVIEW_NOTE_REQUIRED" });
+    }
+    const { rows } = await req.db.query(
+      "UPDATE tracking_events SET status=$1, notes=CASE WHEN $2::text IS NULL THEN notes ELSE $2::text END WHERE id=$3::uuid RETURNING *",
+      [status, note || null, eventId],
+    );
+    if (!rows.length) return res.status(404).json({ error: "Tracking event not found." });
+    return res.json({ trackingEvent: rows[0], idempotentReplay: false });
+  } catch (error) {
+    req.logger?.error("Failed to review tracking event", { code: (error as any)?.code || "UNKNOWN" });
+    if ((error as any)?.code === "42501") return res.status(403).json({ error: "Independent tracking reviewer permission is required.", code: "TRACKING_REVIEW_FORBIDDEN" });
+    if ((error as any)?.code === "55000" || (error as any)?.code === "23514") return res.status(409).json({ error: "Tracking review transition was rejected by the evidence guard.", code: "TRACKING_REVIEW_REJECTED" });
+    return res.status(500).json({ error: "Failed to review tracking event" });
   }
 });
 

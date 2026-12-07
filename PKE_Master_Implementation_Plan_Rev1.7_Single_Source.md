@@ -15419,3 +15419,14 @@ Direct Production read-only query:
 **Fix committed to production branch `main`:** commit `30ba1a9d471773e91d0267ebf34db9802cef1674`. Changed the acceptance test import to `../index.ts`, ensuring Vitest loads the current TypeScript API implementation and its exported `ensureRuntimeReady`. No branch created, no Vercel deployment, no production data or permissions modified, and no production migration applied.
 
 **Next validation gate:** rerun Unit Tests, Dependency Audit, then manually dispatch **PKE Isolated Database Acceptance** on `main` with `confirm_acceptance_database=true`. The acceptance workflow must execute all 13 API/RLS scenarios; only a full green run counts as acceptance PASS. If it fails, diagnose the first failing scenario from the new run logs. Do not claim readiness until this gate and the remaining customer-readiness blockers are closed.
+
+
+## PHASE A13 — Acceptance Run #8: API runtime pool initialization failure (2026-12-07)
+
+**Run evidence:** Acceptance run `47819118092` on commit `2acafe4a17d36ed8c07e716a2d99c7d466959d32` passed schema provisioning and runtime-role preflight, but the API module import failed before test discovery. Log: `Failed to create database pool. API startup cancelled.`; the following startup guard called `process.exit(1)`. Zero of the 13 API/RLS scenarios ran.
+
+**Confirmed progress:** direct TypeScript import fixed the stale `src/index.js` issue; run #8 reached the authoritative `src/index.ts`. Acceptance schema provisioning still passed with 202 relations, 186 functions, 545 policies, and synthetic-only fixture copy (zero operational business rows). Unit Tests and Dependency Audit for the prior documentation commit passed.
+
+**Diagnostic change committed on `main`:** `373ab6a1a0c0119fae8308e1ac7266752e06b073`. The Pool constructor catch now emits safe error metadata (error type/code only) before the existing fail-closed startup path. It does not log connection strings, credentials, or raw connection options, and it does not bypass runtime checks. This is diagnostic instrumentation, not yet a confirmed root-cause fix.
+
+**Next gate:** run Unit Tests and Dependency Audit for the diagnostic commit, then dispatch isolated acceptance against this latest `main`. Use the safe metadata in the new run to identify why `new Pool(...)` throws. Do not loosen production startup security or claim API acceptance until the 13 scenarios execute and pass.

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "release": "PKE canonical permission metadata and Project role allowlist alignment",
+  "created_on": "2026-12-08",
+  "target_environment": "existing Production branch, database neondb",
+  "production_application": "not_applied",
+  "owner_approval": {
+    "status": "required",
+    "approved_by": null,
+    "approved_at": null,
+    "approval_reference": null
+  },
+  "migrations": [
+    {
+      "migration_number": 127,
+      "filename": "127_canonical_permission_catalog_completion.sql",
+      "sha256": "1bfc74c0517f9ed4ee4930aafc16e40bc1d4017593d86d4f5ff00a06e839e361",
+      "status": "prepared",
+      "effect": "Additive permission metadata only; no role, membership, user, or permission grant is created."
+    },
+    {
+      "migration_number": 128,
+      "filename": "128_canonical_role_permission_allowlist_alignment.sql",
+      "sha256": "b9f2b2f91a97aa6488210cc958888368f9194340fd2dec3469242b672cba834f",
+      "status": "prepared",
+      "effect": "Additive canonical role-to-permission allowlist metadata only; does not grant permissions to existing project roles or users."
+    }
+  ],
+  "acceptance": {
+    "database": "pke_acceptance",
+    "migrations_127_128": "applied_with_sha256_verification",
+    "all_38_project_role_templates": "real_api_activation_passed",
+    "production_source_database_read_only": true
+  },
+  "safety": {
+    "no_existing_user_grants": true,
+    "no_existing_project_role_grants": true,
+    "no_production_business_data_mutation": true,
+    "no_payment_execution": true,
+    "no_vercel_deployment": true,
+    "requires_owner_approval_before_production_application": true
+  }
+}

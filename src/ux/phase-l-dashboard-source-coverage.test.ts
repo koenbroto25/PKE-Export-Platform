@@ -94,7 +94,9 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   for(const label of ["Production, packing & quality","Port & loading","Official customs / permit status","Quantity / document reconciliation","Field mobile capture & offline sync"])expect(dashboard).toContain(label);
   expect(dashboard).toContain("Draft lokal");
   expect(dashboard).toContain("GPS, foto bukti, assignment cache dan IndexedDB offline draft tersedia");
-  expect(dashboard).toContain("server sync/upload, conflict resolution, barcode dan signature");
+  expect(dashboard).toContain("authenticated server upload/sync, checksum, idempotent submission dan maker-checker review sudah diimplementasikan");
+  expect(dashboard).toContain("UAT mobile, offline recovery, conflict handling dan validasi multi-role Neon runtime masih perlu dibuktikan");
+  expect(dashboard).toContain("barcode dan signature digital belum tersedia");
   expect(dashboard).toContain("not_integrated");
   expect(dashboard).toContain("hasPageAccess('field', activeUser as WorkspaceAccessUser)");
   expect(dashboard).toContain("hasPageAccess('port-network', activeUser as WorkspaceAccessUser)");

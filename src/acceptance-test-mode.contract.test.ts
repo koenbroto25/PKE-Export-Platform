@@ -81,6 +81,9 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(provisioner).toContain("125_project_role_permission_allowlist_runtime_read.sql");
     expect(provisioner).toContain("056_project_context_and_funder_report_shares.sql");
     expect(provisioner).toContain("await targetPool.query(funderShareOverlay)");
+    expect(provisioner).toContain("function acceptanceOverlayFilter(_table)");
+    expect(provisioner).toContain("relationInventoryDigest(targetPool)");
+    expect(provisioner).not.toContain("relationInventoryDigest(targetPool, true)");
     expect(funderShareMigration).toContain("CREATE TABLE IF NOT EXISTS public.project_funder_report_shares");
     expect(funderShareMigration).toContain("ALTER TABLE public.project_funder_report_shares FORCE ROW LEVEL SECURITY");
     expect(funderShareMigration).toContain("pke_report_runs_funder_shared_select");
@@ -95,8 +98,8 @@ describe("isolated acceptance database provisioning safety contract", () => {
       status: "applied",
       source_sha_verified: true,
     });
-    expect(roleAllowlistManifest.production_application).toBe("not_authorized");
-    expect(roleAllowlistManifest.owner_approval.status).toBe("pending");
+    expect(roleAllowlistManifest.production_application).toBe("applied");
+    expect(roleAllowlistManifest.owner_approval.status).toBe("approved");
   });
 
   it("keeps database acceptance manual, serialized, and isolated from normal CI pushes", () => {

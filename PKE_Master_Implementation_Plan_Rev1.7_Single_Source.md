@@ -15603,3 +15603,35 @@ Direct Production read-only query:
 - The live Production ledger and P27's read-only probe both confirm the Funder report-share table/function are absent. Thus the blocker is not missing source; it is an unapplied migration/release-approval boundary.
 - Migration 056 creates a Funder report-share table, adds permission allowlist entries, grants SELECT/INSERT/UPDATE to `app_runtime_secure` under forced RLS, creates SELECT/INSERT/UPDATE policies and a SECURITY DEFINER guard trigger, and changes report_runs Funder SELECT policy. This is a Production authorization/schema change and must receive exact checksum review, dependency validation, UAT, backup evidence and explicit owner approval before Production application.
 - No Migration 056 change was applied by this audit. Keep Funder Production report sharing feature-gated until the migration has been independently verified and approved.
+
+
+## PHASE A22 — Migration 056 and 125 applied to Production (7 December 2026)
+
+**OWNER DECISION — APPROVED:** Owner explicitly instructed: “terapkan migration 056 dan 125”.
+
+**Target verified:** Neon project `purple-base-63944903`, default Production branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`. No alternate branch or database was targeted.
+
+**Exact source and checksum verification — PASS**
+- `migrations/056_project_context_and_funder_report_shares.sql` SHA-256: `51cf915b6f2db3bacdd7168f0dba35ae47e857e29c1bcec0c35b08766d420732`.
+- `migrations/125_project_role_permission_allowlist_runtime_read.sql` SHA-256: `813b8acef992f11af927f443d4e1dec5c1d7776051927245151564efed8546fa`.
+- Both hashes were recomputed from the exact current `main` source contents using PostgreSQL `digest(..., 'sha256')` and matched the pinned release hashes.
+
+**Production application — PASS**
+- Migration 056 executed transactionally, including the Project context allowlist, active role permission grants, Funder report-share table/indexes, forced RLS policies, guard function/trigger, and the Funder-only shared-report SELECT policy. Ledger row: id 87, status `applied`, timestamp `2026-12-07T13:59:33.919Z`, exact SHA above.
+- Migration 125 executed transactionally. It grants only SELECT on `public.pke_project_role_permission_allowlist` to `app_runtime_secure`; its in-transaction assertion verified INSERT/UPDATE/DELETE remain unavailable. Ledger row: id 88, status `applied`, timestamp `2026-12-07T13:59:45.759Z`, exact SHA above.
+- Both migrations and their ledger records were committed atomically per migration. No Production business rows or identities were created/edited. The new report-share table contains zero rows.
+
+**Post-application verification — PASS**
+- `project_funder_report_shares` exists, owner `neondb_owner`, RLS enabled and FORCE RLS enabled.
+- Three table policies exist for SELECT, INSERT, UPDATE; no DELETE policy. Runtime grants are SELECT/INSERT/UPDATE only; DELETE remains false. The guard trigger function is SECURITY DEFINER with fixed `search_path=pg_catalog, public`, owned by `neondb_owner`, and executable by `app_runtime_secure`.
+- The Funder report-run policy `pke_report_runs_funder_shared_select` exists and is SELECT-only, requiring `funder.view` plus an active share matching the current user, report run and Project.
+- Permission `funder.view` is active. All four required role allowlist entries exist: Finance/project.view, Accounting/project.view, Funder/project.view and Funder/funder.view.
+- Runtime privilege matrix for the allowlist: SELECT=true; INSERT=false; UPDATE=false; DELETE=false.
+- Runtime no-context probes returned zero visible report-share rows and zero report-run rows, confirming fail-closed behavior in the absence of a request identity.
+- Production migration ledger now has 88 records, 72 with status `applied`; highest ledger id is 88.
+
+**Backup limitation / residual verification**
+- A new Neon manual snapshot could not be created because Neon returned `snapshots limit exceeded`. The only listed manual snapshot is `P35-current-production-110-20261128` (28 November 2026), which predates these migrations and is not a point-in-time backup of the pre-migration state. The migrations were therefore applied as separate atomic SQL transactions, so any statement-level failure would roll back the entire respective migration. Do not describe a fresh pre-migration snapshot as available.
+- Database catalog, privilege and fail-closed runtime probes passed. Full authenticated role-template activation through the live API and complete Funder share create/revoke lifecycle acceptance still require the isolated API acceptance suite and should be rerun against the current code. Do not infer that these two migrations alone make PKE customer-ready.
+- No new Git or Neon branch was created. No Vercel deployment or payment execution was performed.
+

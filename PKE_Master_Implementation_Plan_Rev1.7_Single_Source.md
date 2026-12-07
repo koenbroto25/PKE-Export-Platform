@@ -15382,3 +15382,29 @@ Direct Production read-only query:
 - Unit Tests run 4802 and Dependency Audit run 3149 were queued against this commit at the time of this record. Their final conclusions and the manual database acceptance result remain pending.
 
 **Next:** Verify all seven acceptance harness tests pass, then manually dispatch the database acceptance workflow on main. Do not treat the previous failed attempts as acceptance evidence.
+
+
+## PHASE A11 — Acceptance Run #6 PostgreSQL relation inventory digest correction (7 December 2026)
+
+**Run #6 failure — FACT VERIFIED FROM GITHUB ACTION LOG:**
+- Manual workflow run 47801008063 (run #6), commit 62ad5e95038bcad7f5d6a9daea54533dd73d18c5, failed in Provision schema-only acceptance database. API/RLS smoke tests were skipped.
+- The acceptance harness verification passed all 7 tests (3 pg_dump filter tests + 4 synthetic namespace tests), and TypeScript validation passed.
+- PostgreSQL schema restore completed far enough to enter post-restore verification, then failed with: operator is not unique: text || char.
+
+**Root cause — FACT VERIFIED AGAINST THE PROVISIONER SQL:**
+- relationInventoryDigest() concatenated text fields with pg_class.relkind, whose PostgreSQL type is "char". PostgreSQL found the text || "char" operator ambiguous.
+- This error is in the acceptance inventory-digest SQL, not the source/target schema restore, synthetic fixture validation, or Neon connection secrets.
+
+**Correction committed to main:**
+- Changed the relation inventory identity expression from `n.nspname || '.' || c.relname || ':' || c.relkind` to `n.nspname || '.' || c.relname || ':' || c.relkind::text`.
+- This preserves the digest's intended identity string while explicitly casting the one-character relation kind to text.
+- Commit: 101e5a26e8988bbac4fdc4b0b7ddb3709ea2a588.
+- Unit/Dependency CI and a new manual database acceptance run on this commit remain required. Run #6 is not a PASS.
+
+**Next acceptance gates:**
+1. Verify Unit Tests and Dependency Audit on commit 101e5a26.
+2. Manually dispatch PKE Isolated Database Acceptance on main with confirm_acceptance_database=true.
+3. Require exact source/target relation count and SHA-256 inventory match, reference/config table content match, SD fixture verification, and runtime least-privilege preflight.
+4. Require production-handler API/RLS smoke tests to complete successfully before claiming database acceptance.
+
+**Safety:** The run used the isolated pke_acceptance target. No Production business rows, schema, grants, Auth settings, or customer identities were changed. No new Git/Neon branch or Vercel deployment was created. Handover remains NOT READY.

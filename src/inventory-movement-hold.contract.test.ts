@@ -57,7 +57,7 @@ describe("Inventory movement and hold API contracts", () => {
     expect(route).toContain("RECEIPT_MEASUREMENT_IMMUTABLE");
     expect(route).toContain("INVALID_RECEIPT_STATUS");
     expect(route).toContain("SELECT project_id, lot_id, checker_id, status, reviewed_by");
-    expect(route).toContain("reviewed warehouse receipts are immutable");
+    expect(route).toContain("Reviewed warehouse receipts are immutable");
   });
 
 });

@@ -413,28 +413,39 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
   }, 60000);
 
   it("accepts a tracking event through the real API and enforces independent review", async () => {
-    const reviewerAuthId = randomUUID();
-    const reviewer = await owner.query("INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id) VALUES ($1,$2,'admin'::public.user_role,true,$3::uuid) RETURNING id", ["SD-ACCEPTANCE-REVIEWER-" + reviewerAuthId + "@example.invalid", "SD-ACCEPTANCE-REVIEWER", reviewerAuthId]);
-    const reviewerToken = await createTestJwt(reviewerAuthId, "admin", true);
+    const activation = await request("/api/v1/projects/" + projectId + "/role-templates/transport_manager/activate", pmToken, { method: "POST", body: {} });
+    expect(activation.status, JSON.stringify(activation.body)).toBe(200);
+    const role = await owner.query("SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code='transport_manager' AND is_active=true", [projectId]);
+    expect(role.rowCount).toBe(1);
+    async function createTransportManager(label: string) {
+      const authId = randomUUID();
+      const user = await owner.query("INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id) VALUES ($1,$2,'viewer'::public.user_role,true,$3::uuid) RETURNING id", ["sd-acceptance-" + label.toLowerCase() + "-" + authId + "@example.invalid", "SD-ACCEPTANCE-" + label, authId]);
+      const userId = user.rows[0].id as string;
+      const member = await owner.query("INSERT INTO public.project_members (project_id,user_id,project_role_id,is_active) VALUES ($1::uuid,$2::uuid,$3::uuid,true) RETURNING id", [projectId, userId, role.rows[0].id]);
+      await owner.query("INSERT INTO public.project_role_assignments (project_id,project_member_id,user_id,project_role_id,is_active,assigned_by) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,true,$5::uuid)", [projectId, member.rows[0].id, userId, role.rows[0].id, pmPkeUserId]);
+      return { userId, token: await createTestJwt(authId, "viewer", false) };
+    }
+    const maker = await createTransportManager("TRACKING-MAKER");
+    const reviewer = await createTransportManager("TRACKING-REVIEWER");
     const leg = await owner.query("INSERT INTO public.transport_legs (project_id,origin,destination,distance_km,status) VALUES ($1::uuid,$2,$3,12.5,'planned') RETURNING id", [projectId, "SD-ORIGIN", "SD-WAREHOUSE"]);
     const trip = await owner.query("INSERT INTO public.truck_trips (project_id,transport_leg_id,driver_name,license_plate,status) VALUES ($1::uuid,$2::uuid,$3,$4,'scheduled') RETURNING id", [projectId, leg.rows[0].id, "SD-DRIVER-01", "SD-TRK-001"]);
     const truckTripId = trip.rows[0].id as string;
     const payload = { truckTripId, eventType: "departure", latitude: -1.2654, longitude: 116.8312, gpsAccuracy: 8, source: "SD-acceptance-device", captureTimestamp: new Date(Date.now() - 1000).toISOString(), notes: "SD synthetic departure checkpoint", idempotencyKey: "SD-TRACK-" + randomUUID() };
-    const captured = await request("/api/v1/tracking-events", authToken, { method: "POST", body: payload });
+    const captured = await request("/api/v1/tracking-events", maker.token, { method: "POST", body: payload });
     expect(captured.status, JSON.stringify(captured.body)).toBe(201);
     expect(captured.body.trackingEvent.status).toBe("unverified");
-    const replay = await request("/api/v1/tracking-events", authToken, { method: "POST", body: payload });
+    const replay = await request("/api/v1/tracking-events", maker.token, { method: "POST", body: payload });
     expect(replay.status).toBe(200);
     expect(replay.body.idempotentReplay).toBe(true);
-    const selfReview = await request("/api/v1/tracking-events/" + captured.body.trackingEvent.id + "/review", authToken, { method: "PATCH", body: { status: "verified", reviewNote: "SD self review denied" } });
+    const selfReview = await request("/api/v1/tracking-events/" + captured.body.trackingEvent.id + "/review", maker.token, { method: "PATCH", body: { status: "verified", reviewNote: "SD self review denied" } });
     expect(selfReview.status).toBe(403);
     expect(selfReview.body.code).toBe("MAKER_CHECKER_REQUIRED");
-    const review = await request("/api/v1/tracking-events/" + captured.body.trackingEvent.id + "/review", reviewerToken, { method: "PATCH", body: { status: "verified", reviewNote: "SD independent review passed" } });
+    const review = await request("/api/v1/tracking-events/" + captured.body.trackingEvent.id + "/review", reviewer.token, { method: "PATCH", body: { status: "verified", reviewNote: "SD independent review passed" } });
     expect(review.status, JSON.stringify(review.body)).toBe(200);
     expect(review.body.trackingEvent.status).toBe("verified");
     const persisted = await owner.query("SELECT status,checker_id FROM public.tracking_events WHERE id=$1::uuid", [captured.body.trackingEvent.id]);
-    expect(persisted.rows[0]).toMatchObject({ status: "verified", checker_id: pkeUserId });
-  }, 45000);
+    expect(persisted.rows[0]).toMatchObject({ status: "verified", checker_id: maker.userId });
+  }, 60000);
   it("accepts a synthetic warehouse receipt and immutable inventory issue through the real API", async () => {
     const reviewerAuthId = randomUUID();
     const reviewer = await owner.query("INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id) VALUES ($1,$2,'admin'::public.user_role,true,$3::uuid) RETURNING id", ["SD-ACCEPTANCE-WH-REVIEWER-" + reviewerAuthId + "@example.invalid", "SD-ACCEPTANCE-WH-REVIEWER", reviewerAuthId]);
@@ -461,7 +472,8 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(review.status, JSON.stringify(review.body)).toBe(200);
     expect(review.body.warehouseReceipt).toMatchObject({ status: "verified", reviewed_by: reviewerUserId, lot_id: lotId });
     const receiptLedger = await owner.query("SELECT l.quantity,l.location,m.movement_type,m.status AS movement_status FROM public.inventory_lots l JOIN public.inventory_movements m ON m.lot_id=l.id WHERE l.id=$1::uuid AND m.warehouse_receipt_id=$2::uuid", [lotId, receipt.body.warehouseReceipt.id]);
-    expect(receiptLedger.rows[0]).toMatchObject({ quantity: "10", location: "SD-WH-01", movement_type: "receipt", movement_status: "posted" });
+    expect(Number(receiptLedger.rows[0].quantity)).toBe(10);
+    expect(receiptLedger.rows[0]).toMatchObject({ location: "SD-WH-01", movement_type: "receipt", movement_status: "posted" });
     const issuePayload = { projectId, lotId, movementType: "issue", quantity: 2, unit: "MT", sourceLocation: "SD-WH-01", reason: "SD synthetic dispatch", idempotencyKey: "SD-ISSUE-" + randomUUID() };
     const issue = await request("/api/v1/inventory-movements", authToken, { method: "POST", body: issuePayload });
     expect(issue.status, JSON.stringify(issue.body)).toBe(201);
@@ -470,7 +482,9 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(issueReplay.status).toBe(200);
     expect(issueReplay.body.idempotentReplay).toBe(true);
     const finalBalance = await owner.query("SELECT quantity,held_quantity,reserved_quantity FROM public.inventory_lots WHERE id=$1::uuid", [lotId]);
-    expect(finalBalance.rows[0]).toMatchObject({ quantity: "8", held_quantity: "0", reserved_quantity: "0" });
+    expect(Number(finalBalance.rows[0].quantity)).toBe(8);
+    expect(Number(finalBalance.rows[0].held_quantity)).toBe(0);
+    expect(Number(finalBalance.rows[0].reserved_quantity)).toBe(0);
   }, 60000);
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {

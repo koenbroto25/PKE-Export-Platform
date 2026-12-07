@@ -43,7 +43,10 @@ export default function FieldCapturePage({ projectId, activeUser, manualTrialMod
         if (interrupted.length) rows = await listFieldDrafts(principalId, currentProjectId);
       }
       if (draftScopeRef.current === scopeKey) setDrafts(rows);
-    } catch (e) { onNotice('error', e instanceof Error ? e.message : 'Draft lokal tidak dapat dibaca.'); }
+    } catch (e) {
+      if (draftScopeRef.current === scopeKey) draftScopeRef.current = '';
+      onNotice('error', e instanceof Error ? e.message : 'Draft lokal tidak dapat dibaca.');
+    }
   };
 
   useEffect(() => {
@@ -144,7 +147,8 @@ export default function FieldCapturePage({ projectId, activeUser, manualTrialMod
     } catch(e:any) {
       const status=e?.status===403||e?.status===409||e?.status===422?'conflict':'failed';
       const message=e instanceof Error?e.message:'Sync gagal.';
-      await saveFieldDraft({...workingDraft,status,lastError:message});
+      try { await saveFieldDraft({...workingDraft,status,lastError:message}); }
+      catch { /* preserve the in-flight marker; the next app load will recover it for an idempotent retry */ }
       return status;
     } finally {
       activeSyncIds.current.delete(draft.id);

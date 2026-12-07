@@ -15951,3 +15951,29 @@ Direct Production read-only query:
 - Use `SD-` synthetic fixtures only in the isolated acceptance/simulation environment. Do not treat loopback Manual Trial or static contract tests as live API-to-Neon acceptance.
 - **A29 release decision: NOT CUSTOMER-HANDOVER-READY.** API/database contracts have been hardened and the prepared receipt idempotency package is checksum-verified; however the migration is unapplied, authenticated API acceptance remains open, the 11 P27 partial slices remain, current main is not deployed, and restore rehearsal is unproven.
 
+
+
+## PHASE A30 — Isolated API acceptance expansion (8 December 2026)
+
+**Execution intent:** close the A29 evidence gap for tracking review, warehouse receipt idempotency and inventory ledger posting using only the existing `pke_acceptance` database. No Production business rows or Production schema are to be changed.
+
+### A. Fresh acceptance database observation
+- Read-only inspection of the existing Production-branch `pke_acceptance` database now finds **5 SD-prefixed Projects** and **12 SD-prefixed users** (Admin, PM and Funder synthetic identities), plus one `SD-176-ALL-MODULES` scenario.
+- The earlier A29 statement that the acceptance database was empty is superseded by this later read. The rows are synthetic and were left as auditable test history; do not delete them.
+- Tracking events, warehouse receipts, inventory lots and inventory movements were still empty at the time of the read. `warehouse_receipts.idempotency_key` was absent.
+
+### B. API defect found and corrected
+- The tracking review endpoint previously selected `project_id` directly from `tracking_events`, although the Production schema stores project scope on `truck_trips`. This caused the review lookup to fail against the real schema.
+- The route now joins `tracking_events` to `truck_trips` to resolve the project and scopes the update to that project.
+- The tracking route contract now asserts the trip join and project-scoped update.
+
+### C. Acceptance runner and test expansion prepared
+- Added `scripts/test-db/apply-acceptance-migration-126.mjs`. It pins the Migration 126 SHA-256 and fails closed unless the target is the existing `pke_acceptance` database, the controlled `neondb_owner` role and TLS. It verifies the column, validated constraint, project-scoped unique index, trigger and policy after application.
+- The isolated acceptance workflow applies Migration 126 only after schema-only provisioning of `pke_acceptance`; it does not apply Migration 126 to `neondb` Production.
+- Expanded real API acceptance to exercise tracking capture, exact replay, independent review and database persistence; expanded warehouse/inventory acceptance to cover zero-balance lot creation, receipt idempotency, maker-checker verification, auto-posted receipt movement and an issue movement with final balance verification.
+- These tests run against the real Express handler and the isolated Neon acceptance database, not mocks or loopback Manual Trial.
+
+### D. Execution gate
+- The isolated acceptance workflow remains manual by default. A one-shot push trigger is restricted to the exact commit message `PKE isolated acceptance run`; ordinary commits do not execute database acceptance.
+- Current run evidence must be recorded after the workflow completes. Do not claim the new API tests passed until the workflow log and database checks confirm it.
+- Production migration 126 remains unapplied. Production business data, payment execution, Vercel deployment and branch creation/deletion remain prohibited under the current release guardrails.

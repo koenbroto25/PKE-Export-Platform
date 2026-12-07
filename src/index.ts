@@ -5445,14 +5445,22 @@ app.post("/api/v1/truck-trips", requireAuth, async (req: express.Request, res: e
     const { rows: legRows } = await req.db.query("SELECT id, project_id FROM transport_legs WHERE id = $1::uuid", [transportLegId]);
     if (legRows.length === 0) return res.status(400).json({ error: "Invalid transport leg: transport leg not found" });
     if (legRows[0].project_id !== projectId) return res.status(400).json({ error: "Invalid transport leg: transport leg does not belong to the specified project" });
+    let rows: any[];
     if (driverUserId) {
       const { rows: helperRows } = await req.db.query("SELECT public.pke_is_active_project_role_member($1::uuid,$2::uuid,$3::text) AS assigned", [projectId, driverUserId, "driver"]);
       if (helperRows[0]?.assigned !== true) return res.status(422).json({ error: "Selected user does not have an active Driver assignment in this Project.", code: "DRIVER_ASSIGNMENT_REQUIRED" });
+      const inserted = await req.db.query(
+        "INSERT INTO truck_trips (project_id,transport_leg_id,license_plate,driver_name,driver_user_id,pks_site_id,vehicle_id,departure_time,arrival_time,status,created_at,updated_at) VALUES ($1::uuid,$2::uuid,$3,$4,$5::uuid,$6::uuid,$7::uuid,$8::timestamptz,$9::timestamptz,$10,now(),now()) RETURNING *",
+        [projectId, transportLegId, licensePlate, driverName || null, driverUserId, pksSiteId || null, vehicleId || null, departureTime || null, arrivalTime || null, "scheduled"],
+      );
+      rows = inserted.rows;
+    } else {
+      const inserted = await req.db.query(
+        "INSERT INTO truck_trips (project_id,transport_leg_id,license_plate,driver_name,pks_site_id,vehicle_id,departure_time,arrival_time,status,created_at,updated_at) VALUES ($1::uuid,$2::uuid,$3,$4,$5::uuid,$6::uuid,$7::timestamptz,$8::timestamptz,$9,now(),now()) RETURNING *",
+        [projectId, transportLegId, licensePlate, driverName || null, pksSiteId || null, vehicleId || null, departureTime || null, arrivalTime || null, "scheduled"],
+      );
+      rows = inserted.rows;
     }
-    const { rows } = await req.db.query(
-      "INSERT INTO truck_trips (project_id,transport_leg_id,license_plate,driver_name,driver_user_id,pks_site_id,vehicle_id,departure_time,arrival_time,status,created_at,updated_at) VALUES ($1::uuid,$2::uuid,$3,$4,$5::uuid,$6::uuid,$7::uuid,$8::timestamptz,$9::timestamptz,$10,now(),now()) RETURNING *",
-      [projectId, transportLegId, licensePlate, driverName || null, driverUserId || null, pksSiteId || null, vehicleId || null, departureTime || null, arrivalTime || null, "scheduled"],
-    );
     return res.status(201).json({ truckTrip: rows[0] });
   } catch (error) {
     const dbError = error as any;

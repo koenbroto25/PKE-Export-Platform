@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.04 — Finalization audit, 991/991 CI, browser and storage acceptance PASS
+# Master Implementation Plan Rev3.05 — Funder API/RLS lifecycle 14/14 PASS and finalization gate reconciliation
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.04 (7 December 2026 — Finalization audit, readiness matrices reconciled, exact-main CI PASS)  
+**Revision:** 3.05 (7 December 2026 — Funder API/RLS lifecycle 14/14 PASS; exact-main CI and readiness matrices PASS)  
 
 **Tanggal dokumen:** 7 December 2026  
 
@@ -15716,4 +15716,45 @@ Direct Production read-only query:
 - Do not apply any other pending migration (including 115/119) without exact migration-specific owner approval and checksum/preflight.
 - Continue all backtests with `SD-` fixtures only in isolated acceptance/simulation environments. No payments, bank transfers, live AIS ingestion, external emails or Production business test writes.
 - **Finalization decision: NOT CUSTOMER-HANDOVER-READY YET.** The source build, regression, isolated API/RLS slice, loopback browser trial, storage provider round-trip, M056/M125 Production schema and post-migration snapshot are verified. The outstanding release blockers above remain explicit and visible; no evidence is inferred from static contracts.
+
+
+
+## PHASE A26 — Funder share lifecycle closed; final release gate status refreshed (7 December 2026)
+
+**A26 supersedes the A25 Funder-share partial status and P27 counts.** A25 remains as the prior checkpoint record.
+
+### A. Real API/RLS acceptance — Funder lifecycle PASS
+- Manual workflow `PKE Isolated Database Acceptance`, run `47823317209`, attempt 10: **SUCCESS**.
+- The workflow explicitly checked out `refs/remotes/origin/main`; at checkout time the source head was `4a0b2a3b0af423f97f4e5fc847581379cc52e9de` (Funder test timeout-budget commit).
+- Integration suite: **14/14 PASS** in `src/integration/acceptance-api-smoke.test.ts`.
+- New real API/RLS lifecycle test proves:
+  1. Funder role template activation through the PM API and presence of `funder.view`.
+  2. Only an active Funder assignment can be selected as a recipient.
+  3. Draft/non-completed reports are rejected; completed SD artifacts can be shared.
+  4. Duplicate shares are rejected by the unique active-share boundary.
+  5. The intended Funder sees the shared report; a different active Funder sees zero rows.
+  6. Funder cannot use the Project manager's share-administration endpoint.
+  7. PM can revoke with a reason; the Funder immediately loses visibility; repeated revoke is denied.
+  8. Persisted revoke actor/time/reason are verified in the isolated database.
+- The first attempt with the new test timed out at Vitest's default 30 seconds after the API path was progressing normally. The test timeout was raised to 60 seconds; the rerun completed in approximately 30 seconds and passed. No API/RLS functional failure remained.
+- All identities, Project, report and artifact references in this lifecycle use `SD-` synthetic fixtures in isolated `pke_acceptance`. No Production business rows or identities were created.
+
+### B. Updated P27 vertical-slice status
+- P27 now reports **17 total: 4 pass, 11 partial, 0 blocked, 2 out-of-scope**.
+- `funder-production-share-schema` is now **PASS**, not partial: Production M056/M125 schema, forced RLS, policies, guard trigger and no-context fail-closed probes are verified; the isolated real API suite now proves authenticated Funder activation, recipient isolation, completed-report share, duplicate rejection, revoke and post-revoke denial.
+- The remaining 11 partial slices remain genuinely partial: Field Capture authoritative sync/offline recovery; production/packing/QC/inventory; warehouse receipt; port/vessel/loading tally; customs/permit evidence; cross-document quantity reconciliation; Finance live obligation/cash-plan correlation; correction/handoff/escalation; all-role operational browser acceptance; full API-to-Neon operational vertical slice; and transporter/driver/checkpoint live handoff.
+- AIS provider licensing and bank execution remain the two explicit out-of-scope slices; neither is counted as an application defect or falsely claimed complete.
+
+### C. Latest exact-main CI — PASS
+- Current main head: `0256ca3e53940d1df6f7f26f01f37751491573ec`.
+- Unit Tests run `47844013623`: **SUCCESS**, 111 test files / **991/991 tests PASS**; backend build/typecheck, Docker build, frontend typecheck/build, P25/P27 matrices, loopback Manual Trial browser acceptance and Neon private Object Storage real PUT → HEAD → GET SHA-256 verification all PASS.
+- Dependency Audit run `47844013667` on the same SHA: **SUCCESS**.
+- P25 security readiness remains **1 pass, 7 partial, 0 gap, 2 blocked**. The two blocked controls are external provider rights and Production application release; backup restore rehearsal and production-mode browser/accessibility acceptance remain partial.
+- P23 operational UX and P24 AI-quality gaps remain as recorded in A25.
+
+### D. Final release decision — unchanged
+- PKE source/build/CI and the tested PM/Buyer/Finance/Funder API/RLS slices are verified on isolated synthetic data. Production M056/M125 and the post-migration snapshot remain in place.
+- **NOT CUSTOMER-HANDOVER-READY YET.** The current main SHA is still not deployed: last READY Vercel Production deployment found remains the older `59bac12020daa795e7fe312b93e40e30ac220227`; newer builds are canceled by the configured Ignored Build Step. No deployment was attempted under the no-deploy/quota constraint.
+- Remaining handover gates: approved deployment and exact-SHA production runtime smoke; Field Capture/mobile offline lifecycle; real operational multi-role acceptance across production/QC/warehouse/port/loading/customs/transport; quantity/document reconciliation; restore rehearsal/RTO/RPO runbook; external provider rights/credentials; live AI quality/calibration/human adjudication; and owner classification of existing Production data.
+- Continue on the single existing `main` branch. No branch creation, Vercel deploy, Production test fixture writes, payment execution, or unapproved migrations.
 

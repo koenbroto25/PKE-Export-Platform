@@ -413,12 +413,14 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(persisted.rows[0].revoked_at).toBeTruthy();
   }, 60000);
 
-  it("accepts a tracking event through the real API and enforces independent review", async () => {
-    const activation = await request("/api/v1/projects/" + projectId + "/role-templates/transport_manager/activate", pmToken, { method: "POST", body: {} });
-    expect(activation.status, JSON.stringify(activation.body)).toBe(200);
-    const role = await owner.query("SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code='transport_manager' AND is_active=true", [projectId]);
-    expect(role.rowCount).toBe(1);
-    async function createTransportManager(label: string) {
+  it("accepts tracking events for a Driver and Transport Manager with independent review", async () => {
+    for (const roleCode of ["transport_manager", "driver"]) {
+      const activation = await request("/api/v1/projects/" + projectId + "/role-templates/" + roleCode + "/activate", pmToken, { method: "POST", body: {} });
+      expect(activation.status, JSON.stringify(activation.body)).toBe(200);
+    }
+    async function createProjectRoleUser(roleCode: string, label: string) {
+      const role = await owner.query("SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code=$2 AND is_active=true", [projectId, roleCode]);
+      expect(role.rowCount).toBe(1);
       const authId = randomUUID();
       const user = await owner.query("INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id) VALUES ($1,$2,'viewer'::public.user_role,true,$3::uuid) RETURNING id", ["sd-acceptance-" + label.toLowerCase() + "-" + authId + "@example.invalid", "SD-ACCEPTANCE-" + label, authId]);
       const userId = user.rows[0].id as string;
@@ -426,12 +428,20 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
       await owner.query("INSERT INTO public.project_role_assignments (project_id,project_member_id,user_id,project_role_id,is_active,assigned_by) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,true,$5::uuid)", [projectId, member.rows[0].id, userId, role.rows[0].id, pmPkeUserId]);
       return { userId, token: await createTestJwt(authId, "viewer", false) };
     }
-    const maker = await createTransportManager("TRACKING-MAKER");
-    const reviewer = await createTransportManager("TRACKING-REVIEWER");
+    const driver = await createProjectRoleUser("driver", "TRACKING-DRIVER");
+    const maker = await createProjectRoleUser("transport_manager", "TRACKING-MAKER");
+    const reviewer = await createProjectRoleUser("transport_manager", "TRACKING-REVIEWER");
     const leg = await owner.query("INSERT INTO public.transport_legs (project_id,origin,destination,distance_km,status) VALUES ($1::uuid,$2,$3,12.5,'planned') RETURNING id", [projectId, "SD-ORIGIN", "SD-WAREHOUSE"]);
     const trip = await owner.query("INSERT INTO public.truck_trips (project_id,transport_leg_id,driver_name,license_plate,status) VALUES ($1::uuid,$2::uuid,$3,$4,'scheduled') RETURNING id", [projectId, leg.rows[0].id, "SD-DRIVER-01", "SD-TRK-001"]);
     const truckTripId = trip.rows[0].id as string;
-    const payload = { truckTripId, eventType: "departure", latitude: -1.2654, longitude: 116.8312, gpsAccuracy: 8, source: "SD-acceptance-device", captureTimestamp: new Date(Date.now() - 1000).toISOString(), notes: "SD synthetic departure checkpoint", idempotencyKey: "SD-TRACK-" + randomUUID() };
+    const driverPayload = { truckTripId, eventType: "departure", latitude: -1.2654, longitude: 116.8312, gpsAccuracy: 8, source: "SD-driver-device", captureTimestamp: new Date(Date.now() - 2000).toISOString(), notes: "SD driver own-event RLS readback", idempotencyKey: "SD-TRACK-DRIVER-" + randomUUID() };
+    const driverCapture = await request("/api/v1/tracking-events", driver.token, { method: "POST", body: driverPayload });
+    expect(driverCapture.status, JSON.stringify(driverCapture.body)).toBe(201);
+    expect(driverCapture.body.trackingEvent.checker_id).toBe(driver.userId);
+    const driverReplay = await request("/api/v1/tracking-events", driver.token, { method: "POST", body: driverPayload });
+    expect(driverReplay.status).toBe(200);
+    expect(driverReplay.body.idempotentReplay).toBe(true);
+    const payload = { truckTripId, eventType: "departure", latitude: -1.2655, longitude: 116.8313, gpsAccuracy: 8, source: "SD-acceptance-device", captureTimestamp: new Date(Date.now() - 1000).toISOString(), notes: "SD synthetic departure checkpoint", idempotencyKey: "SD-TRACK-" + randomUUID() };
     const captured = await request("/api/v1/tracking-events", maker.token, { method: "POST", body: payload });
     expect(captured.status, JSON.stringify(captured.body)).toBe(201);
     expect(captured.body.trackingEvent.status).toBe("unverified");
@@ -447,6 +457,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const persisted = await owner.query("SELECT status,checker_id FROM public.tracking_events WHERE id=$1::uuid", [captured.body.trackingEvent.id]);
     expect(persisted.rows[0]).toMatchObject({ status: "verified", checker_id: maker.userId });
   }, 60000);
+
   it("accepts a synthetic warehouse receipt and immutable inventory issue through the real API", async () => {
     const reviewerAuthId = randomUUID();
     const reviewer = await owner.query("INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id) VALUES ($1,$2,'admin'::public.user_role,true,$3::uuid) RETURNING id", ["SD-ACCEPTANCE-WH-REVIEWER-" + reviewerAuthId + "@example.invalid", "SD-ACCEPTANCE-WH-REVIEWER", reviewerAuthId]);

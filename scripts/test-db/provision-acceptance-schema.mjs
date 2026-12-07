@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import pg from "pg";
 import { stripPlatformOwnedDefaultPrivileges } from "./pg-dump-filter.mjs";
+import { validateSyntheticNamespace } from "./synthetic-namespace.mjs";
 
 const { Pool } = pg;
 const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
@@ -195,10 +196,14 @@ async function main() {
       }
     }
     const scenario = sdScenario.rows[0];
-    const identifiers = JSON.stringify({ graph: scenario.graph, assumptions: scenario.assumptions });
-    if (!identifiers.includes("SD-") || identifiers.includes("REAL-")) {
-      throw new Error("SD-176 acceptance fixture failed its synthetic namespace check.");
-    }
+    validateSyntheticNamespace({
+      scenario_code: scenario.scenario_code,
+      scenario_name: scenario.scenario_name,
+      product_code: scenario.product_code,
+      graph: scenario.graph,
+      source_evidence: scenario.source_evidence,
+      assumptions: scenario.assumptions,
+    });
     const existingScenario = await targetPool.query(
       "SELECT id,project_id,scenario_code,scenario_name,product_code,graph,source_evidence,assumptions,simulation_only,scenario_status,created_at,updated_at FROM public.p17b_logistics_simulation_scenarios WHERE id=$1::uuid",
       [scenario.id],

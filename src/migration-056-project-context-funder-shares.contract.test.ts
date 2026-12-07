@@ -6,7 +6,7 @@ const sql = migration.toString("utf8");
 const api = fs.readFileSync("src/index.ts", "utf8");
 describe("Migration 056 Project context and explicit Funder report sharing", () => {
   it("pins the exact migration SHA-256", () => {
-    expect(crypto.createHash("sha256").update(migration).digest("hex")).toBe("8cfb54c6c9dc728f2ae71975826ad8e589fabb82ee3cd634c3f6672abcd8ecc7");
+    expect(crypto.createHash("sha256").update(migration).digest("hex")).toBe("51cf915b6f2db3bacdd7168f0dba35ae47e857e29c1bcec0c35b08766d420732");
   });
   it("is transactional and provisions the least-privilege permission grants", () => {
     expect(sql).toMatch(/^--[^\n]*\nBEGIN;/);

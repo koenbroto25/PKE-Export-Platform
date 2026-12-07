@@ -51,7 +51,14 @@ CREATE INDEX IF NOT EXISTS project_funder_report_shares_funder_idx
   ON public.project_funder_report_shares (funder_user_id, project_id, shared_at DESC)
   WHERE revoked_at IS NULL;
 
-REVOKE ALL ON public.project_funder_report_shares FROM PUBLIC, app_runtime, app_runtime_secure;
+REVOKE ALL ON public.project_funder_report_shares FROM PUBLIC, app_runtime_secure;
+DO $legacy_runtime_revoke$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='app_runtime') THEN
+    EXECUTE 'REVOKE ALL ON public.project_funder_report_shares FROM app_runtime';
+  END IF;
+END;
+$legacy_runtime_revoke$;
 GRANT SELECT, INSERT, UPDATE ON public.project_funder_report_shares TO app_runtime_secure;
 ALTER TABLE public.project_funder_report_shares ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.project_funder_report_shares FORCE ROW LEVEL SECURITY;

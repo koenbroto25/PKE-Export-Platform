@@ -7944,7 +7944,9 @@ app.post("/api/v1/projects/:id/role-templates/:roleCode/activate", requireAuth, 
       permissionCodes: grantedRows.map((row: any) => row.code),
     });
   } catch (error:any) {
-    req.logger?.error?.("Project role template activation failed",{code:typeof error?.code==="string"?error.code:"UNKNOWN"});
+    const code=typeof error?.code==="string"?error.code:"UNKNOWN";
+    req.logger?.error?.("Project role template activation failed",{code});
+    if(code==="42501") return res.status(503).json({error:"Project role-template permissions are not fully released on this database.",code:"ROLE_TEMPLATE_RUNTIME_PERMISSION_NOT_READY"});
     return res.status(500).json(internalServerErrorPayload());
   }
 });

@@ -166,6 +166,15 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
       user: { id: pmAuthUserId, email: pmEmail, name: "SD-ACCEPTANCE-PM" },
     };
     const signed = signedWebhook(payload);
+    const forged = { ...signed.headers, "x-neon-signature": signed.headers["x-neon-signature"].replace(/.$/, "A") };
+    const rejectedSignature = await request("/api/v1/webhooks/neon-auth", undefined, {
+      method: "POST", body: payload, headers: forged,
+    });
+    expect(rejectedSignature.status).toBe(401);
+    const rejectedHeader = await request("/api/v1/webhooks/neon-auth", undefined, {
+      method: "POST", body: payload, headers: { ...signed.headers, "x-neon-event-type": "user.before_create" },
+    });
+    expect(rejectedHeader.status).toBe(401);
     const nativeFetch = globalThis.fetch;
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
@@ -303,6 +312,18 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const portfolio = await request("/api/v1/pm/portfolio", pmToken);
     expect(portfolio.status).toBe(200);
     expect(portfolio.body.projects).toContainEqual(expect.objectContaining({ project_id: projectId }));
+    const revoked = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
+      method: "PATCH", body: { status: "revoked", reason: "SD acceptance final revocation" },
+    });
+    expect(revoked.status, JSON.stringify(revoked.body)).toBe(200);
+    expect(revoked.body.appointment.status).toBe("revoked");
+    const revokedCreate = await request("/api/v1/pm/projects", pmToken, { method: "POST", body: {
+      idempotencyKey: randomUUID(), name: "SD-REVOKED-PM-BLOCKED", buyerId,
+      basisType: "buyer_agreement", basisReference: "SD-REVOKED-AGREEMENT",
+      settlementUnit: "MT", targetQuantity: 10,
+    } });
+    expect(revokedCreate.status).toBe(403);
+    expect(revokedCreate.body.code).toBe("PM_APPOINTMENT_REQUIRED");
   });
 
   it("reads the persisted SD-176 fixture through the real P17-B domain API and request-scoped RLS", async () => {

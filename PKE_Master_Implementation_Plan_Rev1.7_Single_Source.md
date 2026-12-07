@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.02 — P69 progress and P17 110a Production RLS closure
+# Master Implementation Plan Rev3.03 — Production Migrations 056/125 applied and acceptance 13/13 PASS
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.02 (6 December 2026 — P17 110a Production RLS correction and re-audit)  
+**Revision:** 3.03 (7 December 2026 — Migrations 056/125 Production application and isolated API acceptance PASS)  
 
 **Tanggal dokumen:** 6 December 2026  
 
@@ -15634,4 +15634,20 @@ Direct Production read-only query:
 - A new Neon manual snapshot could not be created because Neon returned `snapshots limit exceeded`. The only listed manual snapshot is `P35-current-production-110-20261128` (28 November 2026), which predates these migrations and is not a point-in-time backup of the pre-migration state. The migrations were therefore applied as separate atomic SQL transactions, so any statement-level failure would roll back the entire respective migration. Do not describe a fresh pre-migration snapshot as available.
 - Database catalog, privilege and fail-closed runtime probes passed. Full authenticated role-template activation through the live API and complete Funder share create/revoke lifecycle acceptance still require the isolated API acceptance suite and should be rerun against the current code. Do not infer that these two migrations alone make PKE customer-ready.
 - No new Git or Neon branch was created. No Vercel deployment or payment execution was performed.
+
+
+
+## PHASE A23 — Post-migration isolated API acceptance PASS (7 December 2026)
+
+**FACT — VERIFIED:** GitHub Actions manual workflow `PKE Isolated Database Acceptance`, run `47823317209`, latest attempt completed SUCCESS on the current `main` source after the Migration 056/125 Production application.
+
+- Schema-only acceptance provisioning passed with exact Production source/target relation inventory.
+- Reference/config content reconciliation passed. The provisioner now reconciles the prior isolated `funder.view` permission UUID and all its foreign-key references to the exact Production permission identity, upserts canonical reference data to exact source values, and no longer replays M056/M125 after restoring the now-migrated Production schema. This prevents the non-idempotent `updated_at` drift and avoids overlay exclusions from the source/target comparison.
+- Real API/RLS acceptance: **13/13 tests PASS** in `src/integration/acceptance-api-smoke.test.ts`, including Auth-linked SD PM provisioning, signed Auth webhook, Admin appointment-first lifecycle, PM Project creation/idempotency/ownership, Finance and Buyer role-template activation using the runtime SELECT-only allowlist, PM suspension/reactivation, SD-176 API read scope, and request-scoped RLS transaction lifecycle.
+- The acceptance database is `pke_acceptance` on the existing Production branch. The run did not create another Neon branch and did not copy operational business rows from Production; the tests used SD-prefixed synthetic fixtures only in the isolated acceptance database.
+- Production M056/M125 catalog/privilege checks remain PASS as recorded in Phase A22. This acceptance pass proves the covered API/RLS slice, not every PKE module or all customer handover gates.
+
+**Current CI follow-up:** Unit Tests runs `47838463290` and `47838489133` were still completing their final Playwright browser step at the time of this checkpoint. Do not mark the newest Unit Tests commit green until its own workflow run reports SUCCESS. Dependency Audit run `47837569037` completed SUCCESS.
+
+**Remaining operational note:** Neon manual snapshot creation remains blocked by the project's snapshot limit; the available manual snapshot predates these migrations. Do not represent it as a fresh pre-migration backup. No Vercel deployment, payment execution, real identity linking, or Production business-data test write was performed.
 

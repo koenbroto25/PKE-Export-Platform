@@ -57,7 +57,7 @@ async function relationCount(pool) {
 
 async function relationInventoryDigest(pool) {
   const result = await pool.query(`
-    SELECT n.nspname || '.' || c.relname || ':' || c.relkind AS identity
+    SELECT n.nspname || '.' || c.relname || ':' || c.relkind::text AS identity
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname NOT IN ('pg_catalog','information_schema','neon_auth')
       AND n.nspname NOT LIKE 'pg_toast%'

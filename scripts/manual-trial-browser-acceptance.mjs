@@ -247,6 +247,28 @@ try{
  await participantPage.setViewportSize({width:390,height:844});
  await participantPage.goto(frontUrl+"/field");
  await participantPage.getByRole("heading",{name:"Field Capture"}).waitFor();
+ // Seed a stale local sync marker to emulate a browser crash after the request started.
+ const interruptedDraftId=await participantPage.evaluate(async()=>{
+  const session=JSON.parse(sessionStorage.getItem("pke.manual-trial.session")||"null");
+  if(!session?.user?.id)throw new Error("Manual Trial Field Capture session is missing");
+  const db=await new Promise((resolve,reject)=>{const req=indexedDB.open("pke-field-local");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  const id="SD-INTERRUPTED-SYNC-RECOVERY";
+  await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").put({id,principalId:session.user.id,projectId:"DEMO-PROJECT-0001",assignmentId:"DEMO-WORK-0004",assignmentLabel:"Interrupted sync recovery",kind:"checkpoint",note:"SD-INTERRUPTED-SYNC-RECOVERY",capturedAt:new Date().toISOString(),status:"syncing"});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+  db.close();return id;
+ });
+ await participantPage.reload();
+ await participantPage.getByRole("heading",{name:"Field Capture"}).waitFor();
+ const recoveredDraft=participantPage.locator(".data-list-row").filter({hasText:"Interrupted sync recovery"}).first();
+ await recoveredDraft.waitFor({state:"visible"});
+ await recoveredDraft.getByText(/checkpoint · failed/).waitFor();
+ await recoveredDraft.getByText(/Sync sebelumnya terputus/).waitFor();
+ await recoveredDraft.getByRole("button",{name:"Retry sync"}).waitFor({state:"visible"});
+ await participantPage.evaluate(async(id)=>{
+  const db=await new Promise((resolve,reject)=>{const req=indexedDB.open("pke-field-local");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+  db.close();
+ },interruptedDraftId);
+ await participantPage.getByRole("button",{name:"Refresh"}).click();
  await participantPage.getByLabel("Tugas / Assignment").selectOption("DEMO-WORK-0004");
  await participantPage.getByLabel("Catatan lapangan").fill("Synthetic field checkpoint for Buyer visibility backtest.");
  await participantPage.context().setOffline(true);

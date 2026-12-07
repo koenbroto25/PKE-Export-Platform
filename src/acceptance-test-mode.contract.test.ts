@@ -65,14 +65,14 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(provisioner).toContain("tableDigest(sourcePool, table)");
     expect(provisioner).toContain("Existing SD acceptance Project fixture does not match");
     expect(provisioner).toContain("Existing SD-176 scenario fixture does not match");
-    expect(provisioner).not.toMatch(/\\b(DROP\\s+SCHEMA|DROP\\s+TABLE|TRUNCATE)\\b/i);
+    expect(provisioner).not.toMatch(/\b(DROP\s+SCHEMA|DROP\s+TABLE|TRUNCATE)\b/i);
   });
 
   it("keeps database acceptance manual, serialized, and isolated from normal CI pushes", () => {
     expect(workflow).toContain("workflow_dispatch:");
     expect(workflow).toContain("confirm_acceptance_database");
     expect(workflow).toContain("cancel-in-progress: false");
-    expect(workflow).not.toMatch(/^\\s{2}(push|pull_request):/m);
+    expect(workflow).not.toMatch(/^\s{2}(push|pull_request):/m);
     expect(workflow).toContain("PKE_ACCEPTANCE_SOURCE_DATABASE_URL");
     expect(workflow).toContain("PKE_ACCEPTANCE_OWNER_DATABASE_URL");
     expect(workflow).toContain("PKE_ACCEPTANCE_RUNTIME_DATABASE_URL");

@@ -15002,3 +15002,12 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - The Unit Tests workflow on `main` already has conditional steps to install PostgreSQL 18 client, provision schema-only `pke_acceptance`, and run the DB-backed acceptance test when all three values are present.
 - Next execution gate: rerun the workflow on `main`, inspect provisioning and DB acceptance logs, and repair any failure. The current harness proves one real P17-B API read path only; it does not yet prove full persisted write/read-back across all 23 module groups.
 - No new Git/Neon branch, Vercel deployment, Production migration, or canonical Production business-row write is authorized or required by this checkpoint. Synthetic fixtures remain `SD-` prefixed and isolated to `pke_acceptance`.
+
+
+### DB acceptance run #47775229241 — failure diagnosis and CI correction (7 December 2026)
+- Owner confirmed the three protected GitHub Actions acceptance secrets are configured. The run environment received all three as masked values; no secret values were exposed.
+- Unit Tests run `47775229241` reached the schema provisioning step. Script syntax validation and PostgreSQL client installation passed. Provisioning failed before any schema restore because the runner resolved `pg_dump` 16.16 while Neon server is PostgreSQL 18.7 (`server version mismatch`). The real API/RLS acceptance and remaining test suite were skipped due to fail-fast.
+- Dependency Audit run `47775229406`: SUCCESS.
+- Corrected `.github/workflows/unit-tests.yml` on `main` in commit `a4c49189b4092ae2b98b0fcd5f25725d9cd628b8`: explicitly prepend `/usr/lib/postgresql/18/bin` to GitHub Actions PATH and print client versions before provisioning. This avoids relying on Ubuntu alternatives/default PATH.
+- Next gate: confirm the rerun reports pg_dump/psql 18.x, complete schema-only provisioning, run real P17-B DB/API identity/RLS smoke test, then inspect actual schema and fixture counts. Full 23-module real-handler persisted write/read-back acceptance remains open and must be implemented after this first DB gate.
+- Safety: no Neon branch created, no Vercel deployment, no Production operational business-row write, no Production migration or role/grant modification. Acceptance target only is eligible for SD-prefixed test fixtures.

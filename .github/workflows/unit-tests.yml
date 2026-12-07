@@ -47,6 +47,10 @@ jobs:
           echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
           sudo apt-get install -y postgresql-client-18
+          # Prefer the exact PostgreSQL 18 client binaries over runner defaults.
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/18/bin/pg_dump --version
+          /usr/lib/postgresql/18/bin/psql --version
       - name: Provision schema-only pke_acceptance database
         if: ${{ env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL != '' && env.PKE_ACCEPTANCE_OWNER_DATABASE_URL != '' && env.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL != '' }}
         run: npm run provision:acceptance-schema

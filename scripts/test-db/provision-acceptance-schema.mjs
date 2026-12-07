@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import pg from "pg";
+import { stripPlatformOwnedDefaultPrivileges } from "./pg-dump-filter.mjs";
 
 const { Pool } = pg;
 const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
@@ -108,13 +109,15 @@ async function main() {
       sourceRaw,
     ]);
       if (!dump.length) throw new Error("Schema-only export returned no SQL.");
+      const filteredDump = stripPlatformOwnedDefaultPrivileges(dump.toString("utf8"));
+      console.log("Excluded Neon platform-owned default ACL statements:", filteredDump.removed);
       await run("psql", [
         "--no-psqlrc",
         "--set", "ON_ERROR_STOP=1",
         "--single-transaction",
         "--no-password",
         targetRaw,
-      ], dump);
+      ], Buffer.from(filteredDump.sql, "utf8"));
     } else if (existing !== sourceRelations ||
         await relationInventoryDigest(targetPool) !== await relationInventoryDigest(sourcePool)) {
       throw new Error("Acceptance target schema inventory differs from the approved source; refusing destructive recovery.");

@@ -174,11 +174,11 @@ describe("API route registry (regression)", () => {
     const routeEnd=INDEX_SRC.indexOf("\napp.",routeStart);
     const route=INDEX_SRC.slice(routeStart,routeEnd);
     for(const eventType of ["departure","checkpoint","arrival","weighbridge","receipt","exception"])expect(route).toContain(eventType);
-    expect(route).toContain('eventType === "receipt" ? "warehouse.receipt.create"');
-    expect(route).toContain('eventType === "checkpoint" ? "verify_checkpoints"');
+    expect(route).toContain('normalizedEventType === "receipt" ? "warehouse.receipt.create"');
+    expect(route).toContain('normalizedEventType === "checkpoint" ? "verify_checkpoints"');
     expect(route).toContain('"record_truck_trips"');
     expect(route).toContain("requireProjectPermission(req, res, tripProjectId, requiredPermission)");
-    expect(route).toContain("checkerId");
+    expect(route).toContain("actorId");
   });
 
   it("constrains shipment-allocation updates by the authorized Project", () => {

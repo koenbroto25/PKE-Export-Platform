@@ -12,6 +12,23 @@ export function roleFromDatabaseUrl(connectionString) {
     }
     return decodeURIComponent(parsed.username);
 }
+export function normalizePostgresSslMode(connectionString) {
+    let parsed;
+    try {
+        parsed = new URL(connectionString);
+    }
+    catch {
+        throw new Error("DATABASE_URL must be a valid PostgreSQL connection URL.");
+    }
+    if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
+        throw new Error("DATABASE_URL must use postgres:// or postgresql://.");
+    }
+    const mode = parsed.searchParams.get("sslmode")?.toLowerCase();
+    if (mode && ["prefer", "require", "verify-ca"].includes(mode)) {
+        parsed.searchParams.set("sslmode", "verify-full");
+    }
+    return parsed.toString();
+}
 export function validateRuntimeRoleState(state, configuredRole) {
     const problems = [];
     if (configuredRole !== REQUIRED_RUNTIME_ROLE) {

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const api = readFileSync(join(process.cwd(), "src/index.ts"), "utf8");
+const lotCreateRoute = api.slice(api.indexOf('app.post("/api/v1/inventory-lots"'), api.indexOf('app.get("/api/v1/inventory-movements"'));
 const holdRoute = api.slice(api.indexOf('app.post("/api/v1/inventory-holds"'), api.indexOf("// ============================================\n// Shipment allocations"));
 const movementRoute = api.slice(api.indexOf('app.post("/api/v1/inventory-movements"'), api.indexOf("// ============================================\n// Inventory reservations"));
 

@@ -100,8 +100,8 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
         await owner.query("DELETE FROM public.project_role_permissions WHERE project_id=$1::uuid", [projectId]);
         await owner.query("DELETE FROM public.project_roles WHERE project_id=$1::uuid", [projectId]);
         await owner.query("DELETE FROM public.project_operating_profiles WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.contract_programs WHERE project_id=$1::uuid", [projectId]);
-        await owner.query("DELETE FROM public.contracts WHERE project_id=$1::uuid", [projectId]);
+        // Project deletion cascades its Contract Program and Contract rows after
+        // all restrictive PM/audit children have been removed above.
         await owner.query("DELETE FROM public.projects WHERE id=$1::uuid", [projectId]);
       }
       if (appointmentId) await owner.query("DELETE FROM public.audit_events WHERE target_id=$1::uuid", [appointmentId]);

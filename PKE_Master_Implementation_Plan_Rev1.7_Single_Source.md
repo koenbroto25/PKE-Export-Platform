@@ -15231,3 +15231,23 @@ Direct Production read-only query:
 - Commit fd1afe2a clarifies the provisioner resume guard: non-empty target must have an exact source relation inventory before idempotent fixture/config steps resume. No DROP, TRUNCATE, or destructive recovery was added.
 - Live Production verification confirmed the allowlist contains only role_code, permission_code and created_at; its canonical Buyer role has four permission entries matching the Buyer role template. Trigger guards that read pke_project_role_policy and the allowlist are SECURITY DEFINER, owned by neondb_owner with fixed search_path; therefore no direct runtime grant to pke_project_role_policy is required.
 - The isolated acceptance workflow still has not been dispatched; the privilege overlay and the Admin/PM/Buyer/Finance acceptance cases remain prepared, not live-DB passed.
+
+
+## PHASE A6 — Role-template permission acceptance and Migration 125 pin (7 December 2026)
+
+**Migration 125 exact release pin — FACT VERIFIED:**
+- File: `migrations/125_project_role_permission_allowlist_runtime_read.sql`.
+- SHA-256: `813b8acef992f11af927f443d4e1dec5c1d7776051927245151564efed8546fa`.
+- Release manifest: `migration_release_manifest_p20_role_allowlist_125.json`.
+- Manifest marks `source_sha_verified=true`, status `prepared`, `production_application=not_authorized`, and owner approval `pending`.
+- SQL grants only SELECT on `public.pke_project_role_permission_allowlist` to `app_runtime_secure`; its assertion rejects INSERT, UPDATE or DELETE privileges. Production ledger still has no Migration 125 applied row.
+
+**Acceptance harness strengthened:**
+- Runtime preflight now requires SELECT on the canonical role allowlist and verifies INSERT/UPDATE/DELETE remain false.
+- The PM end-to-end test activates the Buyer Project role template and verifies its four canonical permissions persisted.
+- The Finance Project role template test verifies the expected Finance/RAB permissions and rejects any payment/cash-advance permission code. This keeps payment execution outside the platform.
+- These integration assertions are executed only by the manual `pke_acceptance` workflow. They have not yet run against PostgreSQL because that workflow remains undispatched.
+
+**Production impact:** Migration 125 remains the only currently verified narrow grant blocker for the role-template activation endpoint. The route performs a direct runtime `INSERT ... SELECT` from the allowlist table; current Production runtime SELECT privilege is false. Do not claim role-template activation is Production-ready until exact Migration 125 receives owner approval, is applied, and is verified with the runtime principal.
+
+**Safety:** No Production grants/schema were changed. The migration is applied by the provisioner only as an acceptance overlay after schema restore, not to the Production source database. The manual workflow remains the next required database acceptance action.

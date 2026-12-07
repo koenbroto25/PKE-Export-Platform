@@ -31,13 +31,18 @@ async function main() {
     const identity = await runtime.query(`
       SELECT current_database() AS db, current_user AS usr, session_user AS sess,
              r.rolsuper, r.rolbypassrls, r.rolcreatedb, r.rolcreaterole,
-             has_function_privilege(current_user,'public.resolve_pke_user_by_neon_auth_user_id(uuid)','EXECUTE') AS can_resolve
+             has_function_privilege(current_user,'public.resolve_pke_user_by_neon_auth_user_id(uuid)','EXECUTE') AS can_resolve,
+             has_table_privilege(current_user,'public.pke_project_role_permission_allowlist','SELECT') AS can_read_role_allowlist,
+             has_table_privilege(current_user,'public.pke_project_role_permission_allowlist','INSERT') AS can_insert_role_allowlist,
+             has_table_privilege(current_user,'public.pke_project_role_permission_allowlist','UPDATE') AS can_update_role_allowlist,
+             has_table_privilege(current_user,'public.pke_project_role_permission_allowlist','DELETE') AS can_delete_role_allowlist
       FROM pg_roles r WHERE r.rolname=current_user
     `);
     const row = identity.rows[0];
     if (!row || row.db !== EXPECTED_DATABASE || row.usr !== "app_runtime_secure" ||
         row.sess !== "app_runtime_secure" || row.rolsuper || row.rolbypassrls ||
-        row.rolcreatedb || row.rolcreaterole || !row.can_resolve) {
+        row.rolcreatedb || row.rolcreaterole || !row.can_resolve || !row.can_read_role_allowlist ||
+        row.can_insert_role_allowlist || row.can_update_role_allowlist || row.can_delete_role_allowlist) {
       throw new Error("Acceptance runtime identity or least-privilege proof failed.");
     }
     const ownerIdentity = await owner.query("SELECT current_database() AS db,current_user AS usr");
@@ -56,6 +61,8 @@ async function main() {
     console.log("Acceptance database preflight PASS:", JSON.stringify({ identity: {
       database: row.db, role: row.usr, superuser: row.rolsuper, bypassRls: row.rolbypassrls,
       createDb: row.rolcreatedb, createRole: row.rolcreaterole,
+      allowlistRead: row.can_read_role_allowlist, allowlistInsert: row.can_insert_role_allowlist,
+      allowlistUpdate: row.can_update_role_allowlist, allowlistDelete: row.can_delete_role_allowlist,
     }, schema: counts.rows[0] }));
 
     const env = {

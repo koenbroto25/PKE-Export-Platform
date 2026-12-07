@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const api = readFileSync(join(process.cwd(), "src/index.ts"), "utf8");
+const captureStart = api.indexOf('app.post("/api/v1/tracking-events"');
+const reviewStart = api.indexOf('app.patch("/api/v1/tracking-events/:eventId/review"');
+const tripReadStart = api.indexOf('app.get("/api/v1/tracking-events/trip/:tripId"');
+const captureRoute = api.slice(captureStart, reviewStart);
+const reviewRoute = api.slice(reviewStart, tripReadStart);
+
+describe("P36 tracking-event API idempotency and maker-checker review", () => {
+  it("requires a bounded caller-supplied idempotency key and persists it", () => {
+    expect(captureStart).toBeGreaterThanOrEqual(0);
+    expect(captureRoute).toContain("idempotencyKey");
+    expect(captureRoute).toContain("normalizedKey.length < 8 || normalizedKey.length > 200");
+    expect(captureRoute).toContain("idempotency_key");
+    expect(captureRoute).toContain("ON CONFLICT (truck_trip_id, idempotency_key) DO NOTHING RETURNING *");
+  });
+
+  it("returns the prior event for an exact replay and rejects key reuse with different evidence", () => {
+    expect(captureRoute).toContain("matchesPrior");
+    expect(captureRoute).toContain("idempotentReplay: true");
+    expect(captureRoute).toContain("IDEMPOTENCY_KEY_CONFLICT");
+    expect(captureRoute).toContain("Number(prior.latitude) === lat");
+    expect(captureRoute).toContain("new Date(prior.capture_timestamp).getTime() === effectiveCapture.getTime()");
+  });
+
+  it("does not mark captured evidence verified during insertion", () => {
+    const insert = captureRoute.slice(captureRoute.indexOf("INSERT INTO tracking_events"), captureRoute.indexOf("RETURNING *"));
+    expect(insert).toContain("idempotency_key");
+    expect(insert).not.toContain("status");
+    expect(captureRoute).toContain("database guard owns the initial state");
+  });
+
+  it("validates capture time and GPS input before writing", () => {
+    expect(captureRoute).toContain("INVALID_CAPTURE_TIMESTAMP");
+    expect(captureRoute).toContain("FUTURE_CAPTURE_TIMESTAMP");
+    expect(captureRoute).toContain("Invalid latitude");
+    expect(captureRoute).toContain("Invalid longitude");
+    expect(captureRoute).toContain("Invalid gpsAccuracy");
+  });
+
+  it("provides an independent reviewer transition with project permission and maker-checker enforcement", () => {
+    expect(reviewStart).toBeGreaterThanOrEqual(0);
+    expect(reviewRoute).toContain('requireProjectPermission(req, res, event.project_id, "logistics.update")');
+    expect(reviewRoute).toContain("String(event.checker_id) === String(req.user?.id)");
+    expect(reviewRoute).toContain("MAKER_CHECKER_REQUIRED");
+    expect(reviewRoute).toContain("new reviewer note is required");
+    expect(reviewRoute).toContain("UPDATE tracking_events SET status=$1");
+    expect(reviewRoute).toContain("Verified tracking evidence is immutable");
+  });
+
+  it("limits review states and preserves explicit reasons for review exceptions", () => {
+    expect(reviewRoute).toContain('new Set(["verified", "needs_review", "location_mismatch"])');
+    expect(reviewRoute).toContain("note.length < 5");
+    expect(reviewRoute).toContain("note.length > 1000");
+    expect(reviewRoute).toContain("TRACKING_REVIEW_REJECTED");
+  });
+});

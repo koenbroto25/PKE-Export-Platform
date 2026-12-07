@@ -49,15 +49,15 @@ describe("Inventory movement and hold API contracts", () => {
     expect(route).toContain("!Number.isFinite(receivedAmount) || receivedAmount <= 0");
     expect(route).toContain("SELECT id, project_id, unit FROM inventory_lots WHERE id = $1::uuid FOR UPDATE");
     expect(route).toContain("Receipt unit must match inventory lot unit.");
-    expect(route).toContain('new Set(["pending", "verified", "partial"])');
+    expect(route).toContain('(status !== undefined && status !== "pending")');
   });
 
   it("rejects invalid receipt updates and validates unit against the linked lot", () => {
     const route = api.slice(api.indexOf('app.patch("/api/v1/warehouse-receipts/:id"'), api.indexOf('app.get("/api/v1/inventory-lots"'));
-    expect(route).toContain("Number(receivedQuantity) <= 0");
+    expect(route).toContain("RECEIPT_MEASUREMENT_IMMUTABLE");
     expect(route).toContain("INVALID_RECEIPT_STATUS");
-    expect(route).toContain("SELECT project_id, lot_id FROM warehouse_receipts");
-    expect(route).toContain("lotRows[0].unit !== unit.trim()");
+    expect(route).toContain("SELECT project_id, lot_id, checker_id, status, reviewed_by");
+    expect(route).toContain("reviewed warehouse receipts are immutable");
   });
 
 });

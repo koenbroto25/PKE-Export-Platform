@@ -16055,3 +16055,11 @@ Direct Production read-only query:
 - The next one-shot isolated workflow must prove all 16 real API/RLS scenarios, including Transport Manager role activation, tracking capture/replay/independent review, warehouse receipt, inventory ledger, PM governance and Funder report-share lifecycle.
 - Only after the isolated API workflow and normal CI both pass should the acceptance database be treated as technically ready for this set of API slices.
 - No Vercel deployment, Production migration, Production business-data mutation, branch creation, payment execution, or destructive reset is part of A31.
+
+
+### A31 real tracking API failure — diagnosis in progress
+- After Migration 127/128 on isolated acceptance, the role catalogue activation matrix passed for every project-scoped role template. The warehouse receipt and inventory issue API-to-Neon scenario also passed.
+- The tracking event POST still returns HTTP 500. The acceptance database confirms the Transport Manager synthetic users have the canonical `record_truck_trips` grant and the trip is active.
+- A direct runtime-role RLS diagnostic reports that the policy predicate's permission helper returns true, yet the insert is still rejected by the tracking_events INSERT policy. This narrows the issue to the actual request-scoped principal/context or row-check path, not missing catalogue entries.
+- Added a response diagnostic payload that is emitted only when `PKE_ACCEPTANCE_TEST_MODE=true`; production responses remain generic and do not expose database details. The next isolated run must capture the exact SQLSTATE/constraint/table/column before a code correction is selected.
+- Acceptance evidence after the migration update: all role-template activation checks passed; warehouse receipt/inventory scenario passed; tracking remains the sole failing test in this API smoke suite. Do not mark API acceptance green yet.

@@ -291,6 +291,23 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(count.rows[0].n).toBe(1);
   });
 
+  it("activates a Buyer Project role template through the runtime allowlist read path", async () => {
+    const result = await request(`/api/v1/projects/${projectId}/role-templates/buyer/activate`, pmToken, { method: "POST", body: {} });
+    expect(result.status, JSON.stringify(result.body)).toBe(200);
+    expect(result.body).toMatchObject({ activated: true, role: { project_id: projectId, role_code: "buyer" } });
+    expect(result.body.permissionCodes).toEqual(expect.arrayContaining([
+      "buyer.requirement.view", "buyer.shipment.view", "documents.view", "shipment.view",
+    ]));
+    const persisted = await owner.query(
+      `SELECT count(*)::int AS n FROM public.project_role_permissions rp
+         JOIN public.project_roles r ON r.id=rp.project_role_id AND r.project_id=rp.project_id
+         JOIN public.permissions p ON p.id=rp.permission_id
+        WHERE rp.project_id=$1::uuid AND r.role_code='buyer' AND p.code IN
+          ('buyer.requirement.view','buyer.shipment.view','documents.view','shipment.view')`, [projectId],
+    );
+    expect(persisted.rows[0].n).toBe(4);
+  });
+
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
       method: "PATCH", body: { status: "suspended", reason: "SD acceptance suspension" },

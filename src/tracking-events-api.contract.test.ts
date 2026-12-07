@@ -32,7 +32,10 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
   });
 
   it("does not mark captured evidence verified during insertion", () => {
-    const insertColumns = captureRoute.match(/INSERT INTO tracking_events \\(([^)]+)\\)/)?.[1] ?? "";
+    const insertStart = captureRoute.indexOf("INSERT INTO tracking_events (truck_trip_id");
+    const columnsStart = captureRoute.indexOf("(", insertStart) + 1;
+    const columnsEnd = captureRoute.indexOf(")", columnsStart);
+    const insertColumns = captureRoute.slice(columnsStart, columnsEnd);
     expect(insertColumns).toContain("idempotency_key");
     expect(insertColumns).not.toContain("status");
     expect(captureRoute).not.toContain("INSERT INTO tracking_events (truck_trip_id, event_type, checker_id, latitude, longitude, gps_accuracy, source, capture_timestamp, notes, idempotency_key, status");

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import app, { ensureRuntimeReady } from "../index.ts";
 import { createTestJwt } from "../auth.js";
+import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
 
 const ownerUrl = process.env.PKE_ACCEPTANCE_OWNER_DATABASE_URL;
 let owner: Pool;
@@ -486,6 +487,18 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(Number(finalBalance.rows[0].held_quantity)).toBe(0);
     expect(Number(finalBalance.rows[0].reserved_quantity)).toBe(0);
   }, 60000);
+  it("activates every project-scoped canonical role template through the real API and RLS allowlist", async () => {
+    const templates = CANONICAL_ROLE_TEMPLATES.filter((template) => template.scope === "project");
+    expect(templates).toHaveLength(38);
+    for (const template of templates) {
+      const activated = await request("/api/v1/projects/" + projectId + "/role-templates/" + template.code + "/activate", pmToken, { method: "POST", body: {} });
+      expect(activated.status, template.code + ": " + JSON.stringify(activated.body)).toBe(200);
+      expect(activated.body.activated).toBe(true);
+      expect(activated.body.permissionCodes).toEqual(expect.arrayContaining([...template.permissionCodes]));
+      const persisted = await owner.query("SELECT count(*)::int AS n FROM public.project_role_permissions rp JOIN public.permissions p ON p.id=rp.permission_id WHERE rp.project_role_id=$1::uuid AND p.is_active=true AND p.code = ANY($2::text[])", [activated.body.role.id, [...template.permissionCodes]]);
+      expect(persisted.rows[0].n, template.code + " persisted permission count").toBe(template.permissionCodes.length);
+    }
+  }, 120000);
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
       method: "PATCH", body: { status: "suspended", reason: "SD acceptance suspension" },

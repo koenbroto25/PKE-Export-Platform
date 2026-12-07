@@ -50,7 +50,7 @@ describe("PKE warehouse receipt API follows Production evidence guards", () => {
     const modelEnd = schema.indexOf('export const inventory_lots = pgTable("inventory_lots"', modelStart);
     const model = schema.slice(modelStart, modelEnd);
     expect(model).toContain('reviewed_by: uuid("reviewed_by")');
-    expect(model).toContain('reviewed_at: timestamp("reviewed_at")');
+    expect(model).toContain('reviewed_at: timestamp("reviewed_at", { withTimezone: true })');
     expect(model).toContain('idempotency_key: text("idempotency_key")');
   });
 

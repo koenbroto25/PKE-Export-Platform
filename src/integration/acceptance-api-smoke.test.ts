@@ -147,7 +147,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
   it("resolves an SD-prefixed synthetic Admin identity through the real Neon-backed resolver", async () => {
     const result = await request("/api/v1/admin/provisioning/status", authToken);
     expect(result.status, JSON.stringify(result.body)).toBe(200);
-    expect(result.body).toHaveProperty("ready");
+    expect(result.body).toMatchObject({ ready: true });
     expect(pkeUserId).toMatch(/^[0-9a-f-]{36}$/i);
   });
 
@@ -270,7 +270,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const result = await request("/api/v1/pm/projects", pmToken, { method: "POST", body: {
       idempotencyKey, name: "SD-ACCEPTANCE-PM-PROJECT", description: "SD-only PM acceptance lifecycle",
       buyerId, basisType: "buyer_agreement", basisReference: "SD-AGREEMENT-001",
-      settlementUnit: "MT", targetQuantity: 125, exportCountryCode: "MY",
+      settlementUnit: "MT", targetQuantity: 125,
       commercialTerms: { namespace: "SD-", scenario: "acceptance" },
     } });
     expect(result.status, JSON.stringify(result.body)).toBe(201);

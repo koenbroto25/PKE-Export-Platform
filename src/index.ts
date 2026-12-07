@@ -6206,67 +6206,145 @@ app.get("/api/v1/inventory-movements", requireAuth, async (req: express.Request,
 });
 
 app.post("/api/v1/inventory-movements", requireAuth, async (req: express.Request, res: express.Response) => {
-  const { projectId, lotId, movementType, quantity, unit, warehouseReceiptId, sourceLocation, destinationLocation, reason, referenceId, referenceType, status, idempotencyKey } = req.body ?? {};
+  const { projectId, lotId, movementType, quantity, unit, warehouseReceiptId, sourceLocation, destinationLocation, reason, referenceId, referenceType, reversalOfMovementId, status, idempotencyKey } = req.body ?? {};
   const actorId = req.user?.id;
   const movementQuantity = Number(quantity);
   const normalizedKey = typeof idempotencyKey === "string" ? idempotencyKey.trim() : "";
+  const normalizedType = typeof movementType === "string" ? movementType.trim() : "";
   const movementTypes = new Set(["receipt", "issue", "transfer", "adjustment"]);
+  const normalizedSource = typeof sourceLocation === "string" && sourceLocation.trim() ? sourceLocation.trim() : null;
+  const normalizedDestination = typeof destinationLocation === "string" && destinationLocation.trim() ? destinationLocation.trim() : null;
+  const normalizedReason = typeof reason === "string" && reason.trim() ? reason.trim() : null;
+  const normalizedReferenceType = typeof referenceType === "string" && referenceType.trim() ? referenceType.trim() : null;
+  const hasReversal = reversalOfMovementId !== undefined && reversalOfMovementId !== null && reversalOfMovementId !== "";
+  const effectiveStatus = status ?? (normalizedType === "adjustment" ? (hasReversal ? "reversed" : "adjusted") : "posted");
   const movementStatuses = new Set(["posted", "reversed", "adjusted"]);
-  if (!projectId || !lotId || typeof movementType !== "string" || !movementType.trim() || !movementTypes.has(movementType.trim()) ||
+
+  if (typeof projectId !== "string" || !p16UuidPattern.test(projectId) ||
+      typeof lotId !== "string" || !p16UuidPattern.test(lotId) ||
+      !movementTypes.has(normalizedType) ||
       quantity === undefined || !Number.isFinite(movementQuantity) || movementQuantity <= 0 ||
-      typeof unit !== "string" || !unit.trim() || !actorId ||
+      typeof unit !== "string" || !unit.trim() || unit.trim().length > 20 ||
+      typeof actorId !== "string" ||
       normalizedKey.length < 8 || normalizedKey.length > 200 ||
-      (status !== undefined && (typeof status !== "string" || !movementStatuses.has(status)))) {
-    return res.status(400).json({ error: "projectId, lotId, movementType, positive quantity, unit, authenticated actor and idempotencyKey (8-200 chars) are required", code: "INVALID_INVENTORY_MOVEMENT" });
+      !movementStatuses.has(effectiveStatus) ||
+      (warehouseReceiptId !== undefined && warehouseReceiptId !== null && (typeof warehouseReceiptId !== "string" || !p16UuidPattern.test(warehouseReceiptId))) ||
+      (referenceId !== undefined && referenceId !== null && (typeof referenceId !== "string" || !p16UuidPattern.test(referenceId))) ||
+      (reversalOfMovementId !== undefined && reversalOfMovementId !== null && reversalOfMovementId !== "" && (typeof reversalOfMovementId !== "string" || !p16UuidPattern.test(reversalOfMovementId))) ||
+      (normalizedReason && normalizedReason.length > 1000) ||
+      (normalizedReferenceType && normalizedReferenceType.length > 100)) {
+    return res.status(400).json({ error: "Valid Project, lot, movement type, positive quantity, unit, actor and idempotency key (8-200 chars) are required.", code: "INVALID_INVENTORY_MOVEMENT" });
   }
+
+  if (hasReversal && (normalizedType !== "adjustment" || effectiveStatus !== "reversed" || warehouseReceiptId)) {
+    return res.status(400).json({ error: "A compensating reversal must be an adjustment with reversed status and no warehouse receipt reference.", code: "INVALID_MOVEMENT_REVERSAL" });
+  }
+  if (!hasReversal && normalizedType === "adjustment" && effectiveStatus !== "adjusted") {
+    return res.status(400).json({ error: "A manual adjustment must use adjusted status.", code: "INVALID_ADJUSTMENT_STATUS" });
+  }
+  if (normalizedType !== "adjustment" && (hasReversal || effectiveStatus !== "posted")) {
+    return res.status(400).json({ error: "Receipt, issue and transfer movements must use posted status and cannot reference a reversal.", code: "INVALID_POSTED_MOVEMENT_STATUS" });
+  }
+  if (normalizedType === "receipt" && (!warehouseReceiptId || normalizedSource !== null || !normalizedDestination)) {
+    return res.status(400).json({ error: "A receipt movement requires a verified warehouse receipt and destination location only.", code: "INVALID_RECEIPT_MOVEMENT" });
+  }
+  if (normalizedType === "issue" && (warehouseReceiptId || !normalizedSource || normalizedDestination !== null)) {
+    return res.status(400).json({ error: "An issue movement requires source location only and cannot reference a warehouse receipt.", code: "INVALID_ISSUE_MOVEMENT" });
+  }
+  if (normalizedType === "transfer" && (warehouseReceiptId || !normalizedSource || !normalizedDestination || normalizedSource === normalizedDestination)) {
+    return res.status(400).json({ error: "A transfer requires distinct source and destination locations.", code: "INVALID_TRANSFER_MOVEMENT" });
+  }
+  if (normalizedType === "adjustment" && !hasReversal && ((normalizedSource === null) === (normalizedDestination === null) || warehouseReceiptId)) {
+    return res.status(400).json({ error: "A manual adjustment requires exactly one source or destination location.", code: "INVALID_ADJUSTMENT_MOVEMENT" });
+  }
+  if (normalizedType === "adjustment" && hasReversal && (!normalizedSource && !normalizedDestination)) {
+    return res.status(400).json({ error: "A compensating movement requires the reversed source/destination evidence.", code: "INVALID_MOVEMENT_REVERSAL" });
+  }
+
   if (!(await requireProjectPermission(req, res, projectId, "inventory.update"))) return;
   try {
-    const { rows: lotRows } = await req.db.query(`SELECT id, project_id, unit FROM inventory_lots WHERE id = $1::uuid FOR UPDATE`, [lotId]);
+    const { rows: lotRows } = await req.db.query("SELECT id, project_id, unit FROM inventory_lots WHERE id = $1::uuid FOR UPDATE", [lotId]);
     if (lotRows.length === 0) return res.status(400).json({ error: "Invalid inventory lot" });
     if (lotRows[0].project_id !== projectId) return res.status(403).json({ error: "Forbidden: lot does not belong to project" });
     if (lotRows[0].unit !== unit.trim()) return res.status(400).json({ error: "Movement unit must match inventory lot unit.", code: "UNIT_MISMATCH" });
+
     const { rows: priorRows } = await req.db.query(
-      `SELECT * FROM inventory_movements WHERE project_id=$1::uuid AND idempotency_key=$2::text LIMIT 1`,
+      "SELECT * FROM inventory_movements WHERE project_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
       [projectId, normalizedKey],
     );
+    const matchesPrior = (prior: any) =>
+      String(prior.lot_id) === String(lotId) &&
+      prior.movement_type === normalizedType &&
+      Number(prior.quantity) === movementQuantity &&
+      prior.unit === unit.trim() &&
+      String(prior.actor_id) === String(actorId) &&
+      String(prior.warehouse_receipt_id || "") === String(warehouseReceiptId || "") &&
+      String(prior.reference_id || "") === String(referenceId || "") &&
+      String(prior.reference_type || "") === String(normalizedReferenceType || "") &&
+      String(prior.reversal_of_movement_id || "") === String(hasReversal ? reversalOfMovementId : "") &&
+      String(prior.source_location || "") === String(normalizedSource || "") &&
+      String(prior.destination_location || "") === String(normalizedDestination || "") &&
+      String(prior.reason || "") === String(normalizedReason || "") &&
+      prior.status === effectiveStatus;
     if (priorRows.length) {
-      const prior = priorRows[0];
-      const sameRequest = prior.lot_id === lotId && prior.movement_type === movementType.trim() &&
-        Number(prior.quantity) === movementQuantity && prior.unit === unit.trim() &&
-        String(prior.actor_id) === String(actorId) &&
-        String(prior.warehouse_receipt_id || "") === String(warehouseReceiptId || "") &&
-        String(prior.reference_id || "") === String(referenceId || "") &&
-        String(prior.reference_type || "") === String(referenceType || "");
-      if (!sameRequest) return res.status(409).json({ error: "Idempotency key was already used for a different inventory movement.", code: "IDEMPOTENCY_KEY_CONFLICT" });
-      return res.status(200).json({ inventoryMovement: prior, idempotentReplay: true });
+      if (!matchesPrior(priorRows[0])) return res.status(409).json({ error: "Idempotency key was already used for a different inventory movement.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      return res.status(200).json({ inventoryMovement: priorRows[0], idempotentReplay: true });
     }
+
     if (warehouseReceiptId) {
-      const { rows: receiptRows } = await req.db.query(`SELECT id, project_id FROM warehouse_receipts WHERE id = $1::uuid`, [warehouseReceiptId]);
+      const { rows: receiptRows } = await req.db.query(
+        "SELECT id, project_id, lot_id, received_quantity, unit, status FROM warehouse_receipts WHERE id = $1::uuid",
+        [warehouseReceiptId],
+      );
       if (receiptRows.length === 0) return res.status(400).json({ error: "Invalid warehouse receipt" });
-      if (receiptRows[0].project_id !== projectId) return res.status(403).json({ error: "Forbidden: receipt does not belong to project" });
+      const receipt = receiptRows[0];
+      if (receipt.project_id !== projectId || receipt.lot_id !== lotId) return res.status(403).json({ error: "Forbidden: receipt does not match Project and lot" });
+      if (receipt.status !== "verified" && receipt.status !== "partial") return res.status(409).json({ error: "Only verified or partial warehouse receipts can post inventory.", code: "RECEIPT_NOT_VERIFIED" });
+      if (Number(receipt.received_quantity) !== movementQuantity || receipt.unit !== unit.trim()) return res.status(409).json({ error: "Receipt movement must match the verified receipt quantity and unit.", code: "RECEIPT_MOVEMENT_MISMATCH" });
     }
+
+    if (hasReversal) {
+      const { rows: sourceRows } = await req.db.query(
+        "SELECT id, project_id, lot_id, quantity, unit, movement_type, status, source_location, destination_location FROM inventory_movements WHERE id=$1::uuid FOR UPDATE",
+        [reversalOfMovementId],
+      );
+      if (!sourceRows.length) return res.status(400).json({ error: "Source movement for reversal not found." });
+      const source = sourceRows[0];
+      if (source.status !== "posted" || source.project_id !== projectId || source.lot_id !== lotId ||
+          Number(source.quantity) !== movementQuantity || source.unit !== unit.trim() ||
+          normalizedSource !== (source.destination_location ?? null) ||
+          normalizedDestination !== (source.source_location ?? null)) {
+        return res.status(409).json({ error: "Compensating movement must exactly reverse one posted movement.", code: "INVALID_MOVEMENT_REVERSAL" });
+      }
+    }
+
     const { rows } = await req.db.query(
-      `INSERT INTO inventory_movements (project_id, lot_id, warehouse_receipt_id, movement_type, quantity, unit, source_location, destination_location, reason, actor_id, reference_id, reference_type, status, idempotency_key, created_at)
-       VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10::uuid, $11::uuid, $12, $13, $14, now())
+      `INSERT INTO inventory_movements
+        (project_id, lot_id, warehouse_receipt_id, movement_type, quantity, unit, source_location, destination_location,
+         reason, actor_id, reference_id, reference_type, status, reversal_of_movement_id, idempotency_key, created_at)
+       VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10::uuid, $11::uuid, $12, $13, $14::uuid, $15, now())
        ON CONFLICT (project_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING RETURNING *`,
-      [projectId, lotId, warehouseReceiptId || null, movementType.trim(), movementQuantity, unit.trim(), sourceLocation || null, destinationLocation || null, reason || null, actorId, referenceId || null, referenceType || null, status || "posted", normalizedKey],
+      [projectId, lotId, warehouseReceiptId || null, normalizedType, movementQuantity, unit.trim(), normalizedSource, normalizedDestination,
+       normalizedReason, actorId, referenceId || null, normalizedReferenceType, effectiveStatus,
+       hasReversal ? reversalOfMovementId : null, normalizedKey],
     );
     if (!rows.length) {
       const { rows: concurrentRows } = await req.db.query(
-        `SELECT * FROM inventory_movements WHERE project_id=$1::uuid AND idempotency_key=$2::text LIMIT 1`,
+        "SELECT * FROM inventory_movements WHERE project_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
         [projectId, normalizedKey],
       );
       const prior = concurrentRows[0];
       if (!prior) return res.status(409).json({ error: "Inventory movement idempotency conflict; retry with a new key.", code: "IDEMPOTENCY_KEY_CONFLICT" });
-      const sameRequest = prior.lot_id === lotId && prior.movement_type === movementType.trim() &&
-        Number(prior.quantity) === movementQuantity && prior.unit === unit.trim() && String(prior.actor_id) === String(actorId);
-      if (!sameRequest) return res.status(409).json({ error: "Idempotency key was already used for a different inventory movement.", code: "IDEMPOTENCY_KEY_CONFLICT" });
+      if (!matchesPrior(prior)) return res.status(409).json({ error: "Idempotency key was already used for a different inventory movement.", code: "IDEMPOTENCY_KEY_CONFLICT" });
       return res.status(200).json({ inventoryMovement: prior, idempotentReplay: true });
     }
-    res.status(201).json({ inventoryMovement: rows[0], idempotentReplay: false });
+    return res.status(201).json({ inventoryMovement: rows[0], idempotentReplay: false });
   } catch (error) {
     req.logger?.error("Failed to create inventory movement", { code: (error as any)?.code || "UNKNOWN" });
-    res.status(500).json({ error: "Failed to create inventory movement" });
+    if ((error as any)?.code === "42501") return res.status(403).json({ error: "Inventory movement permission or actor context was rejected.", code: "INVENTORY_MOVEMENT_FORBIDDEN" });
+    if ((error as any)?.code === "23514") return res.status(409).json({ error: "Inventory movement was rejected by the immutable ledger guard.", code: "INVENTORY_MOVEMENT_GUARD_REJECTED" });
+    if ((error as any)?.code === "55000") return res.status(409).json({ error: "Inventory ledger rejected an immutable movement change.", code: "INVENTORY_MOVEMENT_IMMUTABLE" });
+    return res.status(500).json({ error: "Failed to create inventory movement" });
   }
 });
 

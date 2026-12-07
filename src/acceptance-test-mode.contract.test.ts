@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isAcceptanceTestDatabaseUrl, isTestMode } from "./auth.js";
@@ -58,6 +59,7 @@ describe("isolated acceptance database provisioning safety contract", () => {
   const provisioner = readFileSync(join(process.cwd(), "scripts/test-db/provision-acceptance-schema.mjs"), "utf8");
   const workflow = readFileSync(join(process.cwd(), ".github/workflows/pke-acceptance-database.yml"), "utf8");
   const roleAllowlistMigration = readFileSync(join(process.cwd(), "migrations/125_project_role_permission_allowlist_runtime_read.sql"), "utf8");
+  const roleAllowlistManifest = JSON.parse(readFileSync(join(process.cwd(), "migration_release_manifest_p20_role_allowlist_125.json"), "utf8"));
 
   it("resumes only a complete schema restore and makes reference/config/SD fixtures idempotent", () => {
     expect(provisioner).toContain("if (existing === 0)");
@@ -76,6 +78,19 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(roleAllowlistMigration).toContain("has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','INSERT')");
     expect(roleAllowlistMigration).not.toMatch(/GRANT\s+(INSERT|UPDATE|DELETE|ALL)\b/i);
     expect(provisioner).toContain("125_project_role_permission_allowlist_runtime_read.sql");
+  });
+
+  it("pins the prepared migration 125 source hash and keeps Production application unauthorized", () => {
+    const actual = createHash("sha256").update(roleAllowlistMigration).digest("hex");
+    expect(roleAllowlistManifest.migrations[0]).toMatchObject({
+      migration_number: 125,
+      filename: "125_project_role_permission_allowlist_runtime_read.sql",
+      sha256: actual,
+      status: "prepared",
+      source_sha_verified: true,
+    });
+    expect(roleAllowlistManifest.production_application).toBe("not_authorized");
+    expect(roleAllowlistManifest.owner_approval.status).toBe("pending");
   });
 
   it("keeps database acceptance manual, serialized, and isolated from normal CI pushes", () => {

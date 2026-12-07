@@ -332,6 +332,7 @@ export const truck_trips = pgTable("truck_trips", {
   pks_site_id: uuid("pks_site_id").references(() => pks_sites.id),
   vehicle_id: uuid("vehicle_id").references(() => service_vendors.id),
   driver_name: text("driver_name"),
+  driver_user_id: uuid("driver_user_id").references(() => users.id),
   license_plate: text("license_plate").notNull(),
   departure_time: timestamp("departure_time"),
   arrival_time: timestamp("arrival_time"),

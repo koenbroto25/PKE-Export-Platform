@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "release": "PKE assigned Driver trip visibility",
+  "created_on": "2026-12-08",
+  "target_environment": "existing Production branch, database neondb",
+  "production_application": "not_applied",
+  "owner_approval": {
+    "status": "required",
+    "approved_by": null,
+    "approved_at": null,
+    "approval_reference": null
+  },
+  "migration": {
+    "number": 130,
+    "filename": "130_truck_trip_driver_assignment_rls.sql",
+    "sha256": "b04d2b3f386c4db43aef51033932c08292cc56f240c48ffc1dfa2d25203dd30c",
+    "status": "prepared",
+    "effect": "Adds a Project-scoped assigned Driver identity to truck trips. An authenticated Driver can SELECT only trips assigned to them while retaining record_truck_trips; project-wide visibility remains logistics.view."
+  },
+  "acceptance": {
+    "database": "pke_acceptance",
+    "status": "pending_real_api_validation",
+    "test": "Driver can read and submit tracking only for their own assigned truck trip; an unassigned trip remains hidden."
+  },
+  "safety": {
+    "no_existing_user_grants": true,
+    "no_existing_project_role_grants": true,
+    "no_production_business_data_mutation": true,
+    "no_payment_execution": true,
+    "no_vercel_deployment": true,
+    "requires_owner_approval_before_production_application": true
+  }
+}

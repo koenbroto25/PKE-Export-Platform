@@ -48,7 +48,7 @@
     "verify:p17d-110a": "node scripts/verify-p17d-110a.mjs",
     "provision:acceptance-schema": "node scripts/test-db/provision-acceptance-schema.mjs",
     "test:acceptance": "node scripts/test-db/run-acceptance.mjs",
-    "verify:acceptance-scripts": "node --check scripts/test-db/provision-acceptance-schema.mjs && node --check scripts/test-db/run-acceptance.mjs"
+    "verify:acceptance-scripts": "node --check scripts/test-db/provision-acceptance-schema.mjs && node --check scripts/test-db/run-acceptance.mjs && npx tsc --noEmit --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop --types node src/integration/acceptance-api-smoke.test.ts"
   },
   "keywords": [],
   "author": "",

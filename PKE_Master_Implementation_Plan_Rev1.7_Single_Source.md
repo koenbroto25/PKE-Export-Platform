@@ -14995,3 +14995,10 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - A disposable execution environment was created to attempt direct provisioning, PostgreSQL 18 client was installed and the current public main checkout completed. The environment was stopped and its automatically created snapshot deleted after the protected credential handoff could not be completed. No Vercel deployment was triggered and no Production operational business rows were written.
 - pke_acceptance remains an empty isolated database until the schema-only provisioning script is run with the three protected connection strings. No DB-backed API pass is claimed.
 - RELEASE STATUS: OPEN / NOT 100% VERIFIED. The exact remaining external handoff is to add the three connection strings as GitHub Actions repository secrets (never paste them into chat or commit them), then rerun the workflow. After that, expand and execute real-handler DB write/read-back acceptance for all 23 module groups and close every failure before handover.
+
+
+### Acceptance credentials configured — 7 December 2026
+- Owner confirmed that all three GitHub Actions repository secrets have been created: `PKE_ACCEPTANCE_SOURCE_DATABASE_URL`, `PKE_ACCEPTANCE_OWNER_DATABASE_URL`, and `PKE_ACCEPTANCE_RUNTIME_DATABASE_URL`. Secret values are intentionally not read back, logged, or stored in this document.
+- The Unit Tests workflow on `main` already has conditional steps to install PostgreSQL 18 client, provision schema-only `pke_acceptance`, and run the DB-backed acceptance test when all three values are present.
+- Next execution gate: rerun the workflow on `main`, inspect provisioning and DB acceptance logs, and repair any failure. The current harness proves one real P17-B API read path only; it does not yet prove full persisted write/read-back across all 23 module groups.
+- No new Git/Neon branch, Vercel deployment, Production migration, or canonical Production business-row write is authorized or required by this checkpoint. Synthetic fixtures remain `SD-` prefixed and isolated to `pke_acceptance`.

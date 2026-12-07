@@ -19,6 +19,16 @@ describe("PKE warehouse receipt API follows Production evidence guards", () => {
     expect(createRoute).toContain("INVALID_WAREHOUSE_RECEIPT");
   });
 
+  it("requires the prepared idempotency schema, replays exact receipts and rejects key reuse", () => {
+    expect(createRoute).toContain("normalizedKey.length < 8 || normalizedKey.length > 200");
+    expect(createRoute).toContain("WAREHOUSE_RECEIPT_IDEMPOTENCY_SCHEMA_REQUIRED");
+    expect(createRoute).toContain("SELECT * FROM warehouse_receipts WHERE project_id=$1::uuid AND idempotency_key=$2::text");
+    expect(createRoute).toContain("ON CONFLICT (project_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING RETURNING *");
+    expect(createRoute).toContain("IDEMPOTENCY_KEY_CONFLICT");
+    expect(createRoute).toContain("sameNullableNumber(prior.gps_latitude, normalizedGps.latitude)");
+    expect(createRoute).toContain("idempotentReplay: true");
+  });
+
   it("validates Project, trip, lot, measured quantity, GPS and capture timestamp", () => {
     expect(createRoute).toContain("!p16UuidPattern.test(projectId)");
     expect(createRoute).toContain("!p16UuidPattern.test(truckTripId)");

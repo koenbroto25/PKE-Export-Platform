@@ -149,8 +149,8 @@ describe("API route registry (regression)", () => {
     const routeStart = INDEX_SRC.indexOf('app.patch("/api/v1/warehouse-receipts/:id"');
     const routeEnd = INDEX_SRC.indexOf('app.get("/api/v1/inventory-lots"', routeStart);
     const route = INDEX_SRC.slice(routeStart, routeEnd);
-    expect(route).toContain('requireProjectPermission(req, res, scopeRows[0].project_id, "warehouse.update")');
-    expect(route).toContain("WHERE id = $1::uuid AND project_id = $7::uuid RETURNING *");
+    expect(route).toContain('requireProjectPermission(req, res, receipt.project_id, "warehouse.update")');
+    expect(route).toContain("WHERE id=$1::uuid AND project_id=$10::uuid RETURNING *");
   });
 
   it("constrains contract, cycle policy and contract-program updates by authorized Project", () => {

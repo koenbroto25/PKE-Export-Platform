@@ -38,7 +38,7 @@ describe("Migration 126 prepared warehouse receipt idempotency package", () => {
   it("uses one transaction and contains no destructive table operations", () => {
     expect((sql.match(/^BEGIN;$/gm) || [])).toHaveLength(1);
     expect((sql.match(/^COMMIT;$/gm) || [])).toHaveLength(1);
-    expect(sql).not.toMatch(/^\\s*(DROP\\s+TABLE|DROP\\s+SCHEMA|TRUNCATE)\\b/im);
+    expect(sql).not.toMatch(/^\s*(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/im);
   });
 
   it("requires owner approval and preflight before any database application", () => {

@@ -16005,3 +16005,23 @@ Direct Production read-only query:
 - Latest full unit/build/browser CI on commit `0e08c7c0abe6551194bbe89dede77f4df888f260`: SUCCESS (42 CI steps).
 - Latest real API acceptance before Migration 127: 15/16 tests passed; warehouse receipt and inventory issue lifecycle passed, tracking was blocked because the canonical `transport_manager` role could not activate while six of its permission codes were absent. This finding is part of the 99-code gap above.
 - Next isolated acceptance rerun is expected to prove all 16 scenarios after Migration 127; no pass claim until its final log and DB checks complete.
+
+
+## PHASE A32 — Role permission allowlist alignment (8 December 2026)
+
+### Finding
+- Compared the complete `pke_project_role_permission_allowlist` with all source-controlled role templates and the Production `pke_project_role_policy` mapping.
+- **112 canonical permission pairs were absent** across 28 canonical role/legacy-alias entries. This caused real role-template activation to fail with PostgreSQL 42501 even after Migration 127 had seeded the permission metadata.
+- The PM allowlist contains one extension permission (`vessel.position.review`) beyond the current canonical PM template. It is preserved as an existing allowlist extension; Migration 128 does not remove existing entries.
+- This is a second, distinct RBAC blocker: permission metadata must exist (Migration 127) and each canonical role permission must be allowlisted (Migration 128) before the PM activation API can grant it.
+
+### Corrective package
+- Prepared `migrations/128_canonical_role_permission_allowlist_alignment.sql`.
+- Migration 128 inserts all canonical permission pairs for each mapped project role, including the existing `loading_manager` and `warehouse` legacy aliases, using `ON CONFLICT DO NOTHING`.
+- It excludes the platform-only `platform_admin` role, preserves all existing allowlist entries, and does not insert directly into `project_role_permissions` or grant access to existing users.
+- Added contract tests requiring exact coverage of all 408 project-role permission pairs and prohibiting direct permission grants or destructive allowlist changes.
+- The isolated acceptance workflow applies Migration 128 only to `pke_acceptance` after Migrations 126 and 127. It then re-runs the tracking maker/checker acceptance.
+
+### Release status
+- Production still has 32 canonical permission codes missing and 112 allowlist pairs missing. Migrations 127 and 128 are prepared but not applied to Production.
+- Until both are applied in the controlled Production release window, Production role activation is not complete. Do not work around this by broadening Admin permissions.

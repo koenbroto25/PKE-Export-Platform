@@ -15020,3 +15020,66 @@ No live business rows, table grants, RLS policies, migration ledger entries or N
 - The three repository secrets are not deleted, rotated, or read. The provisioning scripts remain in the repository but are no longer executed automatically by push/PR CI.
 - No database-backed acceptance pass is claimed. HDO-23API stays OPEN pending explicit serialized execution and a robust cleanup/rollback contract for the approved `pke_acceptance` database, followed by full real-handler write/read-back acceptance across all 23 module groups.
 - No new Git branch, Neon branch, Vercel deployment, Production migration, or canonical Production business-row write was performed during this correction.
+
+
+## PHASE A2 — Auth and PM source/database reconciliation (7 December 2026)
+
+### Verified environment and migration ledger
+- GitHub repository access is available through the linked GitHub integration. Repository: `koenbroto25/PKE-Export-Platform`; default branch: `main`; latest inspected commit at this checkpoint: `28e1f4beed932017b9658b895d5b9b7bcde7e696`.
+- Neon project `purple-base-63944903`, default branch `production` (`br-damp-shape-b3xlh4nr`), PostgreSQL 18.7. No branch was created or modified during this audit.
+- Databases on the branch: `neondb` and `pke_acceptance`, both owned by `neondb_owner`. `pke_acceptance` has zero public application tables and remains unprovisioned.
+- `migration_history` has 70 rows with status `applied`; highest ledger id is 86, and the latest row is Migration 124 `124_sd176_simulation_catalog_read_scope.sql`. Therefore “86 applied migrations” is not the literal row count: 86 is the highest ledger id. Latest applied timestamp observed: 6 December 2026 13:06:17 UTC.
+- Current `main` Unit Tests and Dependency Audit workflow runs for commit `28e1f4be...` both completed SUCCESS. The workflow no longer provisions or runs database-connected acceptance automatically. No DB-backed API acceptance pass is claimed.
+
+### BLK-AUTH-01 — 23 active PKE users have no linked Neon Auth identity (CRITICAL)
+Direct Production read-only query:
+- `public.users`: 24 rows total; all 24 have `is_active=true`; 23 have `neon_auth_user_id IS NULL`; one is linked.
+- `neon_auth.user`: one row.
+- All 23 unlinked rows inspected are fixture-style identities with `@fixture.invalid` addresses; they must not be treated as real customer identities or automatically linked.
+- Runtime authentication in the compiled application resolves a verified JWT subject only through `public.resolve_pke_user_by_neon_auth_user_id(uuid)`. If no active linked PKE user is returned, API access is rejected with `PKE_IDENTITY_NOT_LINKED`. Thus the 23 unlinked accounts cannot authenticate to the PKE API through this resolver.
+- `pke_admin_provision_user` is deliberately a pending-account workflow: a new row is created with `is_active=false`, `password_hash=NULL`, and a pending `admin_user_provisioned` approval event. Existing accounts are eligible for this function only if they already satisfy that pending state and audit condition.
+- `pke_link_neon_auth_identity_from_webhook` accepts only an exact unique email match to an unlinked, inactive, passwordless PKE account with the pending provisioning audit record. It does not auto-link arbitrary existing active accounts by email. This is a sound anti-account-takeover boundary; do not weaken it to bulk-link the 23 fixtures.
+- Neon Auth is Better Auth on `neondb`; email/password sign-in is enabled, self-sign-up is disabled, email verification is required, and the configured trusted origin is the PKE Vercel domain. Neon Auth webhook is enabled for `user.created` only and points to the PKE webhook endpoint. Application code also handles `user.before_create`, but that event is not currently subscribed in the Neon Auth webhook configuration.
+- The backend provisioning route is intentionally gated by both `NEON_AUTH_ADMIN_PROVISIONING_READY=true` and `NEON_AUTH_WEBHOOK_ENABLED=true`. The Admin UI checks `/api/v1/admin/provisioning/status` before starting provisioning.
+- Admin UI sequence: create pending PKE account -> request Neon Auth Admin `createUser` -> poll user directory for signed webhook linkage -> activate PKE account -> request password-reset/setup link. This is implemented in `frontend/src/App.tsx` and `frontend/src/auth-client.ts`. End-to-end provider delivery, Admin SDK capability/authorization, and actual email delivery have not yet been proven against a real controlled test identity.
+- Do not enable public sign-up, weaken the webhook signature, auto-link by email, activate unlinked users, or expose temporary passwords. Test with SD-prefixed identities in isolated acceptance only.
+
+### BLK-PM-01 — PM appointment/ownership workflow has no live records (CRITICAL)
+Direct Production read-only query:
+- `pm_appointments`: zero rows.
+- `project_pm_ownership`: zero rows.
+- `projects`: two active projects with legacy `[TEST FIXTURE]` labels and one draft `SD-PROJECT-001`. These existing rows are not evidence of an operational customer portfolio.
+- The database function `pke_admin_appoint_pm` requires Platform Admin context, an active PKE user, and a non-null `neon_auth_user_id`; it then creates an active global appointment and an audit event.
+- The existing Admin project-appointment route independently verifies that the PM is active, Auth-linked, and globally appointed before assigning a PM to an existing project.
+- Migration 113 (PM appointment-first) and Migration 114 (safe restoration on reactivation) are present in the Production migration ledger as applied (ledger ids 76 and 77). The UI includes a Global PM Appointment surface and the API exposes appointment, portfolio, buyer and project-create routes.
+- The zero appointment/ownership counts are consistent with the Auth-linkage blocker: the five PM fixture identities cannot pass the function's linked-identity requirement. Do not appoint them or create ownership records in Production to make the dashboard appear ready.
+- The migration contract test asserts the intended sequence: Admin appoints PM first; PM then negotiates/records Buyer commercial basis and creates a Project; ownership, membership, PM role, Contract Program and idempotency are committed atomically. Full DB-backed execution of this sequence is still OPEN.
+
+### BLK-RLS-01 — RLS and grants require route/function-level review (HIGH)
+- `pke_project_role_permission_allowlist` and `pke_project_role_policy`: RLS disabled, no table policies, and no direct table grants to `app_runtime_secure` observed. Do not enable RLS or add grants blindly: inspect owner access, SECURITY DEFINER function call graph, and actual application query paths first.
+- `migration_history`: RLS enabled, zero policies, runtime SELECT grant exists. Direct runtime SELECT will be denied by RLS unless a controlled privileged function/path is used.
+- `notification_deliveries`: RLS enabled, zero policies; runtime has SELECT/INSERT/UPDATE/DELETE grants. Direct runtime access is denied by RLS unless an authorized privileged path exists. Trace notification worker and enqueue/delivery paths before designing policies.
+- These observations establish a policy/access-path mismatch to investigate, not proof that all corresponding application flows are broken or that broad policies should be added.
+
+### BLK-ROLE-01 — Global role catalog and Project role templates are different domains (MEDIUM / classification correction)
+- `role_catalog` has seven global/legacy account roles (admin, pm, checker, warehouse, finance, buyer, supplier).
+- `pke_project_role_policy` has 41 role codes; `pke_project_role_permission_allowlist` has 39 distinct role codes; the legacy `user_role` enum has 18 values.
+- Source-controlled `src/role-catalogue.ts` defines canonical Project role templates, scope, classification, assignment mode, permissions and restrictions. It explicitly distinguishes Platform Admin from Project Admin and treats PM as a Project role with a separate global appointment requirement.
+- These counts are not directly comparable and are not sufficient evidence of a defect. Reconcile by scope/domain and aliases, not by blindly inserting all 39 project roles into the seven-row global account catalog.
+
+### Additional synthetic-data naming finding
+- The three existing project labels include two legacy `[TEST FIXTURE]` names and one `SD-` name. The fixture-style user records also use `fixture.invalid` email addresses. These are not customer data, but they do not uniformly follow the owner's current `SD-` synthetic naming convention.
+- Do not rename or mutate these Production records during this audit. Future business fixtures and all acceptance data must use the `SD-` prefix and live in `pke_acceptance` or another explicitly isolated test environment.
+
+### Next execution plan
+1. Inspect deployment/runtime environment readiness without exposing secrets; confirm the two provisioning flags, Neon Auth base/JWKS URLs, frontend `VITE_NEON_AUTH_URL`, webhook delivery health and Admin SDK behavior. Do not request or print secret values.
+2. Build a controlled Auth acceptance path using only SD-prefixed test identities in `pke_acceptance`; verify create-user, signed `user.created` webhook, exact identity linking, activation, login/JWT verification, session revocation and negative cases. Keep public sign-up disabled.
+3. Execute the PM appointment-first lifecycle against the isolated acceptance DB: appoint SD PM, record buyer basis, create SD Project, verify ownership/membership/role and portfolio, then test suspend/revoke/reactivate and idempotency.
+4. Trace all four RLS/access anomalies through application call sites and SECURITY DEFINER functions; write narrowly scoped fixes only after test cases prove the intended principal and operation.
+5. Keep the global account-role catalogue separate from the Project role template registry; document and test their mapping/aliases.
+6. Provision and execute the serialized acceptance harness only after it has a safe cleanup/rollback contract. Expand beyond the existing single P17-B read smoke test to persisted write/read-back coverage for all 23 module groups.
+7. Re-run CI, browser acceptance, dependency/security audit and database acceptance on final `main`. Handover remains NOT READY until all required gates have real evidence.
+
+### Safety / change record
+- This checkpoint was read-only against Neon Production and GitHub source. No SQL writes, schema changes, role/grant changes, Auth config changes, new Git/Neon branches, Production business-row changes, or Vercel deployment were performed.
+- Do not interpret a green unit/build workflow as proof of provider onboarding or full database-backed 23-module acceptance.

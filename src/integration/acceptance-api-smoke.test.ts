@@ -266,6 +266,17 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(portfolio.body.projects).toContainEqual(expect.objectContaining({ project_id: projectId, pm_user_id: pmPkeUserId }));
   });
 
+  it("activates a canonical Project role using the runtime read-only permission allowlist", async () => {
+    const privilege = await owner.query(
+      "SELECT has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','SELECT') AS can_read, has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','INSERT') AS can_insert",
+    );
+    expect(privilege.rows[0]).toMatchObject({ can_read: true, can_insert: false });
+    const activated = await request(`/api/v1/projects/${projectId}/role-templates/finance/activate`, pmToken, { method: "POST" });
+    expect(activated.status, JSON.stringify(activated.body)).toBe(200);
+    expect(activated.body).toMatchObject({ activated: true, assignedUsers: 0 });
+    expect(activated.body.permissionCodes).toContain("finance.view");
+  });
+
   it("replays the same PM project idempotently without creating a duplicate", async () => {
     const result = await request("/api/v1/pm/projects", pmToken, { method: "POST", body: {
       idempotencyKey, name: "SD-ACCEPTANCE-PM-PROJECT", description: "SD-only PM acceptance lifecycle",

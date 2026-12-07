@@ -15368,3 +15368,17 @@ Direct Production read-only query:
 5. Do not apply Migration 125 to Production without the owner's explicit approval of the exact SQL and SHA-256. Keep real Auth identity linking and operational business rows untouched.
 
 **Safety:** No Production schema, grants, Auth configuration, customer identities, or operational business rows were changed. No new Git or Neon branch was created. No Vercel deployment was initiated. Customer handover remains NOT READY until database-backed API/RLS acceptance and the independent Auth/PM/role readiness gates have PASS evidence.
+
+
+## PHASE A10.1 — Synthetic namespace validator regression-test correction (7 December 2026)
+
+**CI finding — FACT VERIFIED:**
+- Unit Tests run 4800 and 4801 exposed a test-design defect in the new validator suite: the first normalization token itself contained SD-, which caused the negative case (payload without an SD namespace) to pass incorrectly.
+- This was a defect in the new regression test/helper implementation, not a database restore or fixture-data failure. The dedicated tests showed 6/7 passing before correction.
+
+**Correction committed to main:**
+- Changed the internal checksum normalization token from SD-SYNTHETIC-CHECKSUM to APPROVED-SYNTHETIC-CHECKSUM. The approved sentinel is still excluded from the REAL- substring check, but can no longer satisfy the independent SD- namespace requirement.
+- Commit: 5fdf2c985f645d541ea478e1aa6dd29f11a285b1.
+- Unit Tests run 4802 and Dependency Audit run 3149 were queued against this commit at the time of this record. Their final conclusions and the manual database acceptance result remain pending.
+
+**Next:** Verify all seven acceptance harness tests pass, then manually dispatch the database acceptance workflow on main. Do not treat the previous failed attempts as acceptance evidence.

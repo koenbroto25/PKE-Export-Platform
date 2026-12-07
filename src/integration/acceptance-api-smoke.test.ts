@@ -308,6 +308,22 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(persisted.rows[0].n).toBe(4);
   });
 
+  it("activates the Finance Project role template without payment execution permissions", async () => {
+    const result = await request(`/api/v1/projects/${projectId}/role-templates/finance/activate`, pmToken, { method: "POST", body: {} });
+    expect(result.status, JSON.stringify(result.body)).toBe(200);
+    expect(result.body).toMatchObject({ activated: true, role: { project_id: projectId, role_code: "finance" } });
+    expect(result.body.permissionCodes).toEqual(expect.arrayContaining([
+      "finance.view", "finance.create", "finance.update", "finance.delete", "reports.view", "manage_rab",
+    ]));
+    expect(result.body.permissionCodes.some((code: string) => /payment|cash_advance/i.test(code))).toBe(false);
+    const persisted = await owner.query(
+      `SELECT count(*)::int AS n FROM public.project_role_permissions rp
+         JOIN public.project_roles r ON r.id=rp.project_role_id AND r.project_id=rp.project_id
+        WHERE rp.project_id=$1::uuid AND r.role_code='finance'`, [projectId],
+    );
+    expect(persisted.rows[0].n).toBeGreaterThanOrEqual(11);
+  });
+
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
       method: "PATCH", body: { status: "suspended", reason: "SD acceptance suspension" },

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.22 — Vercel ignore script verified and snapshot restore rehearsal
+# Master Implementation Plan Rev3.23 — Persistent Auth UAT isolated Neon branch provisioned
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.22 (8 December 2026 — Vercel fail-open ignore script, persistent UAT audit and snapshot restore rehearsal)  
+**Revision:** 3.23 (8 December 2026 — Isolated persistent Neon Auth UAT branch, sanitized fixture identities, Preview-only environment)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16559,3 +16559,39 @@ Direct Production read-only query:
 - Vercel Ignored Build Step: **IMPLEMENTED WITH FAIL-OPEN SCRIPT; LOCAL BRANCH TESTS PASS; DASHBOARD READBACK AND POST-FIRST-SUCCESS SKIP TEST PENDING**.
 - Recovery: **SNAPSHOT RESTORE-TO-BRANCH PASS; PRE-131 RECOVERY POINT READ-ONLY VERIFIED; PROMOTION/CUTOVER REHEARSAL NOT PERFORMED**.
 - Keep Production deployment disabled until isolated persistent multi-role Auth UAT, critical P27 vertical slices, Vercel dashboard setting verification and a controlled recovery promotion rehearsal are closed. Preserve both recovery artifacts until an approved retention/deletion decision is made.
+
+
+## A50 — Persistent Neon Auth UAT isolated environment provisioned (8 December 2026)
+
+### 1. Dedicated Neon branch
+- Created `pke-persistent-auth-uat-20261208`, branch ID `br-silent-shadow-b3oyv0t0`, in Neon project `purple-base-63944903`, database `neondb`.
+- Parent was Production branch `br-damp-shape-b3xlh4nr` at LSN `0/107B2A40`. This is a separate branch with its own compute and Neon Auth URL; no Production pointer, default-branch, schema, or data mutation was performed.
+- Branch state READY. No expiry was set, so the UAT environment persists. Neon branch protection is unavailable on the current account plan; the branch remains unprotected. Do not delete or reset it without explicit approval.
+- `app_runtime_secure` exists and is login-enabled, with `rolsuper=false` and `rolbypassrls=false`.
+
+### 2. Identity isolation and synthetic fixtures
+- The cloned branch initially contained one copied Production Neon Auth identity and four sessions. Deleted that copied Auth identity from the UAT branch only; its sessions were removed by the provider. No Production identity or session was touched.
+- Sanitized the cloned Admin application row to `admin@fixture.invalid`, name `SD-UAT Admin`, removed its Auth mapping and cleared the deprecated password_hash. No copied real email remains in `public.users`.
+- Post-sanitization: `neon_auth.user` = 0, `neon_auth.session` = 0, `public.users` = 24, all 24 email domains are `fixture.invalid`, all 24 Neon Auth mappings are null, and all three Projects have the `SD-` synthetic marker in their names.
+- Existing application user rows are not yet eligible for webhook sign-up: `pke_is_preprovisioned_email` currently returns false for them because they are active and lack the required pending `approval_events` provisioning record. They must be moved through the Admin provisioning workflow before Auth identities are created; do not bypass this predicate.
+- Role distribution retained from the synthetic fixtures: Admin 1, PM 5, Finance 2, Viewer 2, and one account for each of 13 other role codes. Current legacy `loading_manager` fixture remains to be reconciled to the Master of Loading role in the PKE role model; do not treat that role as UAT-complete.
+
+### 3. Neon Auth configuration — isolated and fail-closed
+- Neon Auth provider on this branch is `better_auth`; base URL and JWKS URL are branch-specific. Email/password is enabled.
+- Trusted origin is only `http://localhost:5173`; localhost is allowed. The Production Vercel origin was removed from the UAT allowlist.
+- Email verification is disabled only on this isolated UAT branch. Public sign-up is **disabled** until the isolated webhook receiver is deployed and enabled. The Neon Auth webhook is disabled and its prior Production webhook URL cleared, so UAT Auth events cannot call the Production API.
+- Auth application label is `PKE Isolated Auth UAT`. No Auth users or sessions have been created yet.
+- The signed webhook route in `src/index.ts` supports both `user.before_create` and `user.created`. The former checks `pke_is_preprovisioned_email`; the latter calls `pke_link_neon_auth_identity_from_webhook`. Both are required for a safe Admin provisioning lifecycle.
+
+### 4. Vercel Preview-only environment
+- Added eight Preview-only variables to Vercel project `pke-export-platform`: `DATABASE_URL` (sensitive, `app_runtime_secure` UAT branch), `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `VITE_NEON_AUTH_URL`, `NEON_PROJECT_ID`, `NEON_BRANCH_ID`, `NEON_AUTH_WEBHOOK_ENABLED=false`, and `NEON_AUTH_ADMIN_PROVISIONING_READY=false`.
+- No Production environment variables were modified. The database URL was stored as a sensitive Preview variable; its value is not recorded in this document.
+- Vercel rejected a branch-scoped Preview env using Git branch `main` because it is the Production Branch. The eight variables were therefore created as global Preview-target variables, not Production variables. Existing legacy branch-specific Preview variables remain unchanged.
+- No deployment was triggered. The Preview deployment URL and CORS origin are not yet known, so they are not added to the Neon Auth trusted-origin allowlist. Only localhost is currently trusted.
+
+### 5. Remaining bootstrap steps
+- PKE frontend has no public self-sign-up flow. Initial user provisioning is Admin-only: Admin UI calls `/api/v1/admin/users/provision`, uses Neon Auth Admin `createUser`, and relies on the signed `user.created` webhook before password-reset invitation.
+- A first UAT Platform Admin mailbox that the owner can access is required to bootstrap the initial persistent Admin identity and receive its password-setup/reset link. Do not guess or reuse a Production email identity. The Neon tool's Auth user creation action creates an identity without a password; it is not a substitute for password setup.
+- After a controlled Preview deployment is available, set Neon Auth webhook URL to that Preview API endpoint and enable both `user.before_create` and `user.created`; only then set Preview env flags `NEON_AUTH_WEBHOOK_ENABLED=true` and `NEON_AUTH_ADMIN_PROVISIONING_READY=true`. Do not point the UAT webhook at the Production Vercel alias.
+- Provision the initial Admin, complete password setup, verify persistent login/logout/session renewal and `GET /api/v1/me`, then provision PM, Master of Loading, Finance, Buyer, Warehouse, Checker, Field Manager, Transporter, Driver and Funder accounts through the Admin workflow. Confirm exact Neon Auth ID ↔ PKE user mapping, role isolation, and RLS per persona.
+- The branch is ready for isolated Auth configuration and fixture work, but **persistent browser login has not yet passed**. No account has been created or signed in. Keep Production unchanged and deployment disabled until a separate Preview endpoint is available.

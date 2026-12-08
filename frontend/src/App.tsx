@@ -26,6 +26,7 @@ type PageKey = 'dashboard' | 'field' | 'projects' | 'contracts' | 'operations' |
 
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
+const persistentAuthUatUiEnabled = import.meta.env.VITE_PKE_PERSISTENT_AUTH_UAT === 'true';
 
 const navItems: { to: string; key: PageKey; label: string; icon: typeof LayoutDashboard; group: string }[] = [
   { to: '/', key: 'dashboard', label: 'Ringkasan', icon: LayoutDashboard, group: 'WORKSPACE' },
@@ -191,7 +192,7 @@ function App() {
       <Route path="/login/" element={<LoginPage onNotice={notify} />} />
       <Route path="/login." element={<Navigate to={{ pathname: '/login', search: window.location.search }} replace />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage onNotice={notify} />} />
-      <Route path="/bootstrap-admin" element={<BootstrapFirstAdminPage onNotice={notify} />} />
+      <Route path="/bootstrap-admin" element={persistentAuthUatUiEnabled ? <BootstrapFirstAdminPage onNotice={notify} /> : <Navigate to="/login" replace />} />
       <Route path="/reset-password" element={<ResetPasswordPage onNotice={notify} />} />
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
@@ -332,7 +333,7 @@ function IdentityLinkRequired({ message, onSignOut }: { message: string; onSignO
       setBootstrapBusy(false);
     }
   };
-  return <div className="identity-screen"><div className="identity-card"><div className="identity-icon"><ShieldCheck size={24} /></div><div className="eyebrow">ACCOUNT LINK REQUIRED</div><h1>Akun belum terhubung ke PKE</h1><p>Sesi Neon Auth terdeteksi, tetapi API PKE belum mengenali akun ini sebagai pengguna aktif. Untuk Admin pertama UAT, penyelesaian hanya dapat dilakukan setelah email diverifikasi dan identitas Neon Auth memiliki role Admin.</p><div className="identity-error">{message}</div>{!manualTrialRequested && <button className="primary-button" disabled={bootstrapBusy} onClick={finalizeFirstAdmin}>{bootstrapBusy ? 'Memverifikasi…' : 'Selesaikan bootstrap Admin UAT'}</button>}{bootstrapMessage && <p role="status" className="muted">{bootstrapMessage}</p>}<button className="secondary-button" onClick={onSignOut}><LogOut size={16} /> Keluar</button></div></div>;
+  return <div className="identity-screen"><div className="identity-card"><div className="identity-icon"><ShieldCheck size={24} /></div><div className="eyebrow">ACCOUNT LINK REQUIRED</div><h1>Akun belum terhubung ke PKE</h1><p>Sesi Neon Auth terdeteksi, tetapi API PKE belum mengenali akun ini sebagai pengguna aktif. Untuk Admin pertama UAT, penyelesaian hanya dapat dilakukan setelah email diverifikasi dan identitas Neon Auth memiliki role Admin.</p><div className="identity-error">{message}</div>{!manualTrialRequested && persistentAuthUatUiEnabled && <button className="primary-button" disabled={bootstrapBusy} onClick={finalizeFirstAdmin}>{bootstrapBusy ? 'Memverifikasi…' : 'Selesaikan bootstrap Admin UAT'}</button>}{bootstrapMessage && <p role="status" className="muted">{bootstrapMessage}</p>}<button className="secondary-button" onClick={onSignOut}><LogOut size={16} /> Keluar</button></div></div>;
 }
 
 function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
@@ -436,7 +437,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
         <label className="field"><span>Email kerja</span><input autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@perusahaan.com" required maxLength={254} /></label>
         <label className="field"><span>Password</span><div className="password-wrap"><input autoComplete="current-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" required minLength={1} /><button type="button" className="text-button" onClick={() => setShowPassword(v => !v)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div></label>
         <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
-        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button><Link className="text-button" to="/bootstrap-admin">Aktivasi Admin pertama (UAT)</Link></div>
+        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button>{persistentAuthUatUiEnabled && <Link className="text-button" to="/bootstrap-admin">Aktivasi Admin pertama (UAT)</Link>}</div>
         <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
         <div className="login-bottom">Akses hanya melalui undangan Admin · Self-registration dinonaktifkan</div>
       </>}
@@ -452,7 +453,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  if (manualTrialRequested) return <Navigate to="/login" replace />;
+  if (manualTrialRequested || !persistentAuthUatUiEnabled) return <Navigate to="/login" replace />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

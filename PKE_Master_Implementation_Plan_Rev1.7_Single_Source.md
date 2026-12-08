@@ -16303,3 +16303,29 @@ Direct Production read-only query:
 - The public Production deployment remains on an older source SHA than current main. Current code is not yet deployed to the public domain.
 - Persistent Neon Auth identities for all training roles are still not proven in a dedicated hosted UAT environment. pke_acceptance uses signed synthetic JWT/API acceptance, not 94/102 real Neon Auth login accounts. Do not describe the acceptance users as ready-to-login hosted accounts.
 - Final handover remains IN PROGRESS — NOT 100% PASS until the 11 partial vertical slices are closed, persistent multi-role UAT is configured, recovery restore is rehearsed, and a final current-main deployment plus smoke test is completed under the owner's deployment/quota instruction.
+
+## PHASE A40 — Exact-main CI completion and hosted Auth/UAT configuration audit (8 December 2026)
+
+### A. Exact-main verification
+- Current main evidence commit: cffc9325a5e6e809a0213932f1818d27e2341623.
+- Unit Tests workflow 47959470795: SUCCESS. All 39 job steps completed, including offline security/unit tests, P22/P23/P19 checks, Migration 126–130 release contracts, Field Capture upload/sync contracts, P24/P25/P27 matrices, backend build/API typecheck, Docker build, frontend typecheck/build, loopback browser Manual Trial, and real private Object Storage PUT/HEAD/GET SHA-256 round-trip. The browser acceptance explicitly reports 42 persona dashboard renders and final-logout reset with synthetic in-memory data.
+- Dependency Audit workflow 47959470859: SUCCESS.
+- Isolated Database Acceptance workflow 47959470976: SKIPPED on this evidence-only commit. The immediately preceding runtime-equivalent acceptance run 47958583965 passed 17/17 real API/RLS tests; cffc9325 changes P27 evidence/test and master-plan documentation only, not runtime API or acceptance-smoke code.
+- Production owner-ledger read confirms Migrations 126–130 are applied with IDs 89–93 and the exact expected SHA-256 values. Runtime role app_runtime_secure was independently checked again: rolsuper=false, rolbypassrls=false, rolcreatedb=false, rolcreaterole=false.
+
+### B. Hosted Auth and UAT configuration audit
+- Production Neon Auth is integrated on branch br-damp-shape-b3xlh4nr/database neondb. Email/password is enabled; public sign-up is disabled; email verification is required for sign-up and sign-in. Only the production Vercel origin is in trusted_origins. Neon Auth webhook is enabled for user.created and points to the production API webhook endpoint.
+- Vercel project Node version is 22.x. The project has no configured custom environments. Its latest deployment record is CANCELED; recent Git-triggered production attempts are canceled by the ignore-build gate. No current-main READY deployment exists and no deploy was initiated.
+- The existing Preview environment variables are stale and unsafe to reuse as-is: they are scoped to the obsolete Git branch f1/project-scoped-cob-20261119, and point to an older Neon Auth endpoint and branch/database mapping (including branch name p0-preview-uat-20261120). The preview webhook/provisioning flags are false. No dedicated current UAT domain/custom environment was found. Do not repoint Preview to Production credentials or enable real Auth identities until a dedicated isolated Auth/runtime mapping is established.
+- The acceptance database pke_acceptance currently proves signed synthetic JWT/API acceptance; its SD-prefixed users are not persistent Neon Auth login accounts. Do not call them hosted training accounts.
+
+### C. Remaining acceptance disposition
+- P27 remains 17 slices: 4 PASS, 11 PARTIAL, 0 GAP, 0 BLOCKED, 2 OUT-OF-SCOPE. The 11 PARTIALs remain honest because a complete customer-facing live API→Neon→frontend path is not proven for Field Capture offline/device conflict recovery, Production/Packing/QC, port/vessel/loading, official customs issuer review, cross-document quantity reconciliation, Finance reporting, task correction/handoff, persistent hosted multi-role authentication/UAT, and associated operational sign-offs.
+- Commercial AIS provider/license and bank transfer execution remain OUT-OF-SCOPE, not application defects. Official customs applicability/issuer validation and operational terminal/vessel confirmation require authoritative external actors/sources.
+- The existing 7 December Production snapshot remains the recovery point used before Migrations 126–130. Snapshot quota was full; no snapshot was deleted and no replacement was created. A restore rehearsal remains outstanding.
+- No Production business rows were seeded for testing. No payment execution, Production deployment, or 24-hour release freeze was started.
+
+### D. Next execution boundary
+- Continue only on main. Close code-owned partials using isolated SD-prefixed acceptance and add exact tests; do not relabel external/provider/legal/customer acceptance as passed.
+- Before hosted multi-role UAT: provision a dedicated isolated Neon Auth/runtime environment and credentials, correct the obsolete Preview branch/environment mapping, and configure a UAT origin as a trusted Auth origin. Keep Production business data and Production Auth identities out of synthetic testing.
+- Before final release: rehearse recovery from the existing snapshot or establish a verified replacement recovery point, freeze a release-candidate SHA, deploy the current main SHA only when the deployment/quota instruction permits, and run hosted smoke tests. The 24-hour freeze has not started.

@@ -51,6 +51,7 @@ describe("Migration 126 warehouse receipt idempotency release package", () => {
     expect(manifest.production_schema_observation.status).toBe("idempotency_key_column_present");
     expect(manifest.production_schema_observation.migration_history_recorded).toBe(true);
     expect(manifest.production_schema_observation.owner_approval_status).toBe("approved");
+    expect(manifest.production_schema_observation.disposition).toContain("added the nullable idempotency_key column");
     expect(manifest.production_post_apply_verification.existing_receipt_preserved).toBe(true);
     expect(manifest.production_post_apply_verification.existing_receipt_rows).toBe(1);
     expect(sql).toContain("PRE-APPLY READ-ONLY PREFLIGHT");

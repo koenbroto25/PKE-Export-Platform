@@ -58,7 +58,7 @@
     "existing_row_count": 1,
     "migration_history_recorded": true,
     "owner_approval_status": "approved",
-    "disposition": "Production warehouse_receipts contains one pre-existing verified receipt linked to [TEST FIXTURE] PKE Alpha Export Project (fixture ticket FIXTURE-WB-ALPHA-001). idempotency_key remains absent. Preserve this record; Migration 126 remains prepared only until exact owner approval.",
+    "disposition": "The pre-existing Production receipt was preserved unchanged. Migration 126 added the nullable idempotency_key column, validated the key-length constraint, created the project-scoped unique index, installed the INSERT guard and creator-only SELECT policy. Ledger ID 89 records the approved application.",
     "existing_rows_are_preexisting_test_fixtures": true,
     "production_ledger_id": 89
   },

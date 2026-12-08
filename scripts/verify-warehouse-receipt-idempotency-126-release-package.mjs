@@ -26,6 +26,7 @@ const appliedState =
   manifest.production_schema_observation?.status === "idempotency_key_column_present" &&
   manifest.production_schema_observation?.migration_history_recorded === true &&
   manifest.production_schema_observation?.owner_approval_status === "approved" &&
+  manifest.production_schema_observation?.disposition?.includes("added the nullable idempotency_key column") === true &&
   manifest.production_post_apply_verification?.sha256_verified === true &&
   manifest.production_post_apply_verification?.validated_check_constraint === true &&
   manifest.production_post_apply_verification?.project_scoped_unique_index === true &&

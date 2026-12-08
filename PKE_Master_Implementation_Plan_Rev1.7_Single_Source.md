@@ -16267,3 +16267,10 @@ Direct Production read-only query:
 - Vercel Production still serves an older source SHA than current `main`; no deployment was initiated. Preview environment still requires stale Neon branch mapping and secret classification cleanup. Runtime version alignment (Vercel Node 26 vs CI Node 22) remains to be resolved.
 - The existing snapshot quota limit remains a recovery-control limitation. Preserve the current snapshot and do not delete it to make room without a separately verified replacement/restore plan.
 - Continue on `main` only. Do not seed synthetic rows into Production. Continue closing the remaining P27 partials with `SD-` fixtures in isolated acceptance; keep payment execution and live AIS commercial onboarding out of scope.
+
+
+## PHASE A38 — Migration 126 release-verifier reconciliation (8 December 2026)
+- Unit Tests run #5005 on documentation/release-state commit `3fc9d30576b2b0ab6c60e02dbcd994eeae3aa554` failed only because the old Migration 126 contract still asserted the pre-approval `not_authorized/prepared` manifest state after the owner-approved Production application. The run reported 117/118 test files and 1,024/1,025 tests passing; the single failure was the stale assertion, not a database or application runtime failure.
+- Corrected the Migration 126 release verifier, contract test and workflow step label to accept both a valid prepared-only state and a checksum-verified approved/applied Production state. Updated the manifest's Production schema observation/disposition to match the actual applied column and ledger state.
+- The applied-state verifier requires owner approval, ledger ID 89, applied manifest status, checksum verification, validated constraint, unique index, guard trigger and Production schema observation. It does not weaken the prepared-state checks.
+- This is a release-evidence/test-contract correction only; no application runtime code or Production database data was changed in A38. New exact-main CI is required before marking the correction PASS.

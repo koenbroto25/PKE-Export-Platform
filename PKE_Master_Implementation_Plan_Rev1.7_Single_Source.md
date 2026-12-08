@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.19 — Migration 131 Production applied and verified
+# Master Implementation Plan Rev3.20 — Persistent UAT, P27, Vercel ignore-build and recovery rehearsal audit
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.19 (8 December 2026 — Migration 131 approved by owner, applied to Neon Production neondb and verified in ledger/RLS catalog; exact SHA-256 7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d)  
+**Revision:** 3.20 (8 December 2026 — Persistent multi-role Auth audit, P27 reconciliation, Vercel Ignored Build Step update and read-only recovery rehearsal)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16468,3 +16468,45 @@ Direct Production read-only query:
 - Production branch remains `production`, READY and default. No business records were inserted or updated by this migration. Read-only counts after apply remain 3 Projects, 24 users, 1 truck trip, 2 tracking events and 1 warehouse receipt.
 
 **A46 disposition:** Migration 131 is APPLIED and POST-APPLY CATALOG/LEDGER VERIFIED in Production. This does not close the separate hosted multi-role UAT, Vercel Ignored Build Step, P27 partial vertical slices, branch-protection and restore-rehearsal gates. The snapshot quota limitation remains documented; preserve the dated pre-131 recovery branch until the owner-approved recovery/retention plan permits its retirement.
+
+
+## A47 — Persistent multi-role UAT, P27, Vercel Ignored Build Step and recovery rehearsal (8 December 2026)
+
+### 1. Persistent multi-role Auth audit — NOT PASS / release blocker remains
+- Production target inspected read-only: Neon project `purple-base-63944903`, branch `production` (`br-damp-shape-b3xlh4nr`), database `neondb`.
+- Neon Auth is provisioned with Better Auth. Email/password is enabled, sign-up is disabled, email verification is required, and the only trusted origin is `https://pke-export-platform.vercel.app`. Auth webhook is enabled for `user.created` to the application endpoint.
+- Live catalog counts: `neon_auth.user` = **1** verified identity; `neon_auth.session` = **4** sessions but only **1 distinct user**. The application `public.users` table has **24 active users**, only **1** mapped through `neon_auth_user_id`. The one mapped identity is the Admin persona.
+- Application role distribution remains 18 role categories across 24 users: Admin 1, PM 5, Finance 2, Viewer 2, and one user each for the other 13 categories. These application rows are not equivalent to 24 persistent authenticated identities.
+- Therefore persistent multi-role sign-in, role switching through separate identities, and hosted cross-instance session continuity are **not proven**. Prior 42-persona Playwright Manual Trial and isolated API/RLS acceptance 18/18 remain valid evidence for their own scope only; neither substitutes for persistent Neon Auth browser UAT.
+- No synthetic Auth users, passwords, sessions, or user mappings were inserted into Production. Do not create demo/test identities in Production. Build a dedicated isolated UAT identity environment and provision synthetic accounts there through supported Auth signup/invitation flows, then test Admin, PM, Field Manager, Transporter, Driver, Checker, Warehouse, Buyer, Finance and Funder separately.
+
+### 2. P27 vertical-slice reconciliation
+- Current source summary remains **17 total: 4 PASS, 11 PARTIAL, 0 GAP, 0 BLOCKED, 2 OUT-OF-SCOPE**.
+- All 11 PARTIAL slices remain open: Field Capture evidence upload-to-sync/offline recovery; Production/Packing/QC/inventory hold-release; PKS warehouse receipt-to-lot persistent UAT; Port/Vessel/Loading; Customs/permit/issuer verification; quantity cross-document reconciliation; Finance obligation/cash-plan reporting; task correction/handoff/escalation; persistent multi-role browser E2E; complete live API/database vertical slice; persistent Transporter/Driver/checkpoint handoff.
+- Migration 131 is now **Production APPLIED and ledger/catalog verified** under owner-approved SHA-256 `7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d`. The P27 source evidence text that still describes Migration 131 as UAT-only is stale and must be corrected in the next code/CI revision; do not treat that text mismatch as evidence that Migration 131 is unapplied.
+- No external dependency has been falsely reclassified as an application defect: commercial AIS provider licensing and bank payment execution remain out-of-scope per the approved boundary.
+
+### 3. Vercel Ignored Build Step — project setting updated, verification bounded
+- Vercel project: `pke-export-platform` (`prj_Xv6a7ogFkpQ1XRFEn8Y6XOdidTBF`), team `team_ZSpwwL9NiuhstzRw4wt9ArBh`, Node 22.x.
+- The Vercel read endpoint does not return the stored `commandForIgnoringBuildStep`, so the previous exact command could not be read back through the connector. The project update API accepted a new explicit ignore command:
+  `[ -z "$VERCEL_GIT_PREVIOUS_SHA" ] && exit 1; git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- src api migrations frontend scripts package.json package-lock.json vercel.json; [ $? -eq 0 ]`
+- Intended exit semantics: missing previous SHA => build (exit 1); any change in runtime/API/migrations/frontend/build scripts or package manifests/Vercel config => build (diff non-zero, final test exit 1); no change in those paths => skip (diff zero, final test exit 0); git/diff errors fail open to build rather than silently skipping.
+- The command deliberately ignores documentation-only and unrelated repository changes while including all known runtime/build inputs. No deployment was manually triggered by this settings update. Vercel remains `live=false`; recent Git-connected deployments were canceled and no Production deployment was started.
+- **Verification limitation:** connector readback does not expose the stored command, and no real Vercel build was run to exercise both skip and build branches. Before the release deployment, confirm the command in Vercel Project Settings and validate its behavior on a non-Production/controlled commit without spending the final Production deployment quota.
+
+### 4. Recovery rehearsal — read-only database recovery point verified; full restore rehearsal still open
+- Recovery branch `pre-migration-131-recovery-20261208`, ID `br-lingering-art-b3s0ibxr`, is READY and retains the exact pre-Migration-131 parent LSN `0/106FB768`; expiry is `2027-01-07T09:01:07Z`.
+- A child rehearsal branch could not be created because Neon forbids child branches from an expiring parent. The expiry was not removed because that would make the recovery branch indefinite and requires owner agreement.
+- Instead, a temporary 0.25 CU **read-only** compute endpoint was attached directly to the recovery branch. Read-only SQL confirmed `current_database()=neondb`, `transaction_read_only=on`, and `pg_is_in_recovery()=true`.
+- Recovery-point ledger confirmed Migration 130 as latest applied row (ID 93), with Migration 129 (ID 92) and 128 (ID 91) immediately preceding it. This correctly demonstrates the recovery point is pre-131.
+- Critical table counts on the recovery point match the recorded pre-131 Production baseline: Projects 3, users 24, truck trips 1, tracking events 2, warehouse receipts 1. Field Capture submissions retain RLS and FORCE RLS; tracking events, truck trips and warehouse receipts retain RLS.
+- The temporary read-only compute endpoint was deleted after the rehearsal. No recovery-branch data was changed.
+- **Recovery gate remains PARTIAL:** branch accessibility and pre-131 data/schema integrity are verified, but a separate restore/clone-and-promote rehearsal has not been completed. Snapshot quota remains exhausted; the existing snapshot `PKE-production-post-migrations-056-125-20261207` is preserved. Retain the pre-131 branch until a replacement recovery point and approved retention plan exist.
+
+### 5. A47 disposition and next release gates
+- Migration 131: **PASS — Production applied and verified**.
+- Persistent multi-role Auth UAT: **BLOCKED / NOT PROVEN** — one persistent Auth identity only; no synthetic identities created in Production.
+- P27: **4 PASS / 11 PARTIAL / 0 GAP / 0 BLOCKED / 2 OUT-OF-SCOPE** — no inflated completion claim.
+- Vercel Ignored Build Step: **SETTING UPDATE ACCEPTED / READBACK AND LIVE BEHAVIOR UNVERIFIED** — no deployment triggered.
+- Recovery: **READ-ONLY RECOVERY POINT REHEARSED / FULL RESTORE REHEARSAL OPEN**.
+- Keep the application release gate closed. Next work: establish isolated persistent Auth identities and hosted browser UAT; correct the stale Migration 131 P27 evidence text with CI; prove all critical P27 slices or explicitly document safe external dependencies; verify the Vercel ignore command in dashboard and controlled non-Production behavior; complete restore/clone rehearsal before the recovery branch expires. No Production deployment until these gates are closed and deployment is explicitly authorized.

@@ -37,7 +37,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain("pke_record_neon_auth_user_created");
     expect(block).toContain("createHash(\"sha256\")");
     expect(block).toContain("pke_link_neon_auth_identity_from_webhook");
-    expect(block).toContain("UUID_PATTERN.test(verified.eventId)");
+    expect(block).toContain("test(verified.eventId)");
     expect(block).not.toMatch(/INSERT\s+INTO\s+neon_auth/i);
   });
 

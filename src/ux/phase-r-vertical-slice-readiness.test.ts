@@ -14,6 +14,8 @@ describe("P27 cross-role operational vertical-slice evidence",()=>{
  });
  it("does not claim port, customs, settlement or operational cross-document live E2E completion",()=>{
   for(const id of ["port-vessel-loading-tally","customs-permit-document-trace","quantity-cross-document-reconciliation","finance-obligation-cash-plan-reporting"])expect(P27_VERTICAL_SLICES.find(x=>x.id===id)?.status).toBe("partial");
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="pks-warehouse-receipt-to-lot")?.evidence).toMatch(/Production Migration 126 is now applied/i);
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="transporter-driver-checkpoint-handoff")?.evidence).toMatch(/Migrations 129\/130 are applied/i);
  });
  it("separates synthetic AIS capability from external provider licensing and bank execution",()=>{
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="ais-synthetic-feed-parser")?.status).toBe("pass");

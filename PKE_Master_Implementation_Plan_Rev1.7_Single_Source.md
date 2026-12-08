@@ -16274,3 +16274,32 @@ Direct Production read-only query:
 - Corrected the Migration 126 release verifier, contract test and workflow step label to accept both a valid prepared-only state and a checksum-verified approved/applied Production state. Updated the manifest's Production schema observation/disposition to match the actual applied column and ledger state.
 - The applied-state verifier requires owner approval, ledger ID 89, applied manifest status, checksum verification, validated constraint, unique index, guard trigger and Production schema observation. It does not weaken the prepared-state checks.
 - This is a release-evidence/test-contract correction only; no application runtime code or Production database data was changed in A38. New exact-main CI is required before marking the correction PASS.
+
+## PHASE A39 — Driver API/RLS alignment, isolated acceptance recovery, and exact-main regression (8 December 2026)
+
+### A. Defects found and corrected
+- Direct source-to-RLS audit found that Production Migration 130 exposed assigned-Driver SELECT at the database layer, but the real GET API routes still required logistics.view. The canonical Driver role has record_truck_trips, not project-wide logistics.view. Updated the Project permission guard to accept only the appropriate alternative permissions and retain request-scoped Project-role context; RLS continues to restrict Drivers to assigned trips and their own tracking events.
+- Updated real API acceptance to verify Driver GET assigned trips, trip detail, tracking-event list and per-trip event readback; the unassigned-trip negative case remains denied with HTTP 404.
+- Isolated acceptance provisioning initially failed because it attempted to rewrite permission UUIDs that are referenced by non-deferrable foreign keys in project_role_permissions and role_permissions. Corrected the provisioner to preserve database-local permission surrogate IDs and reconcile permission metadata by stable code. This does not weaken permission-code or role-allowlist validation.
+- Updated route-registry and migration contract assertions to match the corrected permission path and the Production-applied Migration 126 release state.
+
+### B. Exact-main CI and isolated acceptance evidence
+- Current main source/test head at this checkpoint: bb5b82935d870c29dab54e81c50cd1ee3b16b885.
+- Unit Tests workflow 47958744286: SUCCESS; 118/118 test files and 1,027/1,027 tests passed. Backend build, API typecheck, Docker build, frontend typecheck/build, P27 matrix, loopback Manual Trial browser acceptance and real private Object Storage PUT/HEAD/GET SHA-256 round-trip all passed.
+- Dependency Audit workflow 47958744164: SUCCESS.
+- Isolated Database Acceptance workflow 47958583965 on runtime-equivalent commit b590986670b54365f4b75f89fb5dc164c5d9af58: SUCCESS, 17/17 real API/RLS tests. This commit contains the same application runtime and acceptance API test code as current main; subsequent bb5b829 changes only contract-test expectations.
+- The acceptance workflow successfully provisioned the schema-only pke_acceptance database, applied checksum-pinned Migrations 126–130 to that isolated database, verified runtime role app_runtime_secure with no superuser/BYPASSRLS/CREATEDB/CREATEROLE privileges, and passed the real API smoke suite.
+- The 17 passing API tests include signed synthetic Auth webhook linking, Admin PM appointment-first governance, Buyer-to-Project creation, canonical role activation, Finance payment-execution denial, Funder share/revoke isolation, assigned Driver trip and tracking-event readback, independent review, Warehouse receipt and immutable inventory movement, all canonical role templates, SD-176 read scope and request-scoped RLS.
+- All acceptance fixture names remain SD- prefixed. Acceptance data is isolated in pke_acceptance; no Production business data was used as test input.
+
+### C. P27 evidence reconciliation
+- P27 remains 17 total / 4 PASS / 11 PARTIAL / 0 GAP / 0 BLOCKED / 2 OUT-OF-SCOPE. The status is intentionally not inflated by a passing subset.
+- Updated the Warehouse receipt, live API-to-Neon, and Driver/Transporter slice evidence to record the Production application of Migrations 126–130 and the newly passing Driver GET/readback acceptance.
+- The 11 partial slices remain open because Field Capture offline/conflict and employee device acceptance, production/QC, port/vessel/loading, customs issuer verification, cross-document quantity reconciliation, Finance reporting, task hand-off and persistent hosted multi-role UAT are not all proven as complete customer-facing API→Neon→frontend vertical slices.
+
+### D. Vercel and release boundary
+- Vercel project Node version changed from 26.x to 22.x, matching the Node runtime used by GitHub CI. This is a project configuration update only.
+- No Vercel deployment was initiated. Automatic Git-triggered Production attempts for documentation/test commits were CANCELED by the configured ignored-build-step gate; no new READY deployment was produced.
+- The public Production deployment remains on an older source SHA than current main. Current code is not yet deployed to the public domain.
+- Persistent Neon Auth identities for all training roles are still not proven in a dedicated hosted UAT environment. pke_acceptance uses signed synthetic JWT/API acceptance, not 94/102 real Neon Auth login accounts. Do not describe the acceptance users as ready-to-login hosted accounts.
+- Final handover remains IN PROGRESS — NOT 100% PASS until the 11 partial vertical slices are closed, persistent multi-role UAT is configured, recovery restore is rehearsed, and a final current-main deployment plus smoke test is completed under the owner's deployment/quota instruction.

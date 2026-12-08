@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.17 — independent release-gate audit, Neon/Vercel reconciliation, hosted UAT and recovery blockers
+# Master Implementation Plan Rev3.18 — independent release-gate audit, backend ignored-build risk and release blockers
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.17 (8 December 2026 — independently re-audited exact main d3e7d0fc3377e8ae4582637e6bb4834fc441632d; latest-main Unit Tests and Dependency Audit SUCCESS; runtime commit 477f016761aa353a6c75f030da0d423fd2637aec verified 119/119 test files, 1,029/1,029 tests and isolated API/RLS acceptance 18/18; Production Migration 131 approval pending)  
+**Revision:** 3.18 (8 December 2026 — independent Neon/Vercel/CI re-audit; release-gate addendum A45 records backend-only Ignored Build Step risk; runtime commit 477f016761aa353a6c75f030da0d423fd2637aec verified 119/119 test files, 1,029/1,029 tests and isolated API/RLS acceptance 18/18; Production Migration 131 approval pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16430,3 +16430,13 @@ Direct Production read-only query:
 8. Do not declare APPLICATION COMPLETE or BUSINESS PRODUCTION READY while any in-scope S1/S2 code defect, unproven critical vertical slice, migration approval gate, hosted Auth UAT, or recovery gate remains open.
 
 **A44 disposition:** CI and isolated API/RLS acceptance are verified PASS. Production Migration 131, hosted persistent multi-role UAT, 11 P27 partial slices, Neon branch reconciliation, restore rehearsal, and Vercel release configuration remain open. No Production migration, branch deletion, snapshot deletion, environment-variable mutation, or Vercel deployment was performed in A44.
+
+
+## A45 — Backend-only Git deployment cancellation risk and latest audit CI (8 December 2026)
+
+- Follow-up inspection of canceled Vercel deployment history found deployment for commit `b305b1864e22b62a27ada6f6a27da37973b11514` in `CANCELED` state with Vercel's Ignored Build Step error link. The exact commit changed only `src/index.ts` (backend runtime) and its related contract test. This proves a backend-runtime commit can reach a canceled Production deployment record; it raises a release-critical risk that the configured ignore command may be filtering backend-only changes.
+- The Vercel connector does not expose the exact Ignored Build Step command. Do not assume it is safe. Before release, inspect the Vercel dashboard command and verify that it triggers for changes to `src/**`, `api/**`, `migrations/**`, `frontend/**`, `vercel.json`, root/frontend package manifests and lockfiles, and relevant build scripts. If any runtime-relevant path is excluded, correct the ignore rule and verify the rule statically/with CI without initiating a Production deployment.
+- Root `vercel.json` currently runs the full `npm test` suite and dependency audit again inside the Vercel build, in addition to the CI gates. This is a build-duration/resource risk on the single permitted release deployment. Consider moving test/audit enforcement exclusively to required GitHub CI and keeping Vercel's build command to deterministic API compilation plus frontend production build; any change must be verified on GitHub CI before release.
+- Audit documentation commit `21eeb34485f946be3d97b6115a410328c89ecde8` triggered Vercel deployment record `dpl_HMFc68BhVfhJPxyabPFYkqiHmPj6`, which was CANCELED. No manual deployment was initiated.
+- For that documentation commit, Dependency Audit run `48023154198` completed SUCCESS. Unit Tests run `48023154270` was still IN_PROGRESS at the time of this addendum; do not report it as PASS until the completed conclusion is re-fetched. No isolated acceptance workflow is expected for this documentation-only change.
+- **A45 disposition:** backend-only deployment filtering is a newly elevated release blocker until the exact Vercel ignore command is inspected and shown to include every runtime-relevant path. Keep Production deployment disabled until this is closed.

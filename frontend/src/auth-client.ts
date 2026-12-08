@@ -79,6 +79,26 @@ export const authClient = {
     const { neonClient } = getNeon();
     return neonClient.useSession();
   },
+  signUp: {
+    email: async (args: { email: string; password: string; name: string; callbackURL?: string }) => {
+      if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Neon Auth sign-up tidak tersedia dalam Manual Trial Mode.' } };
+      const { neonClient } = getNeon();
+      const client: any = neonClient as any;
+      if (typeof client.signUp?.email !== 'function') {
+        return { data: null, error: { message: 'Neon Auth sign-up email tidak tersedia pada SDK ini.' } };
+      }
+      try {
+        return await client.signUp.email({
+          email: String(args.email || '').trim().toLowerCase(),
+          password: args.password,
+          name: String(args.name || '').trim(),
+          callbackURL: args.callbackURL,
+        });
+      } catch (e: any) {
+        return { data: null, error: { message: safeAuthMessage(e, 'Pendaftaran Admin UAT tidak dapat diproses.') } };
+      }
+    },
+  },
   signIn: {
     email: async (args: { email: string; password: string }) => {
       if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Gunakan pemilih akun pada Manual Trial Mode; autentikasi Neon tidak digunakan.' } };

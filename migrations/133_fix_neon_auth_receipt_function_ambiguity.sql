@@ -81,8 +81,4 @@ BEGIN
 END;
 $function$;
 
-INSERT INTO public.migration_history (filename, sha256, status)
-VALUES ('133_fix_neon_auth_receipt_function_ambiguity.sql', '__SHA256__', 'applied')
-ON CONFLICT (filename) DO NOTHING;
-
 COMMIT;

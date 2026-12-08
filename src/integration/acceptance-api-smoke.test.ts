@@ -437,6 +437,12 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const unassignedTrip = await owner.query("INSERT INTO public.truck_trips (project_id,transport_leg_id,driver_name,license_plate,status) VALUES ($1::uuid,$2::uuid,$3,$4,'scheduled') RETURNING id", [projectId, leg.rows[0].id, "SD-UNASSIGNED-DRIVER", "SD-TRK-UNASSIGNED"]);
     const hiddenTripCapture = await request("/api/v1/tracking-events", driver.token, { method: "POST", body: { truckTripId: unassignedTrip.rows[0].id, eventType: "departure", latitude: -1.2654, longitude: 116.8312, gpsAccuracy: 8, source: "SD-driver-device", idempotencyKey: "SD-TRACK-UNASSIGNED-" + randomUUID() } });
     expect(hiddenTripCapture.status).toBe(404);
+    const assignedTrips = await request("/api/v1/truck-trips?projectId=" + projectId, driver.token);
+    expect(assignedTrips.status, JSON.stringify(assignedTrips.body)).toBe(200);
+    expect(assignedTrips.body.truckTrips.map((row: any) => row.id)).toEqual([truckTripId]);
+    const assignedTripDetail = await request("/api/v1/truck-trips/" + truckTripId, driver.token);
+    expect(assignedTripDetail.status, JSON.stringify(assignedTripDetail.body)).toBe(200);
+    expect(assignedTripDetail.body.truckTrip.id).toBe(truckTripId);
     const driverPayload = { truckTripId, eventType: "departure", latitude: -1.2654, longitude: 116.8312, gpsAccuracy: 8, source: "SD-driver-device", captureTimestamp: new Date(Date.now() - 2000).toISOString(), notes: "SD driver own-event RLS readback", idempotencyKey: "SD-TRACK-DRIVER-" + randomUUID() };
     const driverCapture = await request("/api/v1/tracking-events", driver.token, { method: "POST", body: driverPayload });
     expect(driverCapture.status, JSON.stringify(driverCapture.body)).toBe(201);
@@ -444,6 +450,12 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const driverReplay = await request("/api/v1/tracking-events", driver.token, { method: "POST", body: driverPayload });
     expect(driverReplay.status).toBe(200);
     expect(driverReplay.body.idempotentReplay).toBe(true);
+    const ownEvents = await request("/api/v1/tracking-events?projectId=" + projectId, driver.token);
+    expect(ownEvents.status, JSON.stringify(ownEvents.body)).toBe(200);
+    expect(ownEvents.body.trackingEvents.map((row: any) => row.id)).toEqual([driverCapture.body.trackingEvent.id]);
+    const ownTripEvents = await request("/api/v1/tracking-events/trip/" + truckTripId, driver.token);
+    expect(ownTripEvents.status, JSON.stringify(ownTripEvents.body)).toBe(200);
+    expect(ownTripEvents.body.trackingEvents.map((row: any) => row.id)).toEqual([driverCapture.body.trackingEvent.id]);
     const payload = { truckTripId, eventType: "departure", latitude: -1.2655, longitude: 116.8313, gpsAccuracy: 8, source: "SD-acceptance-device", captureTimestamp: new Date(Date.now() - 1000).toISOString(), notes: "SD synthetic departure checkpoint", idempotencyKey: "SD-TRACK-" + randomUUID() };
     const captured = await request("/api/v1/tracking-events", maker.token, { method: "POST", body: payload });
     expect(captured.status, JSON.stringify(captured.body)).toBe(201);

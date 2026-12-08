@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.15 — Field Capture RLS fix, 18/18 isolated API acceptance and Production release gate
+# Master Implementation Plan Rev3.16 — exact-main CI/UAT green, SD fixture namespace cleanup, Production Migration 131 approval gate
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.15 (8 December 2026 — 119/119 test files, 1,029/1,029 tests and 18/18 isolated API/RLS acceptance passed on runtime commit 477f016761aa353a6c75f030da0d423fd2637aec; Production Migration 131 approval pending)  
+**Revision:** 3.16 (8 December 2026 — exact main commit 4baf32d23d51ddbe467ec1c28d101a6f89827a99: 119/119 test files, 1,029/1,029 tests, Dependency Audit SUCCESS, and isolated API/RLS acceptance 18/18; Production Migration 131 approval pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16365,3 +16365,22 @@ Direct Production read-only query:
 - P27 vertical-slice matrix remains 4 PASS, 11 PARTIAL, 0 GAP, 0 BLOCKED, 2 OUT-OF-SCOPE. Field Capture remains PARTIAL for end-to-end evidence upload-to-sync, offline recovery/conflict UX, and employee/mobile UAT. Persistent multi-role Vercel login UAT remains unproven; isolated API/RLS acceptance uses synthetic JWTs, not persistent Neon Auth accounts.
 - Other PARTIAL slices still require complete hosted or cross-module evidence for Production/Packing/QC, Port/Vessel/Loading, Customs issuer verification, cross-document quantity reconciliation, Finance reporting, task correction/handoff, and persistent multi-role UAT. Commercial AIS licensing and bank payment execution remain OUT-OF-SCOPE.
 - Production Migration 131 remains prepared and UAT-verified only. Production application requires owner approval of the exact SQL SHA-256 above; no Production migration was executed in this revision.
+
+
+## A43 — exact-main CI/UAT confirmation and Production synthetic namespace cleanup (2026-12-08)
+
+### Latest mainline verification
+- Exact main commit: \`4baf32d23d51ddbe467ec1c28d101a6f89827a99\`.
+- Unit Tests workflow \`47973528520\`: SUCCESS; 119/119 test files and 1,029/1,029 tests passed. Backend and frontend typecheck/build, Docker build, browser Manual Trial, and real private Object Storage round-trip all passed.
+- Dependency Audit workflow \`47973528580\`: SUCCESS.
+- Isolated Database Acceptance workflow \`47973528569\`: SUCCESS; Migration 126–131 applied only to \`pke_acceptance\`; API/RLS smoke **18/18 passed**. Field Capture operational-role submission, replay/conflict handling, own-scope read, and independent PM review passed.
+- The P27 evidence-only assertion mismatch on the preceding documentation commit was corrected; exact main CI is green.
+
+### Production synthetic-data label hygiene
+- Production \`neondb\` contained 23 unlinked synthetic fixture users with \`@fixture.invalid\` addresses and 2 legacy \`[TEST FIXTURE]\` projects whose display names did not carry the requested \`SD-\` prefix.
+- Updated only those 23 synthetic user display names and 2 synthetic project names to start with \`SD-\`. User IDs, project IDs, role memberships, project relationships, and email addresses were not changed. The non-fixture user was not touched.
+- Post-update verification: 23/23 fixture users have \`SD-\` display names; 0 unprefixed fixture users; all 3 Production project names start with \`SD-\`. Production row counts remain 3 projects, 24 users, 1 truck trip, 2 tracking events, and 1 warehouse receipt.
+
+### Unchanged release gate
+- Migration 131 SHA-256 remains \`7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d\`; it is UAT-applied and verified only. Production Field Capture INSERT RLS remains unchanged until owner approval of this exact hash.
+- Vercel remains undeployed from the latest main source. The latest visible deployment was cancelled by the Ignored Build Step gate; this is distinct from proof of Hobby quota exhaustion. No manual deployment was started.

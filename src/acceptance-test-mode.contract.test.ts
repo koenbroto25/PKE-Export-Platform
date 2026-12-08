@@ -119,7 +119,7 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(workflow).toContain('      - "scripts/test-db/**"');
     expect(workflow).toContain("github.event_name == 'push'");
     expect(workflow).toContain("cancel-in-progress: false");
-    expect(workflow).not.toMatch(/^\\s{2}pull_request:/m);
+    expect(workflow).not.toMatch(/^\s{2}pull_request:/m);
     expect(workflow).toContain("PKE_ACCEPTANCE_SOURCE_DATABASE_URL");
     expect(workflow).toContain("PKE_ACCEPTANCE_OWNER_DATABASE_URL");
     expect(workflow).toContain("PKE_ACCEPTANCE_RUNTIME_DATABASE_URL");

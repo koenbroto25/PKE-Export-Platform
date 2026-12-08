@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.23 — Persistent Auth UAT isolated Neon branch provisioned
+# Master Implementation Plan Rev3.24 — Persistent Auth UAT bootstrap pre-provisioned; Preview endpoint pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.23 (8 December 2026 — Isolated persistent Neon Auth UAT branch, sanitized fixture identities, Preview-only environment)  
+**Revision:** 3.24 (8 December 2026 — Isolated UAT first-Admin pre-provisioning and bootstrap audit; persistent Auth/Preview acceptance still pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16591,7 +16591,28 @@ Direct Production read-only query:
 
 ### 5. Remaining bootstrap steps
 - PKE frontend has no public self-sign-up flow. Initial user provisioning is Admin-only: Admin UI calls `/api/v1/admin/users/provision`, uses Neon Auth Admin `createUser`, and relies on the signed `user.created` webhook before password-reset invitation.
-- A first UAT Platform Admin mailbox that the owner can access is required to bootstrap the initial persistent Admin identity and receive its password-setup/reset link. Do not guess or reuse a Production email identity. The Neon tool's Auth user creation action creates an identity without a password; it is not a substitute for password setup.
+- The user confirmed `koenbroto@gmail.com` is the existing Production Super Admin mailbox and explicitly authorized using the same mailbox for a separate UAT Auth identity. Production identity `bdd0ac87-3c90-4759-a85b-7e10ccf5803b` remains unchanged and is not copied into UAT. The UAT PKE row is a separate identity target. The Neon tool's Auth user creation action creates an identity without a password; it is not a substitute for password setup.
 - After a controlled Preview deployment is available, set Neon Auth webhook URL to that Preview API endpoint and enable both `user.before_create` and `user.created`; only then set Preview env flags `NEON_AUTH_WEBHOOK_ENABLED=true` and `NEON_AUTH_ADMIN_PROVISIONING_READY=true`. Do not point the UAT webhook at the Production Vercel alias.
 - Provision the initial Admin, complete password setup, verify persistent login/logout/session renewal and `GET /api/v1/me`, then provision PM, Master of Loading, Finance, Buyer, Warehouse, Checker, Field Manager, Transporter, Driver and Funder accounts through the Admin workflow. Confirm exact Neon Auth ID ↔ PKE user mapping, role isolation, and RLS per persona.
-- The branch is ready for isolated Auth configuration and fixture work, but **persistent browser login has not yet passed**. No account has been created or signed in. Keep Production unchanged and deployment disabled until a separate Preview endpoint is available.
+- The UAT PKE Admin account row has been created as a pending, inactive record with `neon_auth_user_id=NULL`, a pending `admin_user_provisioned` approval event, and an explicit `audit_events` record. The pre-provision predicate now returns true for the confirmed mailbox. No Neon Auth identity or session has yet been created; no login has occurred.
+- The branch remains unprotected because Neon rejected branch protection under the current plan. It remains isolated and non-default. Do not expose the UAT Auth webhook until a Preview API endpoint is available.
+
+## A51 — First Admin UAT bootstrap pre-provisioning (8 December 2026)
+
+### Verified and executed
+- Re-verified Production mailbox mapping read-only: `koenbroto@gmail.com` maps to the existing active Production Admin row and existing Neon Auth identity. No Production records were modified.
+- Re-verified UAT branch `pke-persistent-auth-uat-20261208` (`br-silent-shadow-b3oyv0t0`) is `ready`, non-default, parented to Production, and `protected=false` (plan restriction). Auth remains `better_auth`, email/password enabled, public sign-up disabled, trusted origin only `http://localhost:5173`, shared Neon Auth email sender, and webhook disabled with no URL/events.
+- Created separate UAT PKE user row `dbfba38c-e44e-4a78-812e-7c7d36f7fa1b` for the confirmed mailbox with role `admin`, `is_active=false`, `password_hash=NULL`, and `neon_auth_user_id=NULL`. This is a UAT-only pending account; it is not a copy of the Production identity.
+- Added pending `approval_events` action `admin_user_provisioned` with synthetic fixture Admin as the approving actor, plus `audit_events` action `user.bootstrap_preprovisioned`. Verified `pke_is_preprovisioned_email('koenbroto@gmail.com')=true` and exactly one pending provisioning event.
+- No Neon Auth user was created because the webhook receiver is not deployed; creating an identity now would risk an unlinked/orphaned identity because the signed `user.created` callback cannot be delivered and replayed safely. No password, session, or login has been created.
+- Verified Vercel Preview environment contains the eight UAT-only keys from A50. Both `NEON_AUTH_WEBHOOK_ENABLED` and `NEON_AUTH_ADMIN_PROVISIONING_READY` remain `false`. Production envs unchanged. Vercel project remains `live=false`; latest connected-main deployment is CANCELED. No deployment was started because the existing quota/production-deployment constraint remains in force.
+- Latest GitHub commit `ea1abaefdbb5d9e4b766e56ad54c09638cfb209e` has `Dependency Audit Evidence` and `Unit Tests` successful. These checks do not prove hosted persistent Auth or multi-role browser acceptance.
+
+### Remaining acceptance gates
+1. Produce a dedicated Preview deployment from `main` using Preview target (not Production), after deployment quota is available or explicitly cleared; establish exact Preview URL and confirm runtime resolves the UAT branch.
+2. Add the exact Preview origin to Neon Auth trusted origins and configure webhook URL to that Preview API endpoint only; enable `user.before_create` and `user.created` after endpoint smoke tests.
+3. Enable the two Preview env flags only after the webhook and identity-linking round trip pass. Create the Neon Auth identity for the pending Admin, complete password setup by the supported invitation/reset flow, then verify exact Auth-ID ↔ PKE-ID linkage.
+4. Run hosted persistent login, logout, session renewal, `/api/v1/me`, authorization, and RLS tests. Provision remaining role identities through Admin workflow and execute multi-role browser UAT. No synthetic identities in Production.
+5. Reconcile the legacy `loading_manager` fixture with the current Master of Loading role before marking role coverage complete.
+6. Update this master plan with CI and hosted UAT evidence; do not mark persistent Auth complete until every gate passes.
+

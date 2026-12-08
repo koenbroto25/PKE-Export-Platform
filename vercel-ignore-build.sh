@@ -31,7 +31,7 @@ compare_json="$(curl -fsSL "$compare_url")" || {
   exit 1
 }
 
-if grep -Eq '"filename": "(src/|api/|migrations/|frontend/|scripts/|package|vercel\.json)' <<< "$compare_json"; then
+if grep -Eq '"filename"[[:space:]]*:[[:space:]]*"(src/|api/|migrations/|frontend/|scripts/|package|vercel\\.json)' <<< "$compare_json"; then exit 1; fi
   echo "PKE: runtime/build input changed; proceed with build."
   exit 1
 fi

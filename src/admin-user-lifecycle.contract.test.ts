@@ -62,6 +62,10 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("BootstrapFirstAdminPage");
     expect(APP).toContain("authClient.signUp.email");
     expect(APP).toContain("Selesaikan bootstrap Admin UAT");
+    expect(APP).toContain("VITE_PKE_PERSISTENT_AUTH_UAT === 'true'");
+    expect(APP).toContain("persistentAuthUatUiEnabled ? <BootstrapFirstAdminPage");
+    expect(APP).toContain("persistentAuthUatUiEnabled && <Link");
+
   });
 
   it("requires an Admin for global activation and delegates eligibility/audit checks to SQL", () => {

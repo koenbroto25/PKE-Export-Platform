@@ -15,6 +15,16 @@ export const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.n
 export const EXPECTED_PORT = 5432;
 export const EXPECTED_DATABASE = "neondb";
 export const EXPECTED_RUNTIME_USER = "app_runtime_secure";
+export const PERSISTENT_AUTH_UAT_TARGET = {
+  projectId: "purple-base-63944903",
+  branchId: "br-silent-shadow-b3oyv0t0",
+  branchName: "pke-persistent-auth-uat-20261208",
+  host: "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech",
+  database: "neondb",
+  port: 5432,
+  runtimeUser: "app_runtime_secure",
+  gitBranch: "main",
+};
 export const F0_VALIDATION_TARGET = {
   projectId: "purple-base-63944903",
   branchId: "br-soft-fog-b3zi4c2x",
@@ -67,6 +77,7 @@ function push(problems, code, message) { problems.push({ code, message }); }
 export function validateSingleBranchDatabaseUrl(rawUrl, env = {}, nowMs = Date.now()) {
   const problems = [];
   const validationFlag = typeof env.PKE_F0_VALIDATION_BRANCH === "string" ? env.PKE_F0_VALIDATION_BRANCH.trim() : "";
+  const persistentUatFlag = typeof env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "string" ? env.PKE_PERSISTENT_AUTH_UAT_BRANCH.trim() : "";
   let target = {
     projectId: EXPECTED_PROJECT_ID,
     branchId: EXPECTED_BRANCH_ID,
@@ -79,8 +90,20 @@ export function validateSingleBranchDatabaseUrl(rawUrl, env = {}, nowMs = Date.n
   };
 
   if (env.VERCEL_ENV === "preview") {
-    if (!validationFlag) {
-      push(problems, "PREVIEW_DATABASE_TARGET_REQUIRED", "Vercel Preview must use the explicitly approved temporary F0 validation branch; Production database access from Preview is denied.");
+    if (validationFlag && persistentUatFlag === "true") {
+      push(problems, "MULTIPLE_PREVIEW_DATABASE_EXCEPTIONS", "Only one explicitly approved Preview database exception may be active.");
+    } else if (persistentUatFlag === "true") {
+      if (
+        env.VERCEL_GIT_COMMIT_REF === PERSISTENT_AUTH_UAT_TARGET.gitBranch &&
+        env.NEON_PROJECT_ID === PERSISTENT_AUTH_UAT_TARGET.projectId &&
+        env.NEON_BRANCH_ID === PERSISTENT_AUTH_UAT_TARGET.branchId
+      ) {
+        target = { ...PERSISTENT_AUTH_UAT_TARGET, mode: "persistent-auth-uat-preview" };
+      } else {
+        push(problems, "PERSISTENT_AUTH_UAT_EXCEPTION_REJECTED", "The persistent Auth UAT database is restricted to its exact Neon project/branch and the main Vercel Preview deployment.");
+      }
+    } else if (!validationFlag) {
+      push(problems, "PREVIEW_DATABASE_TARGET_REQUIRED", "Vercel Preview must use an explicitly approved isolated validation branch; Production database access from Preview is denied.");
     } else if (
       validationFlag === F0_VALIDATION_TARGET.branchName &&
       env.VERCEL_GIT_COMMIT_REF === F0_VALIDATION_TARGET.gitBranch &&
@@ -90,8 +113,13 @@ export function validateSingleBranchDatabaseUrl(rawUrl, env = {}, nowMs = Date.n
     } else {
       push(problems, "F0_VALIDATION_EXCEPTION_REJECTED", "The temporary F0 database exception is restricted to the named Vercel Preview branch and expires automatically.");
     }
-  } else if (validationFlag) {
-    push(problems, "F0_VALIDATION_PREVIEW_ONLY", "The temporary F0 validation database exception is Preview-only and cannot be used by Production or Development.");
+  } else {
+    if (validationFlag) {
+      push(problems, "F0_VALIDATION_PREVIEW_ONLY", "The temporary F0 validation database exception is Preview-only and cannot be used by Production or Development.");
+    }
+    if (persistentUatFlag === "true") {
+      push(problems, "PERSISTENT_AUTH_UAT_PREVIEW_ONLY", "The persistent Auth UAT database exception is Preview-only and cannot be used by Production or Development.");
+    }
   }
 
   for (const key of FORBIDDEN_ENV_VARS) {
@@ -231,7 +259,7 @@ export async function runPreflight(options = {}) {
   const env = options.env || process.env;
   const rawUrl = env[DATABASE_URL_ENV];
   const validation = validateSingleBranchDatabaseUrl(rawUrl, env);
-  if (!validation.ok) return { ok: false, blocked: true, mode: "single-production", stage: "url_validation", problems: validation.problems };
+  if (!validation.ok) return { ok: false, blocked: true, mode: validation.mode, stage: "url_validation", problems: validation.problems };
   let db = { ok: true, problems: [], facts: null };
   if (options.skipDbProof !== true) {
     db = await verifyDatabaseIdentityAndPrivileges(rawUrl, options.timeoutMs || 15000);

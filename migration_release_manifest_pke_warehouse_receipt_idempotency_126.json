@@ -53,13 +53,14 @@
   "safety": "Migration 126 applied to Production after explicit owner approval. Existing receipt preserved. No payment execution, business-row insertion, user changes, or Vercel deployment.",
   "production_schema_observation": {
     "observed_on": "2026-12-08",
-    "status": "idempotency_key_column_absent",
+    "status": "idempotency_key_column_present",
     "table": "public.warehouse_receipts",
     "existing_row_count": 1,
-    "migration_history_recorded": false,
-    "owner_approval_status": "not_requested",
+    "migration_history_recorded": true,
+    "owner_approval_status": "approved",
     "disposition": "Production warehouse_receipts contains one pre-existing verified receipt linked to [TEST FIXTURE] PKE Alpha Export Project (fixture ticket FIXTURE-WB-ALPHA-001). idempotency_key remains absent. Preserve this record; Migration 126 remains prepared only until exact owner approval.",
-    "existing_rows_are_preexisting_test_fixtures": true
+    "existing_rows_are_preexisting_test_fixtures": true,
+    "production_ledger_id": 89
   },
   "acceptance_run": {
     "run_id": 47946044462,

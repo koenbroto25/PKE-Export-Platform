@@ -9,24 +9,37 @@ const migration = manifest.migrations?.[0];
 const sqlPath = path.join(root, "migrations", migration?.filename || "");
 const fail = (message) => { console.error("BLOCKED: " + message); process.exit(1); };
 
-if (manifest.production_application !== "not_authorized" ||
-    manifest.owner_approval?.status !== "not_requested" ||
+const preparedState =
+  manifest.production_application === "not_authorized" &&
+  manifest.owner_approval?.status === "not_requested" &&
+  migration?.status === "prepared" &&
+  migration?.application_status === "not_applied" &&
+  manifest.production_schema_observation?.status === "idempotency_key_column_absent" &&
+  manifest.production_schema_observation?.migration_history_recorded === false;
+const appliedState =
+  manifest.production_application === "applied" &&
+  manifest.owner_approval?.status === "approved" &&
+  Boolean(manifest.owner_approval?.approved_at) &&
+  migration?.status === "applied" &&
+  migration?.application_status === "applied" &&
+  migration?.production_ledger_id === 89 &&
+  manifest.production_schema_observation?.status === "idempotency_key_column_present" &&
+  manifest.production_schema_observation?.migration_history_recorded === true &&
+  manifest.production_schema_observation?.owner_approval_status === "approved" &&
+  manifest.production_post_apply_verification?.sha256_verified === true &&
+  manifest.production_post_apply_verification?.validated_check_constraint === true &&
+  manifest.production_post_apply_verification?.project_scoped_unique_index === true &&
+  manifest.production_post_apply_verification?.before_insert_guard_trigger === true;
+if ((!preparedState && !appliedState) ||
     manifest.uat_application?.status !== "applied_and_verified" ||
     manifest.uat_application?.database !== "pke_acceptance" ||
     manifest.uat_application?.sha256_verified !== true) {
-  fail("Migration 126 must remain unapplied to Production and verified only in isolated pke_acceptance.");
+  fail("Migration 126 manifest must describe either a valid prepared-only state or the verified approved Production-applied state.");
 }
 if (manifest.migrations?.length !== 1 ||
     migration?.migration_number !== 126 ||
-    migration?.status !== "prepared" ||
-    migration?.application_status !== "not_applied" ||
     migration?.source_sha_verified !== true) {
-  fail("Prepared migration manifest state is invalid.");
-}
-if (manifest.production_schema_observation?.status !== "idempotency_key_column_absent" ||
-    manifest.production_schema_observation?.migration_history_recorded !== false ||
-    manifest.production_schema_observation?.owner_approval_status !== "not_requested") {
-  fail("Production schema observation or authorization state is invalid.");
+  fail("Migration 126 migration metadata is invalid.");
 }
 if (!fs.existsSync(sqlPath)) fail("Migration 126 SQL is missing.");
 const sql = fs.readFileSync(sqlPath, "utf8");
@@ -53,4 +66,4 @@ for (const required of [
 ]) {
   if (!sql.includes(required)) fail("Migration 126 is missing required clause: " + required);
 }
-console.log("PASS: Migration 126 checksum, project-scoped uniqueness and prepared-only guard verified.");
+console.log("PASS: Migration 126 checksum, transaction, project-scoped uniqueness and release-state guard verified.");

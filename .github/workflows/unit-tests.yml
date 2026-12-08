@@ -68,7 +68,7 @@ jobs:
         run: npm run verify:p36:118
       - name: Verify prepared P36 Migration 119 tracking-event type package
         run: npm run verify:p36:119
-      - name: Verify prepared PKE Migration 126 warehouse receipt idempotency package
+      - name: Verify PKE Migration 126 release package
         run: node scripts/verify-warehouse-receipt-idempotency-126-release-package.mjs
       - name: Verify applied Buyer document Migration 120 Production release pin
         run: npm run verify:buyer-documents-120

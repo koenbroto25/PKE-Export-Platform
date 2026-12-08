@@ -8,16 +8,17 @@ const sql = readFileSync(join(root, "migrations/126_warehouse_receipt_idempotenc
 const manifest = JSON.parse(readFileSync(join(root, "migration_release_manifest_pke_warehouse_receipt_idempotency_126.json"), "utf8"));
 const verifier = readFileSync(join(root, "scripts/verify-warehouse-receipt-idempotency-126-release-package.mjs"), "utf8");
 
-describe("Migration 126 prepared warehouse receipt idempotency package", () => {
-  it("records a prepared-only, unauthorized release state", () => {
-    expect(manifest.production_application).toBe("not_authorized");
-    expect(manifest.owner_approval.status).toBe("not_requested");
+describe("Migration 126 warehouse receipt idempotency release package", () => {
+  it("records the explicitly approved and verified Production application", () => {
+    expect(manifest.production_application).toBe("applied");
+    expect(manifest.owner_approval).toMatchObject({ status: "approved", approval_reference: "SETUJU 126–130" });
     expect(manifest.uat_application.status).toBe("applied_and_verified");
     expect(manifest.migrations[0]).toMatchObject({
       migration_number: 126,
       filename: "126_warehouse_receipt_idempotency.sql",
-      status: "prepared",
-      application_status: "not_applied",
+      status: "applied",
+      application_status: "applied",
+      production_ledger_id: 89,
       source_sha_verified: true
     });
   });
@@ -46,11 +47,12 @@ describe("Migration 126 prepared warehouse receipt idempotency package", () => {
     expect(sql).not.toMatch(/^\s*(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/im);
   });
 
-  it("requires owner approval and preflight before any database application", () => {
-    expect(sql).toContain("PREPARED ONLY");
+  it("records the approved Production schema result and preserved legacy receipt", () => {
+    expect(manifest.production_schema_observation.status).toBe("idempotency_key_column_present");
+    expect(manifest.production_schema_observation.migration_history_recorded).toBe(true);
+    expect(manifest.production_schema_observation.owner_approval_status).toBe("approved");
+    expect(manifest.production_post_apply_verification.existing_receipt_preserved).toBe(true);
+    expect(manifest.production_post_apply_verification.existing_receipt_rows).toBe(1);
     expect(sql).toContain("PRE-APPLY READ-ONLY PREFLIGHT");
-    expect(sql).toContain("ROLLBACK (only with separate approval");
-    expect(manifest.production_schema_observation.status).toBe("idempotency_key_column_absent");
-    expect(manifest.production_schema_observation.existing_row_count).toBe(1);
   });
 });

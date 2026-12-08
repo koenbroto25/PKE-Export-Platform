@@ -16633,3 +16633,32 @@ Direct Production read-only query:
 - Verified on commit `8c4fd9683fcea8918602c87d4fca2600eeddb9fd`: Vercel executed `bash vercel-ignore-build.sh`, printed `PKE: documentation-only/non-runtime commit; skip build.`, and canceled the deployment because the Ignored Build Step returned exit code 0. No `vercel build` step followed. This is an ignored deployment, not a successful application deployment.
 - Prior production-target deployment attempts `dpl_6z8WRTxKs4XpUiwdyoMzk5DppsYw` and `dpl_49NTb5cQ3k1kY6ACLXRz1PyxjdiD` were manually canceled immediately. The later `dpl_5NHYmvdXGRai3ZopDAg4xV73rpdz` was automatically skipped by the ignore rule. No Production release occurred.
 - This verifies only docs-only skip behavior. Runtime commits must still build; dedicated UAT Preview deployment remains intentionally unattempted while quota/deployment restriction is in force.
+
+
+## A54 — CI evidence refreshed; isolated Auth UAT and deployment gate revalidated (8 December 2026)
+
+### 1. Current main commit CI — FACT, VERIFIED
+- Commit: `bfe3bb5f537816b52355e6f0f6acb4f1dbeca32c`.
+- GitHub Actions run `48067243987` (Unit Tests, run 5043): completed SUCCESS. Its single `unit` job completed every listed step successfully, including offline security/unit tests, connected P22 export lifecycle backtest, P23 UX gap matrix, P19 assurance contracts, migration/release-gate checks, P24 AI benchmark, P25 security matrix, P27 operational vertical-slice matrix, backend build/typecheck, Docker build, frontend typecheck/build, loopback Playwright Manual Trial, and private Neon Object Storage PUT/HEAD/GET checksum round-trip.
+- GitHub Actions run `48067243889` (Dependency Audit Evidence, run 3390): completed SUCCESS. Audit job completed root and frontend production dependency audits and uploaded audit evidence.
+- GitHub combined status for this commit reports Vercel context SUCCESS. This is not evidence of an application deployment; see below.
+
+### 2. Vercel docs-only skip — FACT, VERIFIED
+- Deployment record `dpl_6eDc6MtnRrWYiWDb7ogawqAEYmC2` for commit `bfe3bb5` is CANCELED with target Production.
+- Its build event log proves `bash vercel-ignore-build.sh` ran, printed `PKE: documentation-only/non-runtime commit; skip build.`, and Vercel canceled because the Ignored Build Step returned exit code 0. No application build or release followed.
+- This is a successful documentation-only build skip, not a successful app build, Preview deployment, or Production release. The Git integration still creates a deployment record; continue monitoring/canceling unintended Production-target records until the dedicated Preview process is used.
+
+### 3. Isolated Auth UAT recheck — FACT, VERIFIED
+- Neon branch `pke-persistent-auth-uat-20261208` / `br-silent-shadow-b3oyv0t0` remains READY, non-default, parented to Production at LSN `0/107B2A40`, and unprotected due plan restriction.
+- Neon Auth provider is `better_auth`; email/password enabled, public sign-up disabled, trusted origin only `http://localhost:5173`, webhook disabled with no events.
+- Read-only counts: `neon_auth.user=0`, `neon_auth.session=0`, pending inactive UAT Admin row for the confirmed mailbox = 1, fixture users = 24, synthetic projects = 3.
+- Vercel Preview variables still include the UAT branch database/auth settings. Both `NEON_AUTH_WEBHOOK_ENABLED` and `NEON_AUTH_ADMIN_PROVISIONING_READY` remain `false`. Production environment variables were not changed by this recheck.
+- The pending Admin is not yet a Neon Auth identity and has no password/session. Do not create an identity until the isolated Preview API callback endpoint is deployed and signed webhook delivery plus PKE identity linking are tested.
+
+### 4. Release disposition and remaining work
+- **PASS:** current main commit unit/regression/build/loopback acceptance suite and dependency audit.
+- **PASS:** docs-only Vercel ignore behavior for the current documentation commit.
+- **PARTIAL / BLOCKED_EXTERNAL:** persistent hosted Neon Auth bootstrap and multi-role browser UAT, because no dedicated Preview API deployment/URL exists. The Vercel deployment quota/restriction remains in force and no user override was given.
+- **NOT RELEASE-READY:** no hosted persistent Auth login, session renewal, role-provisioning round trip, or multi-role RLS browser acceptance has been demonstrated on the current candidate.
+- Safe next sequence when deployment capacity is available: create a Preview-target deployment only; verify it uses the isolated UAT Neon branch; add that exact Preview origin to UAT trusted origins; configure the Neon Auth webhook to that Preview API only; smoke-test signed `user.before_create` and `user.created`; then enable the two Preview flags, provision the pending Admin, complete password setup, and run persistent multi-role acceptance.
+- Do not deploy to Production, mutate Production Auth, add synthetic identities to Production, or mark Application Complete until these hosted acceptance gates and remaining P27 partial vertical slices have evidence.

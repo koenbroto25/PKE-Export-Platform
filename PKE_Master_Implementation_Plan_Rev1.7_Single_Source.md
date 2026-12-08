@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.14 — exact-main CI green, 17/17 API acceptance and Production release gate
+# Master Implementation Plan Rev3.15 — Field Capture RLS fix, 18/18 isolated API acceptance and Production release gate
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.13 (8 December 2026 — 1,027/1,027 tests green on exact application commit; 17/17 real API/RLS acceptance on runtime-equivalent commit; Production release authorization pending)  
+**Revision:** 3.15 (8 December 2026 — 119/119 test files, 1,029/1,029 tests and 18/18 isolated API/RLS acceptance passed on runtime commit 477f016761aa353a6c75f030da0d423fd2637aec; Production Migration 131 approval pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16341,25 +16341,25 @@ Direct Production read-only query:
 ## A42 — Field Capture operational RLS alignment, isolated API UAT, and Vercel/Neon release audit (2026-12-08)
 
 ### Mainline implementation and evidence
-- Mainline commit under test: \`477f016761aa353a6c75f030da0d423fd2637aec\`; all work remained on \`main\`.
-- Fixed a real Field Capture permission mismatch: the API accepts \`project.tasks.update\`, \`logistics.update\`, \`operations.update\`, \`record_truck_trips\`, and \`verify_checkpoints\`, while the existing INSERT RLS policy accepted only \`project.tasks.update\`. This blocked operational roles such as \`field_manager\` after API authorization.
-- Prepared Migration 131 \`131_field_capture_operational_write_rls_alignment.sql\`, SHA-256 \`7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d\`. The policy now aligns with the API permission set while preserving actor identity, active project-role, assigned work-item, and open-task checks.
-- Migration 131 was applied and verified only in \`pke_acceptance\`; it was not applied to Production \`neondb\`.
-- Acceptance workflow now runs on \`main\` only when runtime, migration, package, or acceptance-runner paths change; manual dispatch requires explicit confirmation. The workflow provisions and migrates only the separate \`pke_acceptance\` database.
+- Mainline commit under test: `477f016761aa353a6c75f030da0d423fd2637aec`; all work remained on `main`.
+- Fixed a real Field Capture permission mismatch: the API accepts `project.tasks.update`, `logistics.update`, `operations.update`, `record_truck_trips`, and `verify_checkpoints`, while the existing INSERT RLS policy accepted only `project.tasks.update`. This blocked operational roles such as `field_manager` after API authorization.
+- Prepared Migration 131 `131_field_capture_operational_write_rls_alignment.sql`, SHA-256 `7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d`. The policy now aligns with the API permission set while preserving actor identity, active project-role, assigned work-item, and open-task checks.
+- Migration 131 was applied and verified only in `pke_acceptance`; it was not applied to Production `neondb`.
+- Acceptance workflow now runs on `main` only when runtime, migration, package, or acceptance-runner paths change; manual dispatch requires explicit confirmation. The workflow provisions and migrates only the separate `pke_acceptance` database.
 
 ### Isolated UAT and CI results
-- GitHub Isolated Database Acceptance run \`47972434760\`: Migration 126–131 applied successfully to \`pke_acceptance\`; real API/RLS acceptance **18/18 passed**. New Field Capture scenario proves assigned Field Manager submission, idempotent replay, changed-payload conflict rejection, own-scope read, denial of reviewer privilege to the maker, and independent PM review.
-- GitHub Unit Tests run \`47972434778\`: **119/119 test files and 1,029/1,029 tests passed**; backend typecheck/build, Docker build, frontend typecheck/build, and browser Manual Trial passed.
+- GitHub Isolated Database Acceptance run `47972434760`: Migration 126–131 applied successfully to `pke_acceptance`; real API/RLS acceptance **18/18 passed**. New Field Capture scenario proves assigned Field Manager submission, idempotent replay, changed-payload conflict rejection, own-scope read, denial of reviewer privilege to the maker, and independent PM review.
+- GitHub Unit Tests run `47972434778`: **119/119 test files and 1,029/1,029 tests passed**; backend typecheck/build, Docker build, frontend typecheck/build, and browser Manual Trial passed.
 - Browser Manual Trial verified 42 role dashboard renders, Buyer/Supplier/Funder scopes, synthetic Field Capture receipt, Transporter/Driver/Checker sequence, Warehouse receipt tolerance, QC-to-PM hand-off, Buyer Trial isolation, and final-logout reset of in-memory synthetic data.
 - Private Object Storage real provider PUT/HEAD/GET SHA-256 round-trip passed; test object cleanup passed.
-- Dependency Audit workflow run \`47972434772\` succeeded.
+- Dependency Audit workflow run `47972434772` succeeded.
 
 ### Neon and Vercel configuration audit
-- \`pke_acceptance\` is a separate database on the existing Production Neon branch, not a new Neon branch. The UAT workflow uses schema-only provisioning and synthetic \`SD-\` records; it does not apply UAT migrations to \`neondb\`.
+- `pke_acceptance` is a separate database on the existing Production Neon branch, not a new Neon branch. The UAT workflow uses schema-only provisioning and synthetic `SD-` records; it does not apply UAT migrations to `neondb`.
 - Production row counts remained unchanged after UAT: 3 projects, 24 users, 1 truck trip, 2 tracking events, and 1 warehouse receipt. Production Field Capture INSERT RLS remains on the pre-131 policy until separately approved.
-- Production Neon Auth is enabled on \`neondb\`; the Vercel \`VITE_NEON_AUTH_URL\` matches the Neon Auth base URL, the verified Production domain is in trusted origins, and the \`user.created\` webhook points to the verified Production origin. Sensitive environment values remain masked and were not copied into this plan.
-- Vercel project uses Node 22 and has Production environment keys configured. Preview still contains 27 branch-scoped entries tied to obsolete Git branches \`f1/project-scoped-cob-20261119\` and \`phase0/reconcile-source-20261117\`; no current UAT uses them. The available Vercel connector does not expose a safe environment-variable deletion action, so these were left unchanged.
-- Vercel team is on Hobby. The latest visible current-main deployment is \`CANCELED\` by the Ignored Build Step gate; this status does not prove quota exhaustion. Exact account usage/reset information was not available through the connector. No manual Vercel deployment was started.
+- Production Neon Auth is enabled on `neondb`; the Vercel `VITE_NEON_AUTH_URL` matches the Neon Auth base URL, the verified Production domain is in trusted origins, and the `user.created` webhook points to the verified Production origin. Sensitive environment values remain masked and were not copied into this plan.
+- Vercel project uses Node 22 and has Production environment keys configured. Preview still contains 27 branch-scoped entries tied to obsolete Git branches `f1/project-scoped-cob-20261119` and `phase0/reconcile-source-20261117`; no current UAT uses them. The available Vercel connector does not expose a safe environment-variable deletion action, so these were left unchanged.
+- Vercel team is on Hobby. The latest visible current-main deployment is `CANCELED` by the Ignored Build Step gate; this status does not prove quota exhaustion. Exact account usage/reset information was not available through the connector. No manual Vercel deployment was started.
 
 ### Remaining release boundary
 - P27 vertical-slice matrix remains 4 PASS, 11 PARTIAL, 0 GAP, 0 BLOCKED, 2 OUT-OF-SCOPE. Field Capture remains PARTIAL for end-to-end evidence upload-to-sync, offline recovery/conflict UX, and employee/mobile UAT. Persistent multi-role Vercel login UAT remains unproven; isolated API/RLS acceptance uses synthetic JWTs, not persistent Neon Auth accounts.

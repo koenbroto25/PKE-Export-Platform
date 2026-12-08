@@ -9,9 +9,12 @@ describe("P27 cross-role operational vertical-slice evidence",()=>{
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="pm-contract-project-portfolio")?.status).toBe("pass");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.status).toBe("partial");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.evidence).toMatch(/idempotently.*maker-checker/i);
-  expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.evidence).toMatch(/Field Manager.*assigned field_manager capture.*idempotent replay.*independent PM review/i);
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.evidence).toMatch(/assigned field_manager capture.*idempotent replay.*independent PM review/i);
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.evidence).toMatch(/private storage provider PUT\/HEAD\/GET SHA-256 round-trip also passes/i);
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="live-api-database-vertical-slice")?.status).toBe("partial");
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="live-api-database-vertical-slice")?.evidence).toMatch(/18\/18.*assigned Field Manager Field Capture/i);
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="pks-warehouse-receipt-to-lot")?.evidence).toMatch(/18\/18/);
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="transporter-driver-checkpoint-handoff")?.evidence).toMatch(/18\/18/);
  });
  it("does not claim port, customs, settlement or operational cross-document live E2E completion",()=>{
   for(const id of ["port-vessel-loading-tally","customs-permit-document-trace","quantity-cross-document-reconciliation","finance-obligation-cash-plan-reporting"])expect(P27_VERTICAL_SLICES.find(x=>x.id===id)?.status).toBe("partial");

@@ -191,6 +191,7 @@ function App() {
       <Route path="/login/" element={<LoginPage onNotice={notify} />} />
       <Route path="/login." element={<Navigate to={{ pathname: '/login', search: window.location.search }} replace />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage onNotice={notify} />} />
+      <Route path="/bootstrap-admin" element={<BootstrapFirstAdminPage onNotice={notify} />} />
       <Route path="/reset-password" element={<ResetPasswordPage onNotice={notify} />} />
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
@@ -314,7 +315,24 @@ function ProjectPicker({ value, onChange, platformAdmin }: { value: string; onCh
 }
 
 function IdentityLinkRequired({ message, onSignOut }: { message: string; onSignOut: () => void }) {
-  return <div className="identity-screen"><div className="identity-card"><div className="identity-icon"><ShieldCheck size={24} /></div><div className="eyebrow">ACCOUNT LINK REQUIRED</div><h1>Akun belum terhubung ke PKE</h1><p>Sesi Neon Auth terdeteksi, tetapi API PKE belum mengenali akun ini sebagai pengguna aktif. Akun harus dipetakan secara eksplisit ke tabel pengguna PKE oleh proses bootstrap Admin.</p><div className="identity-error">{message}</div><button className="primary-button" onClick={onSignOut}><LogOut size={16} /> Keluar</button></div></div>;
+  const [bootstrapBusy, setBootstrapBusy] = useState(false);
+  const [bootstrapMessage, setBootstrapMessage] = useState('');
+  const finalizeFirstAdmin = async () => {
+    if (bootstrapBusy || manualTrialRequested) return;
+    setBootstrapBusy(true);
+    setBootstrapMessage('');
+    try {
+      const result: any = await post('/auth/bootstrap-first-admin', {});
+      if (result?.error) throw new Error(result.error.message || 'Bootstrap belum dapat diselesaikan.');
+      setBootstrapMessage('Admin UAT berhasil diaktifkan. Memuat ulang sesi PKE…');
+      window.location.assign('/');
+    } catch (error) {
+      setBootstrapMessage(error instanceof Error ? error.message : 'Bootstrap Admin UAT belum dapat diselesaikan.');
+    } finally {
+      setBootstrapBusy(false);
+    }
+  };
+  return <div className="identity-screen"><div className="identity-card"><div className="identity-icon"><ShieldCheck size={24} /></div><div className="eyebrow">ACCOUNT LINK REQUIRED</div><h1>Akun belum terhubung ke PKE</h1><p>Sesi Neon Auth terdeteksi, tetapi API PKE belum mengenali akun ini sebagai pengguna aktif. Untuk Admin pertama UAT, penyelesaian hanya dapat dilakukan setelah email diverifikasi dan identitas Neon Auth memiliki role Admin.</p><div className="identity-error">{message}</div>{!manualTrialRequested && <button className="primary-button" disabled={bootstrapBusy} onClick={finalizeFirstAdmin}>{bootstrapBusy ? 'Memverifikasi…' : 'Selesaikan bootstrap Admin UAT'}</button>}{bootstrapMessage && <p role="status" className="muted">{bootstrapMessage}</p>}<button className="secondary-button" onClick={onSignOut}><LogOut size={16} /> Keluar</button></div></div>;
 }
 
 function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
@@ -418,12 +436,68 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
         <label className="field"><span>Email kerja</span><input autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@perusahaan.com" required maxLength={254} /></label>
         <label className="field"><span>Password</span><div className="password-wrap"><input autoComplete="current-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" required minLength={1} /><button type="button" className="text-button" onClick={() => setShowPassword(v => !v)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div></label>
         <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
-        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button></div>
+        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button><Link className="text-button" to="/bootstrap-admin">Aktivasi Admin pertama (UAT)</Link></div>
         <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
         <div className="login-bottom">Akses hanya melalui undangan Admin · Self-registration dinonaktifkan</div>
       </>}
     </form></div>
   </div>;
+}
+
+function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  if (manualTrialRequested) return <Navigate to="/login" replace />;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || name.trim().length < 2 || password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+      onNotice('error', 'Email, nama minimal 2 karakter, dan password 8–128 karakter wajib diisi.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result: any = await authClient.signUp.email({
+        email: normalizedEmail,
+        name: name.trim(),
+        password,
+        callbackURL: window.location.origin + '/bootstrap-admin',
+      });
+      const err = result?.error?.message || result?.error;
+      if (err) throw new Error(typeof err === 'string' ? err : 'Pendaftaran Neon Auth ditolak.');
+      setSubmitted(true);
+      setPassword('');
+      onNotice('success', 'Permintaan aktivasi Admin pertama UAT berhasil dikirim ke Neon Auth.');
+    } catch (error) {
+      onNotice('error', error instanceof Error ? error.message : 'Pendaftaran Admin UAT gagal.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <div className="identity-screen"><div className="identity-card">
+    <div className="identity-icon"><ShieldCheck size={24} /></div>
+    <div className="eyebrow">ONE-TIME UAT ADMIN BOOTSTRAP</div>
+    <h1>Aktivasi Admin pertama</h1>
+    <p>Halaman ini hanya untuk akun Admin PKE yang sudah diprovisikan. Neon Auth dan webhook UAT akan menolak email yang tidak cocok dengan akun pending yang telah disiapkan Admin.</p>
+    {submitted ? <>
+      <div className="identity-success"><strong>Permintaan pendaftaran dikirim.</strong><p>Periksa inbox dan folder spam untuk tautan verifikasi dari Neon Auth. Setelah email diverifikasi dan role Admin UAT ditetapkan, masuk kembali lalu pilih “Selesaikan bootstrap Admin UAT”.</p></div>
+      <button className="secondary-button" onClick={() => navigate('/login')}>Kembali ke login</button>
+    </> : <form className="form-grid" onSubmit={submit}>
+      <label className="field"><span>Email yang diprovisikan Admin</span><input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} /></label>
+      <label className="field"><span>Nama</span><input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={160} /></label>
+      <label className="field"><span>Password awal</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} /></label>
+      <button className="primary-button" disabled={busy}>{busy ? 'Mengirim permintaan…' : 'Kirim tautan verifikasi'}</button>
+      <button type="button" className="secondary-button" onClick={() => navigate('/login')}>Kembali</button>
+    </form>}
+  </div></div>;
 }
 
 function RoleGuard({ children, allowedKeys, activeUser }: { children: ReactNode; allowedKeys: string[]; activeUser: AnyRecord | undefined }) {

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.20 — Persistent UAT, P27, Vercel ignore-build and recovery rehearsal audit
+# Master Implementation Plan Rev3.21 — Corrected Vercel ignore-build command and audit follow-up
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.20 (8 December 2026 — Persistent multi-role Auth audit, P27 reconciliation, Vercel Ignored Build Step update and read-only recovery rehearsal)  
+**Revision:** 3.21 (8 December 2026 — Corrected Vercel Ignored Build Step after build-log diagnosis; persistent UAT and recovery follow-up)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16510,3 +16510,25 @@ Direct Production read-only query:
 - Vercel Ignored Build Step: **SETTING UPDATE ACCEPTED / READBACK AND LIVE BEHAVIOR UNVERIFIED** — no deployment triggered.
 - Recovery: **READ-ONLY RECOVERY POINT REHEARSED / FULL RESTORE REHEARSAL OPEN**.
 - Keep the application release gate closed. Next work: establish isolated persistent Auth identities and hosted browser UAT; correct the stale Migration 131 P27 evidence text with CI; prove all critical P27 slices or explicitly document safe external dependencies; verify the Vercel ignore command in dashboard and controlled non-Production behavior; complete restore/clone rehearsal before the recovery branch expires. No Production deployment until these gates are closed and deployment is explicitly authorized.
+
+
+## A48 — Vercel Ignored Build Step correction after live log diagnosis (8 December 2026)
+
+### 1. First command rejected by evidence
+- A47's first configured command attempted `git diff` against `VERCEL_GIT_PREVIOUS_SHA`.
+- The automatically created documentation deployment `dpl_7kveTaw1XLdFdgkn4c5dYdFM9ViU` (commit `3a0ab655cbb4acf97c7357e86ca0554b921a234a`) entered BUILDING. Its log showed that `.vercelignore` removed the `.git` directory and `git diff` returned “Not a git repository”. This proves the first command was not viable in the Vercel build workspace.
+- That unintended documentation build was canceled before a Production deployment could complete. No application deployment was authorized.
+
+### 2. Replacement command accepted by Vercel project settings
+- Replaced the command with a GitHub Compare API check, which does not require a local `.git` directory:
+  `x=$(curl -fsSL https://api.github.com/repos/koenbroto25/PKE-Export-Platform/compare/$VERCEL_GIT_PREVIOUS_SHA...$VERCEL_GIT_COMMIT_SHA)||exit 1;echo "$x"|grep -Eq '"filename": "(src/|api/|migrations/|frontend/|scripts/|package|vercel.json)';[ $? -eq 1 ]`
+- The Vercel project update API accepted the replacement. The command fails open to build if GitHub Compare API fails; if any relevant runtime/build path appears, it returns exit 1 to build; if the comparison succeeds and no relevant path changed, it returns exit 0 to skip.
+- Included path families: `src/`, `api/`, `migrations/`, `frontend/`, `scripts/`, root package manifests/lockfiles and `vercel.json`. This includes backend, frontend, migration, tests and build inputs while excluding documentation-only edits.
+- The connector still does not expose a readback field for the stored command. The exact setting update is accepted, but a clean documentation-only skip and a runtime-path build have not yet both been demonstrated. The next documentation-only commit must be watched to confirm skip behavior; do not use a Production code change as a test of this setting.
+
+### 3. Persistent Auth and recovery evidence clarification
+- Production Neon Auth email/password is enabled, but sign-up remains disabled and email verification is required. Read-only SQL confirms one verified Auth identity, four sessions for one distinct identity, and 24 active application users with only one Auth mapping.
+- Recovery point `br-lingering-art-b3s0ibxr` remains READY and expires `2027-01-07T09:01:07Z`. A temporary read-only endpoint successfully verified its pre-131 ledger and critical data counts; the endpoint was deleted after the check. Neon rejected creating a child rehearsal branch because this recovery branch has an expiry. The expiry was not removed.
+- Persistent multi-role UAT and full restore/clone rehearsal remain open. No persistent test identities were added to Production.
+
+**A48 disposition:** first Ignored Build Step command is rejected; replacement GitHub Compare API command is accepted but awaiting controlled behavior verification. The application remains NOT RELEASE-READY. Preserve the current recovery branch and keep Production deployment disabled until persistent multi-role UAT, critical P27 partials, Vercel command behavior and full recovery rehearsal are proven.

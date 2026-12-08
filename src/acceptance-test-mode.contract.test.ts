@@ -112,8 +112,8 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(workflow).toContain("workflow_dispatch:");
     expect(workflow).toContain("confirm_acceptance_database");
     expect(workflow).toContain("inputs.confirm_acceptance_database == true");
-    expect(workflow).toContain("branches:\\n      - main");
-    expect(workflow).toContain('      - "src/**"');
+    expect(workflow).toMatch(/branches:\s+- main/);
+    expect(workflow).toMatch(/paths:\s+- "src\/\*\*"/);
     expect(workflow).toContain('      - "api/**"');
     expect(workflow).toContain('      - "migrations/**"');
     expect(workflow).toContain('      - "scripts/test-db/**"');

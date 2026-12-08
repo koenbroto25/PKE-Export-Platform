@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.24 — Persistent Auth UAT bootstrap pre-provisioned; Preview endpoint pending
+# Master Implementation Plan Rev3.25 — Persistent Auth UAT bootstrap pre-provisioned; Preview endpoint pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.24 (8 December 2026 — Isolated UAT first-Admin pre-provisioning and bootstrap audit; persistent Auth/Preview acceptance still pending)  
+**Revision:** 3.25 (8 December 2026 — Isolated UAT first-Admin pre-provisioning and corrected Vercel auto-deployment evidence; persistent Auth/Preview acceptance still pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16605,7 +16605,7 @@ Direct Production read-only query:
 - Created separate UAT PKE user row `dbfba38c-e44e-4a78-812e-7c7d36f7fa1b` for the confirmed mailbox with role `admin`, `is_active=false`, `password_hash=NULL`, and `neon_auth_user_id=NULL`. This is a UAT-only pending account; it is not a copy of the Production identity.
 - Added pending `approval_events` action `admin_user_provisioned` with synthetic fixture Admin as the approving actor, plus `audit_events` action `user.bootstrap_preprovisioned`. Verified `pke_is_preprovisioned_email('koenbroto@gmail.com')=true` and exactly one pending provisioning event.
 - No Neon Auth user was created because the webhook receiver is not deployed; creating an identity now would risk an unlinked/orphaned identity because the signed `user.created` callback cannot be delivered and replayed safely. No password, session, or login has been created.
-- Verified Vercel Preview environment contains the eight UAT-only keys from A50. Both `NEON_AUTH_WEBHOOK_ENABLED` and `NEON_AUTH_ADMIN_PROVISIONING_READY` remain `false`. Production envs unchanged. Vercel project remains `live=false`; latest connected-main deployment is CANCELED. No deployment was started because the existing quota/production-deployment constraint remains in force.
+- Verified Vercel Preview environment contains the eight UAT-only keys from A50. Both `NEON_AUTH_WEBHOOK_ENABLED` and `NEON_AUTH_ADMIN_PROVISIONING_READY` remain `false`. Production envs unchanged. Vercel project remains `live=false`; latest connected-main deployment is CANCELED. The Git-connected main commit unexpectedly auto-created a Production-target Vercel deployment despite the no-deploy constraint; it was immediately canceled (`dpl_6z8WRTxKs4XpUiwdyoMzk5DppsYw`) before a release. No deployment reached READY. This confirms the Git integration still auto-creates Production-target deployment records on documentation commits; future commits must be monitored and canceled until the Vercel ignore behavior is verified in the dashboard.
 - Latest GitHub commit `ea1abaefdbb5d9e4b766e56ad54c09638cfb209e` has `Dependency Audit Evidence` and `Unit Tests` successful. These checks do not prove hosted persistent Auth or multi-role browser acceptance.
 
 ### Remaining acceptance gates
@@ -16616,3 +16616,11 @@ Direct Production read-only query:
 5. Reconcile the legacy `loading_manager` fixture with the current Master of Loading role before marking role coverage complete.
 6. Update this master plan with CI and hosted UAT evidence; do not mark persistent Auth complete until every gate passes.
 
+
+
+## A52 — Vercel automatic deployment containment (8 December 2026)
+
+- Commit `dd44235d69b35efcff54cd59c92949c455159d26` updated only this master plan. Git integration nevertheless created Production-target deployment `dpl_6z8WRTxKs4XpUiwdyoMzk5DppsYw` (URL `pke-export-platform-9ds1imk4l-apphubsite.vercel.app`).
+- The deployment was canceled immediately through Vercel API. No Production deployment was released or marked READY. Project remains `live=false`.
+- This contradicts the expected documentation-only ignore behavior; the Vercel Git deployment/ignore setting must be inspected and verified in the dashboard before another push. Do not attempt a deployment to Production. Dedicated Preview deployment remains pending and blocked by quota/deployment policy.
+- CI for the documentation commit was still in progress at the time of this record; do not infer a pass from queued/in-progress jobs.

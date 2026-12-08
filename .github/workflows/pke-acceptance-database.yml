@@ -82,5 +82,7 @@ jobs:
         run: node scripts/test-db/apply-acceptance-migration-129.mjs
       - name: Apply checksum-pinned Driver assignment and trip RLS Migration 130 only to isolated acceptance database
         run: node scripts/test-db/apply-acceptance-migration-130.mjs
+      - name: Apply checksum-pinned Field Capture operational write RLS Migration 131 only to isolated acceptance database
+        run: node scripts/test-db/apply-acceptance-migration-131.mjs
       - name: Run isolated real API and RLS smoke tests
         run: npm run test:acceptance

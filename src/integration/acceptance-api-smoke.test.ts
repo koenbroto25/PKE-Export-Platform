@@ -525,6 +525,109 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
       expect(persisted.rows[0].n, template.code + " persisted permission count").toBe(template.permissionCodes.length);
     }
   }, 300000);
+
+  it("accepts assigned Field Capture from an operational Field Manager and enforces replay and independent review", async () => {
+    const role = await owner.query(
+      "SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code='field_manager' AND is_active=true",
+      [projectId],
+    );
+    expect(role.rowCount).toBe(1);
+    const authId = randomUUID();
+    const user = await owner.query(
+      "INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id) VALUES ($1,$2,'viewer'::public.user_role,true,$3::uuid) RETURNING id",
+      [`sd-acceptance-field-manager-${authId}@example.invalid`, "SD-ACCEPTANCE-FIELD-MANAGER", authId],
+    );
+    const fieldUserId = user.rows[0].id as string;
+    const member = await owner.query(
+      "INSERT INTO public.project_members (project_id,user_id,project_role_id,is_active) VALUES ($1::uuid,$2::uuid,$3::uuid,true) RETURNING id",
+      [projectId, fieldUserId, role.rows[0].id],
+    );
+    await owner.query(
+      "INSERT INTO public.project_role_assignments (project_id,project_member_id,user_id,project_role_id,is_active,assigned_by) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,true,$5::uuid)",
+      [projectId, member.rows[0].id, fieldUserId, role.rows[0].id, pmPkeUserId],
+    );
+    const fieldToken = await createTestJwt(authId, "viewer", false);
+    const dedupeKey = "SD-FIELD-CAPTURE-" + randomUUID();
+    const workItem = await owner.query(
+      `INSERT INTO public.project_work_items
+       (project_id,work_item_type,title,description,priority,status,owner_role_code,assignee_user_id,created_by,dedupe_key)
+       VALUES ($1::uuid,'task',$2,$3,'normal','open','field_manager',$4::uuid,$5::uuid,$6)
+       RETURNING id`,
+      [projectId, "SD-Field Capture assigned task", "SD acceptance-only Field Capture work item", fieldUserId, pmPkeUserId, dedupeKey],
+    );
+    const workItemId = workItem.rows[0].id as string;
+    const assignedTasks = await request(`/api/v1/projects/${projectId}/work-items`, fieldToken);
+    expect(assignedTasks.status, JSON.stringify(assignedTasks.body)).toBe(200);
+    expect(assignedTasks.body.scope).toBe("assigned");
+    expect(assignedTasks.body.workItems.map((row: any) => row.id)).toContain(workItemId);
+
+    const captureId = randomUUID();
+    const capturedAt = new Date().toISOString();
+    const payload = {
+      captureId,
+      workItemId,
+      captureKind: "checkpoint",
+      note: "SD Field Capture operational RLS acceptance",
+      capturedAt,
+      latitude: -1.2654,
+      longitude: 116.8312,
+      gpsAccuracyM: 8,
+      gpsCapturedAt: capturedAt,
+    };
+    const submitted = await request(`/api/v1/projects/${projectId}/field-captures/sync`, fieldToken, {
+      method: "POST", body: payload,
+    });
+    expect(submitted.status, JSON.stringify(submitted.body)).toBe(201);
+    expect(submitted.body.replay).toBe(false);
+    expect(submitted.body.submission).toMatchObject({
+      project_id: projectId,
+      work_item_id: workItemId,
+      actor_user_id: fieldUserId,
+      local_capture_id: captureId,
+      capture_kind: "checkpoint",
+      status: "submitted",
+    });
+
+    const replay = await request(`/api/v1/projects/${projectId}/field-captures/sync`, fieldToken, {
+      method: "POST", body: payload,
+    });
+    expect(replay.status, JSON.stringify(replay.body)).toBe(200);
+    expect(replay.body.replay).toBe(true);
+    expect(replay.body.submission.id).toBe(submitted.body.submission.id);
+
+    const conflict = await request(`/api/v1/projects/${projectId}/field-captures/sync`, fieldToken, {
+      method: "POST", body: { ...payload, note: "SD altered capture payload" },
+    });
+    expect(conflict.status).toBe(409);
+    expect(conflict.body.code).toBe("FIELD_CAPTURE_PAYLOAD_CONFLICT");
+
+    const ownSubmissions = await request(`/api/v1/projects/${projectId}/field-captures`, fieldToken);
+    expect(ownSubmissions.status, JSON.stringify(ownSubmissions.body)).toBe(200);
+    expect(ownSubmissions.body.canReview).toBe(false);
+    expect(ownSubmissions.body.submissions.map((row: any) => row.id)).toContain(submitted.body.submission.id);
+
+    const deniedReview = await request(
+      `/api/v1/projects/${projectId}/field-captures/${submitted.body.submission.id}/review`,
+      fieldToken,
+      { method: "POST", body: { decision: "accepted" } },
+    );
+    expect(deniedReview.status).toBe(403);
+
+    const reviewed = await request(
+      `/api/v1/projects/${projectId}/field-captures/${submitted.body.submission.id}/review`,
+      pmToken,
+      { method: "POST", body: { decision: "accepted", reason: "" } },
+    );
+    expect(reviewed.status, JSON.stringify(reviewed.body)).toBe(200);
+    expect(reviewed.body.reviewed).toBe(true);
+    expect(reviewed.body.submission.status).toBe("accepted");
+    const persisted = await owner.query(
+      "SELECT s.status,e.reviewer_user_id,e.decision FROM public.project_field_capture_submissions s JOIN public.project_field_capture_review_events e ON e.submission_id=s.id WHERE s.id=$1::uuid",
+      [submitted.body.submission.id],
+    );
+    expect(persisted.rows[0]).toMatchObject({ status: "accepted", reviewer_user_id: pmPkeUserId, decision: "accepted" });
+  }, 60000);
+
   it("suspends and reactivates PM with ownership-guarded assignment restoration", async () => {
     const suspended = await request(`/api/v1/admin/pm-appointments/${appointmentId}`, authToken, {
       method: "PATCH", body: { status: "suspended", reason: "SD acceptance suspension" },

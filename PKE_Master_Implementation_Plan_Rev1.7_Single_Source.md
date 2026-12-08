@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.28 — CI/backtests pass; Auth lifecycle creation path proven incomplete; hosted multi-role UAT remains gated
+# Master Implementation Plan Rev3.29 — Auth webhook wire-contract audit; deterministic bootstrap/reconciliation and hosted UAT closure plan
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.28 (8 December 2026 — A56 CI fully green; isolated UAT audit confirms management-created Auth identities do not produce the required webhook callback; persistent Auth remains gated)  
+**Revision:** 3.29 (8 December 2026 — Auth webhook header contract mismatch identified; UAT Admin bootstrap and hosted multi-role acceptance plan made executable)  
 
 **Tanggal dokumen:** 8 December 2026  
 

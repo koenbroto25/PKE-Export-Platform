@@ -9,7 +9,8 @@ describe("P27 cross-role operational vertical-slice evidence",()=>{
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="pm-contract-project-portfolio")?.status).toBe("pass");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.status).toBe("partial");
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.evidence).toMatch(/idempotently.*maker-checker/i);
-  expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.evidence).toMatch(/live provider PUT\/HEAD\/GET/i);
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.evidence).toMatch(/Field Manager.*assigned field_manager capture.*idempotent replay.*independent PM review/i);
+  expect(P27_VERTICAL_SLICES.find(x=>x.id==="field-capture-server-acceptance")?.evidence).toMatch(/private storage provider PUT\/HEAD\/GET SHA-256 round-trip also passes/i);
   expect(P27_VERTICAL_SLICES.find(x=>x.id==="live-api-database-vertical-slice")?.status).toBe("partial");
  });
  it("does not claim port, customs, settlement or operational cross-document live E2E completion",()=>{

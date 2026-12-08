@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.25 — Persistent Auth UAT bootstrap pre-provisioned; Preview endpoint pending
+# Master Implementation Plan Rev3.26 — Persistent Auth UAT bootstrap pre-provisioned; docs-only Vercel skip verified
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.25 (8 December 2026 — Isolated UAT first-Admin pre-provisioning and corrected Vercel auto-deployment evidence; persistent Auth/Preview acceptance still pending)  
+**Revision:** 3.26 (8 December 2026 — Isolated UAT first-Admin pre-provisioning; Vercel docs-only ignored-build behavior verified; persistent Auth/Preview acceptance still pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16624,3 +16624,12 @@ Direct Production read-only query:
 - The deployment was canceled immediately through Vercel API. No Production deployment was released or marked READY. Project remains `live=false`.
 - This contradicts the expected documentation-only ignore behavior; the Vercel Git deployment/ignore setting must be inspected and verified in the dashboard before another push. Do not attempt a deployment to Production. Dedicated Preview deployment remains pending and blocked by quota/deployment policy.
 - CI for the documentation commit was still in progress at the time of this record; do not infer a pass from queued/in-progress jobs.
+
+
+## A53 — Vercel docs-only ignore rule repaired and verified (8 December 2026)
+
+- Root cause: Vercel supplied a non-empty `VERCEL_GIT_PREVIOUS_SHA` tied to the previous deployment even though the previous deployments were canceled. Comparing that stale baseline to `main` repeatedly included older runtime changes, so documentation-only commits still built.
+- Updated `vercel-ignore-build.sh` to compare the current commit against its first Git parent via GitHub API. Runtime/build-sensitive paths still fail open to a build. GitHub lookup/compare failures also fail open. `PKE_FORCE_BUILD=true` is documented as an explicit release override.
+- Verified on commit `8c4fd9683fcea8918602c87d4fca2600eeddb9fd`: Vercel executed `bash vercel-ignore-build.sh`, printed `PKE: documentation-only/non-runtime commit; skip build.`, and canceled the deployment because the Ignored Build Step returned exit code 0. No `vercel build` step followed. This is an ignored deployment, not a successful application deployment.
+- Prior production-target deployment attempts `dpl_6z8WRTxKs4XpUiwdyoMzk5DppsYw` and `dpl_49NTb5cQ3k1kY6ACLXRz1PyxjdiD` were manually canceled immediately. The later `dpl_5NHYmvdXGRai3ZopDAg4xV73rpdz` was automatically skipped by the ignore rule. No Production release occurred.
+- This verifies only docs-only skip behavior. Runtime commits must still build; dedicated UAT Preview deployment remains intentionally unattempted while quota/deployment restriction is in force.

@@ -507,7 +507,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
 
   const verifyOtp = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy || !/^\\d{6}$/.test(otp.trim())) {
+    if (busy || !/^\d{6}$/.test(otp.trim())) {
       setStatusMessage('Masukkan kode OTP 6 digit.');
       return;
     }

@@ -319,24 +319,45 @@ app.post("/api/v1/webhooks/neon-auth", async (req: express.Request, res: express
     return res.status(400).json({ error: "Neon Auth user-created payload has no identity id." });
   }
   try {
-    const payloadHash = createHash("sha256").update(req.rawBody || "", "utf8").digest("hex");
+    // The isolated persistent-Auth UAT branch uses the durable text-ID receipt
+    // API introduced by migrations 132/133. Other deployments retain the
+    // existing UUID-backed linker until their own migration is explicitly approved.
+    if (process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true") {
+      const payloadHash = createHash("sha256").update(req.rawBody || "", "utf8").digest("hex");
+      const { rows } = await pool.query(
+        "SELECT * FROM public.pke_record_neon_auth_user_created($1::text, $2::uuid, $3::text, $4::text, $5::text)",
+        [
+          verified.eventId,
+          authUser.id,
+          authUser.email,
+          typeof authUser.name === "string" ? authUser.name : null,
+          payloadHash,
+        ],
+      );
+      const receiptState = rows[0]?.receipt_state || "pending";
+      const linkState = rows[0]?.link_state || "pending_reconciliation";
+      logger.info(`Neon Auth user.created receipt persisted: state=${receiptState}, link_state=${linkState}`);
+      // Neon user.created delivery is non-blocking. Durable receipt first; retry
+      // from the Admin reconciliation lane whenever PKE linking is not yet ready.
+      return res.status(200).json({ ok: true, receiptState, linkState });
+    }
+
+    // Production has not received the UAT-only migrations. Preserve its legacy
+    // UUID linker without adding any dependency on the UAT receipt table.
+    if (!UUID_PATTERN.test(verified.eventId)) {
+      logger.error("Neon Auth provider event id requires the UAT receipt migration.", { eventIdFormat: "opaque_non_uuid" });
+      return res.status(503).json({ error: "This environment requires the provider event receipt migration before accepting this event." });
+    }
     const { rows } = await pool.query(
-      "SELECT * FROM public.pke_record_neon_auth_user_created($1::text, $2::uuid, $3::text, $4::text, $5::text)",
+      "SELECT * FROM public.pke_link_neon_auth_identity_from_webhook($1::uuid, $2::text, $3::text, $4::uuid)",
       [
-        verified.eventId,
         authUser.id,
         authUser.email,
         typeof authUser.name === "string" ? authUser.name : null,
-        payloadHash,
+        verified.eventId,
       ],
     );
-    const receiptState = rows[0]?.receipt_state || "pending";
-    const linkState = rows[0]?.link_state || "pending_reconciliation";
-    logger.info(`Neon Auth user.created receipt persisted: state=${receiptState}, link_state=${linkState}`);
-    // Neon user.created delivery is non-blocking. Once the receipt is durable,
-    // acknowledge it even when linking needs reconciliation; never lose the event
-    // solely because the PKE pre-provisioned row is temporarily unavailable.
-    return res.status(200).json({ ok: true, receiptState, linkState });
+    return res.status(200).json({ ok: true, linkState: rows[0]?.link_state || "processed" });
   } catch (error: any) {
     logger.error("Neon Auth webhook identity synchronization failed:", { code: error?.code || "UNKNOWN" });
     return res.status(503).json({ error: "PKE identity synchronization is temporarily unavailable." });

@@ -319,11 +319,24 @@ app.post("/api/v1/webhooks/neon-auth", async (req: express.Request, res: express
     return res.status(400).json({ error: "Neon Auth user-created payload has no identity id." });
   }
   try {
+    const payloadHash = createHash("sha256").update(req.rawBody || "", "utf8").digest("hex");
     const { rows } = await pool.query(
-      "SELECT * FROM public.pke_link_neon_auth_identity_from_webhook($1::uuid, $2::text, $3::text, $4::uuid)",
-      [authUser.id, authUser.email, typeof authUser.name === "string" ? authUser.name : null, verified.eventId],
+      "SELECT * FROM public.pke_record_neon_auth_user_created($1::text, $2::uuid, $3::text, $4::text, $5::text)",
+      [
+        verified.eventId,
+        authUser.id,
+        authUser.email,
+        typeof authUser.name === "string" ? authUser.name : null,
+        payloadHash,
+      ],
     );
-    return res.status(200).json({ ok: true, linkState: rows[0]?.link_state || "processed" });
+    const receiptState = rows[0]?.receipt_state || "pending";
+    const linkState = rows[0]?.link_state || "pending_reconciliation";
+    logger.info(`Neon Auth user.created receipt persisted: state=${receiptState}, link_state=${linkState}`);
+    // Neon user.created delivery is non-blocking. Once the receipt is durable,
+    // acknowledge it even when linking needs reconciliation; never lose the event
+    // solely because the PKE pre-provisioned row is temporarily unavailable.
+    return res.status(200).json({ ok: true, receiptState, linkState });
   } catch (error: any) {
     logger.error("Neon Auth webhook identity synchronization failed:", { code: error?.code || "UNKNOWN" });
     return res.status(503).json({ error: "PKE identity synchronization is temporarily unavailable." });
@@ -334,6 +347,40 @@ app.get("/api/v1/admin/provisioning/status", (req: express.Request, _res: expres
   const ready = process.env.NEON_AUTH_ADMIN_PROVISIONING_READY === "true"
     && process.env.NEON_AUTH_WEBHOOK_ENABLED === "true";
   res.json({ ready, reason: ready ? null : "Auth Admin provisioning and signed webhook synchronization have not both been enabled for this environment." });
+});
+
+// One-time first Admin bootstrap. This public endpoint is fail-closed to the
+// exact isolated UAT Preview runtime; the database function independently
+// requires a verified, non-banned Neon Auth Admin identity matching the sole
+// pending PKE Admin row. No identity ID or email is accepted from the browser.
+app.post("/api/v1/auth/bootstrap-first-admin", async (_req: express.Request, res: express.Response) => {
+  const authUrl = (() => { try { return new URL(process.env.NEON_AUTH_BASE_URL || ""); } catch { return null; } })();
+  const uatOnly =
+    process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"
+    && process.env.VERCEL_ENV === "preview"
+    && process.env.VERCEL_GIT_COMMIT_REF === "main"
+    && authUrl?.hostname === "ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech";
+  if (!uatOnly) return res.status(404).json({ error: "Bootstrap endpoint is not available in this environment." });
+  try {
+    const { rows } = await pool.query("SELECT * FROM public.pke_bootstrap_first_neon_auth_admin()");
+    if (!rows[0]) return res.status(409).json({ error: "First Admin bootstrap is not ready." });
+    return res.status(200).json({ ok: true, state: rows[0].bootstrap_state });
+  } catch (error: any) {
+    logger.warn("First Admin UAT bootstrap was not completed.", { code: error?.code || "UNKNOWN" });
+    return res.status(409).json({ error: "Verifikasi email dan hak Neon Auth Admin harus selesai sebelum bootstrap PKE." });
+  }
+});
+
+// Admin-only retry lane for durable user.created receipts. This stays behind
+// normal Neon JWT + PKE Platform Admin authorization.
+app.post("/api/v1/admin/provisioning/reconcile", (req: express.Request, _res: express.Response, next: express.NextFunction) => { req.db = pool; next(); }, requireAuth, requireAdmin, async (_req: express.Request, res: express.Response) => {
+  try {
+    const { rows } = await pool.query("SELECT * FROM public.pke_reconcile_neon_auth_user_created($1::integer)", [100]);
+    return res.status(200).json({ ok: true, ...rows[0] });
+  } catch (error: any) {
+    logger.error("Neon Auth identity receipt reconciliation failed:", { code: error?.code || "UNKNOWN" });
+    return res.status(503).json({ error: "Rekonsiliasi identitas Neon Auth belum dapat diproses." });
+  }
 });
 
 // ============================================

@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "src/**"
+      - "api/**"
+      - "migrations/**"
+      - "scripts/test-db/**"
+      - "scripts/verify-*-release-package.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/pke-acceptance-database.yml"
   workflow_dispatch:
     inputs:
       confirm_acceptance_database:
@@ -23,7 +32,7 @@ jobs:
   acceptance:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.confirm_acceptance_database == true) ||
-      (github.event_name == 'push' && github.event.head_commit.message == 'PKE isolated acceptance run')
+      github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

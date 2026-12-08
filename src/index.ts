@@ -344,7 +344,7 @@ app.post("/api/v1/webhooks/neon-auth", async (req: express.Request, res: express
 
     // Production has not received the UAT-only migrations. Preserve its legacy
     // UUID linker without adding any dependency on the UAT receipt table.
-    if (!UUID_PATTERN.test(verified.eventId)) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(verified.eventId)) {
       logger.error("Neon Auth provider event id requires the UAT receipt migration.", { eventIdFormat: "opaque_non_uuid" });
       return res.status(503).json({ error: "This environment requires the provider event receipt migration before accepting this event." });
     }

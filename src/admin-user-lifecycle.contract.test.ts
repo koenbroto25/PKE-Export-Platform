@@ -5,6 +5,7 @@ import { join } from "node:path";
 const INDEX = readFileSync(join(__dirname, "index.ts"), "utf8");
 const APP = readFileSync(join(__dirname, "../frontend/src/App.tsx"), "utf8");
 const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "utf8");
+const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
 
 function routeBlock(routeStart: string, max = 7000) {
   const i = INDEX.indexOf(routeStart);
@@ -75,6 +76,17 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("persistentAuthUatUiEnabled ? <BootstrapFirstAdminPage");
     expect(APP).toContain("persistentAuthUatUiEnabled && <Link");
 
+  });
+
+  it("preserves the independent active Admin provisioner in the first-Admin bootstrap audit", () => {
+    expect(FIRST_ADMIN_BOOTSTRAP_134).toContain("v_approver_id uuid");
+    expect(FIRST_ADMIN_BOOTSTRAP_134).toContain("approver.role::text = 'admin'");
+    expect(FIRST_ADMIN_BOOTSTRAP_134).toContain("approver.is_active IS TRUE");
+    expect(FIRST_ADMIN_BOOTSTRAP_134).toContain("v_approver_id = v_pke_user.id");
+    expect(FIRST_ADMIN_BOOTSTRAP_134).toContain("'neon_auth_first_admin_bootstrapped'");
+    expect(FIRST_ADMIN_BOOTSTRAP_134).toContain("v_approver_id, 'succeeded'");
+    expect(FIRST_ADMIN_BOOTSTRAP_134).toContain("(v_approver_id, 'user', 'admin'");
+    expect(FIRST_ADMIN_BOOTSTRAP_134).not.toContain("v_pke_user.id, 'system', 'admin'");
   });
 
   it("requires an Admin for global activation and delegates eligibility/audit checks to SQL", () => {

@@ -122,7 +122,7 @@ describe("API route registry (regression)", () => {
     const routeStart = INDEX_SRC.indexOf('app.get("/api/v1/tracking-events/trip/:tripId"');
     const routeEnd = INDEX_SRC.indexOf("app.get(\"/api/v1/buyers", routeStart);
     const route = INDEX_SRC.slice(routeStart, routeEnd);
-    expect(route).toContain('requireProjectPermission(req, res, trips[0].project_id, "logistics.view")');
+    expect(route).toContain('requireAnyProjectPermissionInProject(req, res, trips[0].project_id, ["logistics.view", "record_truck_trips", "verify_checkpoints"])');
     expect(route).toContain("JOIN truck_trips tt ON tt.id=te.truck_trip_id");
     expect(route).toContain("AND tt.project_id = $2::uuid");
     expect(route).toContain("[req.params.tripId, trips[0].project_id]");

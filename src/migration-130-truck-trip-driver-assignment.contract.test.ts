@@ -37,7 +37,7 @@ describe("Migration 130 — assigned Driver trip visibility", () => {
     expect(detailStart).toBeGreaterThanOrEqual(0);
     expect(api.slice(listStart, listEnd)).toContain('requireAnyProjectPermissionInProject(req, res, projectId, ["logistics.view", "record_truck_trips"])');
     expect(api.slice(detailStart, detailEnd)).toContain('requireAnyProjectPermissionInProject(req, res, projectId, ["logistics.view", "record_truck_trips"])');
-    expect(api).toContain('driver_user_id = pke_current_user_id()');
+    expect(migration).toContain("driver_user_id=public.pke_current_user_id()");
   });
 
   it("allows scoped Driver tracking-event readback without granting project-wide logistics visibility", () => {

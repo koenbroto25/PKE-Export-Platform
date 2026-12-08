@@ -303,6 +303,12 @@ BEGIN
                AND ae.entity_id = pu.id
                AND ae.action = 'admin_user_provisioned'
           )
+          AND EXISTS (
+            SELECT 1 FROM public.neon_auth_webhook_receipts nr
+             WHERE nr.auth_user_id = au.id
+               AND lower(nr.email) = lower(au.email)
+               AND nr.event_type = 'user.created'
+          )
      );
 
   IF v_auth_count <> 1 THEN
@@ -326,6 +332,12 @@ BEGIN
              WHERE ae.entity_type = 'user'
                AND ae.entity_id = pu.id
                AND ae.action = 'admin_user_provisioned'
+          )
+          AND EXISTS (
+            SELECT 1 FROM public.neon_auth_webhook_receipts nr
+             WHERE nr.auth_user_id = au.id
+               AND lower(nr.email) = lower(au.email)
+               AND nr.event_type = 'user.created'
           )
      )
    LIMIT 1;

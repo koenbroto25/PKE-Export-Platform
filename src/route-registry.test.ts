@@ -87,13 +87,13 @@ describe("API route registry (regression)", () => {
     expect(INDEX_SRC).toContain("Tested samples require an approved lab report and laboratory.");
   });
 
-  it("requires Project-scoped logistics.view on truck-trip detail and constrains the final read by Project", () => {
+  it("allows assigned Drivers or Project logistics viewers to read only RLS-visible truck-trip detail", () => {
     const routeStart = INDEX_SRC.indexOf('app.get("/api/v1/truck-trips/:id"');
     const routeEnd = INDEX_SRC.indexOf('app.patch("/api/v1/truck-trips/:id"', routeStart);
     const detailRoute = INDEX_SRC.slice(routeStart, routeEnd);
     expect(routeStart).toBeGreaterThanOrEqual(0);
     expect(detailRoute).toContain("SELECT project_id FROM truck_trips WHERE id = $1::uuid");
-    expect(detailRoute).toContain('requireProjectPermission(req, res, projectId, "logistics.view")');
+    expect(detailRoute).toContain('requireAnyProjectPermissionInProject(req, res, projectId, ["logistics.view", "record_truck_trips"])');
     expect(detailRoute).toContain("WHERE id = $1::uuid AND project_id = $2::uuid");
     expect(detailRoute).toContain("SELECT * FROM truck_trips WHERE id = $1::uuid AND project_id = $2::uuid");
   });

@@ -84,8 +84,9 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(provisioner).not.toContain("await targetPool.query(roleAllowlistOverlay)");
     expect(provisioner).toContain("sourceAppliedMigrations");
     expect(provisioner).toContain("ON CONFLICT (code) DO UPDATE");
-    expect(provisioner).toContain("async function reconcileFunderPermissionIdentity");
-    expect(provisioner).toContain("await reconcileFunderPermissionIdentity(sourcePool, targetPool)");
+    expect(provisioner).not.toContain("reconcileFunderPermissionIdentity");
+    expect(provisioner).toContain('rowsEqual(row, targetByCode.get(row.code), ["id"])');
+    expect(provisioner).not.toContain("id=EXCLUDED.id");
     expect(provisioner).toContain("ON CONFLICT (role_code,permission_code) DO UPDATE");
     expect(provisioner).toContain("relationInventoryDigest(targetPool)");
     expect(provisioner).not.toContain("relationInventoryDigest(targetPool, true)");

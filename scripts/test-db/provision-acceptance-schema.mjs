@@ -92,10 +92,12 @@ function readRoleAllowlistMigrationOverlay() {
   return new Set(rows.map((row) => row[1] + "|" + row[2]));
 }
 
-function rowsEqual(left, right) {
+function rowsEqual(left, right, ignoredKeys = []) {
   if (!left || !right) return false;
-  const keys = Object.keys(left);
-  return keys.length === Object.keys(right).length && keys.every((key) => {
+  const ignored = new Set(ignoredKeys);
+  const keys = Object.keys(left).filter((key) => !ignored.has(key));
+  const rightKeys = Object.keys(right).filter((key) => !ignored.has(key));
+  return keys.length === rightKeys.length && keys.every((key) => {
     const a = left[key] instanceof Date ? left[key].toISOString() : left[key];
     const b = right[key] instanceof Date ? right[key].toISOString() : right[key];
     return JSON.stringify(a) === JSON.stringify(b);
@@ -109,7 +111,7 @@ async function verifyReferenceTable(sourcePool, targetPool, table) {
     const sourceByCode = new Map(sourceRows.map((row) => [row.code, row]));
     const targetByCode = new Map(targetRows.map((row) => [row.code, row]));
     for (const row of sourceRows) {
-      if (!rowsEqual(row, targetByCode.get(row.code))) {
+      if (!rowsEqual(row, targetByCode.get(row.code), ["id"])) {
         throw new Error("Production permission reference row mismatch for " + row.code + ".");
       }
     }
@@ -149,47 +151,6 @@ async function verifyReferenceTable(sourcePool, targetPool, table) {
   return { source: sourceRows.length, target: targetRows.length, approvedAcceptanceOverlay: 0 };
 }
 
-async function reconcileFunderPermissionIdentity(sourcePool, targetPool) {
-  const source = await sourcePool.query("SELECT id FROM public.permissions WHERE code='funder.view'");
-  const target = await targetPool.query("SELECT id FROM public.permissions WHERE code='funder.view'");
-  if (source.rowCount !== 1 || target.rowCount !== 1) return;
-  const sourceId = source.rows[0].id;
-  const targetId = target.rows[0].id;
-  if (sourceId === targetId) return;
-
-  const references = await targetPool.query(`
-    SELECT quote_ident(ns.nspname) || '.' || quote_ident(rel.relname) AS relation_name,
-           quote_ident(att.attname) AS column_name
-    FROM pg_constraint fk
-    JOIN pg_class rel ON rel.oid=fk.conrelid
-    JOIN pg_namespace ns ON ns.oid=rel.relnamespace
-    JOIN unnest(fk.conkey) WITH ORDINALITY local_key(attnum, ord) ON true
-    JOIN unnest(fk.confkey) WITH ORDINALITY referenced_key(attnum, ord) USING (ord)
-    JOIN pg_attribute att ON att.attrelid=rel.oid AND att.attnum=local_key.attnum
-    JOIN pg_attribute referenced_att ON referenced_att.attrelid=fk.confrelid AND referenced_att.attnum=referenced_key.attnum
-    WHERE fk.contype='f'
-      AND fk.confrelid='public.permissions'::regclass
-      AND referenced_att.attname='id'
-  `);
-
-  await targetPool.query("BEGIN");
-  try {
-    for (const reference of references.rows) {
-      await targetPool.query(
-        "UPDATE " + reference.relation_name + " SET " + reference.column_name + "=$1 WHERE " + reference.column_name + "=$2",
-        [sourceId, targetId],
-      );
-    }
-    await targetPool.query(
-      "UPDATE public.permissions SET id=$1 WHERE id=$2 AND code='funder.view'",
-      [sourceId, targetId],
-    );
-    await targetPool.query("COMMIT");
-  } catch (error) {
-    await targetPool.query("ROLLBACK");
-    throw error;
-  }
-}
 
 async function main() {
   const sourceRaw = process.env.PKE_ACCEPTANCE_SOURCE_DATABASE_URL;
@@ -251,9 +212,6 @@ async function main() {
       "public.pke_project_role_policy",
       "public.pke_project_role_permission_allowlist",
     ];
-    // Reconcile the isolated legacy overlay's generated funder.view UUID to the
-    // exact Production UUID, updating only FK references inside pke_acceptance.
-    await reconcileFunderPermissionIdentity(sourcePool, targetPool);
     await targetPool.query("BEGIN");
     try {
       for (const table of referenceTables) {
@@ -270,11 +228,13 @@ async function main() {
         return "(" + placeholders.join(",") + ")";
       });
       // One bounded multi-row upsert per reference table reconciles the Production
-      // baseline. Approved Migration 127/128 overlays are verified as exact, additive
-      // acceptance-only supersets below; arbitrary reference/config drift still fails closed.
+      // baseline. Permission IDs are database-local surrogate keys: preserve target IDs
+      // because legacy project_role_permissions/role_permissions rows reference them.
+      // Stable permission code plus metadata is the cross-database identity. Approved
+      // Migration 127/128 overlays remain exact additive acceptance-only supersets below.
       let conflictClause = "ON CONFLICT DO NOTHING";
       if (table === "public.permissions") {
-        conflictClause = "ON CONFLICT (code) DO UPDATE SET id=EXCLUDED.id,name=EXCLUDED.name,description=EXCLUDED.description,is_active=EXCLUDED.is_active,created_at=EXCLUDED.created_at,updated_at=EXCLUDED.updated_at";
+        conflictClause = "ON CONFLICT (code) DO UPDATE SET name=EXCLUDED.name,description=EXCLUDED.description,is_active=EXCLUDED.is_active,created_at=EXCLUDED.created_at,updated_at=EXCLUDED.updated_at";
       } else if (table === "public.pke_project_role_permission_allowlist") {
         conflictClause = "ON CONFLICT (role_code,permission_code) DO UPDATE SET created_at=EXCLUDED.created_at";
       }

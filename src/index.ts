@@ -2407,7 +2407,7 @@ async function requireProjectPermission(
 }
 
 
-async function requireAnyProjectPermission(
+async function requireAnyProjectPermissionInProject(
   req: express.Request,
   res: express.Response,
   projectId: string | string[],
@@ -5495,7 +5495,7 @@ app.get("/api/v1/projects/:id/module-readiness", requireAuth, async (req: expres
 app.get("/api/v1/truck-trips", requireAuth, async (req: express.Request, res: express.Response) => {
   const projectId = typeof req.query.projectId === "string" ? req.query.projectId : "";
   if (!projectId) return res.status(400).json({ error: "projectId is required." });
-  if (!(await requireAnyProjectPermission(req, res, projectId, ["logistics.view", "record_truck_trips"]))) return;
+  if (!(await requireAnyProjectPermissionInProject(req, res, projectId, ["logistics.view", "record_truck_trips"]))) return;
   try {
     const { rows } = await req.db.query("SELECT * FROM truck_trips WHERE project_id=$1::uuid ORDER BY created_at DESC LIMIT 100", [projectId]);
     return res.json({ truckTrips: rows });
@@ -5544,7 +5544,7 @@ app.get("/api/v1/truck-trips/:id", requireAuth, async (req: express.Request, res
     );
     if (scopeRows.length === 0) return res.status(404).json({ error: "Truck trip not found" });
     const projectId = scopeRows[0].project_id as string;
-    if (!(await requireAnyProjectPermission(req, res, projectId, ["logistics.view", "record_truck_trips"]))) return;
+    if (!(await requireAnyProjectPermissionInProject(req, res, projectId, ["logistics.view", "record_truck_trips"]))) return;
     const { rows } = await req.db.query(
       "SELECT * FROM truck_trips WHERE id = $1::uuid AND project_id = $2::uuid",
       [req.params.id, projectId],
@@ -5872,7 +5872,7 @@ app.get("/api/v1/transport-legs", requireAuth, async (req: express.Request, res:
 app.get("/api/v1/tracking-events", requireAuth, async (req: express.Request, res: express.Response) => {
   const projectId = typeof req.query.projectId === "string" ? req.query.projectId : "";
   if (!projectId) return res.status(400).json({ error: "projectId is required." });
-  if (!(await requireProjectPermission(req, res, projectId, "logistics.view"))) return;
+  if (!(await requireAnyProjectPermissionInProject(req, res, projectId, ["logistics.view", "record_truck_trips", "verify_checkpoints"]))) return;
   try {
     const { rows } = await req.db.query(
       "SELECT te.* FROM tracking_events te JOIN truck_trips tt ON tt.id = te.truck_trip_id WHERE tt.project_id = $1::uuid ORDER BY te.created_at DESC LIMIT 100",
@@ -6059,7 +6059,7 @@ app.get("/api/v1/tracking-events/trip/:tripId", requireAuth, async (req: express
   try {
     const { rows: trips } = await req.db.query("SELECT project_id FROM truck_trips WHERE id = $1::uuid", [req.params.tripId]);
     if (!trips.length) return res.status(404).json({ error: "Truck trip not found." });
-    if (!(await requireAnyProjectPermission(req, res, trips[0].project_id, ["logistics.view", "record_truck_trips", "verify_checkpoints"]))) return;
+    if (!(await requireAnyProjectPermissionInProject(req, res, trips[0].project_id, ["logistics.view", "record_truck_trips", "verify_checkpoints"]))) return;
     const { rows } = await req.db.query("SELECT te.* FROM tracking_events te JOIN truck_trips tt ON tt.id=te.truck_trip_id WHERE te.truck_trip_id = $1::uuid AND tt.project_id = $2::uuid ORDER BY te.created_at DESC", [req.params.tripId, trips[0].project_id]);
     return res.json({ trackingEvents: rows });
   } catch { return res.status(500).json(internalServerErrorPayload()); }

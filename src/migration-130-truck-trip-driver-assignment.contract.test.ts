@@ -35,8 +35,8 @@ describe("Migration 130 — assigned Driver trip visibility", () => {
     const detailEnd = api.indexOf('app.patch("/api/v1/truck-trips/:id"', detailStart);
     expect(listStart).toBeGreaterThanOrEqual(0);
     expect(detailStart).toBeGreaterThanOrEqual(0);
-    expect(api.slice(listStart, listEnd)).toContain('requireAnyProjectPermission(req, res, projectId, ["logistics.view", "record_truck_trips"])');
-    expect(api.slice(detailStart, detailEnd)).toContain('requireAnyProjectPermission(req, res, projectId, ["logistics.view", "record_truck_trips"])');
+    expect(api.slice(listStart, listEnd)).toContain('requireAnyProjectPermissionInProject(req, res, projectId, ["logistics.view", "record_truck_trips"])');
+    expect(api.slice(detailStart, detailEnd)).toContain('requireAnyProjectPermissionInProject(req, res, projectId, ["logistics.view", "record_truck_trips"])');
     expect(api).toContain('driver_user_id = pke_current_user_id()');
   });
 
@@ -45,9 +45,9 @@ describe("Migration 130 — assigned Driver trip visibility", () => {
     const listEnd = api.indexOf('app.post("/api/v1/tracking-events"', listStart);
     const tripStart = api.indexOf('app.get("/api/v1/tracking-events/trip/:tripId"');
     const tripEnd = api.indexOf('app.get("/api/v1/warehouse-receipts"', tripStart);
-    expect(api.slice(listStart, listEnd)).toContain('requireAnyProjectPermission(req, res, projectId, ["logistics.view", "record_truck_trips", "verify_checkpoints"])');
-    expect(api.slice(tripStart, tripEnd)).toContain('requireAnyProjectPermission(req, res, trips[0].project_id, ["logistics.view", "record_truck_trips", "verify_checkpoints"])');
-    const helperStart = api.indexOf("async function requireAnyProjectPermission(");
+    expect(api.slice(listStart, listEnd)).toContain('requireAnyProjectPermissionInProject(req, res, projectId, ["logistics.view", "record_truck_trips", "verify_checkpoints"])');
+    expect(api.slice(tripStart, tripEnd)).toContain('requireAnyProjectPermissionInProject(req, res, trips[0].project_id, ["logistics.view", "record_truck_trips", "verify_checkpoints"])');
+    const helperStart = api.indexOf("async function requireAnyProjectPermissionInProject(");
     const helperEnd = api.indexOf("async function requireProjectDocumentPermission(", helperStart);
     const helper = api.slice(helperStart, helperEnd);
     expect(helper).toContain("pke_has_project_permission");

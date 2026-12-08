@@ -19,7 +19,8 @@
   "git": {
     "deploymentEnabled": {
       "f1/project-scoped-cob-20261119": false,
-      "consolidation/p17-p18-preserved-assets-20261204": false
+      "consolidation/p17-p18-preserved-assets-20261204": false,
+      "main": false
     }
   }
 }

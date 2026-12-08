@@ -3,20 +3,21 @@
   "release": "PKE tracking event creator read policy",
   "created_on": "2026-12-08",
   "target_environment": "existing Production branch, database neondb",
-  "production_application": "not_applied",
+  "production_application": "applied",
   "owner_approval": {
-    "status": "required",
-    "approved_by": null,
-    "approved_at": null,
-    "approval_reference": null
+    "status": "approved",
+    "approved_by": "Project owner via explicit instruction in ChatGPT conversation",
+    "approved_at": "2026-12-08T00:46:20.256Z",
+    "approval_reference": "SETUJU 126–130"
   },
   "migration": {
     "number": 129,
     "filename": "129_tracking_event_creator_read_policy.sql",
     "sha256": "b9e655ec4fa9bcb7452c9690ecc9aa9d28aad86c87ad024857a1d5509e8495c0",
-    "status": "prepared",
+    "status": "applied",
     "policy": "pke_tracking_events_select_own",
-    "effect": "Allows app_runtime_secure to SELECT only tracking events created by the authenticated principal while the event-type-specific Project permission remains active. Existing project-wide logistics.view visibility remains unchanged."
+    "effect": "Allows app_runtime_secure to SELECT only tracking events created by the authenticated principal while the event-type-specific Project permission remains active. Existing project-wide logistics.view visibility remains unchanged.",
+    "production_ledger_id": 92
   },
   "acceptance": {
     "database": "pke_acceptance",
@@ -31,6 +32,20 @@
     "no_production_business_data_mutation": true,
     "no_payment_execution": true,
     "no_vercel_deployment": true,
-    "requires_owner_approval_before_production_application": true
+    "requires_owner_approval_before_production_application": true,
+    "production_migration_129": "applied",
+    "no_business_rows_changed": true
+  },
+  "production_post_apply_verification": {
+    "applied_at": "2026-12-08T00:46:20.256Z",
+    "sha256_verified": true,
+    "policy_present": true,
+    "policy_role": "app_runtime_secure",
+    "policy_command": "SELECT",
+    "runtime_read_test": {
+      "checker_own_tracking_events_visible": 2,
+      "other_tracking_events_visible": 0
+    },
+    "ledger_id": 92
   }
 }

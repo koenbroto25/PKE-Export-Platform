@@ -16219,3 +16219,51 @@ Direct Production read-only query:
 - Manual Trial remains in-memory and loopback-only; it is not a persistent Vercel Production account directory. To manually test every role after deployment without polluting Production, use a dedicated Vercel UAT/Preview deployment connected only to pke_acceptance and provision real synthetic Neon Auth identities there. The current acceptance users are synthetic test identities, not ready-to-login customer accounts.
 - No Vercel deployment has been performed. The 24-hour freeze has not started; start it only after Production migrations 126–130 are explicitly approved/applied, the isolated Vercel UAT/Preview account strategy is configured, and a release-candidate SHA is frozen.
 - No Production migration, Production business-data write, payment execution, branch creation or destructive reset was performed in A36.
+
+## PHASE A37 — Production migration 126–130 application and post-apply audit (8 December 2026)
+
+### A. Explicit owner approval and source integrity
+- Owner approval received in the conversation: **SETUJU 126–130** for Neon project `purple-base-63944903`, Production branch `br-damp-shape-b3xlh4nr`, database `neondb`.
+- Re-fetched all five SQL files from GitHub `main` and independently computed SHA-256 over their UTF-8 contents. All five matched their release-manifest hashes exactly:
+  - 126 `51a6d7cd75baa1d6b18fb38c1257d883ef9c9b3d83a62c22025bc079e0ea8a98`
+  - 127 `1bfc74c0517f9ed4ee4930aafc16e40bc1d4017593d86d4f5ff00a06e839e361`
+  - 128 `b9f2b2f91a97aa6488210cc958888368f9194340fd2dec3469242b672cba834f`
+  - 129 `b9e655ec4fa9bcb7452c9690ecc9aa9d28aad86c87ad024857a1d5509e8495c0`
+  - 130 `b04d2b3f386c4db43aef51033932c08292cc56f240c48ffc1dfa2d25203dd30c`
+- All 31 SQL statements from the five source migrations were executed in one database transaction. The transaction completed successfully; the five migration-history records were inserted in that same transaction.
+
+### B. Recovery point and preflight
+- Neon snapshot inventory is at its configured limit; creating another snapshot returned `snapshots limit exceeded`. No existing snapshot was deleted.
+- Used the existing manual snapshot `PKE-production-post-migrations-056-125-20261207` (`snap-tiny-river-b3n5palp`), created 7 December 2026, as the pre-126–130 recovery point. It belongs to the same Production branch.
+- Preflight confirmed the five migration ledger entries were absent, `warehouse_receipts.idempotency_key` and `truck_trips.driver_user_id` were absent, both new SELECT policies were absent, and Production had one pre-existing warehouse receipt.
+- No existing idempotency keys existed because the column was absent; the existing receipt was preserved.
+
+### C. Production ledger result
+- ID 89 — Migration 126 `126_warehouse_receipt_idempotency.sql`, applied, SHA-256 verified.
+- ID 90 — Migration 127 `127_canonical_permission_catalog_completion.sql`, applied, SHA-256 verified.
+- ID 91 — Migration 128 `128_canonical_role_permission_allowlist_alignment.sql`, applied, SHA-256 verified.
+- ID 92 — Migration 129 `129_tracking_event_creator_read_policy.sql`, applied, SHA-256 verified.
+- ID 93 — Migration 130 `130_truck_trip_driver_assignment_rls.sql`, applied, SHA-256 verified.
+- All five ledger rows share transaction timestamp `2026-12-08T00:46:20.256Z`.
+
+### D. Post-apply structural and security verification
+- Migration 126: `idempotency_key` column present; check constraint validated; project-scoped unique index present; BEFORE INSERT idempotency guard trigger present; own-receipt SELECT policy present for `app_runtime_secure`.
+- Migration 127: all **155/155** canonical permission codes are present and active; zero missing.
+- Migration 128: all **437/437** role-permission pairs expected from the source catalogue and current Production role-policy mapping are present; zero missing. Total allowlist rows are 438, including one retained pre-existing `pm:vessel.position.review` pair used by the vessel-position review permission path. Zero orphan permission codes.
+- Migration 129: `pke_tracking_events_select_own` is present for `app_runtime_secure`. Runtime-role RLS probe with the existing Checker identity returned 2 own tracking events and 0 other users' tracking events.
+- Migration 130: `driver_user_id` column, FK, partial Project/Driver index, assignment guard trigger and assigned-Driver SELECT policy are present. The one existing Production truck trip remains unassigned; no backfill or synthetic assignment was performed.
+- `warehouse_receipts`, `tracking_events`, and `truck_trips` remain RLS-enabled. `app_runtime_secure` remains non-superuser, with `rolbypassrls=false`, `rolcreatedb=false`, and `rolcreaterole=false`. The new assignment predicate is executable by runtime; the trigger-only guard is not directly executable by runtime.
+- Runtime-role no-context query returned zero visible truck trips. The Checker-context read test returned only the two own tracking events and one own warehouse receipt.
+
+### E. Production data preservation
+- Post-apply counts remain: Projects 3, Users 24, Truck Trips 1, Tracking Events 2, Warehouse Receipts 1.
+- No user, membership, Project, trip, tracking event, receipt, inventory, or payment record was inserted, updated, deleted, or reset by this migration batch.
+- No payment execution, branch creation/deletion, snapshot deletion, or Vercel deployment was performed.
+- Isolated acceptance evidence remains the earlier 17/17 API/RLS tests on `pke_acceptance`; this is separate from the read-only Production runtime probes. No claim is made that Production has an assigned Driver positive-path fixture.
+
+### F. Remaining release disposition
+- Migration 126–130 Production schema gate: **PASS**.
+- Full customer handover: **IN PROGRESS — NOT 100% PASS**. The 11 P27 partial vertical slices remain open; the 17/17 isolated acceptance result does not close every API→Neon→frontend operational path.
+- Vercel Production still serves an older source SHA than current `main`; no deployment was initiated. Preview environment still requires stale Neon branch mapping and secret classification cleanup. Runtime version alignment (Vercel Node 26 vs CI Node 22) remains to be resolved.
+- The existing snapshot quota limit remains a recovery-control limitation. Preserve the current snapshot and do not delete it to make room without a separately verified replacement/restore plan.
+- Continue on `main` only. Do not seed synthetic rows into Production. Continue closing the remaining P27 partials with `SD-` fixtures in isolated acceptance; keep payment execution and live AIS commercial onboarding out of scope.

@@ -4,8 +4,8 @@
   "release": "PKE warehouse receipt durable idempotency",
   "created_on": "2026-12-08",
   "source_branch": "main",
-  "target_environment": "prepared only; Production application not authorized",
-  "production_application": "not_authorized",
+  "target_environment": "Production branch br-damp-shape-b3xlh4nr, database neondb",
+  "production_application": "applied",
   "uat_application": {
     "status": "applied_and_verified",
     "database": "pke_acceptance",
@@ -22,19 +22,20 @@
     }
   },
   "owner_approval": {
-    "status": "not_requested",
-    "approved_by": null,
-    "approved_at": null,
-    "approval_reference": null
+    "status": "approved",
+    "approved_by": "Project owner via explicit instruction in ChatGPT conversation",
+    "approved_at": "2026-12-08T00:46:20.256Z",
+    "approval_reference": "SETUJU 126–130"
   },
   "migrations": [
     {
       "migration_number": 126,
       "filename": "126_warehouse_receipt_idempotency.sql",
       "sha256": "51a6d7cd75baa1d6b18fb38c1257d883ef9c9b3d83a62c22025bc079e0ea8a98",
-      "status": "prepared",
+      "status": "applied",
       "source_sha_verified": true,
-      "application_status": "not_applied"
+      "application_status": "applied",
+      "production_ledger_id": 89
     }
   ],
   "acceptance_scenarios": [
@@ -49,7 +50,7 @@
     "database BEFORE INSERT guard rejects missing, blank and out-of-range idempotency keys",
     "receipt creator can read only their own receipt for idempotent replay without broadening Project visibility"
   ],
-  "safety": "Prepared for Production release only; Migration 126 was applied and verified only in isolated pke_acceptance. No Production migration or Production business-data changes occurred.",
+  "safety": "Migration 126 applied to Production after explicit owner approval. Existing receipt preserved. No payment execution, business-row insertion, user changes, or Vercel deployment.",
   "production_schema_observation": {
     "observed_on": "2026-12-08",
     "status": "idempotency_key_column_absent",
@@ -66,5 +67,19 @@
     "tests": "17/17",
     "warehouse_receipt_idempotency_api": "passed",
     "production_database_changed": false
+  },
+  "production_post_apply_verification": {
+    "applied_at": "2026-12-08T00:46:20.256Z",
+    "ledger_id": 89,
+    "sha256_verified": true,
+    "column_present": true,
+    "validated_check_constraint": true,
+    "project_scoped_unique_index": true,
+    "before_insert_guard_trigger": true,
+    "creator_select_policy": true,
+    "existing_receipt_rows": 1,
+    "existing_receipt_preserved": true,
+    "snapshot_used": "snap-tiny-river-b3n5palp",
+    "new_snapshot_creation": "blocked_by_project_snapshot_limit"
   }
 }

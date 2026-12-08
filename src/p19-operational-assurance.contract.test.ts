@@ -55,11 +55,17 @@ describe("P19 operational assurance: API security boundary", () => {
       "GET /api/v1/admin/provisioning/status",
       "GET /api/v1/health",
       "GET /api/v1/health/live",
+      "POST /api/v1/admin/provisioning/reconcile",
+      "POST /api/v1/auth/bootstrap-first-admin",
       "POST /api/v1/webhooks/neon-auth",
     ]);
     expect(INDEX_SRC).toContain("verifyNeonAuthWebhook(");
     expect(INDEX_SRC).toContain('process.env.NEON_AUTH_WEBHOOK_ENABLED !== "true"');
     expect(INDEX_SRC).toContain("requireAuth, requireAdmin");
+    expect(INDEX_SRC).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
+    expect(INDEX_SRC).toContain('VERCEL_ENV === "preview"');
+    expect(INDEX_SRC).toContain("pke_bootstrap_first_neon_auth_admin");
+    expect(INDEX_SRC).toContain("pke_record_neon_auth_user_created");
     expect(INDEX_SRC).toContain("app.get(\"/api/v1/health/live\"");
     expect(INDEX_SRC).toContain("app.get(\"/api/v1/health\"");
   });

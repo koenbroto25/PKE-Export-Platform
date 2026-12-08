@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.12 — final CI green, 17/17 API acceptance and Production release gate
+# Master Implementation Plan Rev3.13 — exact-main CI green, 17/17 API acceptance and Production release gate
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.12 (8 December 2026 — 1,025/1,025 tests green; full CI green; 17/17 real API/RLS acceptance; Production release authorization pending)  
+**Revision:** 3.13 (8 December 2026 — 1,027/1,027 tests green on exact application commit; 17/17 real API/RLS acceptance on runtime-equivalent commit; Production release authorization pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 

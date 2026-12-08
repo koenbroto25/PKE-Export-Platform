@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.16 — exact-main CI/UAT green, SD fixture namespace cleanup, Production Migration 131 approval gate
+# Master Implementation Plan Rev3.17 — independent release-gate audit, Neon/Vercel reconciliation, hosted UAT and recovery blockers
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.16 (8 December 2026 — exact main commit 4baf32d23d51ddbe467ec1c28d101a6f89827a99: 119/119 test files, 1,029/1,029 tests, Dependency Audit SUCCESS, and isolated API/RLS acceptance 18/18; Production Migration 131 approval pending)  
+**Revision:** 3.17 (8 December 2026 — independently re-audited exact main d3e7d0fc3377e8ae4582637e6bb4834fc441632d; latest-main Unit Tests and Dependency Audit SUCCESS; runtime commit 477f016761aa353a6c75f030da0d423fd2637aec verified 119/119 test files, 1,029/1,029 tests and isolated API/RLS acceptance 18/18; Production Migration 131 approval pending)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16384,3 +16384,49 @@ Direct Production read-only query:
 ### Unchanged release gate
 - Migration 131 SHA-256 remains \`7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d\`; it is UAT-applied and verified only. Production Field Capture INSERT RLS remains unchanged until owner approval of this exact hash.
 - Vercel remains undeployed from the latest main source. The latest visible deployment was cancelled by the Ignored Build Step gate; this is distinct from proof of Hobby quota exhaustion. No manual deployment was started.
+
+
+## A44 — Independent re-audit of current main, Vercel, Neon, hosted UAT and recovery gates (8 December 2026)
+
+### A. Exact source and CI reconciliation
+- Independently fetched GitHub repository metadata: `koenbroto25/PKE-Export-Platform`, default branch `main`. Current main head at audit time: `d3e7d0fc3377e8ae4582637e6bb4834fc441632d` (documentation-only commit after runtime candidate).
+- Latest-main push workflows: Unit Tests run `47974647621` SUCCESS and Dependency Audit run `47974647585` SUCCESS. These runs do not include Isolated Database Acceptance because the latest commit is documentation-only.
+- Runtime candidate `477f016761aa353a6c75f030da0d423fd2637aec`: Unit Tests run `47972434778` SUCCESS (119/119 test files; 1,029/1,029 tests; backend/API build and typecheck, Docker build, frontend typecheck/build, loopback browser Manual Trial and private Object Storage PUT/HEAD/GET checksum round-trip passed); Dependency Audit run `47972434772` SUCCESS; Isolated Database Acceptance run `47972434760` SUCCESS, 18/18 API/RLS tests.
+- Acceptance job steps explicitly confirm checksum-pinned Migrations 126–131 applied only to `pke_acceptance`, followed by real API/RLS smoke tests. This is isolated acceptance evidence, not proof of persistent Neon Auth login or Production Migration 131 application.
+
+### B. Production migration and data reconciliation
+- Read-only Production `neondb.public.migration_history` confirms latest applied row ID 93 is `130_truck_trip_driver_assignment_rls.sql`, SHA-256 `b04d2b3f386c4db43aef51033932c08292cc56f240c48ffc1dfa2d25203dd30c`.
+- No Production migration-history row exists for Migration 131 or its SHA-256 `7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d`. Production remains on the pre-131 Field Capture INSERT policy. This is consistent with the approval gate and must not be bypassed.
+- Production read-only counts remain 3 Projects, 24 users, 1 truck trip, 2 tracking events and 1 warehouse receipt. No Production business data was written by this audit.
+- The `pke_acceptance` database is present on the same Production branch. Its own `migration_history` table has zero rows; the acceptance workflow's successful checksum-pinned migration steps and run logs are the evidence for its ephemeral schema setup, not a populated migration ledger. Do not interpret the empty acceptance ledger as Production state.
+
+### C. Neon branch and recovery audit
+- Production branch `br-damp-shape-b3xlh4nr` is READY and remains the default branch, but Neon reports `protected=false`.
+- The project currently contains two additional non-default branches: `pre-consolidation-production-recovery-20261204` (`br-ancient-sun-b34xn9ko`) and `pke-admin-rls-validation-20261204` (`br-holy-glitter-b3qtpqjy`). They conflict with the permanent single-branch policy unless explicitly classified as approved retained recovery artifacts. No branch was deleted during this audit because their retention purpose and deletion authorization were not established.
+- Snapshot inventory currently returns one manual Production recovery point: `PKE-production-post-migrations-056-125-20261207` (`snap-tiny-river-b3n5palp`). The Production branch has no automatic snapshot schedule configured. Restore rehearsal is not evidenced.
+- Recovery gate therefore remains PARTIAL: preserve the existing snapshot, establish an approved replacement/retention plan, verify recovery access and rehearse restore without finalizing or swapping Production until explicitly authorized. Do not delete the existing snapshot or either extra branch as a quota workaround.
+
+### D. Vercel project and environment audit
+- Vercel project `pke-export-platform` (`prj_Xv6a7ogFkpQ1XRFEn8Y6XOdidTBF`) reports Node `22.x`, `live=false`, and latest Production deployment `dpl_G7CoEYSnBwogVs7Naz7xaQiTFUNk` in `CANCELED` state. Recent Production deployment records are canceled; no current-main READY deployment was found.
+- Deployment detail links the cancellation to Vercel's Ignored Build Step documentation. This is not proof of Hobby quota exhaustion. Do not spend another deployment attempt to investigate it; inspect the exact project Git ignore-build command and Usage/Billing evidence before the single release deployment.
+- Root `vercel.json` specifies install command `npm ci --include=dev && npm --prefix frontend ci --include=dev`, build command `node scripts/audit-dependencies.mjs && npm test && tsc -p api/tsconfig.json && npm run frontend:build`, and output directory `frontend/dist`. Frontend package uses Vite and builds with `tsc -b && vite build`. Vercel project Node 22 matches CI. Vercel API did not expose enough project configuration in this audit to independently verify Root Directory and the exact Ignored Build Step command; these remain dashboard-level checks.
+- The verified project domain `pke-export-platform.vercel.app` matches the current Production Neon Auth trusted origin and webhook destination. Default deployment aliases are separate Vercel-generated hostnames; they are not evidence of a READY release.
+- Production environment key inventory is present and secret values remained masked. Preview still contains branch-scoped variables tied to obsolete branches `f1/project-scoped-cob-20261119` and `phase0/reconcile-source-20261117`. Preview `DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_JWKS_URL` include plaintext-classification findings; do not use this Preview configuration for UAT or copy it to Production. No environment variables were deleted or modified during this audit.
+
+### E. Hosted UAT and remaining release blockers
+- Production Neon Auth remains attached to Production `neondb`, with email/password enabled, public sign-up disabled, email verification required, and the verified Production origin trusted. The `pke_acceptance` database has no independently verified persistent Neon Auth identity directory. Existing 18/18 acceptance uses signed synthetic JWTs; the 42-persona browser Manual Trial uses in-memory synthetic accounts. Neither proves persistent hosted login for every role.
+- Do not create synthetic Auth identities in Production. A dedicated UAT Auth/runtime mapping must be established against the isolated acceptance database, with a separate trusted UAT origin and no Production business-data or Production Auth writes. If Neon Auth cannot be independently attached to `pke_acceptance` under the current single-branch policy, retain this as an explicit platform constraint rather than routing UAT to Production Auth.
+- P27 remains 4 PASS / 11 PARTIAL / 0 GAP / 0 BLOCKED / 2 OUT-OF-SCOPE. Open slices still include Field Capture offline/device conflict and upload-to-sync proof; Production/Packing/QC; Port/Vessel/Loading; official Customs issuer validation; cross-document quantity reconciliation; Finance reporting; task correction/handoff; and persistent hosted multi-role UAT.
+- Commercial AIS licensing and bank payment execution remain OUT-OF-SCOPE. Official issuer/terminal/provider confirmation remains external evidence, not a code test that can be fabricated.
+
+### F. Updated execution order
+1. Keep all work on `main`; close code-owned P27 partials with checksum-pinned isolated acceptance and browser/API evidence. Do not relabel external sign-offs as passed.
+2. Reconcile the two extra Neon branches and protected-branch setting with the owner-approved single-branch policy; retain recovery data until replacement and restore rehearsal are verified.
+3. Establish isolated persistent Auth for `pke_acceptance` and a dedicated UAT origin without Production Auth or business-data writes. Retire the obsolete Preview mapping only after its consumers and dependencies are proven absent.
+4. Close the 11 P27 partials or document a precise external dependency and a safe disabled/fail-closed behavior for each.
+5. Obtain explicit approval for Migration 131's exact SQL hash before Production application; re-fetch and hash the SQL immediately before any approved apply, then verify the Production ledger and RLS behavior.
+6. Verify Vercel Root Directory, Git ignore-build command, production environment scopes, and account Usage/Billing without triggering a deployment.
+7. Establish and rehearse the approved recovery point, then freeze one exact main SHA for 24 hours. Only after all release gates pass and deployment is authorized should one Production deployment be initiated, followed by hosted multi-role smoke tests and rollback readiness.
+8. Do not declare APPLICATION COMPLETE or BUSINESS PRODUCTION READY while any in-scope S1/S2 code defect, unproven critical vertical slice, migration approval gate, hosted Auth UAT, or recovery gate remains open.
+
+**A44 disposition:** CI and isolated API/RLS acceptance are verified PASS. Production Migration 131, hosted persistent multi-role UAT, 11 P27 partial slices, Neon branch reconciliation, restore rehearsal, and Vercel release configuration remain open. No Production migration, branch deletion, snapshot deletion, environment-variable mutation, or Vercel deployment was performed in A44.

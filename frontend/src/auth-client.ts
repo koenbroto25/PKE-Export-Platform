@@ -99,6 +99,40 @@ export const authClient = {
       }
     },
   },
+  emailOtp: {
+    verifyEmail: async (args: { email: string; otp: string }) => {
+      if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Verifikasi OTP Neon Auth tidak tersedia dalam Manual Trial Mode.' } };
+      const { neonClient } = getNeon();
+      const client: any = neonClient as any;
+      if (typeof client.emailOtp?.verifyEmail !== 'function') {
+        return { data: null, error: { message: 'Verifikasi Email OTP tidak tersedia pada SDK ini.' } };
+      }
+      try {
+        return await client.emailOtp.verifyEmail({
+          email: String(args.email || '').trim().toLowerCase(),
+          otp: String(args.otp || '').trim(),
+        });
+      } catch (e: any) {
+        return { data: null, error: { message: safeAuthMessage(e, 'Kode OTP tidak dapat diverifikasi.') } };
+      }
+    },
+    sendVerificationOtp: async (args: { email: string }) => {
+      if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Pengiriman OTP Neon Auth tidak tersedia dalam Manual Trial Mode.' } };
+      const { neonClient } = getNeon();
+      const client: any = neonClient as any;
+      if (typeof client.emailOtp?.sendVerificationOtp !== 'function') {
+        return { data: null, error: { message: 'Pengiriman Email OTP tidak tersedia pada SDK ini.' } };
+      }
+      try {
+        return await client.emailOtp.sendVerificationOtp({
+          email: String(args.email || '').trim().toLowerCase(),
+          type: 'email-verification',
+        });
+      } catch (e: any) {
+        return { data: null, error: { message: safeAuthMessage(e, 'Kode OTP tidak dapat dikirim ulang.') } };
+      }
+    },
+  },
   signIn: {
     email: async (args: { email: string; password: string }) => {
       if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Gunakan pemilih akun pada Manual Trial Mode; autentikasi Neon tidak digunakan.' } };

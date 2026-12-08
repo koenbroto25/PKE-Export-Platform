@@ -1,0 +1,50 @@
+name: Persistent Auth UAT Preview Acceptance
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/neon-auth-webhook.ts"
+      - "src/index.ts"
+      - "src/admin-user-lifecycle.contract.test.ts"
+      - "frontend/src/auth-client.ts"
+      - "frontend/src/App.tsx"
+      - "migrations/132_neon_auth_provider_event_receipts.sql"
+      - "migrations/133_fix_neon_auth_receipt_function_ambiguity.sql"
+      - "migrations/134_fix_first_admin_bootstrap_audit_actor.sql"
+      - "scripts/persistent-auth-uat-preview-smoke.mjs"
+      - ".github/workflows/persistent-auth-uat-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-auth:
+    name: Real Neon SDK + signed blocking webhook (isolated Preview)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PKE_UAT_PREVIEW_URL: https://pke-export-platform-git-main-apphubsite.vercel.app
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Require the CI-only Preview protection bypass
+        run: |
+          if [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            echo "::error::VERCEL_AUTOMATION_BYPASS_SECRET is not configured in GitHub Actions."
+            exit 1
+          fi
+          echo "CI-only Preview bypass is configured; its value is not printed."
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Run real SDK sign-up against the isolated UAT Preview
+        run: node scripts/persistent-auth-uat-preview-smoke.mjs

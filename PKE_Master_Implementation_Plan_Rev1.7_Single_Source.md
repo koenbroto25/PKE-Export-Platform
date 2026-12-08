@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.21 — Corrected Vercel ignore-build command and audit follow-up
+# Master Implementation Plan Rev3.22 — Vercel ignore script verified and snapshot restore rehearsal
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.21 (8 December 2026 — Corrected Vercel Ignored Build Step after build-log diagnosis; persistent UAT and recovery follow-up)  
+**Revision:** 3.22 (8 December 2026 — Vercel fail-open ignore script, persistent UAT audit and snapshot restore rehearsal)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16532,3 +16532,30 @@ Direct Production read-only query:
 - Persistent multi-role UAT and full restore/clone rehearsal remain open. No persistent test identities were added to Production.
 
 **A48 disposition:** first Ignored Build Step command is rejected; replacement GitHub Compare API command is accepted but awaiting controlled behavior verification. The application remains NOT RELEASE-READY. Preserve the current recovery branch and keep Production deployment disabled until persistent multi-role UAT, critical P27 partials, Vercel command behavior and full recovery rehearsal are proven.
+
+
+## A49 — Vercel fail-open ignore script and actual snapshot restore rehearsal (8 December 2026)
+
+### 1. Final Vercel Ignored Build Step implementation
+- The first `git diff` command was invalid in the Vercel workspace because `.vercelignore` removes `.git/`. The second inline GitHub Compare API command still correctly failed open to build, but was too difficult to audit and its initial matcher was not robust enough for compact JSON.
+- Added root file `vercel-ignore-build.sh` (not excluded by `.vercelignore`) and configured Vercel project `pke-export-platform` to run `bash vercel-ignore-build.sh`. Enabled `autoExposeSystemEnvs=true` so the Ignored Build Step receives Vercel system environment variables, including previous successful SHA and current commit SHA.
+- Final script uses GitHub Compare API rather than local Git metadata. It compares `VERCEL_GIT_PREVIOUS_SHA` to `VERCEL_GIT_COMMIT_SHA`, then checks for changes under `src/`, `api/`, `migrations/`, `frontend/`, `scripts/`, package manifests/lockfiles and `vercel.json`.
+- Exit behavior is fail-safe: missing SHA or unavailable GitHub API => exit 1/build; relevant path change => exit 1/build; no relevant path changes since the last successful deployment => exit 0/skip. This deliberately means the first deployment with no prior successful SHA will build, and subsequent documentation-only commits can skip only after a successful deployment baseline exists.
+- Local mocked shell tests passed for all four branches: missing previous SHA returns 1; documentation-only diff returns 0; runtime path change returns 1; GitHub API failure returns 1. Vercel build log from the initial live script invocation showed “runtime/build input changed; proceed with build,” which was the safe expected result because the last successful deployment baseline predates outstanding runtime changes.
+- The script's final revision is on `main` at commit `f3c7f395c5a5cda061d9a22452fdd097f318e946` (followed by the small matcher correction commit `266af7b737cc0e1a87b44eb163a51272bafb3a7e`; final behavior is the version at current main head). Project setting update was accepted. Vercel connector does not provide command readback, so keep dashboard confirmation as a release checklist item.
+- The project remains `live=false`. All documentation-triggered builds encountered during this audit were canceled; no application Production deployment was authorized or completed. Do not test the build path by deploying while the Vercel quota is constrained.
+
+### 2. Snapshot restore rehearsal — RESTORE PATH PASS, promotion deliberately not performed
+- Used existing snapshot `snap-tiny-river-b3n5palp` (`PKE-production-post-migrations-056-125-20261207`) to restore a separate branch with `finalize=false`: `recovery-restore-rehearsal-20261208`, ID `br-nameless-pond-b3zvbdda`.
+- Neon reported `restore_status=restored`, `restored_from=snap-tiny-river-b3n5palp`, state READY, and parent timestamp `2026-12-07T14:15:02Z`. Production branch was not replaced; no finalize/swap was called.
+- Attached a temporary read-only compute endpoint and verified `neondb`, `transaction_read_only=on`, and `pg_is_in_recovery()=true`. Snapshot ledger correctly ended at Migration 125 (ID 88), with Migration 056 (ID 87) and Migration 124 (ID 86) preceding it.
+- Critical row counts restored correctly: Projects 3, users 24, truck trips 1, tracking events 2, warehouse receipts 1. Field Capture submissions retained RLS and FORCE RLS; tracking events, truck trips and warehouse receipts retained RLS.
+- Temporary read-only compute endpoint `ep-summer-lab-b360vtvi` was deleted after verification. The restored rehearsal branch is retained without compute because deleting a branch is destructive and was not explicitly authorized. It is a non-production recovery artifact, not a runtime branch.
+- This proves the Neon snapshot restore-to-new-branch path and read-only data/schema validation. It does **not** prove restore promotion/cutover, application connectivity to the restored branch, or recovery from the exact pre-131 point. The separate exact pre-131 branch `br-lingering-art-b3s0ibxr` was independently read-only verified at Migration 130 and remains scheduled to expire on `2027-01-07T09:01:07Z`.
+
+### 3. Current release disposition
+- Persistent multi-role Auth UAT remains **BLOCKED / NOT PROVEN**: Production has one verified Neon Auth user, four sessions belonging to one distinct user, and only one Auth-linked row among 24 active application users. Production sign-up remains disabled. No test identities were inserted into Production.
+- P27 remains **4 PASS / 11 PARTIAL / 0 GAP / 0 BLOCKED / 2 OUT-OF-SCOPE**. Eleven partial slices remain open; the P27 source still needs a code-evidence wording correction because its Migration 131 note says UAT-only despite Migration 131 being applied in Production.
+- Vercel Ignored Build Step: **IMPLEMENTED WITH FAIL-OPEN SCRIPT; LOCAL BRANCH TESTS PASS; DASHBOARD READBACK AND POST-FIRST-SUCCESS SKIP TEST PENDING**.
+- Recovery: **SNAPSHOT RESTORE-TO-BRANCH PASS; PRE-131 RECOVERY POINT READ-ONLY VERIFIED; PROMOTION/CUTOVER REHEARSAL NOT PERFORMED**.
+- Keep Production deployment disabled until isolated persistent multi-role Auth UAT, critical P27 vertical slices, Vercel dashboard setting verification and a controlled recovery promotion rehearsal are closed. Preserve both recovery artifacts until an approved retention/deletion decision is made.

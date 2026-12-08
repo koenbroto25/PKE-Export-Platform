@@ -373,13 +373,24 @@ app.post("/api/v1/auth/bootstrap-first-admin", async (_req: express.Request, res
 
 // Admin-only retry lane for durable user.created receipts. This stays behind
 // normal Neon JWT + PKE Platform Admin authorization.
-app.post("/api/v1/admin/provisioning/reconcile", (req: express.Request, _res: express.Response, next: express.NextFunction) => { req.db = pool; next(); }, requireAuth, requireAdmin, async (_req: express.Request, res: express.Response) => {
+app.post("/api/v1/admin/provisioning/reconcile", (req: express.Request, _res: express.Response, next: express.NextFunction) => { req.db = pool; next(); }, requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
+  let client: any;
   try {
-    const { rows } = await pool.query("SELECT * FROM public.pke_reconcile_neon_auth_user_created($1::integer)", [100]);
+    client = await pool.connect();
+    await client.query("BEGIN");
+    await client.query(
+      "SELECT set_config('app.current_user_id', $1::text, true), set_config('app.current_role', $2::text, true)",
+      [req.user.id, req.user.role],
+    );
+    const { rows } = await client.query("SELECT * FROM public.pke_reconcile_neon_auth_user_created($1::integer)", [100]);
+    await client.query("COMMIT");
     return res.status(200).json({ ok: true, ...rows[0] });
   } catch (error: any) {
+    if (client) { try { await client.query("ROLLBACK"); } catch {} }
     logger.error("Neon Auth identity receipt reconciliation failed:", { code: error?.code || "UNKNOWN" });
     return res.status(503).json({ error: "Rekonsiliasi identitas Neon Auth belum dapat diproses." });
+  } finally {
+    client?.release();
   }
 });
 

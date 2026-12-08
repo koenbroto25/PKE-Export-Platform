@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.18 — independent release-gate audit, backend ignored-build risk and release blockers
+# Master Implementation Plan Rev3.19 — Migration 131 Production applied and verified
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.18 (8 December 2026 — independent Neon/Vercel/CI re-audit; release-gate addendum A45 records backend-only Ignored Build Step risk; runtime commit 477f016761aa353a6c75f030da0d423fd2637aec verified 119/119 test files, 1,029/1,029 tests and isolated API/RLS acceptance 18/18; Production Migration 131 approval pending)  
+**Revision:** 3.19 (8 December 2026 — Migration 131 approved by owner, applied to Neon Production neondb and verified in ledger/RLS catalog; exact SHA-256 7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16440,3 +16440,31 @@ Direct Production read-only query:
 - Audit documentation commit `21eeb34485f946be3d97b6115a410328c89ecde8` triggered Vercel deployment record `dpl_HMFc68BhVfhJPxyabPFYkqiHmPj6`, which was CANCELED. No manual deployment was initiated.
 - For that documentation commit, Dependency Audit run `48023154198` completed SUCCESS. Unit Tests run `48023154270` was still IN_PROGRESS at the time of this addendum; do not report it as PASS until the completed conclusion is re-fetched. No isolated acceptance workflow is expected for this documentation-only change.
 - **A45 disposition:** backend-only deployment filtering is a newly elevated release blocker until the exact Vercel ignore command is inspected and shown to include every runtime-relevant path. Keep Production deployment disabled until this is closed.
+
+
+## A46 — Owner-approved Migration 131 applied to Neon Production (8 December 2026)
+
+### Authorization and immutable source verification
+- Owner explicitly approved applying Migration 131 to Neon Production database `neondb` on the Production branch.
+- Source: `migrations/131_field_capture_operational_write_rls_alignment.sql` on GitHub `main`.
+- Independently recomputed SHA-256 over the exact UTF-8 source bytes before execution: `7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d`; exact match with owner-approved digest.
+- Prior Production ledger query showed no existing filename or digest row. Latest applied Production migration before this change was Migration 130, ledger ID 93.
+
+### Backup limitation and recovery point
+- Neon snapshot creation was attempted before application but rejected by Neon with `snapshots limit exceeded`. The existing older snapshot `PKE-production-post-migrations-056-125-20261207` was preserved and not deleted.
+- To preserve the exact pre-131 Production state without deleting or overwriting existing recovery material, created branch `pre-migration-131-recovery-20261208`, ID `br-lingering-art-b3s0ibxr`, parent Production branch `br-damp-shape-b3xlh4nr`, parent LSN `0/106FB768`. Branch is READY, has no compute endpoint, and is scheduled to expire on `2027-01-07T09:01:07Z`. A temporary 0.25 CU compute was created solely to test the migration on this recovery clone, then deleted after test. The recovery branch is retained; it was not deleted.
+- The complete migration transaction was successfully applied and verified on the recovery clone before touching Production.
+
+### Production application
+- Target: Neon project `purple-base-63944903`, branch `production` (`br-damp-shape-b3xlh4nr`), database `neondb`.
+- Applied as a single transaction containing: drop old INSERT policy, create the revised `project_field_capture_insert` policy, execute the migration's catalog verification DO block, insert the migration ledger row, and verify that row before transaction commit.
+- Production transaction completed successfully at `2026-12-08T09:01:53.141Z`.
+
+### Post-apply evidence
+- `public.migration_history`: row ID **94**, filename `131_field_capture_operational_write_rls_alignment.sql`, SHA-256 exactly matches the approved digest, status `applied`.
+- `pg_catalog.pg_policies`: exactly one expected INSERT policy `project_field_capture_insert`, target role `app_runtime_secure`, containing all five approved permission alternatives: `project.tasks.update`, `logistics.update`, `operations.update`, `record_truck_trips`, and `verify_checkpoints`.
+- Active assigned-work-item invariant remains enforced: same Project, same assignee/actor, non-terminal status (resolved/closed/cancelled excluded), and active Project role check through `pke_user_has_active_project_role`.
+- Table `project_field_capture_submissions` has both RLS enabled and FORCE RLS enabled. Role `app_runtime_secure` is neither superuser nor BYPASSRLS.
+- Production branch remains `production`, READY and default. No business records were inserted or updated by this migration. Read-only counts after apply remain 3 Projects, 24 users, 1 truck trip, 2 tracking events and 1 warehouse receipt.
+
+**A46 disposition:** Migration 131 is APPLIED and POST-APPLY CATALOG/LEDGER VERIFIED in Production. This does not close the separate hosted multi-role UAT, Vercel Ignored Build Step, P27 partial vertical slices, branch-protection and restore-rehearsal gates. The snapshot quota limitation remains documented; preserve the dated pre-131 recovery branch until the owner-approved recovery/retention plan permits its retirement.

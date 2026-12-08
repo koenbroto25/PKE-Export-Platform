@@ -7,7 +7,7 @@ import {
   type RuntimeRoleState,
 } from "./runtime-security.ts";
 import { normalizePostgresSslMode as normalizePostgresSslModeJs } from "./runtime-security.js";
-import { validateSingleBranchDatabaseUrl, F0_VALIDATION_TARGET } from "../scripts/test-db/preflight.mjs";
+import { validateSingleBranchDatabaseUrl, F0_VALIDATION_TARGET, PERSISTENT_AUTH_UAT_TARGET } from "../scripts/test-db/preflight.mjs";
 
 const safeRole: RuntimeRoleState = {
   current_role: "app_runtime_secure",
@@ -121,5 +121,57 @@ describe("temporary F0 validation database exception", () => {
     const result = validateSingleBranchDatabaseUrl(productionUrl, { VERCEL_ENV: "preview" }, Date.parse("2026-11-18T12:00:00Z"));
     expect(result.ok).toBe(false);
     expect(result.problems.map(problem => problem.code)).toContain("PREVIEW_DATABASE_TARGET_REQUIRED");
+  });
+});
+
+
+describe("persistent Auth UAT database exception", () => {
+  const uatUrl = `postgresql://app_runtime_secure:secret@${PERSISTENT_AUTH_UAT_TARGET.host}/neondb?sslmode=require`;
+  const uatEnv = {
+    VERCEL_ENV: "preview",
+    VERCEL_GIT_COMMIT_REF: PERSISTENT_AUTH_UAT_TARGET.gitBranch,
+    PKE_PERSISTENT_AUTH_UAT_BRANCH: "true",
+    NEON_PROJECT_ID: PERSISTENT_AUTH_UAT_TARGET.projectId,
+    NEON_BRANCH_ID: PERSISTENT_AUTH_UAT_TARGET.branchId,
+  };
+
+  it("accepts only the exact persistent Auth UAT branch on the main Preview deployment", () => {
+    const result = validateSingleBranchDatabaseUrl(uatUrl, uatEnv);
+    expect(result.ok).toBe(true);
+    expect(result.mode).toBe("persistent-auth-uat-preview");
+    expect(result.config?.branchId).toBe(PERSISTENT_AUTH_UAT_TARGET.branchId);
+  });
+
+  it("rejects the persistent Auth UAT exception in Production", () => {
+    const result = validateSingleBranchDatabaseUrl(uatUrl, { ...uatEnv, VERCEL_ENV: "production" });
+    expect(result.ok).toBe(false);
+    expect(result.problems.map(problem => problem.code)).toContain("PERSISTENT_AUTH_UAT_PREVIEW_ONLY");
+  });
+
+  it("rejects the persistent Auth UAT exception on any non-main Preview branch", () => {
+    const result = validateSingleBranchDatabaseUrl(uatUrl, { ...uatEnv, VERCEL_GIT_COMMIT_REF: "release/test" });
+    expect(result.ok).toBe(false);
+    expect(result.problems.map(problem => problem.code)).toContain("PERSISTENT_AUTH_UAT_EXCEPTION_REJECTED");
+  });
+
+  it("rejects a mismatched Neon branch identifier", () => {
+    const result = validateSingleBranchDatabaseUrl(uatUrl, { ...uatEnv, NEON_BRANCH_ID: "br-wrong-branch" });
+    expect(result.ok).toBe(false);
+    expect(result.problems.map(problem => problem.code)).toContain("PERSISTENT_AUTH_UAT_EXCEPTION_REJECTED");
+  });
+
+  it("continues to reject Preview database access when no explicit isolated target is selected", () => {
+    const result = validateSingleBranchDatabaseUrl(uatUrl, { VERCEL_ENV: "preview" });
+    expect(result.ok).toBe(false);
+    expect(result.problems.map(problem => problem.code)).toContain("PREVIEW_DATABASE_TARGET_REQUIRED");
+  });
+
+  it("rejects simultaneous F0 and persistent Auth UAT exceptions", () => {
+    const result = validateSingleBranchDatabaseUrl(uatUrl, {
+      ...uatEnv,
+      PKE_F0_VALIDATION_BRANCH: F0_VALIDATION_TARGET.branchName,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.problems.map(problem => problem.code)).toContain("MULTIPLE_PREVIEW_DATABASE_EXCEPTIONS");
   });
 });

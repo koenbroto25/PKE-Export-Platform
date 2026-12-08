@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.26 — Persistent Auth UAT bootstrap pre-provisioned; docs-only Vercel skip verified
+# Master Implementation Plan Rev3.27 — Vercel Preview capacity restored; isolated UAT Preview live; Auth bootstrap still gated
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.26 (8 December 2026 — Isolated UAT first-Admin pre-provisioning; Vercel docs-only ignored-build behavior verified; persistent Auth/Preview acceptance still pending)  
+**Revision:** 3.27 (8 December 2026 — Preview deployment/build availability verified; isolated UAT DB connected; webhook configured; initial Auth identity callback not yet proven)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16662,3 +16662,39 @@ Direct Production read-only query:
 - **NOT RELEASE-READY:** no hosted persistent Auth login, session renewal, role-provisioning round trip, or multi-role RLS browser acceptance has been demonstrated on the current candidate.
 - Safe next sequence when deployment capacity is available: create a Preview-target deployment only; verify it uses the isolated UAT Neon branch; add that exact Preview origin to UAT trusted origins; configure the Neon Auth webhook to that Preview API only; smoke-test signed `user.before_create` and `user.created`; then enable the two Preview flags, provision the pending Admin, complete password setup, and run persistent multi-role acceptance.
 - Do not deploy to Production, mutate Production Auth, add synthetic identities to Production, or mark Application Complete until these hosted acceptance gates and remaining P27 partial vertical slices have evidence.
+
+
+## A55 — Vercel Preview capacity and isolated UAT runtime acceptance (8 December 2026)
+
+### 1. Vercel deployment-capacity test — FACT, VERIFIED
+- The previous deployment-quota restriction no longer blocks at least one full Preview deployment/build in this project. This is based on completed deployments, not merely an API create response.
+- Preview deployment `dpl_279JwHNkSHxHXUoT7t5e3EvTaejb`, URL `https://pke-export-platform-l5w4dulpp-apphubsite.vercel.app`, commit `62f3648664717c1cee6e37749c949b515ee02f3e`, reached `READY` with Vercel target `null` (Preview; no Production target/alias). Build completed, backend/unit test command completed, frontend TypeScript and Vite build completed, and output deployment completed.
+- A second Preview deployment `dpl_2jhzHtTAJdqDyYSXCxdeeJ8RqmvZ`, URL `https://pke-export-platform-azmzrcyv8-apphubsite.vercel.app`, same commit, also reached `READY`. Vercel reported `Build Completed in /vercel/output` and `Deployment completed`.
+- Vercel project deployment list confirms both are `READY` with `target=null`. No Production deployment was created for the runtime commits after `vercel.json` set `git.deploymentEnabled.main=false`; Production aliases/environment were not promoted or changed.
+- Temporary Preview `PKE_FORCE_BUILD=true` used for the initial capacity probe was reset to `false` immediately afterward. It remains false. This proves Preview build capacity is available now; it does not guarantee that every future plan/quota limit has been lifted permanently or authorize Production release.
+
+### 2. Runtime database guard and Preview isolation — FACT, VERIFIED
+- Added a narrowly scoped exception in `scripts/test-db/preflight.mjs` for the persistent Auth UAT Neon branch. It is accepted only when all conditions match: `VERCEL_ENV=preview`, `VERCEL_GIT_COMMIT_REF=main`, `PKE_PERSISTENT_AUTH_UAT_BRANCH=true`, exact Neon project ID `purple-base-63944903`, and exact branch ID `br-silent-shadow-b3oyv0t0`. Production/Development reject this flag; simultaneous F0 and persistent-UAT exceptions are rejected.
+- Added six runtime-security tests covering the exact accepted target and rejection cases. `src/runtime-security.test.ts` passed 18/18 tests in the Vercel Preview build.
+- Set Preview-only `DATABASE_URL` to the direct Neon UAT endpoint using role `app_runtime_secure` and TLS. No connection string or password is recorded here. Preview-only `PKE_PERSISTENT_AUTH_UAT_BRANCH=true`; `PKE_FORCE_BUILD=false`.
+- Added `git.deploymentEnabled.main=false` to `vercel.json` so Git pushes to the Production branch do not automatically release a Production deployment. Use explicit API-created Preview deployments for UAT. This does not block an explicitly created Preview deployment.
+- Latest Preview runtime checks: `GET /` = 200; `GET /api/v1/health/live` = 200; `GET /api/v1/health` = 200 with `database=connected`. Vercel runtime logs explicitly report `Database connected with verified app_runtime_secure role` and `environment=preview`. `GET /api/v1/admin/provisioning/status` returns 401 without authentication, as expected for a protected route.
+- The health JSON's `environment=production` label reflects the Node `NODE_ENV` build mode, not the Vercel deployment target. Vercel deployment metadata and runtime logs independently confirm this deployment is Preview.
+
+### 3. Isolated Neon Auth UAT configuration — FACT, VERIFIED
+- Neon Auth trusted origins now include the current Preview URL `https://pke-export-platform-azmzrcyv8-apphubsite.vercel.app` (plus localhost and the earlier Preview test URL).
+- Neon Auth webhook is enabled on UAT branch only, pointed to `https://pke-export-platform-azmzrcyv8-apphubsite.vercel.app/api/v1/webhooks/neon-auth`, events `user.before_create` and `user.created`, timeout 5 seconds.
+- Preview-only `NEON_AUTH_WEBHOOK_ENABLED=true` and `NEON_AUTH_ADMIN_PROVISIONING_READY=true`. Production values were not modified in this work.
+- Public sign-up remains disabled on Neon Auth UAT. No Production Auth configuration or Production identities were changed.
+- An attempt to create the initial UAT Auth identity through the Neon management action created an Auth row but did not produce a signed webhook callback/identity link in the application. Runtime logs showed no webhook request. That unlinked UAT-only identity was deleted immediately. Verified final counts: Auth users 0, sessions 0, pending inactive Admin row 1, fixture users 24, synthetic projects 3, and no mapped Admin identity. The pre-provisioned PKE Admin row and approval/audit records remain.
+- Therefore, **do not claim Auth bootstrap complete**. The Neon webhook configuration and Preview endpoint are ready, but an actual signed signup/admin-provisioning round trip, Auth-ID-to-PKE-ID link, password setup, and persistent login are not yet proven. Do not enable public sign-up or create another Auth identity until this callback lifecycle is proven.
+
+### 4. CI and isolated acceptance — FACT, VERIFIED / IN PROGRESS
+- Commit `62f3648664717c1cee6e37749c949b515ee02f3e`: Unit Tests run `48069399161` completed SUCCESS; Dependency Audit Evidence run `48069399180` completed SUCCESS; Vercel context SUCCESS.
+- PKE Isolated Database Acceptance run `48069398988` was still IN_PROGRESS at the last read. Schema-only acceptance database provisioning and checksum-pinned migrations 126–131 all completed successfully; isolated real API/RLS smoke test step was still running. Do not record this workflow as passed until the run reaches completed/success.
+
+### 5. Release disposition
+- **PASS:** Vercel Preview build capacity test; two Preview deployments READY; current Preview root/health/database connectivity; runtime-security unit tests; current Unit Tests workflow; Dependency Audit workflow.
+- **PARTIAL:** Neon Auth webhook is configured and Preview-only flags are enabled, but signed callback delivery and identity linkage remain unproven. First Admin remains pending; no persistent login or multi-role browser UAT has occurred.
+- **IN PROGRESS:** PKE Isolated Database Acceptance workflow `48069398988`.
+- **NOT APPLICATION COMPLETE / NOT PRODUCTION RELEASE-READY:** remaining P27 partial vertical slices and hosted multi-role acceptance are not closed. Do not deploy to Production or change Production database/Auth environment. Keep all synthetic identities and test activity confined to the isolated UAT branch.

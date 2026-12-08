@@ -33,8 +33,35 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain('verified.eventType === "user.before_create"');
     expect(block).toContain('verified.eventType === "user.created"');
     expect(block).toContain("pke_is_preprovisioned_email");
-    expect(block).toContain("pke_link_neon_auth_identity_from_webhook");
+    expect(block).toContain("pke_record_neon_auth_user_created");
+    expect(block).toContain("createHash(\"sha256\")");
+    expect(block).not.toContain("pke_link_neon_auth_identity_from_webhook");
     expect(block).not.toMatch(/INSERT\s+INTO\s+neon_auth/i);
+  });
+
+  it("keeps first Admin bootstrap limited to the isolated persistent-Auth UAT Preview", () => {
+    const block = routeBlock('app.post("/api/v1/auth/bootstrap-first-admin"', 2200);
+    expect(block).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
+    expect(block).toContain('VERCEL_ENV === "preview"');
+    expect(block).toContain('VERCEL_GIT_COMMIT_REF === "main"');
+    expect(block).toContain("pke_bootstrap_first_neon_auth_admin");
+    expect(block).not.toMatch(/req\.body|req\.query|authUserId|neon_auth_user_id/i);
+  });
+
+  it("requires authenticated Platform Admin context for receipt reconciliation", () => {
+    const block = routeBlock('app.post("/api/v1/admin/provisioning/reconcile"', 2600);
+    expect(block).toContain("requireAuth, requireAdmin");
+    expect(block).toContain("set_config('app.current_user_id'");
+    expect(block).toContain("pke_reconcile_neon_auth_user_created");
+  });
+
+  it("exposes the first-Admin email signup wrapper without enabling Manual Trial signup", () => {
+    expect(AUTH).toContain("signUp: {");
+    expect(AUTH).toContain("client.signUp?.email");
+    expect(AUTH).toContain("Neon Auth sign-up tidak tersedia dalam Manual Trial Mode.");
+    expect(APP).toContain("BootstrapFirstAdminPage");
+    expect(APP).toContain("authClient.signUp.email");
+    expect(APP).toContain("Selesaikan bootstrap Admin UAT");
   });
 
   it("requires an Admin for global activation and delegates eligibility/audit checks to SQL", () => {

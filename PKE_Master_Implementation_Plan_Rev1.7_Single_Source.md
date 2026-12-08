@@ -16698,3 +16698,63 @@ Direct Production read-only query:
 - **PARTIAL:** Neon Auth webhook is configured and Preview-only flags are enabled, but signed callback delivery and identity linkage remain unproven. First Admin remains pending; no persistent login or multi-role browser UAT has occurred.
 - **IN PROGRESS:** PKE Isolated Database Acceptance workflow `48069398988`.
 - **NOT APPLICATION COMPLETE / NOT PRODUCTION RELEASE-READY:** remaining P27 partial vertical slices and hosted multi-role acceptance are not closed. Do not deploy to Production or change Production database/Auth environment. Keep all synthetic identities and test activity confined to the isolated UAT branch.
+
+
+## A56 — Post-A55 full audit, completed CI and Auth lifecycle findings (8 December 2026)
+
+### 1. CI status correction — FACT, VERIFIED
+The A55 CI state was captured while workflows were still running and is now superseded by their terminal GitHub Actions results:
+- Unit Tests on A55 documentation commit `dfd5ffae48a30f196ed377ee3d1527885ce4dc93`: run `48070699054`, completed SUCCESS at 2026-12-08T13:32:33Z. Its single job completed SUCCESS. The completed steps include offline security/unit tests, connected P22 lifecycle backtest, P23 UX gap matrix, P19 assurance contracts, migration/release package checks, P27 operational readiness matrix, backend build and typecheck, production Docker image build, frontend typecheck/build, Playwright loopback Manual Trial acceptance, and private Neon object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence on the same commit: run `48070699078`, completed SUCCESS.
+- PKE Isolated Database Acceptance: run `48069398988`, completed SUCCESS at 2026-12-08T13:31:52Z, from code commit `62f3648664717c1cee6e37749c949b515ee02f3e`. All 13 job steps completed SUCCESS, including schema-only isolated acceptance database provisioning, checksum-pinned migrations 126–131, and isolated real API/RLS smoke tests.
+- The isolated acceptance runner validates the exact accepted Neon endpoint host/database and TLS, requires runtime role `app_runtime_secure`, requires the dedicated `neondb_owner` fixture role, checks least-privilege flags and RLS allowlist access, refuses execution under Vercel, and runs the production API handler against the dedicated `pke_acceptance` database.
+- These are separate proofs: successful API/RLS acceptance does not prove Neon Auth browser login or hosted multi-role sessions. Loopback Manual Trial uses in-memory demo mode and does not prove Neon Auth persistence.
+- Links: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/48069398988 ; https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/48070699054 ; https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/48070699078
+
+### 2. Live Neon UAT state — READ-ONLY RECHECK
+Read-only inspection of project `purple-base-63944903`, branch `br-silent-shadow-b3oyv0t0` (`pke-persistent-auth-uat-20261208`):
+- Branch is READY, non-default, and separate from the Production default branch.
+- Neon Auth provider is Managed Better Auth. The latest Preview origin is trusted. Webhook is enabled to the latest Preview `/api/v1/webhooks/neon-auth` route for `user.before_create` and `user.created`, timeout 5 seconds.
+- Email/password authentication is enabled but public sign-up remains disabled.
+- Live counts: `neon_auth.user=0`, `neon_auth.session=0`, `public.users=25`, `public.users WHERE neon_auth_user_id IS NOT NULL=0`, and the pending Admin row count is 1. The reported 24 fixture users plus one pending Admin reconcile to the 25 PKE rows. No identity is linked.
+- Neon Auth log export is disabled and the branch log query returned no rows. Therefore no callback can be inferred from the Neon log query alone; use Vercel runtime logs and the provider's delivery outcome during the next real browser flow.
+- Branch reports `protected=false`; do not treat it as protected against accidental deletion. Preserve it and avoid destructive branch actions while UAT is ongoing.
+- No Production Auth, Production DB, Production aliases, or Production deployments were changed in this audit.
+
+### 3. Auth lifecycle code audit — VERIFIED IMPLEMENTATION / OPEN HOSTED ACCEPTANCE
+- `src/neon-auth-webhook.ts` verifies signed detached JWS using Ed25519 JWKS, checks required Neon headers, 5-minute timestamp tolerance, raw-body signature, event id/type consistency, body size, and HTTPS JWKS URL.
+- `src/index.ts` exposes the webhook endpoint before the general authenticated API middleware, captures the raw request body for that path, verifies the signature, handles `user.before_create` as a blocking allowlist check, and handles `user.created` by calling `pke_link_neon_auth_identity_from_webhook`.
+- `migrations/038_admin_managed_neon_auth_user_lifecycle.sql` makes identity linking fail-closed: there must be exactly one matching PKE user, the PKE user must remain inactive with no password hash and no existing Auth ID, and the matching pending Admin provisioning approval record must exist. Linking updates the Auth ID, completes the pending approval and writes audit evidence. A repeated already-linked event for the same ID/email is idempotent.
+- Admin provisioning is intentionally two-stage: the PKE API first creates a pending PKE row; the browser calls Neon SDK Admin `createUser`; the signed provider `user.created` callback is the only allowed mechanism to link the Neon identity to the PKE row. The Neon management API's administrative identity-creation operation is not a substitute for this browser/provider webhook lifecycle test.
+- Neon Managed Better Auth documentation (last updated 2026-12-08) states that `user.before_create` is blocking, `user.created` is non-blocking/fire-and-forget, and these events fire when a new user record is created (not for later sign-ins). This means Auth account creation can succeed even if the PKE identity-linking callback fails. The implementation must monitor and reconcile that failure; do not equate Auth user creation with PKE activation.
+- Existing `src/neon-auth-webhook.test.ts` tests signature verification (valid signature and negative cases), but does not constitute a full deployed route test covering webhook callback -> SQL linker -> PKE user activation/password setup -> persistent session. No hosted persistent login or multi-role browser test has passed.
+- A55's callback issue remains unresolved. Do not enable public sign-up, create more Auth identities via management action, or set the pending Admin active without a signed and verified link.
+
+### 4. Preview/Production boundary recheck
+- Vercel currently returns both A55 deployments as `READY` with `target=null`; newest Preview is `dpl_2jhzHtTAJdqDyYSXCxdeeJ8RqmvZ`, based on commit `62f3648664717c1cee6e37749c949b515ee02f3e`.
+- Vercel project metadata reports the latest deployment as Preview (`target=null`) and has SSO protection enabled for all deployments except custom domains. Preview access may therefore depend on authorized Vercel team access; do not assume a public customer UAT URL without checking the viewer access path.
+- The `main` Git auto-deployment disablement remains in `vercel.json`. A successful Preview deployment does not authorize Production promotion.
+- `PKE_FORCE_BUILD=false` remains the intended steady-state after the capacity probe. The temporary build override must not be left enabled as a permanent project setting.
+
+### 5. Remaining release gates and final disposition
+PASS:
+- A55 Preview capacity probe: two READY Preview deployments.
+- Preview application root/health/database connection and `app_runtime_secure` verification as recorded in A55.
+- Runtime-security tests: 18/18.
+- Unit Tests A55 commit: SUCCESS.
+- Dependency Audit A55 commit: SUCCESS.
+- Isolated Database Acceptance 126–131 and real API/RLS smoke: SUCCESS.
+- Loopback Manual Trial browser acceptance and private object-storage checksum round-trip: SUCCESS.
+
+PARTIAL / NOT YET RELEASE-READY:
+- Persistent Neon Auth: no Auth user/session/link; Admin still pending.
+- Signed `user.before_create` and `user.created` provider round trip through the current Preview endpoint.
+- Password setup/reset and authenticated Admin persistent browser session.
+- Hosted multi-role browser UAT with RLS and project-scoped authorization.
+- Closure/evidence for the 11 P27 partial vertical slices already listed in the prior master-plan audit.
+- UAT branch protection/retention and Preview viewer access suitability.
+
+Release rule:
+- Do not deploy/promote to Production, alter the Production Neon branch/Auth configuration, add synthetic accounts to Production, or claim Application Complete.
+- Next Auth validation must use an intended UAT Admin account on the exact Preview origin. Confirm provider creation path, callback delivery and HTTP result, Auth ID linkage, Admin activation via the authorized PKE workflow, sign-in/session renewal, and authenticated role-scoped API checks. Since `user.created` is non-blocking, add observable callback-failure/reconciliation evidence before accepting the lifecycle.
+- Keep all test identities and synthetic data on the isolated UAT branch. Production remains untouched.

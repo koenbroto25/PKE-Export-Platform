@@ -16329,3 +16329,10 @@ Direct Production read-only query:
 - Continue only on main. Close code-owned partials using isolated SD-prefixed acceptance and add exact tests; do not relabel external/provider/legal/customer acceptance as passed.
 - Before hosted multi-role UAT: provision a dedicated isolated Neon Auth/runtime environment and credentials, correct the obsolete Preview branch/environment mapping, and configure a UAT origin as a trusted Auth origin. Keep Production business data and Production Auth identities out of synthetic testing.
 - Before final release: rehearse recovery from the existing snapshot or establish a verified replacement recovery point, freeze a release-candidate SHA, deploy the current main SHA only when the deployment/quota instruction permits, and run hosted smoke tests. The 24-hour freeze has not started.
+
+
+## PHASE A41 — Post-ledger release/deployment state confirmation (8 December 2026)
+- Master plan update commit: 202ee8f2a2a07a12ce00b6baac2fee9da7aaea64 on main.
+- Vercel created a Git-triggered deployment record for that documentation-only commit, but it is CANCELED by the existing ignore-build gate. No deployment was manually initiated.
+- The newest READY Production deployment returned by Vercel is still source SHA 59bac12020daa795e7fe312b93e40e30ac220227, older than current main 202ee8f2a2a07a12ce00b6baac2fee9da7aaea64. The newest current-main deployment record is CANCELED. Therefore the public Production app has not received the Migration 126–130 API alignment and current acceptance fixes.
+- This is an explicit release blocker, not a claim that the Vercel quota was consumed by a successful deploy. Maintain the no-deploy instruction until release approval and quota availability.

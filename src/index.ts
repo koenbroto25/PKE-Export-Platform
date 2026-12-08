@@ -2406,6 +2406,72 @@ async function requireProjectPermission(
   return true;
 }
 
+
+async function requireAnyProjectPermission(
+  req: express.Request,
+  res: express.Response,
+  projectId: string | string[],
+  permissionCodes: string[],
+): Promise<boolean> {
+  const pid = Array.isArray(projectId) ? projectId[0] : projectId;
+  const principalId = req.user?.id;
+  const candidates = [...new Set(permissionCodes.filter(code => typeof code === "string" && code.trim()))];
+  if (!principalId) {
+    res.status(401).json({ error: "Authenticated principal required", code: "AUTHENTICATION_REQUIRED" });
+    return false;
+  }
+  if (!candidates.length) {
+    res.status(403).json({ error: "At least one Project permission is required.", code: "PROJECT_PERMISSION_REQUIRED" });
+    return false;
+  }
+
+  const { rows: adminRows } = await req.db.query(
+    `SELECT candidate.permission_code
+       FROM unnest($1::text[]) WITH ORDINALITY AS candidate(permission_code, priority)
+      WHERE public.pke_is_platform_admin()
+        AND public.pke_platform_admin_project_permission_allowed(candidate.permission_code)
+      ORDER BY candidate.priority
+      LIMIT 1`,
+    [candidates],
+  );
+  if (adminRows[0]?.permission_code) {
+    await req.db.query(
+      "SELECT set_config('app.current_role','admin',true), set_config('app.current_project_role_id','',true), set_config('app.current_project_id',$1::text,true), set_config('app.current_permission_code',$2::text,true)",
+      [pid, adminRows[0].permission_code],
+    );
+    return true;
+  }
+
+  const { rows } = await req.db.query(
+    `SELECT candidate.permission_code
+       FROM unnest($2::text[]) WITH ORDINALITY AS candidate(permission_code, priority)
+      WHERE public.pke_has_project_permission($1::uuid, candidate.permission_code)
+      ORDER BY candidate.priority
+      LIMIT 1`,
+    [pid, candidates],
+  );
+  const matchedPermission = rows[0]?.permission_code as string | undefined;
+  if (!matchedPermission) {
+    res.status(403).json({ error: "Forbidden - one of the required Project permissions is required", code: "PROJECT_PERMISSION_REQUIRED" });
+    return false;
+  }
+
+  const { rows: assignmentRows } = await req.db.query(
+    "SELECT project_role_assignment_id, project_role_id, role_code FROM public.pke_resolve_project_permission_context($1::uuid, ARRAY[$2::text])",
+    [pid, matchedPermission],
+  );
+  if (!assignmentRows.length) {
+    res.status(403).json({ error: "No active Project role assignment grants the required permission.", code: "PROJECT_ROLE_ASSIGNMENT_REQUIRED" });
+    return false;
+  }
+
+  await req.db.query(
+    "SELECT set_config('app.current_role',$1::text,true), set_config('app.current_project_role_id',$2::text,true), set_config('app.current_project_id',$3::text,true), set_config('app.current_permission_code',$4::text,true)",
+    [assignmentRows[0].role_code, assignmentRows[0].project_role_id, pid, matchedPermission],
+  );
+  return true;
+}
+
 async function requireProjectDocumentPermission(
   req: express.Request,
   res: express.Response,
@@ -5429,7 +5495,7 @@ app.get("/api/v1/projects/:id/module-readiness", requireAuth, async (req: expres
 app.get("/api/v1/truck-trips", requireAuth, async (req: express.Request, res: express.Response) => {
   const projectId = typeof req.query.projectId === "string" ? req.query.projectId : "";
   if (!projectId) return res.status(400).json({ error: "projectId is required." });
-  if (!(await requireProjectPermission(req, res, projectId, "logistics.view"))) return;
+  if (!(await requireAnyProjectPermission(req, res, projectId, ["logistics.view", "record_truck_trips"]))) return;
   try {
     const { rows } = await req.db.query("SELECT * FROM truck_trips WHERE project_id=$1::uuid ORDER BY created_at DESC LIMIT 100", [projectId]);
     return res.json({ truckTrips: rows });
@@ -5478,7 +5544,7 @@ app.get("/api/v1/truck-trips/:id", requireAuth, async (req: express.Request, res
     );
     if (scopeRows.length === 0) return res.status(404).json({ error: "Truck trip not found" });
     const projectId = scopeRows[0].project_id as string;
-    if (!(await requireProjectPermission(req, res, projectId, "logistics.view"))) return;
+    if (!(await requireAnyProjectPermission(req, res, projectId, ["logistics.view", "record_truck_trips"]))) return;
     const { rows } = await req.db.query(
       "SELECT * FROM truck_trips WHERE id = $1::uuid AND project_id = $2::uuid",
       [req.params.id, projectId],
@@ -5993,7 +6059,7 @@ app.get("/api/v1/tracking-events/trip/:tripId", requireAuth, async (req: express
   try {
     const { rows: trips } = await req.db.query("SELECT project_id FROM truck_trips WHERE id = $1::uuid", [req.params.tripId]);
     if (!trips.length) return res.status(404).json({ error: "Truck trip not found." });
-    if (!(await requireProjectPermission(req, res, trips[0].project_id, "logistics.view"))) return;
+    if (!(await requireAnyProjectPermission(req, res, trips[0].project_id, ["logistics.view", "record_truck_trips", "verify_checkpoints"]))) return;
     const { rows } = await req.db.query("SELECT te.* FROM tracking_events te JOIN truck_trips tt ON tt.id=te.truck_trip_id WHERE te.truck_trip_id = $1::uuid AND tt.project_id = $2::uuid ORDER BY te.created_at DESC", [req.params.tripId, trips[0].project_id]);
     return res.json({ trackingEvents: rows });
   } catch { return res.status(500).json(internalServerErrorPayload()); }

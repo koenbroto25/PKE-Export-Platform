@@ -32,7 +32,7 @@ async function main() {
   const password = `UatOnly-${runId}-Negative9!`;
   const signupResponse = await fetch(new URL("sign-up/email", authBaseUrl.replace(/\/+$/, "") + "/"), {
     method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
+    headers: {\n      "content-type": "application/json",\n      accept: "application/json",\n      origin: "https://pke-export-platform-git-main-apphubsite.vercel.app",\n      referer: "https://pke-export-platform-git-main-apphubsite.vercel.app/bootstrap-admin",\n    },
     body: JSON.stringify({
       name: `Synthetic negative UAT ${runId}`,
       email,

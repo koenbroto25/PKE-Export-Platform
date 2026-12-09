@@ -52,6 +52,13 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("bootstrap-first-admin/check-email");
     expect(APP).toContain("readOnly");
     expect(APP).toContain("Permintaan OTP tidak dikirim");
+    expect(APP).toContain("pembuatan akun dan pengiriman OTP belum terkonfirmasi");
+    expect(APP).toContain("Pengiriman email belum terkonfirmasi");
+    const signupStart = APP.indexOf("const submit = async (event: FormEvent)");
+    const signupEnd = APP.indexOf("const resendOtp", signupStart);
+    const signupBlock = APP.slice(signupStart, signupEnd);
+    expect(signupBlock).not.toContain("onNotice('success'");
+    expect(signupBlock).toContain("onNotice('info'");
   });
 
   it("keeps first Admin bootstrap limited to the isolated persistent-Auth UAT Preview", () => {

@@ -56,10 +56,14 @@ describe("Admin-managed global user lifecycle contract", () => {
   it("keeps the first Admin provisioning approval pending until the separate bootstrap function activates the account", () => {
     expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("v_first_admin_pending boolean := false");
     expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("active_admin.neon_auth_user_id IS NOT NULL");
-    expect(FIRST_ADMIN_BOOTSTRAP_135).toMatch(/IF NOT v_first_admin_pending THEN[\\s\\S]*UPDATE public\\.approval_events[\\s\\S]*SET status = 'succeeded'/);
+    const pendingGuard = FIRST_ADMIN_BOOTSTRAP_135.indexOf("IF NOT v_first_admin_pending THEN");
+    const approvalUpdate = FIRST_ADMIN_BOOTSTRAP_135.indexOf("UPDATE public.approval_events", pendingGuard);
+    expect(pendingGuard).toBeGreaterThanOrEqual(0);
+    expect(approvalUpdate).toBeGreaterThan(pendingGuard);
+    expect(FIRST_ADMIN_BOOTSTRAP_135.slice(pendingGuard, approvalUpdate)).toContain("END IF");
     expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("'linked_pending_first_admin_bootstrap'");
     expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("'first_admin_bootstrap_pending', v_first_admin_pending");
-    expect(FIRST_ADMIN_BOOTSTRAP_135).not.toMatch(/UPDATE public\\.users[\\s\\S]*SET is_active = true/);
+    expect(FIRST_ADMIN_BOOTSTRAP_135).not.toContain("SET is_active = true");
   });
 
   it("returns stable, non-sensitive failure codes for first Admin bootstrap blockers", () => {

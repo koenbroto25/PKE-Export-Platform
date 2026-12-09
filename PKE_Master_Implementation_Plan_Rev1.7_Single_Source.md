@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.31 — First-Admin lifecycle correction, UAT transaction regression and full CI backtest
+# Master Implementation Plan Rev3.32 — Preview runtime synchronization and hosted negative Auth acceptance
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.31 (9 December 2026 — First-Admin approval lifecycle correction verified; 1,045 tests and operational backtests passed)  
+**Revision:** 3.32 (9 December 2026 — Preview synced; 1,049 runtime tests, hosted preflight and 18/18 isolated API/RLS acceptance passed; positive OTP lifecycle remains gated)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -17193,3 +17193,39 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - The updated hosted smoke test must run against a Preview deployment built from the current main SHA. This requires a Preview deployment; no deployment was initiated in this checkpoint, in keeping with the existing no-deploy / Vercel quota boundary.
 - Positive provider callback, OTP delivery and verification, Admin bootstrap, and persistent session lifecycle still require an approved disposable mailbox and a Preview matching the pinned source SHA.
 - Do not mark hosted Auth UAT or final product acceptance PASS until those checks actually execute and pass. Production remains untouched.
+
+
+---
+
+## A68. 2026-12-09 — Preview runtime synchronized; hosted negative Auth acceptance PASS
+
+### Runtime / Preview synchronization
+- Latest `main` HEAD is `b68994501797e1eb524eac53999d5b93c03b9e38`. The A67 follow-up commit changes this master plan only; runtime source files are unchanged from `4ce40584ae01af5dcc7983b7672896d9a90c2fc1`.
+- Vercel deployment `dpl_7e8XmidaNB4euE7SKDZRkgxACuMV` was built from that runtime-equivalent SHA. It reached `READY`, API target `null` (Preview; not Production), and the branch alias `pke-export-platform-git-main-apphubsite.vercel.app` resolved to the deployment with no alias error.
+- A separate attempt to build the documentation-only A67 commit was correctly skipped by `vercel-ignore-build.sh`; no code build was required for that document-only change.
+- Protected Preview remained SSO-protected. The CI automation bypass credential was available only inside the hosted GitHub job and scoped to the Preview origin; no bypass secret value is stored in source or this plan.
+
+### Preview build verification
+- Vercel runtime build executed 119 test files with **1,049 tests passed** and no failed tests.
+- Root and frontend dependency audit summaries each reported zero vulnerabilities.
+- Frontend TypeScript build and Vite production bundle completed; Vercel deployment reached `READY`.
+- Non-blocking npm peer/deprecation warnings and Rollup comment-annotation warnings were present; no build error resulted.
+
+### Hosted Persistent Auth Preview acceptance
+- Persistent Auth Preview workflow run #23 (`48325667257`), rerun job `148444423415`, completed successfully against the synchronized protected Preview alias.
+- The Playwright result was `PASS`: the provisioned Admin email field was read-only; the synthetic unprovisioned address was rejected by the bootstrap preflight with HTTP 403 and `PKE_ADMIN_PROVISION_REQUIRED`; the browser issued **zero** Neon Auth `/sign-up/email` requests.
+- The test confirms the intended negative/preflight UI gate only. It does not claim a positive provider callback, OTP, Admin account creation, or persistent session.
+- Post-test SQL on isolated Neon UAT branch `br-silent-shadow-b3oyv0t0`: `neon_auth.user=0`, `session=0`, `verification=0`, `neon_auth_webhook_receipts=0`; the pre-provisioned Admin row remains pending (1 row). No OTP was sent and no test account/session was created.
+
+### Cross-suite evidence
+- Unit Tests #5141 (`48325690568`) PASS.
+- Dependency Audit #3488 (`48325690714`) PASS.
+- Isolated Database Acceptance #160 (`48325667127`) PASS; 18/18 API/RLS acceptance tests passed on the temporary isolated acceptance database.
+- Production database, production Auth, and Production deployment were not modified.
+
+### Remaining release gate / disposition
+- The old Preview UI mismatch is closed: the branch alias now serves the runtime-equivalent current `main` code, and hosted negative/preflight Auth acceptance passes.
+- Full positive Persistent Auth lifecycle remains **OPEN**: a separately authorized disposable mailbox is required to verify provider callback allow/deny behavior on the positive path, OTP delivery and verification, first-Admin activation/bootstrap, and persistent browser session lifecycle. Do not use the real super-admin inbox or create a real identity as an automated test substitute.
+- Overall final product acceptance must not be marked 100% / complete until the positive mailbox-based Auth lifecycle is executed and passes. Production remains separately gated and untouched.
+
+**A68 disposition:** Preview runtime synchronization and hosted negative Auth preflight are PASS. Isolated database/API, CI and dependency audits remain PASS. Positive OTP/Admin/session acceptance remains the only explicitly identified Auth release gate; no Production deployment is authorized or performed.

@@ -17130,3 +17130,24 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - Unit Tests run `48293949111` (run #5134) was still running its final loopback browser/storage stages at this checkpoint. The immediately preceding source commit's run `48293016297` (run #5129) passed 119/119 files and 1,047/1,047 tests; the new fail-closed contract is included in run #5134 and must be confirmed there.
 - PKE Isolated Database Acceptance run `48293948672` (run #159) remained pending with no job allocated; do not count it as PASS.
 - The exact owner/provider inputs still required to finish the remaining live gates are: (a) add the CI-only Preview bypass secret through GitHub repository Actions secrets (never paste the value into chat); and (b) configure a dedicated disposable test mailbox or provider-supported email sink, with access for OTP retrieval. Do not use the owner's real Admin mailbox. After these inputs exist, rerun hosted positive and negative sign-up, verify signed `user.before_create` and `user.created`, OTP, role, bootstrap, login/session/logout, and API/RLS checks on one pinned SHA.
+
+---
+
+## A65. 2026-12-09 latest hosted-auth and deployment-protection checkpoint
+
+### Verified current state
+- Latest Unit Tests run #5135 (48294410724): PASS on source commit 8dda26d1fb2bd6da58a64327219cc7e064042246; 119/119 test files and 1,048/1,048 Vitest tests passed, including backend/frontend build checks, loopback browser acceptance, and private object-storage round-trip/cleanup.
+- Latest Dependency Audit run #3482 (48294410709): PASS; root and frontend production dependency audits reported zero vulnerabilities.
+- PKE Isolated Database Acceptance #159 (48293948672): PASS, 18/18 API acceptance tests. This run is on the preceding application source commit; the intervening main changes were documentation-only, so do not represent it as a rerun on the exact latest SHA.
+- Persistent Auth UAT Preview #18 (48293948759): FAIL-CLOSED at its explicit hosted-access prerequisite. The prerequisite check failed; Playwright install and hosted sign-up/session tests were skipped. This is not a product-test pass or a product regression.
+- Vercel project pke-export-platform is present. Read-only project inspection reports SSO protection enabled for all non-custom domains; password protection and Trusted IPs are disabled. Latest deployment metadata is READY, but the project is not marked live in the returned project metadata. No deployment was triggered.
+- Isolated Neon Auth UAT branch br-silent-shadow-b3oyv0t0: zero Auth users, zero sessions, zero verification records, zero webhook receipts; the pending/inactive owner Admin row remains one; Migration 138 remains applied once. No OTP was sent and no real Auth identity/session was created.
+- Production remains untouched.
+
+### Safe next path and release boundary
+- Keep Vercel SSO/Deployment Protection enabled. Do not disable protection or create a mechanism intended to circumvent its identity gate merely to make browser automation green.
+- Continue application-side work with local/isolated integration tests and synthetic identities. Hosted browser acceptance remains OPEN until it can run through an authorized authenticated test path and a dedicated disposable mailbox/email sink is available for OTP retrieval.
+- Do not use the owner's real Admin mailbox. Do not claim persistent hosted Auth UAT, OTP, or browser session acceptance until those exact checks have executed and passed on one pinned source SHA.
+- No Vercel deploy, Production database/Auth write, secret disclosure, or owner OTP was performed in this checkpoint.
+
+**A65 disposition:** source CI, dependency audit, and isolated DB/API acceptance are green; hosted persistent Auth acceptance remains an explicit external-access and test-mailbox blocker. Product completion and final release acceptance are not yet established.

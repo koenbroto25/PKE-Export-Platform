@@ -41,9 +41,14 @@ async function main() {
     signal: AbortSignal.timeout(20000),
   });
   const responseText = await signupResponse.text();
+  let signupBody;
+  try { signupBody = JSON.parse(responseText); }
+  catch { throw new Error(`Neon Auth returned non-JSON sign-up response (HTTP ${signupResponse.status}).`); }
   assert(
-    /PKE_ADMIN_PROVISION_REQUIRED|Akun harus diprovisikan terlebih dahulu|provision.*required|not.*allowed/i.test(responseText),
-    `Provider did not return the expected PKE provisioning denial (HTTP ${signupResponse.status}); response: ${responseText.slice(0, 1200)}`,
+    signupResponse.ok &&
+      signupBody?.token === null &&
+      signupBody?.user?.email === email,
+    `Unexpected Neon Auth pre-verification response (HTTP ${signupResponse.status}); response: ${responseText.slice(0, 1200)}`,
   );
 
   console.log(JSON.stringify({
@@ -51,7 +56,7 @@ async function main() {
     checks: [
       "Neon Function UAT HTTPS health endpoint",
       "real Neon Auth sign-up request",
-      "signed user.before_create callback accepted by receiver and rejected unprovisioned synthetic identity",
+      "signed webhook request round-trip with pre-session sign-up response; DB persistence and deny decision verified separately",
     ],
     runId,
     syntheticEmail: email,

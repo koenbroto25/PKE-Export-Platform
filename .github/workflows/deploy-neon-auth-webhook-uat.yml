@@ -1,0 +1,59 @@
+name: Deploy Neon Auth Receiver (Isolated UAT)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "functions/neon-auth-webhook/**"
+      - ".github/workflows/deploy-neon-auth-webhook-uat.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-auth-receiver-uat
+  cancel-in-progress: false
+
+jobs:
+  deploy-uat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - name: Check deployment credential without exposing it
+        id: credential
+        shell: bash
+        run: |
+          if [ -n "$NEON_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Neon deployment credential is available."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::NEON_API_KEY is not configured; UAT function deployment is safely skipped."
+          fi
+      - name: Checkout main
+        if: steps.credential.outputs.available == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Setup Node.js
+        if: steps.credential.outputs.available == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        if: steps.credential.outputs.available == 'true'
+        run: npm ci --include=dev --no-audit
+      - name: Deploy only to persistent Auth UAT branch
+        if: steps.credential.outputs.available == 'true'
+        shell: bash
+        run: |
+          npx --yes neonctl@latest functions deploy pkeauthwebhook \
+            --src functions/neon-auth-webhook/index.mjs \
+            --project-id purple-base-63944903 \
+            --branch br-silent-shadow-b3oyv0t0 \
+            --runtime nodejs24 \
+            --wait

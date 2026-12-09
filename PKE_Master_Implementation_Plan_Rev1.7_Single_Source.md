@@ -17097,7 +17097,7 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 | 1. Positive pre-provision eligibility | PASS at SQL/function level | Exact pending synthetic fixture accepted by `pke_auth_webhook_dispatch`; real signed provider positive callback still not proven. |
 | 2. Signed positive `user.before_create` from Neon Auth | OPEN | Existing live signed test proves only deny path. Must exercise provider callback with a controlled disposable mailbox/fixture. |
 | 3. Signed `user.created`, durable receipt and identity link | PASS at SQL function-chain level only | Transactional simulation passed and rolled back; real signed provider event/receipt remains unproven. |
-| 4. Provider Admin role assignment | OPEN | Probe supplied `role=admin` as a synthetic provider row; it did not prove provider-side role assignment through an authorized Neon Auth Admin API. |
+| 4. Provider Admin role assignment | PASS at Neon Auth management API level | Created a disposable UAT Auth user, read back initial `role=user`, called Neon Auth role-update API, verified `role=admin`, deleted the user, and confirmed zero remaining user/session/verification/receipt rows. The app-driven Admin SDK route still needs hosted authenticated acceptance. |
 | 5. First-Admin bootstrap | PASS at SQL function-chain level | Migration 138 removes the ambiguity and the full bootstrap function completed in the transactional probe. Real verified provider identity is still a prerequisite. |
 | 6. Email OTP verification and persistent session lifecycle | OPEN | No controlled mailbox/test sink is connected. No OTP was sent to the owner, and no real Auth user/session was created. |
 
@@ -17110,6 +17110,9 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 
 **A64 disposition:** the discovered SQL defect is fixed in source and isolated UAT, and the database-only positive lifecycle now passes transactionally. The six-gate Auth workstream is **NOT 100% PASS** because the real provider callback, provider role assignment, controlled email verification, and persistent hosted session remain dependent on a test mailbox and hosted Preview access credential. Do not request owner testing or claim Application Complete until these gates have real evidence.
 
+
+
+- Additional Gate 4 provider API probe: Neon Auth management API created disposable `pke-auth-role-probe@fixture.invalid` (no password, initially unverified, role `user`); the provider role-update API changed the role to `admin`, and SQL read-back confirmed it. The disposable Auth user was deleted immediately; post-cleanup counts for that user, sessions, verification rows, and webhook receipts were all zero. This did not send email and does not substitute for the app's authenticated Admin SDK route.
 
 ### A64 CI close-out update
 - Unit Tests run `48293016297` (run #5129, source `eb27bcdb2be41ca26b4ab48818443265a2d7c8e3`): **SUCCESS**. The log confirms 119/119 test files and 1,047/1,047 Vitest tests passed; backend build/typecheck, Docker build, frontend typecheck/build, loopback browser acceptance, and private object-storage provider round-trip/cleanup also passed.

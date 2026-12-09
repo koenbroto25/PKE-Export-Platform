@@ -6,6 +6,7 @@ const INDEX = readFileSync(join(__dirname, "index.ts"), "utf8");
 const APP = readFileSync(join(__dirname, "../frontend/src/App.tsx"), "utf8");
 const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
+const FIRST_ADMIN_BOOTSTRAP_135 = readFileSync(join(__dirname, "../migrations/135_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
 
 function routeBlock(routeStart: string, max = 7000) {
   const i = INDEX.indexOf(routeStart);
@@ -49,6 +50,25 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain('VERCEL_GIT_COMMIT_REF === "main"');
     expect(block).toContain("pke_bootstrap_first_neon_auth_admin");
     expect(block).not.toMatch(/req\.body|req\.query|authUserId|neon_auth_user_id/i);
+  });
+
+
+  it("keeps the first Admin provisioning approval pending until the separate bootstrap function activates the account", () => {
+    expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("v_first_admin_pending boolean := false");
+    expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("active_admin.neon_auth_user_id IS NOT NULL");
+    expect(FIRST_ADMIN_BOOTSTRAP_135).toMatch(/IF NOT v_first_admin_pending THEN[\\s\\S]*UPDATE public\\.approval_events[\\s\\S]*SET status = 'succeeded'/);
+    expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("'linked_pending_first_admin_bootstrap'");
+    expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("'first_admin_bootstrap_pending', v_first_admin_pending");
+    expect(FIRST_ADMIN_BOOTSTRAP_135).not.toMatch(/UPDATE public\\.users[\\s\\S]*SET is_active = true/);
+  });
+
+  it("returns stable, non-sensitive failure codes for first Admin bootstrap blockers", () => {
+    const block = routeBlock('app.post("/api/v1/auth/bootstrap-first-admin"', 3000);
+    expect(block).toContain("AUTH_ADMIN_IDENTITY_NOT_READY");
+    expect(block).toContain("BOOTSTRAP_APPROVER_INVALID");
+    expect(block).toContain("BOOTSTRAP_STATE_CONFLICT");
+    expect(block).toContain("BOOTSTRAP_NOT_READY");
+    expect(block).toContain("sqlState");
   });
 
   it("requires authenticated Platform Admin context for receipt reconciliation", () => {

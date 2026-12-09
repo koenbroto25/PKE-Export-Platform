@@ -1,3 +1,4 @@
+// PKE Neon Auth webhook receiver; deployed only to the isolated UAT Neon branch.
 import crypto from "node:crypto";
 import pg from "pg";
 

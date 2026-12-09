@@ -16824,7 +16824,7 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 ### Verified repository and CI state
 - Work was performed on the existing `main` branch only. No Git branch was created and no Vercel deployment was requested.
 - Added `functions/neon-auth-webhook/index.mjs`, a Node.js 24 Neon Function receiver implementation that verifies the provider's detached Ed25519 signature, timestamp, event ID/type, and then calls the UAT-only `public.pke_auth_webhook_dispatch` database function.
-- Added `.github/workflows/build-neon-auth-webhook.yml` to produce a short-lived deployment ZIP artifact. Bundle SHA-256: `1b29a3aa357c9eec57fa4d34898883a69d3a6381921619822891da192679046f`.
+- Added `.github/workflows/build-neon-auth-webhook.yml` to produce a short-lived deployment ZIP artifact. The downloaded artifact from workflow run `48240080529` (source commit `cb6cac97eb1bd646038c3ebfa9a91c52dd2eb505`) has SHA-256 `1b29a3aa357c9eec57fa4d34898883a69d3a6381921619822891da192679046f`. A subsequent build for source commit `ad3b9c336eee25ecb1b15c11f8a43cca5e4174ed` also passed; its artifact digest was not separately captured.
 - Latest relevant CI for commit `ad3b9c336eee25ecb1b15c11f8a43cca5e4174ed`: Unit Tests PASS; Dependency Audit Evidence PASS; Neon Function bundle build PASS.
 - The build artifact is available from workflow run `48240080529` and expires after three days. The function has **not** yet been deployed to Neon UAT; the UAT function list remains empty. Do not describe the receiver as live.
 

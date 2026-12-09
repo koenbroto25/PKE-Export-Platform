@@ -447,7 +447,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
 
 function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState('koenbroto@gmail.com');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -470,6 +470,10 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
     setBusy(true);
     setStatusMessage('');
     try {
+      const eligibility: any = await post('/auth/bootstrap-first-admin/check-email', { email: normalizedEmail });
+      if (eligibility?.eligible !== true) {
+        throw new Error('Email belum cocok dengan akun Admin UAT yang diprovisikan. Permintaan OTP tidak dikirim.');
+      }
       const result: any = await authClient.signUp.email({
         email: normalizedEmail,
         name: name.trim(),
@@ -553,7 +557,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
     <h1>Aktivasi Admin pertama</h1>
     <p>Halaman ini hanya untuk akun Admin PKE yang sudah diprovisikan. Neon Auth dan webhook UAT menolak email yang tidak cocok dengan akun pending yang telah disiapkan Admin.</p>
     {!submitted ? <form className="form-grid" onSubmit={submit}>
-      <label className="field"><span>Email yang diprovisikan Admin</span><input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} /></label>
+      <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} /></label>
       <label className="field"><span>Nama</span><input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={160} /></label>
       <label className="field"><span>Password awal</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} /></label>
       <button className="primary-button" disabled={busy}>{busy ? 'Mengirim permintaan…' : 'Kirim kode verifikasi'}</button>

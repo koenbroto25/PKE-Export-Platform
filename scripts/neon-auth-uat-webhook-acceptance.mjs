@@ -62,6 +62,7 @@ async function main() {
     syntheticEmail: email,
     signupHttpStatus: signupResponse.status,
     receiver: "isolated Neon UAT Function",
+    followUpEvidence: "Neon Function logs and UAT database state",
     branch: "main",
   }));
 }

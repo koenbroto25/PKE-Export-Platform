@@ -16852,3 +16852,30 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 **Next actions:** deploy the already-built receiver to the isolated UAT branch using the approved Neon deployment channel; verify the live function and then switch only the UAT webhook destination; complete the provider-supported first-Admin role transition; verify a real signed callback and receipt; complete email ownership verification directly in the application; then run persistent session and role-scoped UAT. Keep Production untouched and keep Vercel SSO protection enabled throughout. Do not claim Application Complete or promote to Production until these gates pass.
 
 **A58 final status:** security/database checks and CI build gates are green, but persistent Auth and hosted multi-role acceptance are **not complete**.
+
+
+---
+
+## A59. Deployment progress check and Neon credential gate — 2026-12-09
+
+### Latest repository and CI state
+- Latest source commit: `98899617ba8594c20f8f9b206478ada75315e7b6`, existing `main` branch.
+- Added `.github/workflows/deploy-neon-auth-webhook-uat.yml`. It pins deployment to Neon project `purple-base-63944903`, UAT branch `br-silent-shadow-b3oyv0t0`, and Node.js 24; it contains no Production deployment path and does not modify the Neon Auth webhook configuration.
+- GitHub Actions run `48248260448` completed with job status success, but the deployment credential check found `NEON_API_KEY` unavailable. Checkout, dependency install, and Neon Function deployment steps were therefore skipped. This is a credential-gated skip, **not a deployment PASS**.
+- Dependency Audit Evidence for `98899617` completed PASS (run `48248260403`). Unit Tests run `48248260656` was still in progress at the time of this record; prior commit `9baa50d8dcc9dd1c87f65c6ffc33761ad24feef1` had Unit Tests and Dependency Audit PASS.
+- The separate Neon Function build workflow passed on `ad3b9c33`. Its downloaded GitHub artifact is an outer artifact ZIP containing the actual deployable `function.zip`; the inner ZIP was extracted and validated and contains root `index.mjs`. SHA-256 of the inner deployable ZIP: `fba24c2011df2d54a28c233c0c6c6f6e0d8715087754cbe6cf4a082e53600d8e`.
+- Neon documentation confirms the signature reconstruction used in the receiver (timestamp plus base64url raw payload, then base64url again) and confirms that Neon Functions receive `NEON_AUTH_JWKS_URL` and `DATABASE_URL` automatically on a branch with Managed Auth and Postgres enabled.
+
+### Live Neon state rechecked
+- UAT function list remains empty; no live invocation URL exists.
+- UAT webhook remains enabled for `user.before_create` and `user.created`, still targets the protected Vercel Preview route, and UAT `allow_sign_up` remains true. The endpoint is currently inaccessible to GitHub-hosted browser tests without a bypass credential, and the new Neon Function has not yet replaced it.
+- Production read-only snapshot remains 1 Neon Auth user, 4 Auth sessions, and 1 linked PKE user. No Production state was changed.
+
+### Current disposition
+**PASS:** previous source build, dependency audit, and UAT database allowlist/receipt/ACL tests. The UAT-only deployment workflow is present and safely credential-gated.
+
+**BLOCKED:** actual Neon Function deployment because GitHub Actions has no `NEON_API_KEY` secret; live signed callback; first Admin Auth role assignment; persistent Auth session; hosted multi-role UAT. The new workflow's green job result must not be misread as a deployment success because its deploy step was skipped.
+
+**Next required action:** add a narrowly scoped Neon API key as the GitHub Actions repository secret `NEON_API_KEY` (never paste it into chat), then rerun the UAT deployment workflow. After verifying the function's active deployment and invocation URL, update only the UAT webhook URL, test real signed `user.before_create` and `user.created` callbacks, complete provider-supported Admin role bootstrap, and run persistent multi-role acceptance. Production and Vercel SSO remain unchanged.
+
+**A59 final status:** code/build gates are green, but deployment and persistent Auth acceptance remain blocked by the missing CI Neon API credential.

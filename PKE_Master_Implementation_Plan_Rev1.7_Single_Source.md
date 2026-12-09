@@ -17064,3 +17064,48 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - The Unit Tests run had 118/119 test files and 1,045/1,046 tests passing; P19 failed solely because its exact allowlist snapshot was stale. Dependency Audit Evidence passed.
 - This correction is source-only. It does not deploy to Vercel, mutate Neon, or touch Production.
 
+
+
+---
+
+## A64. First-Admin bootstrap ambiguity fix and positive-path database lifecycle probe — 2026-12-09
+
+### Defect found during the six-gate Auth closure run
+- A disposable transactional positive-path probe exposed a real runtime defect that static CI had not caught: `pke_bootstrap_first_neon_auth_admin()` raised SQLSTATE `42702` (`column reference "email" is ambiguous`) when resolving the pending PKE Admin. The function returns a table column named `email`, while its pending-user lookup used unqualified `lower(email)`.
+- This was not a credential or webhook-signature issue. It was a database function defect and would have prevented first-Admin activation even after a valid Neon Auth identity and receipt existed.
+
+### Source fix and isolated UAT application
+- Added `migrations/138_fix_first_admin_bootstrap_email_output_ambiguity.sql` on `main`. The pending-user lookup now uses `public.users AS u`, `lower(u.email)`, qualified role/state predicates, and `FOR UPDATE OF u`.
+- Added a contract test in `src/admin-user-lifecycle.contract.test.ts` requiring the qualified lookup and rejecting the ambiguous form.
+- Migration SHA-256: `f0048eb77a2ee2a6c0283bfd7a7ebe6f958d5d77b4d6d547c37662c66bb46e19`.
+- Applied Migration 138 only to the existing isolated Auth UAT branch `br-silent-shadow-b3oyv0t0` in project `purple-base-63944903`; recorded Migration 138 as applied in that branch's `migration_history`. Production was not touched.
+
+### Transactional positive-path lifecycle probe
+- Executed a synthetic Admin lifecycle inside a PostgreSQL subtransaction that intentionally raised/caught a rollback sentinel. It exercised:
+  1. pending synthetic Admin provisioning row and independent active Admin approver;
+  2. positive `user.before_create` eligibility decision;
+  3. synthetic verified Neon Auth user row with provider role `admin`;
+  4. `user.created` receipt processing and PKE identity link;
+  5. first-Admin bootstrap activation and approval/audit transition.
+- Result: `preprovisioned=true`, `before_create_allowed=true`, `user_created_receipt_state=processed`, `identity_link_state=linked_pending_first_admin_bootstrap`, `bootstrap_state=bootstrapped`, PKE user active and linked, receipt processed, provisioning approval succeeded.
+- Post-probe read-back confirmed zero persisted probe users, Auth users, webhook receipts, or approval events. The test fixture was fully rolled back.
+- This proves the database function chain on isolated UAT; it is **not** evidence of a real signed provider callback, email delivery, OTP verification, or a browser session.
+
+### Six Auth acceptance gates — honest disposition
+| Gate | Result | Evidence / remaining condition |
+|---|---|---|
+| 1. Positive pre-provision eligibility | PASS at SQL/function level | Exact pending synthetic fixture accepted by `pke_auth_webhook_dispatch`; real signed provider positive callback still not proven. |
+| 2. Signed positive `user.before_create` from Neon Auth | OPEN | Existing live signed test proves only deny path. Must exercise provider callback with a controlled disposable mailbox/fixture. |
+| 3. Signed `user.created`, durable receipt and identity link | PASS at SQL function-chain level only | Transactional simulation passed and rolled back; real signed provider event/receipt remains unproven. |
+| 4. Provider Admin role assignment | OPEN | Probe supplied `role=admin` as a synthetic provider row; it did not prove provider-side role assignment through an authorized Neon Auth Admin API. |
+| 5. First-Admin bootstrap | PASS at SQL function-chain level | Migration 138 removes the ambiguity and the full bootstrap function completed in the transactional probe. Real verified provider identity is still a prerequisite. |
+| 6. Email OTP verification and persistent session lifecycle | OPEN | No controlled mailbox/test sink is connected. No OTP was sent to the owner, and no real Auth user/session was created. |
+
+### CI and release boundary
+- Unit Tests run `48293016297` (run #5129) was still in progress at the time of this checkpoint; its final result must be read before acceptance is claimed.
+- Dependency Audit Evidence run `48293016333` (run #3476): PASS.
+- Persistent Auth UAT Preview run `48293016142` (run #16): workflow concluded success, but Playwright installation and hosted sign-up steps were skipped because `VERCEL_AUTOMATION_BYPASS_SECRET` is absent. This is not hosted positive/negative Auth acceptance.
+- PKE Isolated Database Acceptance run `48293016264` (run #158) was pending at checkpoint.
+- No Vercel deployment, no SSO/protection bypass, no Production Auth/DB mutation, and no OTP to the real Admin mailbox occurred.
+
+**A64 disposition:** the discovered SQL defect is fixed in source and isolated UAT, and the database-only positive lifecycle now passes transactionally. The six-gate Auth workstream is **NOT 100% PASS** because the real provider callback, provider role assignment, controlled email verification, and persistent hosted session remain dependent on a test mailbox and hosted Preview access credential. Do not request owner testing or claim Application Complete until these gates have real evidence.

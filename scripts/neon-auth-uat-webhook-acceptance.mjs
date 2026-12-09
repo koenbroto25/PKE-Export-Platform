@@ -45,7 +45,7 @@ async function main() {
     `Unprovisioned synthetic signup was unexpectedly accepted (HTTP ${signupResponse.status}); cleanup is required.`);
   assert(
     /PKE_ADMIN_PROVISION_REQUIRED|Akun harus diprovisikan terlebih dahulu|provision.*required|not.*allowed/i.test(responseText),
-    `Signup was rejected, but not by the expected PKE provisioning policy (HTTP ${signupResponse.status}).`,
+    `Signup was rejected, but not by the expected PKE provisioning policy (HTTP ${signupResponse.status}); provider response: ${responseText.slice(0, 1200)}` ,
   );
 
   console.log(JSON.stringify({

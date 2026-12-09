@@ -57,6 +57,8 @@ describe("P19 operational assurance: API security boundary", () => {
       "GET /api/v1/health/live",
       "POST /api/v1/admin/provisioning/reconcile",
       "POST /api/v1/auth/bootstrap-first-admin",
+      // UAT-only read-only email eligibility check; runtime guard is asserted below.
+      "POST /api/v1/auth/bootstrap-first-admin/check-email",
       "POST /api/v1/webhooks/neon-auth",
     ]);
     expect(INDEX_SRC).toContain("verifyNeonAuthWebhook(");
@@ -64,6 +66,10 @@ describe("P19 operational assurance: API security boundary", () => {
     expect(INDEX_SRC).toContain("requireAuth, requireAdmin");
     expect(INDEX_SRC).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
     expect(INDEX_SRC).toContain('VERCEL_ENV === "preview"');
+    expect(INDEX_SRC).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
+    expect(INDEX_SRC).toContain('VERCEL_GIT_COMMIT_REF === "main"');
+    expect(INDEX_SRC).toContain('authUrl?.hostname === "ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech"');
+    expect(INDEX_SRC).toContain('public.pke_is_preprovisioned_email($1::text)');
     expect(INDEX_SRC).toContain("pke_bootstrap_first_neon_auth_admin");
     expect(INDEX_SRC).toContain("pke_record_neon_auth_user_created");
     expect(INDEX_SRC).toContain("app.get(\"/api/v1/health/live\"");

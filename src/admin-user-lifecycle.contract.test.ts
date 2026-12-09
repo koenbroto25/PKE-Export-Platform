@@ -7,6 +7,7 @@ const APP = readFileSync(join(__dirname, "../frontend/src/App.tsx"), "utf8");
 const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_137 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
+const FIRST_ADMIN_BOOTSTRAP_138 = readFileSync(join(__dirname, "../migrations/138_fix_first_admin_bootstrap_email_output_ambiguity.sql"), "utf8");
 
 function routeBlock(routeStart: string, max = 7000) {
   const i = INDEX.indexOf(routeStart);
@@ -80,6 +81,14 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("'linked_pending_first_admin_bootstrap'");
     expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("'first_admin_bootstrap_pending', v_first_admin_pending");
     expect(FIRST_ADMIN_BOOTSTRAP_137).not.toContain("SET is_active = true");
+  });
+
+  it("qualifies the pending Admin email lookup against the bootstrap RETURNS TABLE output parameter", () => {
+    expect(FIRST_ADMIN_BOOTSTRAP_138).toContain("SELECT u.* INTO v_pke_user");
+    expect(FIRST_ADMIN_BOOTSTRAP_138).toContain("FROM public.users AS u");
+    expect(FIRST_ADMIN_BOOTSTRAP_138).toContain("lower(u.email) = v_email");
+    expect(FIRST_ADMIN_BOOTSTRAP_138).toContain("FOR UPDATE OF u");
+    expect(FIRST_ADMIN_BOOTSTRAP_138).not.toMatch(/WHERE\s+lower\(email\)\s*=\s*v_email/i);
   });
 
   it("returns stable, non-sensitive failure codes for first Admin bootstrap blockers", () => {

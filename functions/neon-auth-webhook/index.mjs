@@ -155,7 +155,7 @@ const handler = {
         ],
       );
       const row = result.rows[0] || {};
-      console.info("neon_auth_webhook_decision", {
+      console.warn("neon_auth_webhook_decision", {
         eventType: event.eventType,
         eventId: event.eventId,
         allowed: row.allowed === true,

@@ -1,0 +1,36 @@
+name: Neon Auth UAT Signed Webhook Acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/neon-auth-uat-webhook-acceptance.mjs"
+      - ".github/workflows/neon-auth-uat-webhook-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-auth-uat-signed-webhook-acceptance
+  cancel-in-progress: false
+
+jobs:
+  signed-webhook-acceptance:
+    name: Real Neon Auth callback against isolated UAT
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PKE_UAT_AUTH_BASE_URL: https://ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech/neondb/auth
+      PKE_UAT_WEBHOOK_URL: https://br-silent-shadow-b3oyv0t0-pkeauthwebhook.compute.c-4.ap-southeast-1.aws.neon.tech/
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify live Neon Function and signed blocking callback
+        run: node scripts/neon-auth-uat-webhook-acceptance.mjs

@@ -8,6 +8,7 @@ const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "ut
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_137 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_138 = readFileSync(join(__dirname, "../migrations/138_fix_first_admin_bootstrap_email_output_ambiguity.sql"), "utf8");
+const PREVIEW_AUTH_WORKFLOW = readFileSync(join(__dirname, "../.github/workflows/persistent-auth-uat-preview.yml"), "utf8");
 
 function routeBlock(routeStart: string, max = 7000) {
   const i = INDEX.indexOf(routeStart);
@@ -81,6 +82,13 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("'linked_pending_first_admin_bootstrap'");
     expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("'first_admin_bootstrap_pending', v_first_admin_pending");
     expect(FIRST_ADMIN_BOOTSTRAP_137).not.toContain("SET is_active = true");
+  });
+
+  it("fails hosted Auth acceptance closed when the protected Preview bypass credential is missing", () => {
+    expect(PREVIEW_AUTH_WORKFLOW).toContain("Require CI-only Preview credential for hosted acceptance");
+    expect(PREVIEW_AUTH_WORKFLOW).toContain("steps.preview_access.outputs.available != 'true'");
+    expect(PREVIEW_AUTH_WORKFLOW).toMatch(/VERCEL_AUTOMATION_BYPASS_SECRET is required/);
+    expect(PREVIEW_AUTH_WORKFLOW).toMatch(/exit 1/);
   });
 
   it("qualifies the pending Admin email lookup against the bootstrap RETURNS TABLE output parameter", () => {

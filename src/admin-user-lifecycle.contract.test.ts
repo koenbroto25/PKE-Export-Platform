@@ -43,6 +43,17 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).not.toMatch(/INSERT\s+INTO\s+neon_auth/i);
   });
 
+  it("preflights the exact pending Admin email before calling Neon Auth sign-up", () => {
+    const block = routeBlock('app.post("/api/v1/auth/bootstrap-first-admin/check-email"', 2400);
+    expect(block).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
+    expect(block).toContain('VERCEL_ENV === "preview"');
+    expect(block).toContain("pke_is_preprovisioned_email");
+    expect(APP).toContain("useState('koenbroto@gmail.com')");
+    expect(APP).toContain("bootstrap-first-admin/check-email");
+    expect(APP).toContain("readOnly");
+    expect(APP).toContain("Permintaan OTP tidak dikirim");
+  });
+
   it("keeps first Admin bootstrap limited to the isolated persistent-Auth UAT Preview", () => {
     const block = routeBlock('app.post("/api/v1/auth/bootstrap-first-admin"', 2200);
     expect(block).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');

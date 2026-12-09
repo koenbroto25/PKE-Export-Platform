@@ -17034,6 +17034,30 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 
 **A63 final status:** the false-positive UI path and wrong-email path are guarded in source on main. The live hosted bootstrap is **still not proven functional** because the current Vercel deployment is stale and the last webhook decision denied creation. Production and Vercel deployment/protection settings remain unchanged.
 
+### A63 continuation — 100% acceptance audit — 2026-12-09
+
+#### Completed automated evidence on main `cb00e482c2191efadd021e788fcb061b58425e19`
+- Unit Tests run `48289966510`: **PASS**. All job steps passed, including offline security/unit tests, P19/P22/P23, backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence run `48289978017`: **PASS**.
+- PKE Isolated Database Acceptance run `48289966317`: **PASS**. Schema-only acceptance DB, checksum-pinned Migrations 126–131, and isolated real API/RLS smoke tests all passed.
+- Persistent Auth UAT Preview Acceptance run `48289966352`: workflow **PASS**, but its hosted Playwright sign-up steps were **SKIPPED** because `VERCEL_AUTOMATION_BYPASS_SECRET` is not configured. This is not positive hosted-auth acceptance.
+- Neon Auth webhook receiver deployment run `48276471120`: **PASS**, Neon Function deployment ID 3, Node.js 24, on isolated UAT branch `br-silent-shadow-b3oyv0t0`. The deployed function source SHA matches current `main` function file SHA `76ad3c3c8bf340f6b1a7985a00b2ef6909e90930`.
+- Neon Auth signed webhook acceptance run `48278424613`: **PASS** as a negative-path check only. Neon logs independently show a signed `user.before_create` callback with `allowed:false` for an unprovisioned synthetic email. The sign-up endpoint's HTTP 200 is an anti-enumeration response and must not be treated as successful account creation; UAT Auth user/session/verification/receipt counts remained zero.
+
+#### UAT provisioning predicate verified
+- `public.pke_is_preprovisioned_email('koenbroto@gmail.com') = true`.
+- Arbitrary synthetic email predicate = false.
+- The target Admin row remains inactive, unlinked, with the pending `admin_user_provisioned` approval. No Auth account was created and no user OTP was sent.
+- UAT Auth counts at audit: users 0, sessions 0, verification records 0, webhook receipts 0. Production was not modified.
+
+#### Remaining release blocker — do not mark 100% yet
+- Positive-path hosted sign-up for an isolated synthetic *pre-provisioned* account, verified `user.created` receipt/link, email OTP delivery/verification, first-admin bootstrap, and persistent session lifecycle are not yet proven.
+- The Preview browser test is skipped without `VERCEL_AUTOMATION_BYPASS_SECRET`; do not disable Vercel protection to make it pass.
+- The current signed webhook acceptance script proves the unprovisioned deny path; it does not prove the provisioned allow path. A 200 response with `token:null` is not acceptance evidence.
+- Next work must add a disposable, isolated UAT-only positive fixture and assert the provider callback decision plus durable DB state, with deterministic cleanup. Email delivery/verification must use a controlled test mailbox or a provider-supported test sink; never use the real Admin mailbox or send an OTP to the owner as an automated test.
+- No user manual testing should be requested until positive and negative Auth flows, verified email, role/bootstrap, session lifecycle, and all CI/acceptance gates are PASS on one pinned `main` SHA. Production and Vercel deployment/protection settings remain unchanged.
+
+
 ### A63 continuation — CI boundary contract correction — 2026-12-09
 - GitHub Actions run `48288364136` exposed one expected regression: P19's reviewed pre-auth exception allowlist did not include the newly added `POST /api/v1/auth/bootstrap-first-admin/check-email` route. The endpoint is intentionally mounted before global auth because the bootstrap page has no authenticated session; its handler is fail-closed to UAT Preview on `main`, exact UAT Neon Auth hostname, and the UAT feature flag, and only reads the pre-provision eligibility predicate.
 - Corrected the P19 contract to explicitly list this one endpoint and assert its UAT branch, Preview environment, exact Auth host, and allowlist function guards. No middleware ordering or auth policy was relaxed.

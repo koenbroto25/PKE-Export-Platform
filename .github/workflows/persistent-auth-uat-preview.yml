@@ -46,6 +46,12 @@ jobs:
             echo "available=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Hosted browser acceptance is skipped here; the protected Preview is tested through the isolated UAT runner. No deployment protection is disabled."
           fi
+      - name: Require CI-only Preview credential for hosted acceptance
+        if: steps.preview_access.outputs.available != 'true'
+        run: |
+          echo "::error::VERCEL_AUTOMATION_BYPASS_SECRET is required; hosted Auth acceptance cannot be reported as PASS when the protected Preview test is skipped."
+          exit 1
+
       - name: Install Playwright and Chromium
         if: steps.preview_access.outputs.available == 'true'
         run: |

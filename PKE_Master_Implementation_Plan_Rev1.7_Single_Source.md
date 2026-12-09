@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.29 — Auth webhook wire-contract audit; deterministic bootstrap/reconciliation and hosted UAT closure plan
+# Master Implementation Plan Rev3.30 — First-Admin webhook approval lifecycle correction and UAT regression
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.29 (8 December 2026 — Auth webhook header contract mismatch identified; UAT Admin bootstrap and hosted multi-role acceptance plan made executable)  
+**Revision:** 3.30 (9 December 2026 — First-Admin approval lifecycle contradiction corrected on isolated UAT; regression tests added)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16916,3 +16916,44 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 **NOT COMPLETE:** verified first Admin Auth identity, provider Admin role assignment, positive `user.created` callback/receipt, first-Admin bootstrap, persistent session acceptance, and multi-role UAT. Do not declare Application Complete or Production-ready until these gates pass.
 
 **Safety boundary:** Production branch `br-damp-shape-b3xlh4nr` remains untouched. Vercel deployment and SSO settings remain untouched. Continue using `main` and the isolated UAT branch only.
+
+
+---
+
+## A61. First-Admin webhook approval lifecycle correction — 2026-12-09
+
+### Root cause verified
+- The signed `user.created` receiver calls `public.pke_record_neon_auth_user_created(...)`, which calls `public.pke_link_neon_auth_identity_from_webhook(...)`.
+- Before this correction, the identity-link function changed the pending `admin_user_provisioned` approval event to `succeeded` for every linked user.
+- The dedicated `public.pke_bootstrap_first_neon_auth_admin()` function independently requires that same approval event to remain `pending`, in addition to a verified Neon Auth user with provider role `admin`, a matching `user.created` receipt, and an independent active Admin approver.
+- This was a genuine state-machine contradiction: a successful signed callback could consume the approval prerequisite needed by the subsequent first-Admin bootstrap.
+
+### Remediation implemented
+- Added `migrations/135_preserve_first_admin_provisioning_approval_until_bootstrap.sql` on the existing `main` branch.
+- Applied Migration 135 only to isolated Neon UAT branch `br-silent-shadow-b3oyv0t0` in project `purple-base-63944903`. The function was re-read after application and the new conditional was verified.
+- For the first pending PKE Admin (no active, Auth-linked PKE Admin exists), the signed callback now:
+  - links the Auth identity to the exact pre-provisioned PKE user;
+  - records the separate identity-link approval/audit event;
+  - preserves the original `admin_user_provisioned` approval as `pending`;
+  - leaves the PKE user inactive; and
+  - returns `linked_pending_first_admin_bootstrap`.
+- For normal user provisioning after a linked active Admin exists, the prior approval-completion behavior is preserved.
+- The first-Admin bootstrap function remains the only operation that activates the pending Admin after checking verified email, Neon Auth provider role `admin`, durable signed receipt, and independent active Admin approver.
+- Updated the bootstrap API error handling to return stable, non-sensitive codes: `AUTH_ADMIN_IDENTITY_NOT_READY`, `BOOTSTRAP_APPROVER_INVALID`, `BOOTSTRAP_STATE_CONFLICT`, and `BOOTSTRAP_NOT_READY`.
+- Added regression assertions to `src/admin-user-lifecycle.contract.test.ts` for the two-stage lifecycle and error-code contract.
+
+### Post-apply UAT state verification
+- The pending bootstrap account remains inactive and has no Neon Auth identity link.
+- Its `admin_user_provisioned` approval remains `pending`; its recorded approver is an independent active PKE Admin.
+- The UAT `neon_auth.user` table still contains zero Auth users; the webhook receipt table still contains zero receipts. No identity or OTP was fabricated.
+- This is expected before the owner completes the real email sign-up and OTP verification. The new migration corrects the callback path but does not create or verify a human-owned Auth identity.
+- Production branch `br-damp-shape-b3xlh4nr` was not changed. No Vercel deployment or environment-setting change was made. No new Neon branch was created.
+
+### CI and release disposition
+- Unit Tests, Dependency Audit Evidence, Persistent Auth UAT Preview Acceptance, and Isolated Database Acceptance were triggered again from the updated `main` commits. Final conclusions must be read from the latest run for the final head; in-progress, cancelled, or skipped jobs are not PASS.
+- The Persistent Auth UAT Preview workflow may report job success while skipping its hosted SDK/browser steps when the optional Preview credential is unavailable. Such a skipped acceptance is not hosted Auth acceptance.
+- **PASS after direct verification:** Migration 135 is present on UAT; the corrected function definition is active; the pending approval and inactive/unlinked Admin state are preserved; no Auth users/sessions/receipts were fabricated.
+- **STILL BLOCKED:** real verified Neon Auth identity, real signed positive `user.created` receipt, supported Neon Auth `admin` role assignment, first-Admin bootstrap, persistent browser session lifecycle, and hosted multi-role UAT.
+- **Required continuation:** after the owner completes the provisioned Admin email sign-up and OTP, verify the real Auth user and signed receipt on UAT; assign the provider role through the supported Neon Auth role-management API (never direct SQL); retry the first-Admin bootstrap; then test persistent session lifecycle and hosted role-scoped UAT. Production remains untouched until all release gates and the owner go-live decision are satisfied.
+
+**A61 final status:** the first-Admin approval-state contradiction is corrected and the UAT function is updated. The overall PKE application is **not yet Application Complete** because no real verified Auth identity/session or hosted multi-role acceptance exists yet.

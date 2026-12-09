@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.30 — First-Admin webhook approval lifecycle correction and UAT regression
+# Master Implementation Plan Rev3.31 — First-Admin lifecycle correction, UAT transaction regression and full CI backtest
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.30 (9 December 2026 — First-Admin approval lifecycle contradiction corrected on isolated UAT; regression tests added)  
+**Revision:** 3.31 (9 December 2026 — First-Admin approval lifecycle correction verified; 1,045 tests and operational backtests passed)  
 
 **Tanggal dokumen:** 8 December 2026  
 
@@ -16957,3 +16957,43 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - **Required continuation:** after the owner completes the provisioned Admin email sign-up and OTP, verify the real Auth user and signed receipt on UAT; assign the provider role through the supported Neon Auth role-management API (never direct SQL); retry the first-Admin bootstrap; then test persistent session lifecycle and hosted role-scoped UAT. Production remains untouched until all release gates and the owner go-live decision are satisfied.
 
 **A61 final status:** the first-Admin approval-state contradiction is corrected and the UAT function is updated. The overall PKE application is **not yet Application Complete** because no real verified Auth identity/session or hosted multi-role acceptance exists yet.
+
+
+---
+
+## A62. First-Admin lifecycle regression and full backtest — 2026-12-09
+
+### Source and UAT state
+- Current source change is on `main`; the first-Admin lifecycle regression contract now references Migration 137 (not 135/136, which were already used by prior UAT migrations).
+- Migration 137 file SHA-256: `605430cc3b0e79aac4d9c4509ca61e268e6772b1d0c364b237a15e251b34dd36`.
+- UAT migration ledger row 100 records Migration 137 as `applied` with the matching SHA-256.
+- A live UAT database regression transaction exercised `pke_record_neon_auth_user_created()` with a synthetic Auth UUID and synthetic pending Admin fixture. Assertions required: receipt `processed`; link state `linked_pending_first_admin_bootstrap`; original provisioning approval remains `pending`; PKE Admin remains inactive; and Auth identity link is recorded.
+- The regression transaction was deliberately rolled back as a PostgreSQL subtransaction, including append-only audit rows. Follow-up checks confirmed zero leftover synthetic users and zero leftover synthetic receipts.
+- UAT still has zero real Auth users, zero sessions, and zero webhook receipts before owner-controlled sign-up/OTP. The pending Admin row and independent active approver remain intact.
+
+### Latest CI evidence — commit `84fd38f3ff98176ea9907c61e9d4585186d197ce`
+- Unit Tests run `48281946062`: **PASS**.
+  - 119 test files passed.
+  - 1,045 tests passed.
+  - Dedicated P22 full-process backtest: 11/11 passed.
+  - P19 operational assurance contracts: 20/20 passed.
+  - P23 operational UX matrix, P25 security readiness, and P27 operational vertical-slice matrix: PASS.
+  - Backend build/typecheck, Docker image build, frontend typecheck/build: PASS.
+  - Loopback Manual Trial browser acceptance: PASS, including 42 role dashboard renders and synthetic multi-role workflow checks.
+  - Neon private storage PUT → HEAD → GET checksum round-trip: PASS; synthetic object cleanup verified.
+- Dependency Audit Evidence run `48281946253`: **PASS** for root and frontend production dependency audits.
+- Persistent Auth UAT Preview run `48281946547`: workflow conclusion success, but the optional Preview credential was unavailable, so Playwright installation and real SDK sign-up steps were skipped. This is **not** hosted Auth acceptance.
+- PKE Isolated Database Acceptance run `48281946050`: at the time of this record, checksum-pinned migrations 126–131 were applied only to the isolated schema-only acceptance database; real API/RLS smoke tests were still in progress. Do not record this run as PASS until its final conclusion is success.
+
+### Production boundary verification
+- Migration 137 ledger count on Production: 0.
+- Production branch did not receive Migration 137 or the UAT function replacement.
+- Production Neon Auth configuration was inspected read-only and left unchanged.
+- No Vercel deployment or environment mutation was performed.
+
+### Remaining hard blocker
+- Real persistent Auth UAT remains incomplete: owner-controlled Admin email sign-up and OTP, positive signed `user.created` delivery, provider-side `admin` role assignment through the supported Neon Auth role-management API, first-Admin bootstrap, persistent session lifecycle, and hosted multi-role UAT.
+- No provider identity, email verification, or session was fabricated. The real Admin cannot be bootstrapped until the actual verified identity and signed callback exist.
+- Continue by finishing the isolated database acceptance run, then perform the real Admin OTP step, provider role assignment, bootstrap, and authenticated multi-role UAT. Production and Vercel remain gated.
+
+**A62 final status:** automated regression and code backtest are PASS. The hosted persistent Auth path is still **NOT ACCEPTED**, and the isolated API/RLS acceptance run must reach a final PASS before this workstream is closed.

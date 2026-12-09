@@ -6,7 +6,7 @@ const INDEX = readFileSync(join(__dirname, "index.ts"), "utf8");
 const APP = readFileSync(join(__dirname, "../frontend/src/App.tsx"), "utf8");
 const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
-const FIRST_ADMIN_BOOTSTRAP_135 = readFileSync(join(__dirname, "../migrations/135_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
+const FIRST_ADMIN_BOOTSTRAP_135 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
 
 function routeBlock(routeStart: string, max = 7000) {
   const i = INDEX.indexOf(routeStart);

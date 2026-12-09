@@ -1,0 +1,43 @@
+name: Build Neon Auth UAT Function Bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "functions/neon-auth-webhook/**"
+      - ".github/workflows/build-neon-auth-webhook.yml"
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Bundle Neon Function for Node.js 24
+        run: |
+          mkdir -p dist
+          ./node_modules/.bin/esbuild functions/neon-auth-webhook/index.mjs \
+            --bundle --platform=node --target=node24 --format=esm \
+            --banner:js="import{createRequire as ___cr}from'module';import{fileURLToPath as ___f}from'url';import{dirname as ___d}from'path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(__filename);" \
+            --outfile=dist/index.mjs
+          zip -j function.zip dist/index.mjs
+          unzip -l function.zip
+          sha256sum function.zip
+      - name: Upload deployment bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: pke-neon-auth-webhook-function
+          path: function.zip
+          if-no-files-found: error
+          retention-days: 3

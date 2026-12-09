@@ -14,25 +14,27 @@ async function main() {
   assert(branch === "main", "Hosted Auth UAT may run only from main.");
   assert(eventName !== "pull_request", "Hosted Auth UAT must not run for pull requests.");
   assert(typeof bypass === "string" && bypass.length > 8, "VERCEL_AUTOMATION_BYPASS_SECRET is required.");
+
   const origin = new URL(baseUrl).origin;
   assert(origin === "https://pke-export-platform-git-main-apphubsite.vercel.app", "Unexpected Preview origin; refusing to test another deployment.");
 
-  const email = "pke-auth-negative-" + runId + "@example.test";
-  const password = "UatOnly-" + runId + "-Pass9!";
+  const unprovisionedEmail = `pke-auth-negative-${runId}@example.test`;
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext();
-    // Scope the SSO bypass header to the exact Vercel Preview origin. Never send it
-    // to Neon Auth or any third-party origin.
+    // Scope the bypass header to this exact Preview origin. Never send it to Neon Auth.
     await context.route(origin + "/**", async (route) => {
-      const headers = {
-        ...route.request().headers(),
-        "x-vercel-protection-bypass": bypass,
-      };
+      const headers = { ...route.request().headers(), "x-vercel-protection-bypass": bypass };
       await route.continue({ headers });
     });
 
     const page = await context.newPage();
+    let neonSignupRequests = 0;
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.replace(/\/+$/, "").endsWith("/sign-up/email")) neonSignupRequests += 1;
+    });
+
     let pageResponse;
     try {
       pageResponse = await page.goto(baseUrl + "/bootstrap-admin", { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -42,38 +44,43 @@ async function main() {
     assert(pageResponse && pageResponse.ok(), "Preview returned HTTP " + (pageResponse ? pageResponse.status() : "no response") + ".");
     await page.getByRole("heading", { name: "Aktivasi Admin pertama" }).waitFor({ state: "visible", timeout: 15000 });
 
-    let signupResponse = null;
-    let signupBody = "";
-    const signupResponsePromise = page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return url.pathname.replace(/\/+$/, "").endsWith("/sign-up/email");
-    }, { timeout: 25000 }).then(async (response) => {
-      signupResponse = response;
-      signupBody = await response.text().catch(() => "");
-      return response;
-    });
-
-    await page.getByLabel("Email yang diprovisikan Admin").fill(email);
-    await page.getByLabel("Nama").fill("Blocked synthetic UAT " + runId);
-    await page.getByLabel("Password awal").fill(password);
-    await page.getByRole("button", { name: "Kirim kode verifikasi" }).click();
-
-    await signupResponsePromise;
-    assert(signupResponse !== null, "Neon Auth sign-up request was not observed.");
-    assert(signupResponse.status() >= 400, "Unprovisioned synthetic email was unexpectedly accepted (HTTP " + signupResponse.status() + ").");
+    const provisionedAdminEmail = page.getByLabel("Email Admin UAT yang diprovisikan");
+    await provisionedAdminEmail.waitFor({ state: "visible", timeout: 10000 });
+    const displayedAdminEmail = await provisionedAdminEmail.inputValue();
+    const isReadOnly = await provisionedAdminEmail.evaluate((element) => element instanceof HTMLInputElement && element.readOnly);
     assert(
-      /PKE_ADMIN_PROVISION_REQUIRED|Akun harus diprovisikan terlebih dahulu|provision.*required|not.*allowed/i.test(signupBody),
-      "Expected the PKE pre-provisioning rejection; received an unexpected Neon Auth error (HTTP " + signupResponse.status() + ").",
+      isReadOnly && displayedAdminEmail.toLowerCase() === "koenbroto@gmail.com",
+      "Preview is stale: the one-time Admin email is not the current read-only provisioned identity. Deploy the latest main Preview before hosted acceptance.",
     );
+
+    // With email verification enabled, Better Auth may return HTTP 200 for a denied signup
+    // to prevent account enumeration. Verify the explicit PKE preflight denial instead.
+    const preflight = await page.evaluate(async (email) => {
+      const response = await fetch("/api/v1/auth/bootstrap-first-admin/check-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const body = await response.json().catch(() => ({}));
+      return { status: response.status, body };
+    }, unprovisionedEmail);
+
+    assert(
+      preflight.status === 403 && preflight.body?.eligible === false && preflight.body?.code === "PKE_ADMIN_PROVISION_REQUIRED",
+      "UAT preflight did not explicitly reject the unprovisioned synthetic email (HTTP " + preflight.status + "). Refusing to continue.",
+    );
+    assert(neonSignupRequests === 0, "The negative preflight test unexpectedly called Neon Auth sign-up; no signup or OTP should be triggered by this test.");
 
     console.log(JSON.stringify({
       result: "PASS",
-      check: "real Neon Auth SDK sign-up rejected by signed user.before_create webhook",
+      check: "isolated Preview rejects unprovisioned email before Neon Auth sign-up",
       runId,
-      syntheticEmail: email,
-      authHttpStatus: signupResponse.status(),
-      providerWebhook: "blocking user.before_create",
+      syntheticEmail: unprovisionedEmail,
       previewOrigin: origin,
+      preflightHttpStatus: preflight.status,
+      preflightCode: preflight.body.code,
+      provisionedAdminEmailReadOnly: true,
+      neonSignupRequests,
       ssoProtection: "enabled; CI-only bypass header scoped to Preview origin",
     }));
     await context.close();

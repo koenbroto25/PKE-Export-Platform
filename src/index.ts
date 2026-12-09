@@ -386,7 +386,7 @@ app.post("/api/v1/auth/bootstrap-first-admin/check-email", async (req: express.R
   if (!uatOnly) return res.status(404).json({ error: "Bootstrap endpoint is not available in this environment." });
 
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-  if (!email || email.length > 254 || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) {
+  if (!email || email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     return res.status(400).json({ error: "Masukkan alamat email yang valid." });
   }
 

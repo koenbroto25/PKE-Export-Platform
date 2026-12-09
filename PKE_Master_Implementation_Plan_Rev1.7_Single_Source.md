@@ -16879,3 +16879,40 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 **Next required action:** add a narrowly scoped Neon API key as the GitHub Actions repository secret `NEON_API_KEY` (never paste it into chat), then rerun the UAT deployment workflow. After verifying the function's active deployment and invocation URL, update only the UAT webhook URL, test real signed `user.before_create` and `user.created` callbacks, complete provider-supported Admin role bootstrap, and run persistent multi-role acceptance. Production and Vercel SSO remain unchanged.
 
 **A59 final status:** code/build gates are green, but deployment and persistent Auth acceptance remain blocked by the missing CI Neon API credential.
+
+
+---
+
+## A60. Live Neon Auth UAT callback verification — 2026-12-09
+
+### UAT-only deployment and routing
+- The UAT-only deployment workflow completed successfully (GitHub Actions run `48276471120`). The active Neon Function is `pkeauthwebhook`, deployment ID `3`, status `completed`, runtime `nodejs24`, on project `purple-base-63944903` / branch `br-silent-shadow-b3oyv0t0`.
+- UAT Neon Auth webhook remains enabled and points to the Function invocation URL, subscribed to `user.before_create` and `user.created`, timeout 5 seconds. Production webhook/configuration was not changed.
+- Neon Auth logs export was enabled on UAT for acceptance diagnostics. No Production setting was changed.
+- Added non-PII Function decision telemetry containing only event type, provider event ID, allow/deny result, and receipt state. It does not log user email, name, OTP, password, signature, or tokens.
+
+### Real signed blocking callback — PASS
+- GitHub Actions run `48276720602` completed PASS for the direct Neon Auth UAT acceptance workflow.
+- The test made a real HTTPS GET to the UAT Function health endpoint and a real email sign-up request to the exact UAT Neon Auth endpoint, using a synthetic unprovisioned `example.test` address and an Origin from the configured trusted origins.
+- Neon Function telemetry recorded a real `user.before_create` event with `allowed=false` for the synthetic request (provider event ID `24789c4c-6b81-4437-b63d-ea967ab3d986`). The same test's post-run SQL audit found zero Neon Auth users, zero Auth sessions, and zero webhook receipts; the synthetic email was not in the PKE pre-provision allowlist.
+- Important provider response nuance: the sign-up HTTP endpoint returned HTTP 200 with a provisional user object and `token=null`, but the provider user was not persisted. Therefore, HTTP status or response object alone is not the acceptance criterion. The decisive evidence is the signed Function decision log (`user.before_create`, `allowed=false`) plus the post-run database state (no Auth user/session/receipt).
+- Read-only database policy checks also confirmed the currently approved pending Admin email is allowed by the PKE pre-provision gate, while an unprovisioned synthetic email is denied.
+
+### Current UAT identity state
+- PKE user rows: 25; linked Neon Auth identities: 0.
+- Neon Auth users: 0; Auth sessions: 0; webhook receipts: 0.
+- One active PKE Admin provisioner and one separately approved pending Admin bootstrap row remain present.
+- The pending Admin bootstrap row matches the previously confirmed UAT bootstrap account. The first Admin bootstrap function requires a verified Neon Auth user with provider role `admin`, a matching `user.created` receipt, and the pending PKE Admin approval record.
+
+### Remaining acceptance gates
+- **Human-owned email verification remains required:** complete the existing `/bootstrap-admin` flow with the pre-provisioned Admin email and verify the OTP delivered by Neon Auth. Do not create or mark an Auth user verified through direct SQL.
+- After the verified Auth identity exists, assign its Neon Auth role `admin` through the supported Neon Auth role-management API, then invoke the app's first-Admin bootstrap flow. The UI currently performs sign-up and OTP verification but does not itself perform the provider role assignment.
+- Verify the real `user.created` receipt, first-Admin bootstrap, PKE identity link, persistent login/session refresh/logout, password reset, and role-scoped UAT.
+- Unit Tests for commit `ac1c6414ce190c4e3e00425e8dc75cc395ad464b` were still running at the time of this entry; Dependency Audit and Neon Function build were PASS. Recheck CI before final release disposition.
+
+### Release disposition
+**PASS:** UAT Function deployment; UAT webhook routing; real signed negative `user.before_create` callback; deny decision; no persistence of the synthetic unprovisioned identity; current UAT allowlist decision checks; latest Dependency Audit and Function build.
+
+**NOT COMPLETE:** verified first Admin Auth identity, provider Admin role assignment, positive `user.created` callback/receipt, first-Admin bootstrap, persistent session acceptance, and multi-role UAT. Do not declare Application Complete or Production-ready until these gates pass.
+
+**Safety boundary:** Production branch `br-damp-shape-b3xlh4nr` remains untouched. Vercel deployment and SSO settings remain untouched. Continue using `main` and the isolated UAT branch only.

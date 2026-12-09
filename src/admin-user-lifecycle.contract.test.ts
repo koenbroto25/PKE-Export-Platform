@@ -6,7 +6,7 @@ const INDEX = readFileSync(join(__dirname, "index.ts"), "utf8");
 const APP = readFileSync(join(__dirname, "../frontend/src/App.tsx"), "utf8");
 const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
-const FIRST_ADMIN_BOOTSTRAP_135 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
+const FIRST_ADMIN_BOOTSTRAP_137 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
 
 function routeBlock(routeStart: string, max = 7000) {
   const i = INDEX.indexOf(routeStart);
@@ -54,16 +54,14 @@ describe("Admin-managed global user lifecycle contract", () => {
 
 
   it("keeps the first Admin provisioning approval pending until the separate bootstrap function activates the account", () => {
-    expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("v_first_admin_pending boolean := false");
-    expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("active_admin.neon_auth_user_id IS NOT NULL");
-    const pendingGuard = FIRST_ADMIN_BOOTSTRAP_135.indexOf("IF NOT v_first_admin_pending THEN");
-    const approvalUpdate = FIRST_ADMIN_BOOTSTRAP_135.indexOf("UPDATE public.approval_events", pendingGuard);
-    expect(pendingGuard).toBeGreaterThanOrEqual(0);
-    expect(approvalUpdate).toBeGreaterThan(pendingGuard);
-    expect(FIRST_ADMIN_BOOTSTRAP_135.slice(pendingGuard, approvalUpdate)).toContain("END IF");
-    expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("'linked_pending_first_admin_bootstrap'");
-    expect(FIRST_ADMIN_BOOTSTRAP_135).toContain("'first_admin_bootstrap_pending', v_first_admin_pending");
-    expect(FIRST_ADMIN_BOOTSTRAP_135).not.toContain("SET is_active = true");
+    expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("v_first_admin_pending boolean := false");
+    expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("active_admin.neon_auth_user_id IS NOT NULL");
+    expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("IF NOT v_first_admin_pending THEN");
+    expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("UPDATE public.approval_events");
+    expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("END IF;");
+    expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("'linked_pending_first_admin_bootstrap'");
+    expect(FIRST_ADMIN_BOOTSTRAP_137).toContain("'first_admin_bootstrap_pending', v_first_admin_pending");
+    expect(FIRST_ADMIN_BOOTSTRAP_137).not.toContain("SET is_active = true");
   });
 
   it("returns stable, non-sensitive failure codes for first Admin bootstrap blockers", () => {

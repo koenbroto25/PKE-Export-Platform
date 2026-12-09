@@ -17151,3 +17151,21 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - No Vercel deploy, Production database/Auth write, secret disclosure, or owner OTP was performed in this checkpoint.
 
 **A65 disposition:** source CI, dependency audit, and isolated DB/API acceptance are green; hosted persistent Auth acceptance remains an explicit external-access and test-mailbox blocker. Product completion and final release acceptance are not yet established.
+
+---
+
+## A66. Neon Auth trusted-origin correction and live log review — 2026-12-09
+
+### Live finding
+- Neon Auth telemetry for isolated branch br-silent-shadow-b3oyv0t0 showed several sign-up attempts rejected with HTTP 403 because the current Vercel deployment origin https://pke-export-platform-ekgsi9iui-apphubsite.vercel.app was not yet present in Better Auth trustedOrigins. This was a separate blocker from the missing GitHub Actions Preview credential.
+- Added the exact HTTPS origin to the isolated UAT branch's Neon Auth trusted-domain allowlist using the Neon Auth configuration API. A subsequent read-back through both list_auth_trusted_domains and get_neon_auth_config confirmed the origin is present. No wildcard origin was added; no Production origin/configuration was changed.
+- The latest read-back still shows email/password enabled, OTP verification required, auto sign-in after verification enabled, and the signed provider webhook enabled for user.before_create and user.created.
+- Post-change SQL read-back confirms zero Neon Auth users, sessions, verification records, and webhook receipts. The isolated branch remains clean; no OTP was sent and no test identity was left behind.
+
+### Remaining validation
+- The log evidence before the allowlist correction showed valid requests failing at origin validation before the desired application-level pre-provision webhook decision. The correction removes that known origin mismatch, but a fresh end-to-end hosted sign-up has not yet been observed after the change.
+- Function telemetry still confirms signed negative user.before_create decisions for unprovisioned synthetic accounts. No positive signed provider callback, OTP delivery/verification, or persistent browser session has yet been demonstrated.
+- The current Playwright smoke script only validates rejection of an unprovisioned synthetic account; it is not a positive Admin bootstrap/session acceptance test.
+- The GitHub Actions connection does not expose repository Actions-secret write operations. Therefore VERCEL_AUTOMATION_BYPASS_SECRET cannot be securely installed into GitHub by this connector; do not put it in source, logs, or the master plan. It must be generated in Vercel Deployment Protection settings and saved as a repository Actions secret through GitHub's secret UI or another authorized secret-management path.
+
+**A66 disposition:** the UAT trusted-origin configuration defect is corrected and verified. This does not close hosted Auth acceptance; a fresh authorized hosted run and a dedicated OTP mailbox remain necessary. Production remains untouched.

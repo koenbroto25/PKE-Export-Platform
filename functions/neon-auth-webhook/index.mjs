@@ -155,6 +155,12 @@ const handler = {
         ],
       );
       const row = result.rows[0] || {};
+      console.info("neon_auth_webhook_decision", {
+        eventType: event.eventType,
+        eventId: event.eventId,
+        allowed: row.allowed === true,
+        receiptState: row.receipt_state || null,
+      });
       if (!isCreated) {
         return json(row.allowed === true
           ? { allowed: true }

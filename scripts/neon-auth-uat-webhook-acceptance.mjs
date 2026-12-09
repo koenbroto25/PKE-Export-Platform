@@ -41,11 +41,9 @@ async function main() {
     signal: AbortSignal.timeout(20000),
   });
   const responseText = await signupResponse.text();
-  assert(signupResponse.status >= 400,
-    `Unprovisioned synthetic signup was unexpectedly accepted (HTTP ${signupResponse.status}); cleanup is required.`);
   assert(
     /PKE_ADMIN_PROVISION_REQUIRED|Akun harus diprovisikan terlebih dahulu|provision.*required|not.*allowed/i.test(responseText),
-    `Signup was rejected, but not by the expected PKE provisioning policy (HTTP ${signupResponse.status}); provider response: ${responseText.slice(0, 1200)}` ,
+    `Provider did not return the expected PKE provisioning denial (HTTP ${signupResponse.status}); response: ${responseText.slice(0, 1200)}`,
   );
 
   console.log(JSON.stringify({

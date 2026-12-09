@@ -484,8 +484,8 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
       if (err) throw new Error(typeof err === 'string' ? err : 'Pendaftaran Neon Auth ditolak.');
       setSubmitted(true);
       setPassword('');
-      setStatusMessage('Kode verifikasi telah diminta dari Neon Auth. Masukkan kode OTP yang dikirim ke email yang diprovisikan Admin.');
-      onNotice('success', 'Permintaan pendaftaran Admin pertama UAT berhasil dikirim. Periksa email untuk kode OTP.');
+      setStatusMessage('Neon Auth menerima permintaan pendaftaran. Respons ini belum membuktikan akun dibuat atau OTP terkirim. Periksa inbox dan spam; lanjutkan hanya dengan OTP yang benar-benar diterima.');
+      onNotice('info', 'Permintaan diterima Neon Auth; pembuatan akun dan pengiriman OTP belum terkonfirmasi.');
     } catch (error) {
       onNotice('error', error instanceof Error ? error.message : 'Pendaftaran Admin UAT gagal.');
     } finally {
@@ -501,7 +501,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
       const result: any = await authClient.emailOtp.sendVerificationOtp({ email });
       const err = result?.error?.message || result?.error;
       if (err) throw new Error(typeof err === 'string' ? err : 'Pengiriman OTP ditolak.');
-      setStatusMessage('Permintaan kode OTP baru berhasil dikirim. Gunakan kode terbaru dari email.');
+      setStatusMessage('Neon Auth menerima permintaan pengiriman ulang. Pengiriman email belum terkonfirmasi; gunakan hanya kode terbaru yang benar-benar diterima.');
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : 'Kode OTP tidak dapat dikirim ulang.');
     } finally {

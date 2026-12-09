@@ -306,6 +306,10 @@ app.post("/api/v1/webhooks/neon-auth", async (req: express.Request, res: express
         [authUser.email],
       );
       const allowed = rows[0]?.allowed === true;
+      logger.info("Neon Auth before-create decision", {
+        providerEventId: verified.eventId,
+        allowed,
+      });
       return res.status(200).json(allowed
         ? { allowed: true }
         : { allowed: false, error_message: "Akun harus diprovisikan terlebih dahulu oleh Admin PKE.", error_code: "PKE_ADMIN_PROVISION_REQUIRED" });

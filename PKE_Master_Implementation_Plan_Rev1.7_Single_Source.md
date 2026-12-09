@@ -16997,3 +16997,39 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - Continue by finishing the isolated database acceptance run, then perform the real Admin OTP step, provider role assignment, bootstrap, and authenticated multi-role UAT. Production and Vercel remain gated.
 
 **A62 final status:** automated regression and code backtest are PASS. The hosted persistent Auth path is still **NOT ACCEPTED**, and the isolated API/RLS acceptance run must reach a final PASS before this workstream is closed.
+
+
+---
+
+## A63. Persistent Admin bootstrap — live 403/false-positive diagnosis and UAT guard — 2026-12-09
+
+### Live evidence from the user's latest browser attempt
+- Neon Auth logs show earlier sign-up attempts failed with HTTP 403 because the active browser origin `https://pke-export-platform-ekgsi9iui-apphubsite.vercel.app` was missing from trusted origins. The origin was subsequently added to the isolated UAT branch and read back successfully.
+- A later sign-up request from the same browser origin reached Neon Auth and returned HTTP 200. This does **not** prove an Auth user was created or an OTP was sent.
+- The signed `user.before_create` webhook decision for that later attempt was `allowed=false`. UAT state after the attempt: zero `neon_auth.user` rows, zero sessions, zero verification rows, and zero `neon_auth_webhook_receipts`. No real Auth identity was created.
+- The UAT database check for the one pending provisioned Admin address `koenbroto@gmail.com` returns `pke_is_preprovisioned_email = true`; exactly one matching inactive PKE Admin row and one pending `admin_user_provisioned` approval exist. Therefore the observed `allowed=false` means the submitted email did not match the provisioned address, or the Neon Function webhook is evaluating a different database/configuration. Current logs intentionally omit the submitted email, so these two possibilities cannot yet be distinguished from telemetry alone.
+- The frontend previously treated any sign-up response without `result.error` as a successful OTP send. Neon Auth's anti-enumeration behavior can return HTTP 200 even when the blocking pre-create decision denies the user. This was a false-positive UI state.
+
+### Source revisions on main
+- `b2e083f231609ef97b595f31f95e848d49f2f04a`: add a UAT-only email eligibility preflight endpoint. It checks the supplied email against the exact pending Admin provisioning predicate before the frontend calls Neon Auth; it is restricted to the isolated UAT Preview runtime and does not reveal the provisioned address.
+- `57f929e171fc8dd950ccfcfb433a4a6f04b6900e`: initialize the one-time bootstrap form with the known pending Admin address and make the email field read-only, preventing accidental use of a different address.
+- `bb3021515b5a0a56658003b4023c4b4c800fae16`: add a lifecycle contract test for the UAT preflight route and UI guard.
+- `b86de03d5813c3ff8ea354138f15789a8e92d4b2`: correct the email validation regex in the preflight endpoint.
+- `3b729c6b012bacdd16f657b8b4a442be9534d8f6`: remove the now-unused email state setter after making the field read-only.
+- Latest inspected source HEAD: `3b729c6b012bacdd16f657b8b4a442be9534d8f6`.
+
+### Backtest disposition
+- **PASS:** direct UAT SQL eligibility check for the provisioned Admin email; pending approval and inactive Admin state remain intact.
+- **PASS:** Neon Auth origin configuration read-back includes the active deployment URL.
+- **PASS:** source-level contract test added for the new preflight and fixed-email UI.
+- **NOT YET RUN:** GitHub Unit Tests/build workflow for the latest source commits; no workflow run was returned for the latest main HEAD at audit time.
+- **NOT YET ACCEPTED:** a successful positive `user.before_create` decision, actual OTP delivery, real Auth user creation, signed positive `user.created` receipt, provider Admin role assignment, first-Admin bootstrap, and persistent session/multi-role UAT.
+- The active Vercel deployment inspected during this audit still points to older commit `0dc0a6604628d59853c0df244b1eae030b7201cb`; it does not contain the above main revisions. Project SSO protection is enabled for non-custom domains, which explains the manifest redirect/CORS noise. No deployment was triggered and no SSO protection was disabled.
+
+### Required next acceptance
+- Publish the reviewed main revision to the isolated UAT Preview when deployment capacity is available; the current deployed URL cannot exercise the new preflight/UI guard until it runs the new commit.
+- Open the updated `/bootstrap-admin` page. The provisioned email should be prefilled and locked. The preflight must return `eligible=true` before sign-up is attempted.
+- If preflight passes but the signed webhook still reports `allowed=false`, stop repeated OTP attempts and correct the Neon Function's database target/configuration; do not weaken the pre-provisioning gate or fabricate Auth users.
+- Continue only after positive signed `user.created`, verified email, provider role assignment, first-admin bootstrap, and session lifecycle all pass.
+
+**A63 final status:** the false-positive UI path and wrong-email path are guarded in source on main. The live hosted bootstrap is **still not proven functional** because the current Vercel deployment is stale and the last webhook decision denied creation. Production and Vercel deployment/protection settings remain unchanged.

@@ -391,8 +391,28 @@ app.post("/api/v1/auth/bootstrap-first-admin", async (_req: express.Request, res
     if (!rows[0]) return res.status(409).json({ error: "First Admin bootstrap is not ready." });
     return res.status(200).json({ ok: true, state: rows[0].bootstrap_state });
   } catch (error: any) {
-    logger.warn("First Admin UAT bootstrap was not completed.", { code: error?.code || "UNKNOWN" });
-    return res.status(409).json({ error: "Verifikasi email dan hak Neon Auth Admin harus selesai sebelum bootstrap PKE." });
+    const sqlState = typeof error?.code === "string" ? error.code : "UNKNOWN";
+    const failure = sqlState === "P0002"
+      ? {
+          code: "AUTH_ADMIN_IDENTITY_NOT_READY",
+          error: "Identitas Neon Auth belum memenuhi seluruh syarat: email harus terverifikasi, role provider harus admin, dan receipt user.created harus tercatat.",
+        }
+      : sqlState === "42501"
+        ? {
+            code: "BOOTSTRAP_APPROVER_INVALID",
+            error: "Bootstrap ditahan karena tidak ditemukan tepat satu Admin PKE aktif yang menyetujui provisioning pertama.",
+          }
+        : sqlState === "40001"
+          ? {
+              code: "BOOTSTRAP_STATE_CONFLICT",
+              error: "Status akun Admin berubah saat bootstrap. Muat ulang status sebelum mencoba lagi.",
+            }
+          : {
+              code: "BOOTSTRAP_NOT_READY",
+              error: "Bootstrap Admin belum dapat diselesaikan. Periksa status Neon Auth UAT dan receipt webhook.",
+            };
+    logger.warn("First Admin UAT bootstrap was not completed.", { code: failure.code, sqlState });
+    return res.status(409).json(failure);
   }
 });
 

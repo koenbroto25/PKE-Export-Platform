@@ -17120,3 +17120,13 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - PKE Isolated Database Acceptance run `48293016264` (run #158) remained **PENDING** with no job allocated at the latest check; it is not counted as PASS.
 - Persistent Auth UAT Preview run `48293016142` (run #16) remains a workflow-level SUCCESS with the two hosted Playwright steps SKIPPED due to missing `VERCEL_AUTOMATION_BYPASS_SECRET`. It is not counted as hosted Auth acceptance.
 - No new Git branch or Neon branch was created. No Vercel deploy, Production database/Auth write, real Admin OTP, or real Auth identity was created.
+
+
+### A64 final hard-gate correction — hosted Preview cannot silently skip
+- Updated `.github/workflows/persistent-auth-uat-preview.yml` so the workflow fails closed when `VERCEL_AUTOMATION_BYPASS_SECRET` is absent. A skipped hosted sign-up can no longer produce a misleading green acceptance result.
+- Added a lifecycle contract test requiring that fail-closed workflow behavior.
+- Persistent Auth UAT Preview run `48293948759` (run #18): **FAIL at the explicit prerequisite gate**, as intended. The log confirms the secret is absent; the Playwright hosted acceptance steps were skipped. This is an actionable configuration blocker, not an application regression.
+- Dependency Audit Evidence run `48293948783` (run #3481): **PASS**.
+- Unit Tests run `48293949111` (run #5134) was still running its final loopback browser/storage stages at this checkpoint. The immediately preceding source commit's run `48293016297` (run #5129) passed 119/119 files and 1,047/1,047 tests; the new fail-closed contract is included in run #5134 and must be confirmed there.
+- PKE Isolated Database Acceptance run `48293948672` (run #159) remained pending with no job allocated; do not count it as PASS.
+- The exact owner/provider inputs still required to finish the remaining live gates are: (a) add the CI-only Preview bypass secret through GitHub repository Actions secrets (never paste the value into chat); and (b) configure a dedicated disposable test mailbox or provider-supported email sink, with access for OTP retrieval. Do not use the owner's real Admin mailbox. After these inputs exist, rerun hosted positive and negative sign-up, verify signed `user.before_create` and `user.created`, OTP, role, bootstrap, login/session/logout, and API/RLS checks on one pinned SHA.

@@ -17033,3 +17033,10 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - Continue only after positive signed `user.created`, verified email, provider role assignment, first-admin bootstrap, and session lifecycle all pass.
 
 **A63 final status:** the false-positive UI path and wrong-email path are guarded in source on main. The live hosted bootstrap is **still not proven functional** because the current Vercel deployment is stale and the last webhook decision denied creation. Production and Vercel deployment/protection settings remain unchanged.
+
+### A63 continuation — CI boundary contract correction — 2026-12-09
+- GitHub Actions run `48288364136` exposed one expected regression: P19's reviewed pre-auth exception allowlist did not include the newly added `POST /api/v1/auth/bootstrap-first-admin/check-email` route. The endpoint is intentionally mounted before global auth because the bootstrap page has no authenticated session; its handler is fail-closed to UAT Preview on `main`, exact UAT Neon Auth hostname, and the UAT feature flag, and only reads the pre-provision eligibility predicate.
+- Corrected the P19 contract to explicitly list this one endpoint and assert its UAT branch, Preview environment, exact Auth host, and allowlist function guards. No middleware ordering or auth policy was relaxed.
+- The Unit Tests run had 118/119 test files and 1,045/1,046 tests passing; P19 failed solely because its exact allowlist snapshot was stale. Dependency Audit Evidence passed.
+- This correction is source-only. It does not deploy to Vercel, mutate Neon, or touch Production.
+

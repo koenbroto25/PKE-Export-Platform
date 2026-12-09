@@ -17169,3 +17169,27 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - The GitHub Actions connection does not expose repository Actions-secret write operations. Therefore VERCEL_AUTOMATION_BYPASS_SECRET cannot be securely installed into GitHub by this connector; do not put it in source, logs, or the master plan. It must be generated in Vercel Deployment Protection settings and saved as a repository Actions secret through GitHub's secret UI or another authorized secret-management path.
 
 **A66 disposition:** the UAT trusted-origin configuration defect is corrected and verified. This does not close hosted Auth acceptance; a fresh authorized hosted run and a dedicated OTP mailbox remain necessary. Production remains untouched.
+
+
+---
+
+## A67. 2026-12-09 — Backtest false-negative correction and Preview SHA reconciliation
+
+### Evidence from Persistent Auth Preview run #19
+- GitHub Actions run #19 (48319171729) on main SHA 338d91df7414e889cdb3532d598eaed73ec57594 reached the real Neon Auth sign-up endpoint; the Vercel automation credential was present and redacted in logs.
+- Neon Auth emitted a user.before_create callback. The isolated UAT webhook logged allowed:false for the synthetic unprovisioned email.
+- The sign-up endpoint returned HTTP 200. This is not evidence of account creation: with required email verification, Better Auth may return a neutral HTTP 200 response to avoid account enumeration. The previous smoke test incorrectly treated any 2xx as a successful authorization decision and failed on that assumption.
+- Read-only SQL checks on UAT branch br-silent-shadow-b3oyv0t0 found zero matching rows in neon_auth.user, zero matching verification rows, and zero matching PKE users. The webhook decision was deny; no OTP or user.created path was evidenced for this attempt.
+- No Production database/Auth state was changed.
+
+### Root causes and corrections
+- The current test script asserted HTTP >= 400 from /sign-up/email. That assertion is invalid for an email-verification-enabled, anti-enumeration sign-up flow.
+- The current main source contains the UAT-only /api/v1/auth/bootstrap-first-admin/check-email preflight, which must reject an unprovisioned address with HTTP 403 and PKE_ADMIN_PROVISION_REQUIRED before the browser calls Neon Auth.
+- The Preview alias pke-export-platform-git-main-apphubsite.vercel.app still resolves to deployment dpl_2KDmF4EUdcWffrp4359hN1bG9qxS built from SHA 0dc0a6604628d59853c0df244b1eae030b7201cb, not current main SHA 338d91df7414e889cdb3532d598eaed73ec57594. The old deployed App does not contain the new email preflight and displays an editable email field; main has a fixed read-only provisioned Admin email field and preflight call.
+- Revised scripts/persistent-auth-uat-preview-smoke.mjs to check the read-only provisioned Admin UI and require an explicit 403 preflight denial for a synthetic unprovisioned email. It does not submit sign-up or send OTP.
+- Renamed the hosted job to describe the actual preflight/UI check. Added a contract test to prevent reintroducing the HTTP-status false-negative or direct signup in the negative preflight test.
+
+### Remaining release gates
+- The updated hosted smoke test must run against a Preview deployment built from the current main SHA. This requires a Preview deployment; no deployment was initiated in this checkpoint, in keeping with the existing no-deploy / Vercel quota boundary.
+- Positive provider callback, OTP delivery and verification, Admin bootstrap, and persistent session lifecycle still require an approved disposable mailbox and a Preview matching the pinned source SHA.
+- Do not mark hosted Auth UAT or final product acceptance PASS until those checks actually execute and pass. Production remains untouched.

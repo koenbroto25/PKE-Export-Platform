@@ -16929,8 +16929,8 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - This was a genuine state-machine contradiction: a successful signed callback could consume the approval prerequisite needed by the subsequent first-Admin bootstrap.
 
 ### Remediation implemented
-- Added `migrations/135_preserve_first_admin_provisioning_approval_until_bootstrap.sql` on the existing `main` branch.
-- Applied Migration 135 only to isolated Neon UAT branch `br-silent-shadow-b3oyv0t0` in project `purple-base-63944903`. The function was re-read after application and the new conditional was verified.
+- Added `migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql` on the existing `main` branch.
+- Applied the exact Migration 137 function definition only to isolated Neon UAT branch `br-silent-shadow-b3oyv0t0` in project `purple-base-63944903`. Its SHA-256 (`605430cc3b0e79aac4d9c4509ca61e268e6772b1d0c364b237a15e251b34dd36`) was recorded in `public.migration_history` as row 100 with status `applied`. The function was re-read after application and the new conditional was verified.
 - For the first pending PKE Admin (no active, Auth-linked PKE Admin exists), the signed callback now:
   - links the Auth identity to the exact pre-provisioned PKE user;
   - records the separate identity-link approval/audit event;
@@ -16952,7 +16952,7 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 ### CI and release disposition
 - Unit Tests, Dependency Audit Evidence, Persistent Auth UAT Preview Acceptance, and Isolated Database Acceptance were triggered again from the updated `main` commits. Final conclusions must be read from the latest run for the final head; in-progress, cancelled, or skipped jobs are not PASS.
 - The Persistent Auth UAT Preview workflow may report job success while skipping its hosted SDK/browser steps when the optional Preview credential is unavailable. Such a skipped acceptance is not hosted Auth acceptance.
-- **PASS after direct verification:** Migration 135 is present on UAT; the corrected function definition is active; the pending approval and inactive/unlinked Admin state are preserved; no Auth users/sessions/receipts were fabricated.
+- **PASS after direct verification:** Migration 137 is present on UAT; the corrected function definition is active; the pending approval and inactive/unlinked Admin state are preserved; no Auth users/sessions/receipts were fabricated.
 - **STILL BLOCKED:** real verified Neon Auth identity, real signed positive `user.created` receipt, supported Neon Auth `admin` role assignment, first-Admin bootstrap, persistent browser session lifecycle, and hosted multi-role UAT.
 - **Required continuation:** after the owner completes the provisioned Admin email sign-up and OTP, verify the real Auth user and signed receipt on UAT; assign the provider role through the supported Neon Auth role-management API (never direct SQL); retry the first-Admin bootstrap; then test persistent session lifecycle and hosted role-scoped UAT. Production remains untouched until all release gates and the owner go-live decision are satisfied.
 

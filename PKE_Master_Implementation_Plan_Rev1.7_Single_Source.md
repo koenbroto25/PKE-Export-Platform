@@ -16815,3 +16815,40 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 6. Re-run full CI and UAT acceptance after code changes; update this master document. Production remains untouched until every release gate and owner go-live decision is satisfied.
 
 **Final status:** CI and the automated backtests listed above are green, but PKE is **not yet Application Complete**. Persistent Auth and hosted multi-role UAT remain release blockers. Do not claim 100% readiness or promote to Production.
+
+
+---
+
+## A58. Persistent Auth receiver audit and UAT finalization — 2026-12-09
+
+### Verified repository and CI state
+- Work was performed on the existing `main` branch only. No Git branch was created and no Vercel deployment was requested.
+- Added `functions/neon-auth-webhook/index.mjs`, a Node.js 24 Neon Function receiver implementation that verifies the provider's detached Ed25519 signature, timestamp, event ID/type, and then calls the UAT-only `public.pke_auth_webhook_dispatch` database function.
+- Added `.github/workflows/build-neon-auth-webhook.yml` to produce a short-lived deployment ZIP artifact. Bundle SHA-256: `1b29a3aa357c9eec57fa4d34898883a69d3a6381921619822891da192679046f`.
+- Latest relevant CI for commit `ad3b9c336eee25ecb1b15c11f8a43cca5e4174ed`: Unit Tests PASS; Dependency Audit Evidence PASS; Neon Function bundle build PASS.
+- The build artifact is available from workflow run `48240080529` and expires after three days. The function has **not** yet been deployed to Neon UAT; the UAT function list remains empty. Do not describe the receiver as live.
+
+### UAT database and authorization evidence
+- UAT branch `br-silent-shadow-b3oyv0t0` currently has 25 PKE users, 0 Neon Auth users, 0 Auth sessions, and 0 PKE users linked to a Neon Auth identity.
+- The pending first Admin row for `koenbroto@gmail.com` remains inactive and unlinked. The active synthetic Admin fixture is not an Auth identity and is not evidence of a hosted login.
+- Read-only tests of `pke_auth_webhook_dispatch('user.before_create', ...)` allowed the pre-provisioned Admin email and denied a non-provisioned synthetic email.
+- A transaction-scoped synthetic `user.created` receipt test verified pending reconciliation behavior, duplicate delivery handling, and rejection of changed content for a replayed event ID. The synthetic receipt was deleted within the same test block; no test receipt remains.
+- ACL inspection found no `PUBLIC` EXECUTE grant on UAT `SECURITY DEFINER` functions. The `anon` database role is absent. The privileged webhook dispatch function is executable by the database owner only; the runtime role cannot invoke it directly.
+- Production branch `br-damp-shape-b3xlh4nr` was not modified. No Production data, Auth identities, sessions, or configuration were changed.
+
+### Auth and hosted acceptance gaps
+- UAT Neon Auth currently has `allow_sign_up=true`; the blocking `user.before_create` webhook is enabled for `user.before_create` and `user.created` with a five-second timeout. The allowlist decision was verified at the database-function level, but the real provider callback round trip has not been demonstrated.
+- The configured UAT webhook still targets the protected Vercel Preview API route. The dedicated Neon Function receiver is source-controlled and built, but is not deployed or configured as the provider destination.
+- The prior hosted Preview acceptance run `48211062279` stopped before Playwright because its CI-only Preview credential was unavailable. The current workflow treats that credential as optional and skips hosted browser acceptance when it is absent; a skipped test is not a PASS.
+- Code review found that `BootstrapFirstAdminPage` performs `signUp.email` and email OTP verification, while `pke_bootstrap_first_neon_auth_admin()` requires a verified Neon Auth user whose Auth role is `admin`. The page does not itself demonstrate a supported role-assignment step. This role transition must be implemented or explicitly verified before first-Admin bootstrap can pass.
+- UAT currently has no persistent Auth user or session, so persistent login, logout, refresh/revocation, password reset, and multi-role browser acceptance remain unproven.
+- Vercel's latest inspected deployment remains READY for the prior `main` commit `0dc0a6604628d59853c0df244b1eae030b7201cb`. Automatic `main` deployment remains disabled; the new function-source commits did not trigger a Vercel deployment. SSO protection was left unchanged.
+
+### Release disposition
+**PASS:** UAT allowlist decision logic; synthetic receipt/idempotency/replay checks with cleanup; no-PUBLIC-execute ACL audit; latest Unit Tests, Dependency Audit, and Neon Function bundle build.
+
+**NOT ACCEPTED / BLOCKED:** Neon Function deployment and live callback routing; real signed provider callback evidence; verified Neon Auth Admin role assignment; first Admin bootstrap; persistent Auth session; hosted multi-role UAT. A successful build artifact is not a deployed receiver, and a skipped hosted test is not acceptance evidence.
+
+**Next actions:** deploy the already-built receiver to the isolated UAT branch using the approved Neon deployment channel; verify the live function and then switch only the UAT webhook destination; complete the provider-supported first-Admin role transition; verify a real signed callback and receipt; complete email ownership verification directly in the application; then run persistent session and role-scoped UAT. Keep Production untouched and keep Vercel SSO protection enabled throughout. Do not claim Application Complete or promote to Production until these gates pass.
+
+**A58 final status:** security/database checks and CI build gates are green, but persistent Auth and hosted multi-role acceptance are **not complete**.

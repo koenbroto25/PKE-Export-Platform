@@ -374,6 +374,41 @@ app.get("/api/v1/admin/provisioning/status", (req: express.Request, _res: expres
   res.json({ ready, reason: ready ? null : "Auth Admin provisioning and signed webhook synchronization have not both been enabled for this environment." });
 });
 
+// UAT-only preflight: reject a non-provisioned email before Neon Auth can return
+// an anti-enumeration-shaped 200 response for a blocked user.before_create event.
+app.post("/api/v1/auth/bootstrap-first-admin/check-email", async (req: express.Request, res: express.Response) => {
+  const authUrl = (() => { try { return new URL(process.env.NEON_AUTH_BASE_URL || ""); } catch { return null; } })();
+  const uatOnly =
+    process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"
+    && process.env.VERCEL_ENV === "preview"
+    && process.env.VERCEL_GIT_COMMIT_REF === "main"
+    && authUrl?.hostname === "ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech";
+  if (!uatOnly) return res.status(404).json({ error: "Bootstrap endpoint is not available in this environment." });
+
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  if (!email || email.length > 254 || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) {
+    return res.status(400).json({ error: "Masukkan alamat email yang valid." });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      "SELECT public.pke_is_preprovisioned_email($1::text) AS eligible",
+      [email],
+    );
+    if (rows[0]?.eligible !== true) {
+      return res.status(403).json({
+        eligible: false,
+        code: "PKE_ADMIN_PROVISION_REQUIRED",
+        error: "Email ini tidak cocok dengan akun Admin UAT yang masih menunggu aktivasi. Gunakan email Admin yang telah diprovisikan.",
+      });
+    }
+    return res.status(200).json({ eligible: true });
+  } catch (error: any) {
+    logger.error("First Admin UAT email preflight failed.", { code: error?.code || "UNKNOWN" });
+    return res.status(503).json({ error: "Pemeriksaan provisi Admin sementara tidak tersedia." });
+  }
+});
+
 // One-time first Admin bootstrap. This public endpoint is fail-closed to the
 // exact isolated UAT Preview runtime; the database function independently
 // requires a verified, non-banned Neon Auth Admin identity matching the sole

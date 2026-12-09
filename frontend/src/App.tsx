@@ -447,7 +447,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
 
 function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('koenbroto@gmail.com');
+  const [email] = useState('koenbroto@gmail.com');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');

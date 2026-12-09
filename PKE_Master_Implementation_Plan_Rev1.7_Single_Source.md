@@ -17109,3 +17109,11 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - No Vercel deployment, no SSO/protection bypass, no Production Auth/DB mutation, and no OTP to the real Admin mailbox occurred.
 
 **A64 disposition:** the discovered SQL defect is fixed in source and isolated UAT, and the database-only positive lifecycle now passes transactionally. The six-gate Auth workstream is **NOT 100% PASS** because the real provider callback, provider role assignment, controlled email verification, and persistent hosted session remain dependent on a test mailbox and hosted Preview access credential. Do not request owner testing or claim Application Complete until these gates have real evidence.
+
+
+### A64 CI close-out update
+- Unit Tests run `48293016297` (run #5129, source `eb27bcdb2be41ca26b4ab48818443265a2d7c8e3`): **SUCCESS**. The log confirms 119/119 test files and 1,047/1,047 Vitest tests passed; backend build/typecheck, Docker build, frontend typecheck/build, loopback browser acceptance, and private object-storage provider round-trip/cleanup also passed.
+- Dependency Audit Evidence run `48293016333` (run #3476): **SUCCESS**; root and frontend production dependency audits report zero vulnerabilities.
+- PKE Isolated Database Acceptance run `48293016264` (run #158) remained **PENDING** with no job allocated at the latest check; it is not counted as PASS.
+- Persistent Auth UAT Preview run `48293016142` (run #16) remains a workflow-level SUCCESS with the two hosted Playwright steps SKIPPED due to missing `VERCEL_AUTOMATION_BYPASS_SECRET`. It is not counted as hosted Auth acceptance.
+- No new Git branch or Neon branch was created. No Vercel deploy, Production database/Auth write, real Admin OTP, or real Auth identity was created.

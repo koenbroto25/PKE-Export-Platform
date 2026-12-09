@@ -9,6 +9,7 @@ const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/13
 const FIRST_ADMIN_BOOTSTRAP_137 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_138 = readFileSync(join(__dirname, "../migrations/138_fix_first_admin_bootstrap_email_output_ambiguity.sql"), "utf8");
 const PREVIEW_AUTH_WORKFLOW = readFileSync(join(__dirname, "../.github/workflows/persistent-auth-uat-preview.yml"), "utf8");
+const PREVIEW_AUTH_SMOKE = readFileSync(join(__dirname, "../scripts/persistent-auth-uat-preview-smoke.mjs"), "utf8");
 
 function routeBlock(routeStart: string, max = 7000) {
   const i = INDEX.indexOf(routeStart);
@@ -89,6 +90,16 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(PREVIEW_AUTH_WORKFLOW).toContain("steps.preview_access.outputs.available != 'true'");
     expect(PREVIEW_AUTH_WORKFLOW).toMatch(/VERCEL_AUTOMATION_BYPASS_SECRET is required/);
     expect(PREVIEW_AUTH_WORKFLOW).toMatch(/exit 1/);
+  });
+
+  it("preflights unprovisioned addresses without calling Neon Auth sign-up", () => {
+    expect(PREVIEW_AUTH_SMOKE).toContain("/api/v1/auth/bootstrap-first-admin/check-email");
+    expect(PREVIEW_AUTH_SMOKE).toContain("PKE_ADMIN_PROVISION_REQUIRED");
+    expect(PREVIEW_AUTH_SMOKE).toContain("Email Admin UAT yang diprovisikan");
+    expect(PREVIEW_AUTH_SMOKE).toContain("element.readOnly");
+    expect(PREVIEW_AUTH_SMOKE).toContain("neonSignupRequests === 0");
+    expect(PREVIEW_AUTH_SMOKE).not.toContain("authClient.signUp.email");
+    expect(PREVIEW_AUTH_SMOKE).not.toContain("Unexpectedly accepted");
   });
 
   it("qualifies the pending Admin email lookup against the bootstrap RETURNS TABLE output parameter", () => {

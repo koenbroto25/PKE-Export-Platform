@@ -477,7 +477,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
           throw new Error(payload?.error || 'Alamat Admin UAT belum dapat dimuat dari database.');
         }
         const pendingEmail = typeof payload?.email === 'string' ? payload.email.trim().toLowerCase() : '';
-        if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(pendingEmail)) {
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(pendingEmail)) {
           throw new Error('Database UAT belum mengembalikan alamat email Admin pending yang valid.');
         }
         setEmail(pendingEmail);

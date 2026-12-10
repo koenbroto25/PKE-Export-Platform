@@ -46,12 +46,28 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).not.toMatch(/INSERT\s+INTO\s+neon_auth/i);
   });
 
+  it("loads the read-only bootstrap email from the unique pending Admin row in isolated UAT", () => {
+    const block = routeBlock('app.get("/api/v1/auth/bootstrap-first-admin/pending-email"', 3200);
+    expect(block).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
+    expect(block).toContain('VERCEL_ENV === "preview"');
+    expect(block).toContain('VERCEL_GIT_COMMIT_REF === "main"');
+    expect(block).toContain("public.approval_events");
+    expect(block).toContain("approver.is_active IS TRUE");
+    expect(block).toContain("rows.length !== 1");
+    expect(block).toContain('Cache-Control", "no-store"');
+    expect(APP).toContain("pending-email");
+    expect(APP).toContain("setProvisionedEmailLoading");
+    expect(APP).toContain("readOnly");
+  });
+
   it("preflights the exact pending Admin email before calling Neon Auth sign-up", () => {
     const block = routeBlock('app.post("/api/v1/auth/bootstrap-first-admin/check-email"', 2400);
     expect(block).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
     expect(block).toContain('VERCEL_ENV === "preview"');
     expect(block).toContain("pke_is_preprovisioned_email");
-    expect(APP).toContain("useState('koenbroto@gmail.com')");
+    expect(APP).toContain("/api/v1/auth/bootstrap-first-admin/pending-email");
+    expect(APP).toContain("setEmail(pendingEmail)");
+    expect(APP).not.toContain("useState('koenbroto@gmail.com')");
     expect(APP).toContain("bootstrap-first-admin/check-email");
     expect(APP).toContain("readOnly");
     expect(APP).toContain("Permintaan OTP tidak dikirim");

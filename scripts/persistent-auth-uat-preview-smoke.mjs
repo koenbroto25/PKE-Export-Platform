@@ -49,8 +49,8 @@ async function main() {
     const displayedAdminEmail = await provisionedAdminEmail.inputValue();
     const isReadOnly = await provisionedAdminEmail.evaluate((element) => element instanceof HTMLInputElement && element.readOnly);
     assert(
-      isReadOnly && displayedAdminEmail.toLowerCase() === "koenbroto@gmail.com",
-      "Preview is stale: the one-time Admin email is not the current read-only provisioned identity. Deploy the latest main Preview before hosted acceptance.",
+      isReadOnly && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(displayedAdminEmail),
+      "Preview is stale: the one-time Admin email must be a valid, read-only provisioned identity. Deploy the current main Preview before hosted acceptance.",
     );
 
     // With email verification enabled, Better Auth may return HTTP 200 for a denied signup

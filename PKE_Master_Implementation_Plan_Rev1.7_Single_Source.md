@@ -17229,3 +17229,26 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - Overall final product acceptance must not be marked 100% / complete until the positive mailbox-based Auth lifecycle is executed and passes. Production remains separately gated and untouched.
 
 **A68 disposition:** Preview runtime synchronization and hosted negative Auth preflight are PASS. Isolated database/API, CI and dependency audits remain PASS. Positive OTP/Admin/session acceptance remains the only explicitly identified Auth release gate; no Production deployment is authorized or performed.
+
+
+---
+
+## A69. 2026-12-10 — Isolated UAT Admin mailbox selected and pending identity prepared
+
+### UAT-only provisioning
+- The operator-selected test mailbox was assigned to the existing first-Admin pending slot on Neon branch `br-silent-shadow-b3oyv0t0` (`pke-persistent-auth-uat-20261208`). The change reused the existing synthetic UAT slot rather than creating a second pending Admin.
+- The row remains `role=admin`, `is_active=false`, `neon_auth_user_id=NULL`, and `password_hash=NULL`. It is therefore eligible for the Auth bootstrap flow but is not yet an authenticated or active PKE account.
+- The pending approval remains tied to the existing independent active synthetic approver `admin@fixture.invalid`. Read-only checks confirmed exactly one eligible pending Admin row and exactly one valid active approver.
+- The UAT pre-provision check returns eligible for the selected mailbox and no longer treats the previous seed mailbox as pre-provisioned. The configured Neon Auth flow still requires email OTP verification; email/password sign-up and the signed `user.before_create` / `user.created` webhook events remain enabled.
+
+### Isolation verification
+- On UAT, the selected mailbox resolves to exactly one pending PKE Admin row, with zero matching rows in `neon_auth.user` and no OTP/session/verification identity created by this setup.
+- On the Production branch, read-only verification returned zero PKE user rows and zero Neon Auth user rows for the selected mailbox. No Production data, Auth configuration, or deployment was changed.
+- Added a UAT smoke-test portability correction: the browser preflight test now validates that the provisioned Admin email input is read-only and syntactically valid, rather than pinning the previous seed mailbox string. The negative preflight still asserts a 403 `PKE_ADMIN_PROVISION_REQUIRED` response for an unprovisioned synthetic address and zero Neon Auth sign-up requests.
+
+### Remaining positive Auth gate
+- Selecting and preparing the mailbox does **not** prove that OTP delivery works. The positive lifecycle remains OPEN until the actual inbox receives the verification code and the code is entered on the protected Preview bootstrap page, after which the verified provider user, signed `user.created` callback/receipt, first-Admin bootstrap, persistent session, logout, and subsequent login must be checked.
+- The available connected tools do not expose this mailbox inbox or provide secure access to its OTP. Do not ask for or paste the mailbox password or OTP into chat. The operator must retrieve and enter the OTP directly in the browser.
+- Do not mark positive Auth acceptance or final product acceptance PASS based on pre-provisioning alone. Production remains untouched and Production promotion remains separately gated.
+
+**A69 disposition:** selected test mailbox prepared only on isolated UAT; pending-state and independent approver checks PASS; Production isolation PASS. OTP delivery, verified identity, first-Admin activation, and persistent session acceptance remain OPEN.

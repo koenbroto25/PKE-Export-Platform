@@ -53,6 +53,22 @@ async function main() {
       "Preview is stale: the one-time Admin email must be a valid, read-only provisioned identity. Deploy the current main Preview before hosted acceptance.",
     );
 
+    const pendingAdminConfig = await page.evaluate(async () => {
+      const response = await fetch("/api/v1/auth/bootstrap-first-admin/pending-email", {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      const body = await response.json().catch(() => ({}));
+      return { status: response.status, email: body?.email };
+    });
+    assert(
+      pendingAdminConfig.status === 200
+        && typeof pendingAdminConfig.email === "string"
+        && pendingAdminConfig.email.toLowerCase() === displayedAdminEmail.toLowerCase(),
+      "Bootstrap UI email does not match the current pending Admin identity returned by isolated UAT.",
+    );
+
     // With email verification enabled, Better Auth may return HTTP 200 for a denied signup
     // to prevent account enumeration. Verify the explicit PKE preflight denial instead.
     const preflight = await page.evaluate(async (email) => {

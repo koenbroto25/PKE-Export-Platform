@@ -49,7 +49,7 @@ async function main() {
     const displayedAdminEmail = await provisionedAdminEmail.inputValue();
     const isReadOnly = await provisionedAdminEmail.evaluate((element) => element instanceof HTMLInputElement && element.readOnly);
     assert(
-      isReadOnly && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(displayedAdminEmail),
+      isReadOnly && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(displayedAdminEmail),
       "Preview is stale: the one-time Admin email must be a valid, read-only provisioned identity. Deploy the current main Preview before hosted acceptance.",
     );
 

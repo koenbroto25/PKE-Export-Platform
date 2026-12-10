@@ -374,6 +374,55 @@ app.get("/api/v1/admin/provisioning/status", (req: express.Request, _res: expres
   res.json({ ready, reason: ready ? null : "Auth Admin provisioning and signed webhook synchronization have not both been enabled for this environment." });
 });
 
+// UAT-only bootstrap configuration: return the single pending Admin identity
+// selected by the trusted provisioning workflow. Never hard-code a mailbox in the client.
+app.get("/api/v1/auth/bootstrap-first-admin/pending-email", async (_req: express.Request, res: express.Response) => {
+  const authUrl = (() => { try { return new URL(process.env.NEON_AUTH_BASE_URL || ""); } catch { return null; } })();
+  const uatOnly =
+    process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"
+    && process.env.VERCEL_ENV === "preview"
+    && process.env.VERCEL_GIT_COMMIT_REF === "main"
+    && authUrl?.hostname === "ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech";
+  if (!uatOnly) return res.status(404).json({ error: "Bootstrap endpoint is not available in this environment." });
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT u.email, u.name
+         FROM public.users u
+        WHERE u.role::text = 'admin'
+          AND u.is_active IS FALSE
+          AND u.neon_auth_user_id IS NULL
+          AND u.password_hash IS NULL
+          AND EXISTS (
+            SELECT 1
+              FROM public.approval_events ae
+              JOIN public.users approver ON approver.id = ae.approved_by
+             WHERE ae.entity_type = 'user'
+               AND ae.entity_id = u.id
+               AND ae.action = 'admin_user_provisioned'
+               AND ae.status = 'pending'
+               AND approver.role::text = 'admin'
+               AND approver.is_active IS TRUE
+          )
+        ORDER BY u.created_at, u.id
+        LIMIT 2`,
+    );
+    if (rows.length !== 1 || typeof rows[0]?.email !== "string") {
+      return res.status(409).json({
+        code: "BOOTSTRAP_ADMIN_CONFIG_NOT_UNIQUE",
+        error: "Akun Admin UAT pending tidak ditemukan atau lebih dari satu. Periksa provisi sebelum melanjutkan.",
+      });
+    }
+    return res.status(200).set("Cache-Control", "no-store").json({
+      email: rows[0].email,
+      name: typeof rows[0].name === "string" ? rows[0].name : "",
+    });
+  } catch (error: any) {
+    logger.error("First Admin UAT configuration lookup failed.", { code: error?.code || "UNKNOWN" });
+    return res.status(503).json({ error: "Konfigurasi akun Admin UAT sementara tidak tersedia." });
+  }
+});
+
 // UAT-only preflight: reject a non-provisioned email before Neon Auth can return
 // an anti-enumeration-shaped 200 response for a blocked user.before_create event.
 app.post("/api/v1/auth/bootstrap-first-admin/check-email", async (req: express.Request, res: express.Response) => {

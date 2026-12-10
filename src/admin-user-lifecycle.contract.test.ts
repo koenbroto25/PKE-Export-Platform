@@ -110,6 +110,8 @@ describe("Admin-managed global user lifecycle contract", () => {
 
   it("preflights unprovisioned addresses without calling Neon Auth sign-up", () => {
     expect(PREVIEW_AUTH_SMOKE).toContain("/api/v1/auth/bootstrap-first-admin/check-email");
+    expect(PREVIEW_AUTH_SMOKE).toContain("/api/v1/auth/bootstrap-first-admin/pending-email");
+    expect(PREVIEW_AUTH_SMOKE).toContain("pendingAdminConfig.email.toLowerCase() === displayedAdminEmail.toLowerCase()");
     expect(PREVIEW_AUTH_SMOKE).toContain("PKE_ADMIN_PROVISION_REQUIRED");
     expect(PREVIEW_AUTH_SMOKE).toContain("Email Admin UAT yang diprovisikan");
     expect(PREVIEW_AUTH_SMOKE).toContain("element.readOnly");

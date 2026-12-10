@@ -53,6 +53,8 @@ describe("P19 operational assurance: API security boundary", () => {
       .sort();
     expect(beforeAuth).toEqual([
       "GET /api/v1/admin/provisioning/status",
+      // UAT-only read-only lookup for the currently provisioned pending Admin mailbox.
+      "GET /api/v1/auth/bootstrap-first-admin/pending-email",
       "GET /api/v1/health",
       "GET /api/v1/health/live",
       "POST /api/v1/admin/provisioning/reconcile",

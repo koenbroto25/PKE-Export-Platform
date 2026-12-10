@@ -447,7 +447,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
 
 function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const navigate = useNavigate();
-  const [email] = useState('koenbroto@gmail.com');
+  const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -456,6 +456,42 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
   const [emailVerified, setEmailVerified] = useState(false);
   const [bootstrapComplete, setBootstrapComplete] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [provisionedEmailLoading, setProvisionedEmailLoading] = useState(true);
+  const [provisionedEmailError, setProvisionedEmailError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const loadPendingAdmin = async () => {
+      setProvisionedEmailLoading(true);
+      setProvisionedEmailError('');
+      try {
+        const response = await fetch('/api/v1/auth/bootstrap-first-admin/pending-email', {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const payload: any = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(payload?.error || 'Alamat Admin UAT belum dapat dimuat dari database.');
+        }
+        const pendingEmail = typeof payload?.email === 'string' ? payload.email.trim().toLowerCase() : '';
+        if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(pendingEmail)) {
+          throw new Error('Database UAT belum mengembalikan alamat email Admin pending yang valid.');
+        }
+        setEmail(pendingEmail);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setProvisionedEmailError(error instanceof Error ? error.message : 'Alamat Admin UAT belum dapat dimuat.');
+        }
+      } finally {
+        if (!controller.signal.aborted) setProvisionedEmailLoading(false);
+      }
+    };
+    void loadPendingAdmin();
+    return () => controller.abort();
+  }, []);
 
   if (manualTrialRequested || !persistentAuthUatUiEnabled) return <Navigate to="/login" replace />;
 
@@ -557,10 +593,11 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
     <h1>Aktivasi Admin pertama</h1>
     <p>Halaman ini hanya untuk akun Admin PKE yang sudah diprovisikan. Neon Auth dan webhook UAT menolak email yang tidak cocok dengan akun pending yang telah disiapkan Admin.</p>
     {!submitted ? <form className="form-grid" onSubmit={submit}>
-      <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} /></label>
+      <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} placeholder={provisionedEmailLoading ? 'Memuat alamat Admin UAT…' : 'Email belum tersedia'} aria-busy={provisionedEmailLoading} /></label>
+      {provisionedEmailError && <p role="alert" className="muted">{provisionedEmailError}</p>}
       <label className="field"><span>Nama</span><input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={160} /></label>
       <label className="field"><span>Password awal</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} /></label>
-      <button className="primary-button" disabled={busy}>{busy ? 'Mengirim permintaan…' : 'Kirim kode verifikasi'}</button>
+      <button className="primary-button" disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{provisionedEmailLoading ? 'Memuat akun Admin…' : busy ? 'Mengirim permintaan…' : 'Kirim kode verifikasi'}</button>
       <button type="button" className="secondary-button" onClick={() => navigate('/login')}>Kembali</button>
     </form> : <>
       {!emailVerified ? <form className="form-grid" onSubmit={verifyOtp}>

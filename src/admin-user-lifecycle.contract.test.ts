@@ -11,6 +11,8 @@ const FIRST_ADMIN_BOOTSTRAP_138 = readFileSync(join(__dirname, "../migrations/13
 const UAT_PENDING_ADMIN_EMAIL_139 = readFileSync(join(__dirname, "../migrations/139_uat_pending_admin_email_lookup.sql"), "utf8");
 const PREVIEW_AUTH_WORKFLOW = readFileSync(join(__dirname, "../.github/workflows/persistent-auth-uat-preview.yml"), "utf8");
 const PREVIEW_AUTH_SMOKE = readFileSync(join(__dirname, "../scripts/persistent-auth-uat-preview-smoke.mjs"), "utf8");
+const VITE_CONFIG = readFileSync(join(__dirname, "../frontend/vite.config.ts"), "utf8");
+const SERVICE_WORKER = readFileSync(join(__dirname, "../frontend/public/service-worker.js"), "utf8");
 
 function routeBlock(routeStart: string, max = 7000) {
   const i = INDEX.indexOf(routeStart);
@@ -84,6 +86,19 @@ describe("Admin-managed global user lifecycle contract", () => {
     const signupBlock = APP.slice(signupStart, signupEnd);
     expect(signupBlock).not.toContain("onNotice('success'");
     expect(signupBlock).toContain("onNotice('info'");
+    expect(signupBlock).toContain("setStatusMessage('Memeriksa kelayakan akun Admin UAT…')");
+    expect(signupBlock).toContain("setStatusMessage(message)");
+    expect(signupBlock).toContain("!result?.data");
+    expect(APP).toContain('type="submit"');
+    expect(APP).toContain('aria-live="polite"');
+  });
+
+  it("suppresses the manifest request only on SSO-protected persistent Auth UAT Preview", () => {
+    expect(VITE_CONFIG).toContain("name: 'pke-hide-manifest-on-protected-auth-uat-preview'");
+    expect(VITE_CONFIG).toContain("env.VITE_PKE_PERSISTENT_AUTH_UAT !== 'true'");
+    expect(VITE_CONFIG).toContain("transformIndexHtml(html)");
+    expect(SERVICE_WORKER).toContain("const SHELL = ['/', '/index.html'];");
+    expect(SERVICE_WORKER).not.toContain("'/manifest.webmanifest'");
   });
 
   it("keeps first Admin bootstrap limited to the isolated persistent-Auth UAT Preview", () => {

@@ -17252,3 +17252,28 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - Do not mark positive Auth acceptance or final product acceptance PASS based on pre-provisioning alone. Production remains untouched and Production promotion remains separately gated.
 
 **A69 disposition:** selected test mailbox prepared only on isolated UAT; pending-state and independent approver checks PASS; Production isolation PASS. OTP delivery, verified identity, first-Admin activation, and persistent session acceptance remain OPEN.
+
+
+---
+
+## A70. 2026-12-11 — Correct UAT Admin email binding and RLS-safe identity lookup
+
+### Root cause confirmed
+- The screenshot from the operator showed the old `koenbroto@gmail.com` address because `BootstrapFirstAdminPage` initialized the email from a hard-coded React state value. The input was intentionally read-only, so the selected UAT mailbox could not be edited in the browser.
+- The first dynamic lookup implementation queried `public.users` and `public.approval_events` directly. Read-only verification as the actual UAT application role `app_runtime_secure` confirmed that table-level RLS correctly returns no pending Admin rows without transaction-scoped actor context. This direct-table query must not be used by the public UAT bootstrap page.
+
+### Corrected implementation
+- Added UAT-only API route `GET /api/v1/auth/bootstrap-first-admin/pending-email`. The route remains fail-closed to the exact isolated UAT Preview: `PKE_PERSISTENT_AUTH_UAT_BRANCH=true`, `VERCEL_ENV=preview`, Git ref `main`, and the pinned UAT Neon Auth hostname. Responses are `Cache-Control: no-store`.
+- Added Migration 139 `migrations/139_uat_pending_admin_email_lookup.sql`. It defines `public.pke_get_pending_first_admin_identity()` as a read-only `SECURITY DEFINER` function. It returns an email/name only when exactly one eligible pending Admin exists and that row has the required independent active Admin approver.
+- The migration revokes function execution from `PUBLIC`, `anonymous`, and `authenticated`, and grants execute only to `app_runtime_secure`. It does not grant direct table access or disable RLS.
+- Applied Migration 139 only to isolated Neon branch `br-silent-shadow-b3oyv0t0`, recorded as SHA-256 `f84aab503cef192eaeb6bdd263763f537cbbf4a87170effe037d4d145e63b73a`. Read-only invocation using `app_runtime_secure` returned the selected UAT address `bugurupuji@googlemail.com` and the seeded Admin display name.
+- Frontend `BootstrapFirstAdminPage` now loads that endpoint on mount; the email remains read-only. The submit control is disabled while loading or if no unique pending identity is returned. The browser smoke test verifies that the displayed address matches the isolated UAT endpoint result before continuing the negative preflight test.
+- Updated the Admin lifecycle contract tests and P19 pre-authentication route allowlist for the additional UAT-only GET route.
+
+### Verification and deployment boundary
+- Production read-only verification: Migration 139 function is absent and there are zero PKE user rows for the selected mailbox. No Production Auth identity, session, verification record, database row, migration, or deployment was created.
+- Latest main commit at this checkpoint: `297821e95a972406da1b05067299637f447a6b3c`. Unit Tests #5155 were running; Isolated Database Acceptance #167 was pending; Dependency Audit #3502 passed.
+- Hosted Auth Preview #33 failed against the previously deployed Preview alias, which did not yet contain the RLS-safe endpoint implementation. Do not treat that failure as proof of the current source behavior.
+- Preview deployment `dpl_8BF8rZX3jJzV6m2BW4Rm2HwXvgH9` was building from the earlier intermediate commit `48626b473fb50479480c2c74e08e3c449676fcf3`; it is not the final RLS-safe implementation. A new Preview built from the current main commit must reach READY before rerunning hosted acceptance.
+
+**A70 disposition:** Dynamic mailbox binding and RLS-safe function are implemented; Migration 139 is applied and verified on isolated UAT; Production isolation is PASS. Final hosted Preview verification and positive OTP delivery/verification/bootstrap/session lifecycle remain OPEN. Production remains untouched and not promoted.

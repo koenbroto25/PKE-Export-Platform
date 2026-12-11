@@ -567,7 +567,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
       if (err) throw new Error(typeof err === 'string' ? err : 'Verifikasi OTP ditolak.');
       setEmailVerified(true);
       setOtp('');
-      setStatusMessage('Email terverifikasi. Sistem akan menyelesaikan bootstrap setelah identitas ini memiliki role Admin Neon Auth.');
+      setStatusMessage('Email terverifikasi. Sistem akan menyelesaikan bootstrap setelah receipt webhook dan persetujuan Admin PKE pending terkonfirmasi.');
       onNotice('success', 'Verifikasi email Neon Auth berhasil.');
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : 'Kode OTP tidak valid atau sudah kedaluwarsa.');
@@ -589,7 +589,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
     } catch (error) {
       setStatusMessage(error instanceof Error
         ? error.message
-        : 'Email sudah terverifikasi, tetapi role Admin Neon Auth atau receipt webhook masih menunggu rekonsiliasi.');
+        : 'Email sudah terverifikasi, tetapi receipt webhook atau persetujuan Admin PKE pending masih menunggu rekonsiliasi.');
     } finally {
       setBusy(false);
     }

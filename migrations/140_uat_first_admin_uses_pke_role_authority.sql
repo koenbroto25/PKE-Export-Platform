@@ -62,7 +62,7 @@ BEGIN
      );
 
   IF v_auth_count <> 1 THEN
-    RAISE EXCEPTION 'exactly one verified Neon Auth Admin must match the pending PKE Admin' USING ERRCODE = 'P0002';
+    RAISE EXCEPTION 'exactly one verified Neon Auth identity must match the pending PKE Admin' USING ERRCODE = 'P0002';
   END IF;
 
   SELECT au.id, lower(au.email)

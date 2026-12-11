@@ -67,7 +67,27 @@ async function main() {
         ariaBusy: element.getAttribute("aria-busy"),
         placeholder: element.getAttribute("placeholder"),
       }));
-      throw new Error("Pending Admin mailbox did not load into the read-only UI input: " + JSON.stringify(diagnostics));
+      const lookup = await page.evaluate(async () => {
+        try {
+          const response = await fetch("/api/v1/auth/bootstrap-first-admin/pending-email", {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            cache: "no-store",
+          });
+          const body = await response.json().catch(() => ({}));
+          return {
+            status: response.status,
+            code: typeof body?.code === "string" ? body.code : null,
+            hasEmail: typeof body?.email === "string",
+            error: typeof body?.error === "string" ? body.error : null,
+          };
+        } catch (error) {
+          return { status: 0, code: null, hasEmail: false, error: error instanceof Error ? error.message : "fetch failed" };
+        }
+      });
+      const visibleError = await page.locator('[role="alert"]').allTextContents();
+      throw new Error("Pending Admin mailbox did not load into the read-only UI input: "
+        + JSON.stringify({ ...diagnostics, lookup, visibleError }));
     }
     const displayedAdminEmail = await provisionedAdminEmail.inputValue();
     const isReadOnly = await provisionedAdminEmail.evaluate((element) => element instanceof HTMLInputElement && element.readOnly);

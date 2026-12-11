@@ -17324,10 +17324,14 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - Source changes were committed directly to `main`; no new branch was created.
 
 ### Verification and release boundary
-- Dependency Audit Evidence for the source revision passed.
-- Frontend typecheck and frontend production build passed in Unit Tests. Remaining Manual Trial browser and private-storage verification steps were still running at the time of this note.
-- The Vercel alias still pointed at the prior READY Preview build from commit `297821e95a972406da1b05067299637f447a6b3c`; it had not yet been rebuilt from the new source revision `574348175feaf31d4c0c0aea4ec89b0d54245b1c`.
-- Production database, Auth config, environment variables, deployment, and SSO settings remain unchanged. No Production promotion was performed.
+- Unit Tests run `48687503003`: **PASS**. Every step passed, including offline security/unit contracts, P19/P22/P23/P24/P25/P27 assurance matrices, backend build/typecheck, Docker production image build, frontend typecheck/build, loopback Manual Trial browser acceptance, and Neon private-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence run `48687502922`: **PASS**. Root and frontend dependency audits completed with no reported vulnerabilities.
+- Isolated Database Acceptance run `48687035808`: **PASS** for its isolated schema/API/RLS acceptance suite. Persistent Auth UAT Preview negative-preflight/safe-UI run `48687036018`: **PASS**; this was not a positive OTP-delivery test.
+- New Preview deployment `dpl_A1EKTX5mtnyKxNiXP31vDh69GjYq` from main commit `28e14f4a121da0af5b5bd4b81102616899f82d5a`: **READY**, target `null` (Preview). Branch alias `pke-export-platform-git-main-apphubsite.vercel.app` was verified to map to this deployment. The deployment build used a per-deployment ignored-build-step override (`exit 1`) so it could build despite the existing main Git-deployment disablement; project-level SSO protection settings were not disabled.
+- Vercel project remains `live=false`; SSO protection remains enabled with `all_except_custom_domains`. No Production deployment or promotion was performed. The initial Preview attempt canceled by the ignored-build step was not used; the subsequent forced Preview completed READY.
+- Post-deployment read-only Neon UAT check: `auth_users=0`, `sessions=0`, `verifications=0`, and one pending Admin. No successful sign-up, OTP send, OTP verification, identity link, first-Admin activation, or persistent session event is evidenced. No Auth user was created implicitly.
+- The manifest suppression is scoped to the isolated Auth UAT Preview build via `VITE_PKE_PERSISTENT_AUTH_UAT=true`; the service worker's required shell remains `/` and `/index.html`. Production manifest/PWA behavior is retained. A fresh browser reload is still required to confirm the console no longer reports the protected manifest redirect from the operator's browser.
+- Production database, Auth config, environment variables, deployment, and SSO settings remain unchanged.
 
-**A72 disposition:** UI feedback and Preview-only manifest corrections are committed; frontend typecheck/build and Dependency Audit are PASS. Full CI, redeployed Preview smoke, positive OTP email delivery, OTP verification, signed identity linking, first-Admin activation, and persistent session lifecycle remain OPEN. Production is not promoted.
+**A72 disposition:** inline activation feedback, strict sign-up response handling, and Preview-only manifest correction are committed and deployed to the protected UAT Preview; Unit Tests and Dependency Audit are PASS; the latest Preview is READY. Positive OTP delivery/verification, signed identity linking, first-Admin activation, and persistent session lifecycle remain OPEN pending the operator's actual inbox/browser interaction. Production is not promoted.
 

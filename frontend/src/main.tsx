@@ -4,6 +4,16 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './styles.css';
 
+// Vercel SSO-protected persistent-Auth UAT Preview cannot serve the manifest
+// cross-origin. Add it dynamically only on non-UAT targets.
+const persistentAuthUatPreview = import.meta.env.VITE_PKE_PERSISTENT_AUTH_UAT === 'true';
+if (!persistentAuthUatPreview && !document.querySelector('link[rel="manifest"]')) {
+  const manifestLink = document.createElement('link');
+  manifestLink.rel = 'manifest';
+  manifestLink.href = '/manifest.webmanifest';
+  document.head.appendChild(manifestLink);
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>

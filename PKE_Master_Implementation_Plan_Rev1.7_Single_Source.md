@@ -17277,3 +17277,27 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - Preview deployment `dpl_8BF8rZX3jJzV6m2BW4Rm2HwXvgH9` was building from the earlier intermediate commit `48626b473fb50479480c2c74e08e3c449676fcf3`; it is not the final RLS-safe implementation. A new Preview built from the current main commit must reach READY before rerunning hosted acceptance.
 
 **A70 disposition:** Dynamic mailbox binding and RLS-safe function are implemented; Migration 139 is applied and verified on isolated UAT; Production isolation is PASS. Final hosted Preview verification and positive OTP delivery/verification/bootstrap/session lifecycle remain OPEN. Production remains untouched and not promoted.
+
+
+---
+
+## A71. 2026-12-11 — Hosted UAT confirms dynamic Admin mailbox display
+
+### Root cause and fix
+- The isolated database lookup and RLS-safe Migration 139 function were already correct: direct execution using `app_runtime_secure` returned the one pending Admin mailbox.
+- The hosted Playwright smoke test initially failed because its newly added wait predicate used double-escaped regular-expression sequences for whitespace and the email-address dot. As a result, a valid email value could never satisfy the predicate, even though the frontend request was reaching the Preview API.
+- Corrected the smoke script to use the intended regular-expression escapes. The test now waits for a visible, read-only email input to contain a valid address before reading it, and then compares it with the separate no-cache pending-email API response.
+- Added sanitized diagnostics for future mailbox lookup failures: read-only state, whether a valid value was received, placeholder/loading state, lookup HTTP status/code, and visible UI error text. No mailbox value, password, OTP, or secret is written into diagnostic logs.
+
+### Hosted acceptance evidence
+- Persistent Auth UAT Preview run #38 (`48683032844`): **PASS** on the protected Preview alias. The read-only Admin email field was valid and matched the current pending Admin identity returned by the isolated UAT API; the negative preflight for an unprovisioned synthetic address returned HTTP 403 / `PKE_ADMIN_PROVISION_REQUIRED`; the browser made zero Neon Auth `/sign-up/email` requests.
+- The CI-only Preview bypass header remained scoped to the exact Preview origin. Vercel SSO / Deployment Protection remains enabled.
+- The Preview alias `pke-export-platform-git-main-apphubsite.vercel.app` maps to deployment `dpl_Gkm97VuFesXtyuySC6VzziFSBSF7`, state READY, target `null` (Preview only). The project is not marked live; no Production promotion occurred.
+- Unit Tests #5161 and Isolated Database Acceptance #169 were still running/pending at the moment of this checkpoint. Dependency Audit #3508 passed.
+
+### Isolation and next gate
+- Final read-only Neon verification on isolated UAT branch `br-silent-shadow-b3oyv0t0`: one pending inactive Admin row for the operator-selected mailbox; Migration 139 recorded applied with the pinned SHA-256; zero Neon Auth users, sessions, verification records, and webhook receipts.
+- Production branch `br-damp-shape-b3xlh4nr`: zero PKE account rows and zero Neon Auth identities for the selected mailbox; Migration 139 function absent. Production database/Auth and deployment remain untouched.
+- This PASS proves the email is now displayed from the selected pending UAT identity and the negative preflight is secure. It does **not** prove positive OTP delivery, OTP verification, identity linking, first-Admin activation, or persistent login/session lifecycle. The actual OTP journey remains OPEN until the operator proceeds through the protected Preview page and receives/enters the code directly in the browser.
+
+**A71 disposition:** dynamic UAT mailbox display and hosted negative/preflight acceptance are PASS. Migration 139 and Production isolation remain verified. Positive OTP/Admin/session lifecycle and final product acceptance remain OPEN; Production is not promoted.

@@ -17335,3 +17335,27 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 
 **A72 disposition:** inline activation feedback, strict sign-up response handling, and Preview-only manifest correction are committed and deployed to the protected UAT Preview; Unit Tests and Dependency Audit are PASS; the latest Preview is READY. Positive OTP delivery/verification, signed identity linking, first-Admin activation, and persistent session lifecycle remain OPEN pending the operator's actual inbox/browser interaction. Production is not promoted.
 
+
+
+---
+
+## A73. 2026-12-11 — Re-audit failed UAT Admin activation report (manifest, route flag, and positive OTP)
+
+### Source verification against current main
+- Current main HEAD at audit time: `bdf9e45b81be554376e4e34a45fa20f304b64b04` (11 Dec 2026 01:14:35 UTC). Repository default branch is `main`.
+- Unit Tests run `48688508860`: **PASS**. Dependency Audit run `48688508929`: **PASS**. These suites do not prove successful positive OTP delivery or a completed Admin activation.
+- `frontend/index.html` still contains `<link rel="manifest" href="/manifest.webmanifest" />`. The Vite transform removes it only when `VITE_PKE_PERSISTENT_AUTH_UAT === 'true'`. `frontend/.env.example` does not declare that flag; it is a Preview build-time environment requirement, not demonstrated by repository source alone.
+- `frontend/src/App.tsx` gates both route rendering and the login-page activation link on `VITE_PKE_PERSISTENT_AUTH_UAT === 'true'`. If absent/false, direct `/bootstrap-admin` navigation redirects to `/login` and the activation link is hidden. This is a likely explanation for the reported no-transition behavior, but the actual Vercel Preview environment value has not been independently read in this audit.
+- Positive activation implementation currently calls `authClient.signUp.email(...)` after PKE preflight passes; it sets `submitted=true` only if SDK returns an object in `data`. The page's explicit `sendVerificationOtp` call exists only in the resend handler after `submitted=true`. Thus the UI assumes sign-up initiates provider verification delivery; this must be validated against the deployed Neon Auth configuration and provider delivery. A successful SDK response is not proof that email was delivered.
+- `src/index.ts` restricts pending-email, check-email, and bootstrap routes to `PKE_PERSISTENT_AUTH_UAT_BRANCH=true`, `VERCEL_ENV=preview`, `VERCEL_GIT_COMMIT_REF=main`, and the isolated Neon Auth host. Incorrect/missing Vercel runtime variables cause API routes to return 404 even where the frontend flag enables the page.
+- `.github/workflows/persistent-auth-uat-preview.yml` runs only for selected source paths or manual dispatch. Its committed Playwright test intentionally exercises only the negative preflight: verifies an unprovisioned synthetic email is rejected before Neon Auth and asserts zero sign-up calls. It does not submit the provisioned mailbox, send OTP, or verify positive signup. Workflow currently requires `VERCEL_AUTOMATION_BYPASS_SECRET`; missing secret fails the hosted run rather than yielding a false PASS.
+- Vercel deployment evidence previously recorded in A72 was for deployment `dpl_A1EKTX5mtnyKxNiXP31vDh69GjYq` built from `28e14f4a121da0af5b5bd4b81102616899f82d5a`, not the newer documentation HEAD `bdf9e45...`. Runtime source may be equivalent to the runtime commit at deployment time, but no deployment metadata for the currently reported alias was independently exposed through the available GitHub connection in this audit. Do not infer active alias commit solely from GitHub HEAD.
+
+### Disposition / next actions
+- Keep Production untouched; do not disable Vercel SSO globally and do not promote Production.
+- Verify the active Vercel Preview build has `VITE_PKE_PERSISTENT_AUTH_UAT=true` at build time, and server runtime has `PKE_PERSISTENT_AUTH_UAT_BRANCH=true`, `NEON_AUTH_BASE_URL` pointing only to the isolated UAT Auth project, `NEON_AUTH_WEBHOOK_ENABLED=true`, and the correct UAT database/runtime secrets. Never copy secret values into logs or source.
+- Rebuild the existing main Preview alias only after configuration check; confirm HTML no longer includes the manifest link for the protected UAT target and the page displays the activation heading rather than redirecting to login. Verify pending-email/check-email API responses without exposing mailbox values.
+- Run an authorized positive test using a disposable mailbox controlled by the owner (not the super-admin's primary identity). Capture browser request/response status for `/sign-up/email`, provider user.before_create decision, actual OTP delivery proof, verification result, signed user.created webhook receipt, first-Admin bootstrap, and persistent session. Use sanitized evidence only.
+- Do not mark OTP delivery, activation, or persistent Auth lifecycle PASS until all positive steps are observed. Current status remains **OPEN / NOT VERIFIED**.
+
+**A73 conclusion:** CI is green, but the reported symptoms remain credible. The frontend build flag and Vercel runtime UAT flags are distinct gates. The code's signup handler does not independently trigger a resend OTP call; positive delivery depends on Neon Auth sign-up behavior and email-provider configuration. Manifest correction remains conditional on the build flag. No Production changes were made during this audit.

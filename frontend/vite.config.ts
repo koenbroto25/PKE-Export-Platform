@@ -3,9 +3,6 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  // Vercel injects Environment Variables into process.env; loadEnv returns file-loaded values only.
-  // Merge both sources so Preview build flags are honored by custom build-time plugins.
-  const persistentAuthUat = process.env.VITE_PKE_PERSISTENT_AUTH_UAT ?? env.VITE_PKE_PERSISTENT_AUTH_UAT;
   const manualTrial = env.VITE_PKE_MANUAL_TRIAL_MODE === 'true';
   // Fail closed: Manual Trial only accepts an explicitly supplied loopback HTTP API origin.
   let manualTrialTarget = 'http://127.0.0.1:3000';
@@ -19,15 +16,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
-      {
-        name: 'pke-hide-manifest-on-protected-auth-uat-preview',
-        transformIndexHtml(html) {
-          // Vercel SSO redirects protected Preview manifest requests to vercel.com,
-          // which browsers reject as cross-origin. Keep the PWA manifest on other targets.
-          if (persistentAuthUat !== 'true') return html;
-          return html.replace(/\s*<link rel="manifest" href="\/manifest\.webmanifest"\s*\/>\s*/i, '\n');
-        },
-      },
     ],
     server: {
       host: '127.0.0.1',

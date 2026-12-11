@@ -14,7 +14,18 @@ export default defineConfig(({ mode }) => {
   }
   const apiTarget = manualTrial ? manualTrialTarget : (env.PKE_API_ORIGIN || 'http://127.0.0.1:3000');
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: 'pke-hide-manifest-on-protected-auth-uat-preview',
+        transformIndexHtml(html) {
+          // Vercel SSO redirects protected Preview manifest requests to vercel.com,
+          // which browsers reject as cross-origin. Keep the PWA manifest on other targets.
+          if (env.VITE_PKE_PERSISTENT_AUTH_UAT !== 'true') return html;
+          return html.replace(/\\s*<link rel="manifest" href="\\/manifest\\.webmanifest"\\s*\\/>\\s*/i, '\\n');
+        },
+      },
+    ],
     server: {
       host: '127.0.0.1',
       port: 3001,

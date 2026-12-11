@@ -6,6 +6,7 @@ const INDEX = readFileSync(join(__dirname, "index.ts"), "utf8");
 const APP = readFileSync(join(__dirname, "../frontend/src/App.tsx"), "utf8");
 const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
+const FIRST_ADMIN_BOOTSTRAP_140 = readFileSync(join(__dirname, "../migrations/140_uat_first_admin_uses_pke_role_authority.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_137 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_138 = readFileSync(join(__dirname, "../migrations/138_fix_first_admin_bootstrap_email_output_ambiguity.sql"), "utf8");
 const UAT_PENDING_ADMIN_EMAIL_139 = readFileSync(join(__dirname, "../migrations/139_uat_pending_admin_email_lookup.sql"), "utf8");
@@ -198,6 +199,19 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(FIRST_ADMIN_BOOTSTRAP_134).toContain("v_approver_id, 'succeeded'");
     expect(FIRST_ADMIN_BOOTSTRAP_134).toContain("(v_approver_id, 'user', 'admin'");
     expect(FIRST_ADMIN_BOOTSTRAP_134).not.toContain("v_pke_user.id, 'system', 'admin'");
+  });
+
+  it("uses the PKE provisioned Admin row as the role authority for first Neon Auth bootstrap", () => {
+    expect(FIRST_ADMIN_BOOTSTRAP_140).not.toContain("au.role = 'admin'");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain('au."emailVerified" IS TRUE');
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("COALESCE(au.banned, false) IS FALSE");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("pu.role::text = 'admin'");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("ae.action = 'admin_user_provisioned'");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("public.neon_auth_webhook_receipts");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("approver.role::text = 'admin'");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("approver.is_active IS TRUE");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("v_approver_id = v_pke_user.id");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("SET is_active = true");
   });
 
   it("requires an Admin for global activation and delegates eligibility/audit checks to SQL", () => {

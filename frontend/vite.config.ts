@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
           // Vercel SSO redirects protected Preview manifest requests to vercel.com,
           // which browsers reject as cross-origin. Keep the PWA manifest on other targets.
           if (env.VITE_PKE_PERSISTENT_AUTH_UAT !== 'true') return html;
-          return html.replace(/\\s*<link rel="manifest" href="\\/manifest\\.webmanifest"\\s*\\/>\\s*/i, '\\n');
+          return html.replace(/\s*<link rel="manifest" href="\/manifest\.webmanifest"\s*\/>\s*/i, '\n');
         },
       },
     ],

@@ -46,11 +46,34 @@ async function main() {
 
     const provisionedAdminEmail = page.getByLabel("Email Admin UAT yang diprovisikan");
     await provisionedAdminEmail.waitFor({ state: "visible", timeout: 10000 });
+    try {
+      // The React page loads the pending mailbox asynchronously after first paint.
+      // Visibility alone does not mean the database lookup has completed.
+      await page.waitForFunction(() => {
+        const input = Array.from(document.querySelectorAll("input")).find(
+          (element) => element instanceof HTMLInputElement
+            && element.type === "email"
+            && element.readOnly,
+        );
+        return input instanceof HTMLInputElement
+          && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(input.value);
+      }, undefined, { timeout: 15000 });
+    } catch {
+      const diagnostics = await provisionedAdminEmail.evaluate((element) => ({
+        isReadOnly: element instanceof HTMLInputElement && element.readOnly,
+        hasValidValue: element instanceof HTMLInputElement
+          && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(element.value),
+        valueLength: element instanceof HTMLInputElement ? element.value.length : -1,
+        ariaBusy: element.getAttribute("aria-busy"),
+        placeholder: element.getAttribute("placeholder"),
+      }));
+      throw new Error("Pending Admin mailbox did not load into the read-only UI input: " + JSON.stringify(diagnostics));
+    }
     const displayedAdminEmail = await provisionedAdminEmail.inputValue();
     const isReadOnly = await provisionedAdminEmail.evaluate((element) => element instanceof HTMLInputElement && element.readOnly);
     assert(
-      isReadOnly && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(displayedAdminEmail),
-      "Preview is stale: the one-time Admin email must be a valid, read-only provisioned identity. Deploy the current main Preview before hosted acceptance.",
+      isReadOnly && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(displayedAdminEmail),
+      "The pending Admin mailbox must be valid and read-only before hosted acceptance.",
     );
 
     const pendingAdminConfig = await page.evaluate(async () => {

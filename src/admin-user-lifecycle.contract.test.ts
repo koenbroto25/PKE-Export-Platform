@@ -12,8 +12,9 @@ const FIRST_ADMIN_BOOTSTRAP_138 = readFileSync(join(__dirname, "../migrations/13
 const UAT_PENDING_ADMIN_EMAIL_139 = readFileSync(join(__dirname, "../migrations/139_uat_pending_admin_email_lookup.sql"), "utf8");
 const PREVIEW_AUTH_WORKFLOW = readFileSync(join(__dirname, "../.github/workflows/persistent-auth-uat-preview.yml"), "utf8");
 const PREVIEW_AUTH_SMOKE = readFileSync(join(__dirname, "../scripts/persistent-auth-uat-preview-smoke.mjs"), "utf8");
-const VITE_CONFIG = readFileSync(join(__dirname, "../frontend/vite.config.ts"), "utf8");
 const SERVICE_WORKER = readFileSync(join(__dirname, "../frontend/public/service-worker.js"), "utf8");
+const FRONTEND_INDEX_HTML = readFileSync(join(__dirname, "../frontend/index.html"), "utf8");
+const FRONTEND_MAIN = readFileSync(join(__dirname, "../frontend/src/main.tsx"), "utf8");
 
 function routeBlock(routeStart: string, max = 7000) {
   const i = INDEX.indexOf(routeStart);
@@ -94,11 +95,11 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain('aria-live="polite"');
   });
 
-  it("suppresses the manifest request only on SSO-protected persistent Auth UAT Preview", () => {
-    expect(VITE_CONFIG).toContain("name: 'pke-hide-manifest-on-protected-auth-uat-preview'");
-    expect(VITE_CONFIG).toContain("process.env.VITE_PKE_PERSISTENT_AUTH_UAT ?? env.VITE_PKE_PERSISTENT_AUTH_UAT");
-    expect(VITE_CONFIG).toContain("if (persistentAuthUat !== 'true') return html;");
-    expect(VITE_CONFIG).toContain("transformIndexHtml(html)");
+  it("does not hardwire the manifest into protected UAT HTML and restores it only outside UAT", () => {
+    expect(FRONTEND_INDEX_HTML).not.toContain('<link rel="manifest"');
+    expect(FRONTEND_MAIN).toContain("import.meta.env.VITE_PKE_PERSISTENT_AUTH_UAT === 'true'");
+    expect(FRONTEND_MAIN).toContain("if (!persistentAuthUatPreview");
+    expect(FRONTEND_MAIN).toContain("manifestLink.href = '/manifest.webmanifest'");
     expect(SERVICE_WORKER).toContain("const SHELL = ['/', '/index.html'];");
     expect(SERVICE_WORKER).not.toContain("'/manifest.webmanifest'");
   });

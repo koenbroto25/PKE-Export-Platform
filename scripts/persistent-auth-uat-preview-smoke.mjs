@@ -43,6 +43,8 @@ async function main() {
     }
     assert(pageResponse && pageResponse.ok(), "Preview returned HTTP " + (pageResponse ? pageResponse.status() : "no response") + ".");
     await page.getByRole("heading", { name: "Aktivasi Admin pertama" }).waitFor({ state: "visible", timeout: 15000 });
+    const manifestLinkCount = await page.locator('link[rel="manifest"]').count();
+    assert(manifestLinkCount === 0, "Protected UAT Preview must not request the manifest through Vercel SSO.");
 
     const provisionedAdminEmail = page.getByLabel("Email Admin UAT yang diprovisikan");
     await provisionedAdminEmail.waitFor({ state: "visible", timeout: 10000 });
@@ -112,6 +114,22 @@ async function main() {
       "Bootstrap UI email does not match the current pending Admin identity returned by isolated UAT.",
     );
 
+    // The provisioned address must pass the positive PKE gate, but this smoke test
+    // deliberately does not create an Auth account or send an OTP.
+    const provisionedPreflight = await page.evaluate(async (email) => {
+      const response = await fetch("/api/v1/auth/bootstrap-first-admin/check-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const body = await response.json().catch(() => ({}));
+      return { status: response.status, body };
+    }, displayedAdminEmail);
+    assert(
+      provisionedPreflight.status === 200 && provisionedPreflight.body?.eligible === true,
+      "The provisioned Admin email did not pass the positive PKE preflight (HTTP " + provisionedPreflight.status + ").",
+    );
+
     // With email verification enabled, Better Auth may return HTTP 200 for a denied signup
     // to prevent account enumeration. Verify the explicit PKE preflight denial instead.
     const preflight = await page.evaluate(async (email) => {
@@ -136,6 +154,8 @@ async function main() {
       runId,
       syntheticEmail: unprovisionedEmail,
       previewOrigin: origin,
+      provisionedEmailEligible: provisionedPreflight.body.eligible === true,
+      manifestLinkCount,
       preflightHttpStatus: preflight.status,
       preflightCode: preflight.body.code,
       provisionedAdminEmailReadOnly: true,

@@ -142,6 +142,8 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(PREVIEW_AUTH_SMOKE).toContain(String.raw`/^[^@\s]+@[^@\s]+\.[^@\s]+$/`);
     expect(PREVIEW_AUTH_SMOKE).toContain("element.readOnly");
     expect(PREVIEW_AUTH_SMOKE).toContain("neonSignupRequests === 0");
+    expect(PREVIEW_AUTH_SMOKE).toContain("provisionedPreflight.status === 200");
+    expect(PREVIEW_AUTH_SMOKE).toContain("manifestLinkCount === 0");
     expect(PREVIEW_AUTH_SMOKE).not.toContain("authClient.signUp.email");
     expect(PREVIEW_AUTH_SMOKE).not.toContain("Unexpectedly accepted");
   });
@@ -211,7 +213,8 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("approver.role::text = 'admin'");
     expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("approver.is_active IS TRUE");
     expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("v_approver_id = v_pke_user.id");
-    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("SET is_active = true");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("SET neon_auth_user_id = v_auth_id");
+    expect(FIRST_ADMIN_BOOTSTRAP_140).toContain("is_active = true");
   });
 
   it("requires an Admin for global activation and delegates eligibility/audit checks to SQL", () => {

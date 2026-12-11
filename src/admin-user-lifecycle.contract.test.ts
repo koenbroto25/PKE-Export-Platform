@@ -95,7 +95,8 @@ describe("Admin-managed global user lifecycle contract", () => {
 
   it("suppresses the manifest request only on SSO-protected persistent Auth UAT Preview", () => {
     expect(VITE_CONFIG).toContain("name: 'pke-hide-manifest-on-protected-auth-uat-preview'");
-    expect(VITE_CONFIG).toContain("env.VITE_PKE_PERSISTENT_AUTH_UAT !== 'true'");
+    expect(VITE_CONFIG).toContain("process.env.VITE_PKE_PERSISTENT_AUTH_UAT ?? env.VITE_PKE_PERSISTENT_AUTH_UAT");
+    expect(VITE_CONFIG).toContain("if (persistentAuthUat !== 'true') return html;");
     expect(VITE_CONFIG).toContain("transformIndexHtml(html)");
     expect(SERVICE_WORKER).toContain("const SHELL = ['/', '/index.html'];");
     expect(SERVICE_WORKER).not.toContain("'/manifest.webmanifest'");

@@ -120,6 +120,8 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(PREVIEW_AUTH_SMOKE).toContain("pendingAdminConfig.email.toLowerCase() === displayedAdminEmail.toLowerCase()");
     expect(PREVIEW_AUTH_SMOKE).toContain("PKE_ADMIN_PROVISION_REQUIRED");
     expect(PREVIEW_AUTH_SMOKE).toContain("Email Admin UAT yang diprovisikan");
+    expect(PREVIEW_AUTH_SMOKE).toContain("page.waitForFunction");
+    expect(PREVIEW_AUTH_SMOKE).toContain("Pending Admin mailbox did not load into the read-only UI input");
     expect(PREVIEW_AUTH_SMOKE).toContain("element.readOnly");
     expect(PREVIEW_AUTH_SMOKE).toContain("neonSignupRequests === 0");
     expect(PREVIEW_AUTH_SMOKE).not.toContain("authClient.signUp.email");

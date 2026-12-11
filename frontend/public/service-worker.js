@@ -1,5 +1,7 @@
 const CACHE_NAME = 'pke-shell-v030';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest'];
+// The manifest is optional shell metadata. Do not make service-worker installation
+// fail when a protected Preview deployment redirects it through Vercel SSO.
+const SHELL = ['/', '/index.html'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

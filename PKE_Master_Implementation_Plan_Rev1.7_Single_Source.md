@@ -17301,3 +17301,33 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - This PASS proves the email is now displayed from the selected pending UAT identity and the negative preflight is secure. It does **not** prove positive OTP delivery, OTP verification, identity linking, first-Admin activation, or persistent login/session lifecycle. The actual OTP journey remains OPEN until the operator proceeds through the protected Preview page and receives/enters the code directly in the browser.
 
 **A71 disposition:** dynamic UAT mailbox display and hosted negative/preflight acceptance are PASS. Migration 139 and Production isolation remain verified. Positive OTP/Admin/session lifecycle and final product acceptance remain OPEN; Production is not promoted.
+
+---
+
+## A72. 2026-12-11 — UAT activation feedback and SSO-protected PWA manifest correction
+
+### Confirmed findings
+- The browser's CORS warning originates from the Preview deployment's Vercel SSO protection redirecting `/manifest.webmanifest` to `vercel.com/sso-api`. This is a PWA manifest fetch, not the Neon Auth OTP endpoint. The protected Preview redirect is cross-origin and can cause manifest/service-worker shell installation to fail.
+- Vercel SSO protection remains enabled. No global protection bypass or public exposure was introduced.
+- The UAT pending-Admin identity preflight was checked using the actual `app_runtime_secure` database role. The pending identity returned `eligible=true`; the row itself remains protected by RLS from direct table reads.
+- Neon Auth UAT settings were read and confirmed: email/password sign-up is enabled, sign-up email verification is required, the verification method is OTP, and the signed webhook is enabled for `user.before_create` and `user.created`.
+- Read-only Auth state still showed zero Auth users, sessions, and verification records. Recent Neon Auth logs contained session lookup/startup events only; no sign-up or OTP-send event was present. Therefore no positive OTP delivery or verification has been demonstrated.
+- The recent Vercel runtime window contained PKE pending-email and check-email requests, but runtime request logs do not attribute those to an operator click. Do not assert that the operator's latest click reached Neon Auth.
+
+### Source changes on `main`
+- Updated `BootstrapFirstAdminPage` to show each activation stage in the page itself, including pending-email eligibility, the Neon Auth request phase, form validation errors, and caught SDK/API failures. Previously the submit catch emitted only a transient toast and left the form without persistent inline error feedback.
+- The submit button now explicitly declares `type="submit"`; the page explains the required name and password constraints; the live status region uses `aria-live="polite"`.
+- A nominal SDK response without a non-empty `data` object is no longer treated as accepted registration. The UI reports that OTP initiation has not been confirmed.
+- Vite removes the manifest link only when `VITE_PKE_PERSISTENT_AUTH_UAT=true`, preventing the SSO-protected Preview from requesting a manifest that redirects cross-origin. Other deployments retain the manifest link.
+- The service worker no longer requires the optional manifest to be present in its initial shell cache. Its normal page/app shell caching remains intact.
+- Extended the Admin lifecycle contract test to assert inline error handling, response validation, and Preview-only manifest suppression.
+- Source changes were committed directly to `main`; no new branch was created.
+
+### Verification and release boundary
+- Dependency Audit Evidence for the source revision passed.
+- Frontend typecheck and frontend production build passed in Unit Tests. Remaining Manual Trial browser and private-storage verification steps were still running at the time of this note.
+- The Vercel alias still pointed at the prior READY Preview build from commit `297821e95a972406da1b05067299637f447a6b3c`; it had not yet been rebuilt from the new source revision `574348175feaf31d4c0c0aea4ec89b0d54245b1c`.
+- Production database, Auth config, environment variables, deployment, and SSO settings remain unchanged. No Production promotion was performed.
+
+**A72 disposition:** UI feedback and Preview-only manifest corrections are committed; frontend typecheck/build and Dependency Audit are PASS. Full CI, redeployed Preview smoke, positive OTP email delivery, OTP verification, signed identity linking, first-Admin activation, and persistent session lifecycle remain OPEN. Production is not promoted.
+

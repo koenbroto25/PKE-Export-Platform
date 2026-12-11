@@ -8,6 +8,7 @@ const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "ut
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_137 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_138 = readFileSync(join(__dirname, "../migrations/138_fix_first_admin_bootstrap_email_output_ambiguity.sql"), "utf8");
+const UAT_PENDING_ADMIN_EMAIL_139 = readFileSync(join(__dirname, "../migrations/139_uat_pending_admin_email_lookup.sql"), "utf8");
 const PREVIEW_AUTH_WORKFLOW = readFileSync(join(__dirname, "../.github/workflows/persistent-auth-uat-preview.yml"), "utf8");
 const PREVIEW_AUTH_SMOKE = readFileSync(join(__dirname, "../scripts/persistent-auth-uat-preview-smoke.mjs"), "utf8");
 
@@ -51,8 +52,13 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
     expect(block).toContain('VERCEL_ENV === "preview"');
     expect(block).toContain('VERCEL_GIT_COMMIT_REF === "main"');
-    expect(block).toContain("public.approval_events");
-    expect(block).toContain("approver.is_active IS TRUE");
+    expect(block).toContain("public.pke_get_pending_first_admin_identity()");
+    expect(block).not.toContain("FROM public.users");
+    expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("SECURITY DEFINER");
+    expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("eligible_count");
+    expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("GRANT EXECUTE ON FUNCTION public.pke_get_pending_first_admin_identity() TO app_runtime_secure");
+    expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("REVOKE ALL ON FUNCTION public.pke_get_pending_first_admin_identity() FROM PUBLIC");
+    expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("approver.is_active IS TRUE");
     expect(block).toContain("rows.length !== 1");
     expect(block).toContain('Cache-Control", "no-store"');
     expect(APP).toContain("pending-email");

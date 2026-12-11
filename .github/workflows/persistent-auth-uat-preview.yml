@@ -13,6 +13,7 @@ on:
       - "migrations/132_neon_auth_provider_event_receipts.sql"
       - "migrations/133_fix_neon_auth_receipt_function_ambiguity.sql"
       - "migrations/134_fix_first_admin_bootstrap_audit_actor.sql"
+      - "migrations/140_uat_first_admin_uses_pke_role_authority.sql"
       - "scripts/persistent-auth-uat-preview-smoke.mjs"
       - ".github/workflows/persistent-auth-uat-preview.yml"
   workflow_dispatch:

@@ -90,6 +90,8 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(signupBlock).toContain("onNotice('info'");
     expect(signupBlock).toContain("setStatusMessage('Memeriksa kelayakan akun Admin UAT…')");
     expect(signupBlock).toContain("setStatusMessage(message)");
+    expect(signupBlock).toContain("receipt webhook dan persetujuan Admin PKE pending terkonfirmasi");
+    expect(signupBlock).not.toContain("role Admin Neon Auth");
     expect(signupBlock).toContain("!result?.data");
     expect(APP).toContain('type="submit"');
     expect(APP).toContain('aria-live="polite"');

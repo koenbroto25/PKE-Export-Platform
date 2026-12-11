@@ -17359,3 +17359,29 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - Do not mark OTP delivery, activation, or persistent Auth lifecycle PASS until all positive steps are observed. Current status remains **OPEN / NOT VERIFIED**.
 
 **A73 conclusion:** CI is green, but the reported symptoms remain credible. The frontend build flag and Vercel runtime UAT flags are distinct gates. The code's signup handler does not independently trigger a resend OTP call; positive delivery depends on Neon Auth sign-up behavior and email-provider configuration. Manifest correction remains conditional on the build flag. No Production changes were made during this audit.
+
+
+---
+
+## A74. 2026-12-11 — Persistent Auth UAT: deployment verification, manifest correction, and first-Admin role alignment
+
+### Verified source and deployment state
+- Current main source HEAD at this update: be91dab25bf94b34f3206a2a6aef841151c3afd0. The runtime Preview deployment currently READY is dpl_Fuv6uhjhFh6aS99DpxL3ikTqBxKn, built from 4157971bc28a46fd03e7196e3abde75453b8d71e; branch alias pke-export-platform-git-main-apphubsite.vercel.app points to that deployment. The latest UI-copy-only commit be91dab has not yet been deployed.
+- Vercel Preview remains protected by SSO. The UAT environment flags and Neon endpoint are scoped to Preview; no SSO weakening or Production promotion was performed. The existing Production deployment remains separate.
+- On commit 4157971: Unit Tests PASS; Dependency Audit PASS; Persistent Auth UAT Preview Acceptance PASS after rerunning against the new READY deployment. The hosted smoke result proves: manifestLinkCount=0, provisioned Admin preflight eligible=true, unprovisioned synthetic email rejected with HTTP 403 / PKE_ADMIN_PROVISION_REQUIRED, and neonSignupRequests=0. This is a safe preflight/UI test, not a positive signup or OTP delivery test.
+- The first hosted smoke attempt against the older Preview failed because the old deployment still contained the static manifest link. The correction removes the static manifest from frontend/index.html and inserts it from frontend/src/main.tsx only when VITE_PKE_PERSISTENT_AUTH_UAT is not true. The new Preview build from 4157971 is READY and the rerun confirms the protected UAT page no longer requests the manifest.
+- Latest be91dab workflows are running: Unit Tests, Persistent Auth UAT Preview Acceptance, and PKE Isolated Database Acceptance. Dependency Audit is PASS. Do not mark the latest HEAD fully green until these runs finish.
+
+### Neon UAT role-authority correction
+- Root cause confirmed in the previous bootstrap path: ordinary Neon Auth email sign-up creates the provider identity with role user, while the prior PKE bootstrap function incorrectly required provider role admin. This prevented a normal verified signup from activating the pre-provisioned PKE Admin.
+- PKE backend authorization resolves the Neon Auth subject to public.users and uses the PKE role in that table. Migration 140_uat_first_admin_uses_pke_role_authority.sql therefore removes only the unnecessary Neon-provider-role predicate; it retains verified email, non-banned identity, exact match to the sole pending PKE Admin row, pending provisioning approval, signed user.created webhook receipt, and independent active PKE Admin approver checks.
+- Migration 140 SHA-256: 18d17a0a387f621d788536e8d433bf59db26d7c1ea4cda83983adaf7ecb6d803. It was applied and recorded as migration_history ID 139 on isolated Neon UAT branch br-silent-shadow-b3oyv0t0 only. Production was not changed.
+- A rollback-only SQL simulation using a synthetic verified Neon Auth identity with provider role user successfully exercised the bootstrap path; all synthetic rows were rolled back. Follow-up counts confirmed zero synthetic rows, one pending PKE Admin, and one independent active PKE Admin approver (not yet linked to Neon Auth).
+
+### Remaining evidence gates
+- Neon UAT still has auth_users=0, sessions=0, verifications=0, and webhook_receipts=0. No signup request has been issued by the hosted smoke test; it deliberately verifies preflight only and keeps the real Admin mailbox untouched.
+- Therefore actual OTP delivery, mailbox receipt, OTP verification, signed webhook receipt creation, first-Admin activation, and persistent login remain OPEN / NOT VERIFIED. A successful API response alone must not be treated as email-delivery proof.
+- The updated activation status copy now reflects PKE role authority and no longer tells the user to wait for a Neon Auth provider-admin role.
+- Next gate: finish CI on be91dab, deploy that latest commit to Preview, rerun hosted acceptance, then perform a real owner-controlled mailbox activation and verify the Neon Auth user, signed webhook receipt, PKE identity link, active Admin state, and persistent session. Keep Production untouched until every gate has evidence.
+
+**A74 disposition:** manifest/SSO issue is verified fixed on the READY Preview; PKE first-Admin role mismatch is corrected and applied only to isolated UAT; latest HEAD is still undergoing CI and its Preview deployment. Positive OTP and real mailbox activation are not yet proven.

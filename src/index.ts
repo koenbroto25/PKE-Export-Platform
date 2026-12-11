@@ -386,26 +386,10 @@ app.get("/api/v1/auth/bootstrap-first-admin/pending-email", async (_req: express
   if (!uatOnly) return res.status(404).json({ error: "Bootstrap endpoint is not available in this environment." });
 
   try {
+    // Read the pending mailbox through a narrowly granted SECURITY DEFINER
+    // function. The app runtime role intentionally cannot bypass table-level RLS.
     const { rows } = await pool.query(
-      `SELECT u.email, u.name
-         FROM public.users u
-        WHERE u.role::text = 'admin'
-          AND u.is_active IS FALSE
-          AND u.neon_auth_user_id IS NULL
-          AND u.password_hash IS NULL
-          AND EXISTS (
-            SELECT 1
-              FROM public.approval_events ae
-              JOIN public.users approver ON approver.id = ae.approved_by
-             WHERE ae.entity_type = 'user'
-               AND ae.entity_id = u.id
-               AND ae.action = 'admin_user_provisioned'
-               AND ae.status = 'pending'
-               AND approver.role::text = 'admin'
-               AND approver.is_active IS TRUE
-          )
-        ORDER BY u.created_at, u.id
-        LIMIT 2`,
+      "SELECT * FROM public.pke_get_pending_first_admin_identity()",
     );
     if (rows.length !== 1 || typeof rows[0]?.email !== "string") {
       return res.status(409).json({

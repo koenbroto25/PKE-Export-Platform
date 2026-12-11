@@ -56,13 +56,13 @@ async function main() {
             && element.readOnly,
         );
         return input instanceof HTMLInputElement
-          && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(input.value);
+          && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.value);
       }, undefined, { timeout: 15000 });
     } catch {
       const diagnostics = await provisionedAdminEmail.evaluate((element) => ({
         isReadOnly: element instanceof HTMLInputElement && element.readOnly,
         hasValidValue: element instanceof HTMLInputElement
-          && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(element.value),
+          && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(element.value),
         valueLength: element instanceof HTMLInputElement ? element.value.length : -1,
         ariaBusy: element.getAttribute("aria-busy"),
         placeholder: element.getAttribute("placeholder"),
@@ -72,7 +72,7 @@ async function main() {
     const displayedAdminEmail = await provisionedAdminEmail.inputValue();
     const isReadOnly = await provisionedAdminEmail.evaluate((element) => element instanceof HTMLInputElement && element.readOnly);
     assert(
-      isReadOnly && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(displayedAdminEmail),
+      isReadOnly && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(displayedAdminEmail),
       "The pending Admin mailbox must be valid and read-only before hosted acceptance.",
     );
 

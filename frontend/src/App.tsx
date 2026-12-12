@@ -455,6 +455,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [provisionedEmailLoading, setProvisionedEmailLoading] = useState(true);
@@ -515,16 +516,26 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
         return;
       }
 
-      if (!/^\\d{6,8}$/.test(otp.trim())) throw new Error('Masukkan kode verifikasi 6–8 digit.');
-      setStatusMessage('Memverifikasi email dan membuat sesi login…');
-      const verified: any = await authClient.emailOtp.verifyEmail({ email, otp: otp.trim() });
-      const verifyError = verified?.error?.message || verified?.error;
-      if (verifyError) throw new Error(typeof verifyError === 'string' ? verifyError : 'Kode verifikasi email tidak valid atau kedaluwarsa.');
+      if (!emailVerified) {
+        if (!/^\\d{6,8}$/.test(otp.trim())) throw new Error('Masukkan kode verifikasi 6–8 digit.');
+        setStatusMessage('Memverifikasi email dan membuat sesi login…');
+        const verified: any = await authClient.emailOtp.verifyEmail({ email, otp: otp.trim() });
+        const verifyError = verified?.error?.message || verified?.error;
+        if (verifyError) throw new Error(typeof verifyError === 'string' ? verifyError : 'Kode verifikasi email tidak valid atau kedaluwarsa.');
+        setEmailVerified(true);
+      }
 
       let lastError = 'Sesi Neon Auth belum tersedia setelah verifikasi email.';
       for (let attempt = 0; attempt < 20; attempt += 1) {
         try {
-          await getBearerToken();
+          try {
+            await getBearerToken();
+          } catch {
+            const login: any = await authClient.signIn.email({ email, password });
+            const loginError = login?.error?.message || login?.error;
+            if (loginError) throw new Error(typeof loginError === 'string' ? loginError : 'Login Email + Password setelah verifikasi gagal.');
+            await getBearerToken();
+          }
           const finalized: any = await post('/auth/bootstrap-first-admin', {});
           if (finalized?.ok === true && ['bootstrapped', 'already_bootstrapped'].includes(finalized?.state)) {
             setStatusMessage('Admin UAT berhasil diverifikasi dan diaktifkan. Membuka workspace…');

@@ -17385,3 +17385,24 @@ A synthetic-only UAT probe was executed on Neon branch `br-silent-shadow-b3oyv0t
 - Next gate: finish CI on be91dab, deploy that latest commit to Preview, rerun hosted acceptance, then perform a real owner-controlled mailbox activation and verify the Neon Auth user, signed webhook receipt, PKE identity link, active Admin state, and persistent session. Keep Production untouched until every gate has evidence.
 
 **A74 disposition:** manifest/SSO issue is verified fixed on the READY Preview; PKE first-Admin role mismatch is corrected and applied only to isolated UAT; latest HEAD is still undergoing CI and its Preview deployment. Positive OTP and real mailbox activation are not yet proven.
+
+
+---
+
+## UX Help Guides — 12 December 2026
+
+**Status: IMPLEMENTED IN SOURCE — automated build/CI verification pending.**
+
+Owner approved adding a general in-app guide and role-specific guidance on each role dashboard. Implemented on `main`:
+
+- Added `frontend/src/HelpGuides.tsx` with a collapsible **Panduan Umum Aplikasi PKE** covering workspace navigation, Project context, basic workflow, evidence/data quality, authorization/security, and issue reporting.
+- Added **Panduan Dashboard Role Saya** to `frontend/src/RoleDashboardPage.tsx`. Guide content is selected from the active Project role(s), including Platform Admin, PM, Project Admin, operational roles, partner portals, Finance/Accounting, Compliance, Auditor, and Viewer.
+- Each role guide includes purpose, daily workflow, and authority boundaries. It explicitly does not grant permissions and does not imply that incomplete/unaccepted workflows are production-ready.
+- Platform Admin guide preserves the single-Admin invariant; it does not instruct or enable creation/promotion of a second Platform Admin.
+- Both guides are collapsible to keep dashboards compact. The general guide is available from the dashboard for every user with dashboard access; role guide follows active role context.
+
+**Commits on main:**
+- `5b967cfd9d17d7fb6e473c550b4787b7e465ca88` — add general and role-specific in-app guide component.
+- `e0e4a38c355dd7e3bc47df212655d6a923328f95` — surface both guides on role dashboards.
+
+**Verification boundary:** source writes were accepted by GitHub. No build/CI result has yet been inspected for these commits; therefore status is not marked CI PASS or release-ready. Vercel deployment/Production promotion was not requested and was not performed.

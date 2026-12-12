@@ -81,7 +81,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("bootstrap-first-admin/check-email");
     expect(APP).toContain("readOnly");
     expect(APP).toContain("Aktivasi Admin UAT tanpa OTP");
-    expect(APP).toContain("tanpa OTP, tidak memakai tautan verifikasi");
+    expect(APP).toContain("tidak mengirim OTP");
     expect(APP).not.toContain("Mulai pengujian verifikasi email");
     const signupStart = APP.indexOf("const submit = async (event: FormEvent)");
     const signupEnd = APP.indexOf("const finalizeBootstrap", signupStart);
@@ -186,8 +186,9 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(AUTH).toContain("emailOtp: {");
     expect(AUTH).toContain("client.emailOtp?.verifyEmail");
     expect(AUTH).toContain("client.emailOtp?.sendVerificationOtp");
-    expect(APP).toContain("authClient.emailOtp.verifyEmail");
-    expect(APP).toContain("authClient.emailOtp.sendVerificationOtp");
+    expect(APP).not.toContain("authClient.emailOtp.verifyEmail");
+    expect(APP).not.toContain("authClient.emailOtp.sendVerificationOtp");
+    expect(APP).toContain("Aktivasi Admin UAT tanpa OTP");
     expect(APP).toContain('autoComplete="one-time-code"');
     expect(APP).toContain("Selesaikan bootstrap Admin PKE");
     expect(APP).toContain("VITE_PKE_PERSISTENT_AUTH_UAT === 'true'");

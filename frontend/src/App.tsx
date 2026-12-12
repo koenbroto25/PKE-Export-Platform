@@ -506,30 +506,42 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
       return;
     }
     setBusy(true);
-    setStatusMessage('Memeriksa kelayakan akun Admin UAT…');
+    setStatusMessage('Memeriksa akun Admin UAT yang telah diprovisikan…');
     try {
       const eligibility: any = await postPublic('/auth/bootstrap-first-admin/check-email', { email: normalizedEmail });
-      if (eligibility?.eligible !== true) {
-        throw new Error('Email belum cocok dengan akun Admin UAT yang diprovisikan. Permintaan OTP tidak dikirim.');
-      }
-      setStatusMessage('Pemeriksaan akun berhasil. Menghubungi Neon Auth untuk membuat identitas dan memulai verifikasi email…');
+      if (eligibility?.eligible !== true) throw new Error('Email belum cocok dengan akun Admin UAT yang diprovisikan.');
+      setStatusMessage('Membuat identitas Admin UAT tanpa OTP…');
       const result: any = await authClient.signUp.email({
         email: normalizedEmail,
         name: name.trim(),
         password,
-        callbackURL: window.location.origin + '/bootstrap-admin',
+        callbackURL: window.location.origin + '/login',
       });
       const err = result?.error?.message || result?.error;
-      if (err) throw new Error(typeof err === 'string' ? err : 'Pendaftaran Neon Auth ditolak.');
-      if (!result?.data || typeof result.data !== 'object') {
-        throw new Error('Neon Auth tidak mengembalikan hasil pendaftaran. Permintaan OTP belum dapat dikonfirmasi; periksa konfigurasi Auth UAT dan coba lagi.');
+      if (err) throw new Error(typeof err === 'string' ? err : 'Pembuatan identitas Neon Auth ditolak.');
+      if (!result?.data || typeof result.data !== 'object') throw new Error('Neon Auth tidak mengembalikan identitas yang dapat diverifikasi.');
+      setStatusMessage('Identitas dibuat. Menunggu webhook bertanda tangan dan mengaktifkan Admin UAT…');
+      let completed = false;
+      let lastError = '';
+      for (let attempt = 0; attempt < 15; attempt += 1) {
+        try {
+          const finalized: any = await post('/auth/bootstrap-first-admin', {});
+          if (finalized?.error) throw new Error(finalized.error.message || 'Bootstrap belum dapat diselesaikan.');
+          completed = true;
+          break;
+        } catch (error) {
+          lastError = error instanceof Error ? error.message : 'Webhook belum selesai diproses.';
+          await new Promise(resolve => window.setTimeout(resolve, 1000));
+        }
       }
-      setSubmitted(true);
+      if (!completed) throw new Error(lastError || 'Webhook identitas belum selesai. Akun tetap tidak aktif; periksa receipt dan ulangi proses.');
+      setBootstrapComplete(true);
       setPassword('');
-      setStatusMessage('Neon Auth menerima permintaan pendaftaran. Respons ini belum membuktikan akun dibuat atau OTP terkirim. Periksa inbox dan spam; lanjutkan hanya dengan OTP yang benar-benar diterima.');
-      onNotice('info', 'Permintaan diterima Neon Auth; pembuatan akun dan pengiriman OTP belum terkonfirmasi.');
+      setSubmitted(true);
+      setStatusMessage('Admin UAT berhasil dibuat, ditautkan, dan diaktifkan tanpa OTP. Silakan login dengan password yang baru dibuat.');
+      onNotice('success', 'Bootstrap Admin UAT selesai tanpa OTP.');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Pendaftaran Admin UAT gagal.';
+      const message = error instanceof Error ? error.message : 'Pembuatan Admin UAT gagal.';
       setStatusMessage(message);
       onNotice('error', message);
     } finally {
@@ -537,59 +549,15 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
     }
   };
 
-  const resendOtp = async () => {
-    if (busy || !submitted || emailVerified) return;
-    setBusy(true);
-    setStatusMessage('');
-    try {
-      const result: any = await authClient.emailOtp.sendVerificationOtp({ email });
-      const err = result?.error?.message || result?.error;
-      if (err) throw new Error(typeof err === 'string' ? err : 'Pengiriman OTP ditolak.');
-      setStatusMessage('Neon Auth menerima permintaan pengiriman ulang. Pengiriman email belum terkonfirmasi; gunakan hanya kode terbaru yang benar-benar diterima.');
-    } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : 'Kode OTP tidak dapat dikirim ulang.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const verifyOtp = async (event: FormEvent) => {
-    event.preventDefault();
-    if (busy || !/^\d{6}$/.test(otp.trim())) {
-      setStatusMessage('Masukkan kode OTP 6 digit.');
-      return;
-    }
-    setBusy(true);
-    setStatusMessage('');
-    try {
-      const result: any = await authClient.emailOtp.verifyEmail({ email, otp: otp.trim() });
-      const err = result?.error?.message || result?.error;
-      if (err) throw new Error(typeof err === 'string' ? err : 'Verifikasi OTP ditolak.');
-      setEmailVerified(true);
-      setOtp('');
-      setStatusMessage('Email terverifikasi. Sistem akan menyelesaikan bootstrap setelah receipt webhook dan persetujuan Admin PKE pending terkonfirmasi.');
-      onNotice('success', 'Verifikasi email Neon Auth berhasil.');
-    } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : 'Kode OTP tidak valid atau sudah kedaluwarsa.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const finalizeBootstrap = async () => {
-    if (busy || !emailVerified || bootstrapComplete) return;
+    if (busy || bootstrapComplete) return;
     setBusy(true);
-    setStatusMessage('');
     try {
-      const result: any = await post('/auth/bootstrap-first-admin', {});
-      if (result?.error) throw new Error(result.error.message || 'Bootstrap belum dapat diselesaikan.');
+      await post('/auth/bootstrap-first-admin', {});
       setBootstrapComplete(true);
-      setStatusMessage('Admin PKE UAT berhasil dihubungkan dan diaktifkan. Silakan masuk melalui halaman login.');
-      onNotice('success', 'Bootstrap Admin pertama UAT selesai.');
+      setStatusMessage('Admin PKE UAT berhasil diaktifkan.');
     } catch (error) {
-      setStatusMessage(error instanceof Error
-        ? error.message
-        : 'Email sudah terverifikasi, tetapi receipt webhook atau persetujuan Admin PKE pending masih menunggu rekonsiliasi.');
+      setStatusMessage(error instanceof Error ? error.message : 'Bootstrap Admin UAT belum selesai.');
     } finally {
       setBusy(false);
     }
@@ -598,29 +566,17 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
   return <div className="identity-screen"><div className="identity-card">
     <div className="identity-icon"><ShieldCheck size={24} /></div>
     <div className="eyebrow">ISOLATED UAT AUTH TEST</div>
-    <h1>Pengujian aktivasi Admin UAT</h1>
+    <h1>Aktivasi Admin UAT tanpa OTP</h1>
     <p>Halaman ini hanya untuk menguji provisioning identitas pada database UAT terisolasi. Ini bukan aktivasi ulang akun Admin Production, tidak mengubah akun Production, dan tidak diperlukan untuk login ke PKE Production.</p>
     {!submitted ? <form className="form-grid" onSubmit={submit}>
-      <p className="muted">Gunakan email UAT yang telah diprovisikan dan password khusus UAT (8–128 karakter). Jangan gunakan password Production. Status pemeriksaan dan kegagalan pengiriman akan tampil di halaman ini.</p>
+      <p className="muted">Gunakan email Admin UAT yang telah diprovisikan dan password khusus UAT. Jalur ini tidak mengirim OTP, tidak memakai tautan verifikasi, dan tidak mengubah akun Production.</p>
       <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} placeholder={provisionedEmailLoading ? 'Memuat alamat Admin UAT…' : 'Email belum tersedia'} aria-busy={provisionedEmailLoading} /></label>
       {provisionedEmailError && <p role="alert" className="muted">{provisionedEmailError}</p>}
       <label className="field"><span>Nama</span><input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={160} /></label>
       <label className="field"><span>Password khusus UAT</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} /></label>
-      <button type="submit" className="primary-button" disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{provisionedEmailLoading ? 'Memuat akun Admin…' : busy ? 'Mengirim permintaan…' : 'Mulai pengujian verifikasi email'}</button>
+      <button type="submit" className="primary-button" disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{busy ? 'Memproses…' : 'Buat dan aktifkan Admin UAT'}</button>
       <button type="button" className="secondary-button" onClick={() => navigate('/login')}>Kembali</button>
-    </form> : <>
-      {!emailVerified ? <form className="form-grid" onSubmit={verifyOtp}>
-        <p>Kode OTP 6 digit dikirim ke email yang didaftarkan. Masukkan kode terbaru dari inbox untuk memverifikasi kepemilikan email.</p>
-        <label className="field"><span>Kode verifikasi OTP</span><input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" value={otp} onChange={e => setOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} required minLength={6} maxLength={6} /></label>
-        <button className="primary-button" disabled={busy || otp.trim().length !== 6}>{busy ? 'Memverifikasi…' : 'Verifikasi email'}</button>
-        <button type="button" className="secondary-button" disabled={busy} onClick={resendOtp}>Kirim ulang kode OTP</button>
-      </form> : <>
-        <div className="identity-success"><strong>Email berhasil diverifikasi.</strong><p>Langkah berikutnya memeriksa receipt webhook yang ditandatangani Neon Auth dan menetapkan link identitas ke akun Admin PKE pending.</p></div>
-        {!bootstrapComplete && <button className="primary-button" disabled={busy} onClick={finalizeBootstrap}>{busy ? 'Menyelesaikan…' : 'Selesaikan bootstrap Admin PKE'}</button>}
-        {bootstrapComplete && <button className="primary-button" onClick={() => navigate('/login')}>Lanjut ke login</button>}
-      </>}
-      <button type="button" className="secondary-button" onClick={() => navigate('/login')}>Kembali ke login</button>
-    </>}
+    </form> : <div className="identity-success"><strong>Admin UAT berhasil diaktifkan tanpa OTP.</strong><p>Login menggunakan email Admin UAT dan password yang dibuat pada langkah sebelumnya.</p><button className="primary-button" onClick={() => navigate('/login')}>Lanjut ke login</button></div>}
     {statusMessage && <p role="status" aria-live="polite" className="muted">{statusMessage}</p>}
   </div></div>;
 }

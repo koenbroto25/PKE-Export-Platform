@@ -452,6 +452,9 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
 function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [provisionedEmailLoading, setProvisionedEmailLoading] = useState(true);
@@ -486,26 +489,79 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
 
   if (manualTrialRequested || !persistentAuthUatUiEnabled) return <Navigate to="/login" replace />;
 
-  const startGoogleBootstrap = async () => {
+  const startEmailPasswordBootstrap = async () => {
     if (busy || !email) return;
+    if (!otpSent && password.length < 8) {
+      onNotice('error', 'Password minimal 8 karakter.');
+      return;
+    }
     setBusy(true);
-    setStatusMessage('Memeriksa alamat Admin UAT yang telah disetujui…');
     try {
-      const eligibility: any = await postPublic('/auth/bootstrap-first-admin/check-email', { email });
-      if (eligibility?.eligible !== true) throw new Error('Email belum cocok dengan akun Admin UAT yang diprovisikan.');
-      setStatusMessage('Mengalihkan ke Google. Gunakan akun Google dengan alamat email yang ditampilkan…');
-      const result: any = await authClient.signIn.social({
-        provider: 'google',
-        callbackURL: window.location.origin + '/bootstrap-admin/complete',
-      });
-      const err = result?.error?.message || result?.error;
-      if (err) throw new Error(typeof err === 'string' ? err : 'Login Google ditolak oleh Neon Auth.');
-      if (result?.data?.url) window.location.assign(result.data.url);
-      else if (!result?.data) throw new Error('Neon Auth tidak mengembalikan hasil login Google.');
+      if (!otpSent) {
+        setStatusMessage('Memeriksa akun Admin UAT yang telah disetujui…');
+        const eligibility: any = await postPublic('/auth/bootstrap-first-admin/check-email', { email });
+        if (eligibility?.eligible !== true) throw new Error('Email belum cocok dengan akun Admin UAT yang diprovisikan.');
+        const result: any = await authClient.signUp.email({
+          email,
+          password,
+          name: 'PKE Platform Admin',
+          callbackURL: window.location.origin + '/bootstrap-admin/complete',
+        });
+        const signupError = result?.error?.message || result?.error;
+        if (signupError) throw new Error(typeof signupError === 'string' ? signupError : 'Pendaftaran Email + Password ditolak oleh Neon Auth.');
+        setOtpSent(true);
+        setStatusMessage('Kode verifikasi telah diminta melalui email. Masukkan kode tersebut untuk mengaktifkan sesi Admin.');
+        onNotice('info', 'Pendaftaran diterima. Periksa email Admin UAT untuk kode verifikasi.');
+        return;
+      }
+
+      if (!/^\\d{6,8}$/.test(otp.trim())) throw new Error('Masukkan kode verifikasi 6–8 digit.');
+      setStatusMessage('Memverifikasi email dan membuat sesi login…');
+      const verified: any = await authClient.emailOtp.verifyEmail({ email, otp: otp.trim() });
+      const verifyError = verified?.error?.message || verified?.error;
+      if (verifyError) throw new Error(typeof verifyError === 'string' ? verifyError : 'Kode verifikasi email tidak valid atau kedaluwarsa.');
+
+      let lastError = 'Sesi Neon Auth belum tersedia setelah verifikasi email.';
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        try {
+          await getBearerToken();
+          const finalized: any = await post('/auth/bootstrap-first-admin', {});
+          if (finalized?.ok === true && ['bootstrapped', 'already_bootstrapped'].includes(finalized?.state)) {
+            setStatusMessage('Admin UAT berhasil diverifikasi dan diaktifkan. Membuka workspace…');
+            onNotice('success', 'Aktivasi Admin UAT melalui Email + Password berhasil.');
+            window.location.replace('/');
+            return;
+          }
+          lastError = 'Database belum mengonfirmasi aktivasi Admin UAT.';
+        } catch (error) {
+          lastError = error instanceof Error ? error.message : 'Sesi atau webhook Neon Auth belum siap.';
+        }
+        await new Promise(resolve => window.setTimeout(resolve, 1000));
+      }
+      throw new Error(lastError);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Login Google untuk Admin UAT gagal dimulai.';
+      const message = error instanceof Error ? error.message : 'Aktivasi Admin UAT melalui Email + Password gagal.';
       setStatusMessage(message);
       onNotice('error', message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendVerificationCode = async () => {
+    if (busy || !email) return;
+    setBusy(true);
+    try {
+      const result: any = await authClient.emailOtp.sendVerificationOtp({ email });
+      const error = result?.error?.message || result?.error;
+      if (error) throw new Error(typeof error === 'string' ? error : 'Kode verifikasi tidak dapat dikirim ulang.');
+      setStatusMessage('Permintaan pengiriman kode verifikasi ulang berhasil diterima.');
+      onNotice('success', 'Permintaan kode verifikasi ulang dikirim.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Kode verifikasi tidak dapat dikirim ulang.';
+      setStatusMessage(message);
+      onNotice('error', message);
+    } finally {
       setBusy(false);
     }
   };
@@ -513,21 +569,21 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
   return <div className="identity-screen"><div className="identity-card">
     <div className="identity-icon"><ShieldCheck size={24} /></div>
     <div className="eyebrow">ISOLATED UAT AUTH TEST</div>
-    <h1>Aktivasi Admin UAT tanpa OTP</h1>
-    <p>Halaman ini hanya untuk menguji provisioning identitas pada database UAT terisolasi. Ini bukan aktivasi ulang akun Admin Production dan tidak mengubah akun Production.</p>
+    <h1>Aktivasi Admin UAT</h1>
+    <p>Gunakan Email + Password. Kode verifikasi email hanya untuk memastikan kepemilikan alamat sebelum akun Admin pertama diaktifkan. Google OAuth tidak digunakan.</p>
     <div className="form-grid">
-      <p className="muted">Jalur aktivasi diganti ke Google OAuth dan tidak mengirim OTP. Tidak ada kode verifikasi email atau password sementara yang dimasukkan ke halaman ini.</p>
       <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} placeholder={provisionedEmailLoading ? 'Memuat alamat Admin UAT…' : 'Email belum tersedia'} aria-busy={provisionedEmailLoading} /></label>
+      {!otpSent ? <label className="field"><span>Password baru</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} maxLength={128} placeholder="Minimal 8 karakter" /></label> : <label className="field"><span>Kode verifikasi email</span><input type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 8))} required minLength={6} maxLength={8} placeholder="Masukkan kode dari email" /></label>}
       {provisionedEmailError && <p role="alert" className="muted">{provisionedEmailError}</p>}
-      <button type="button" className="primary-button" onClick={startGoogleBootstrap} disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{busy ? 'Menghubungkan ke Google…' : 'Lanjutkan dengan Google — tanpa OTP'}</button>
+      <button type="button" className="primary-button" onClick={startEmailPasswordBootstrap} disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{busy ? 'Memproses…' : otpSent ? 'Verifikasi dan aktifkan Admin' : 'Daftar dengan Email + Password'}</button>
+      {otpSent && <button type="button" className="secondary-button" onClick={resendVerificationCode} disabled={busy}>Kirim ulang kode verifikasi</button>}
       <button type="button" className="secondary-button" onClick={() => navigate('/login')}>Kembali</button>
     </div>
     {statusMessage && <p role="status" aria-live="polite" className="muted">{statusMessage}</p>}
   </div></div>;
 }
-
 function BootstrapFirstAdminCompletion({ user, onNotice }: { user: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
-  const [statusMessage, setStatusMessage] = useState('Memeriksa identitas Google dan menunggu webhook Neon Auth…');
+  const [statusMessage, setStatusMessage] = useState('Memeriksa identitas Email + Password dan menunggu webhook Neon Auth…');
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -535,7 +591,7 @@ function BootstrapFirstAdminCompletion({ user, onNotice }: { user: AnyRecord; on
     const finishBootstrap = async () => {
       try {
         const sessionEmail = typeof user?.email === 'string' ? user.email.trim().toLowerCase() : '';
-        if (!sessionEmail) throw new Error('Neon Auth tidak mengembalikan alamat email pada sesi Google.');
+        if (!sessionEmail) throw new Error('Neon Auth tidak mengembalikan alamat email pada sesi terverifikasi.');
         const pendingResponse = await fetch('/api/v1/auth/bootstrap-first-admin/pending-email', {
           method: 'GET', headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store',
         });
@@ -543,9 +599,9 @@ function BootstrapFirstAdminCompletion({ user, onNotice }: { user: AnyRecord; on
         if (!pendingResponse.ok) throw new Error(pendingPayload?.error || 'Status Admin UAT tidak dapat diverifikasi.');
         const pendingEmail = typeof pendingPayload?.email === 'string' ? pendingPayload.email.trim().toLowerCase() : '';
         if (!pendingEmail || sessionEmail !== pendingEmail) {
-          throw new Error('Akun Google yang digunakan tidak sama dengan email Admin UAT yang diprovisikan. Tidak ada akun yang diaktifkan.');
+          throw new Error('Akun yang digunakan tidak sama dengan email Admin UAT yang diprovisikan. Tidak ada akun yang diaktifkan.');
         }
-        let lastError = 'Webhook Neon Auth belum mencatat identitas Google.';
+        let lastError = 'Webhook Neon Auth belum mencatat identitas.';
         for (let attempt = 0; attempt < 20; attempt += 1) {
           if (!active) return;
           try {
@@ -555,7 +611,7 @@ function BootstrapFirstAdminCompletion({ user, onNotice }: { user: AnyRecord; on
             }
             if (!active) return;
             setStatusMessage('Admin UAT berhasil diverifikasi dan diaktifkan. Memuat ulang workspace…');
-            onNotice('success', 'Bootstrap Admin UAT melalui Google OAuth berhasil.');
+            onNotice('success', 'Bootstrap Admin UAT melalui Email + Password berhasil.');
             window.location.replace('/');
             return;
           } catch (error) {

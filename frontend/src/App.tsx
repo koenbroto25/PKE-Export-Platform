@@ -2460,6 +2460,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
   const [provisionName, setProvisionName] = useState('');
   const [provisionReason, setProvisionReason] = useState('');
   const [inviteSentEmail, setInviteSentEmail] = useState('');
+  const [issuedCredential, setIssuedCredential] = useState<{ email: string; password: string } | null>(null);
   const globallyAppointedPmRows = (globalPmAppointments.data?.appointments || [])
     .filter((appointment: AnyRecord) =>
       appointment.status === 'active' &&
@@ -2523,18 +2524,19 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       onNotice('error', 'Email, nama, dan alasan minimal 5 karakter wajib diisi.');
       return;
     }
-    if (!window.confirm(`Buat akun PM/pengguna untuk ${email} dan kirim tautan aktivasi melalui email?`)) return;
+    if (!window.confirm(`Buat akun untuk ${email} dengan password awal sementara? Password akan ditampilkan satu kali kepada Admin untuk disampaikan langsung melalui kanal aman. Tidak ada OTP atau tautan reset email.`)) return;
 
     setProvisionBusy(true);
     setInviteSentEmail('');
+    setIssuedCredential(null);
     let pkeUserId = '';
     try {
       const provisioned: any = await post('/admin/users/provision', { email, name, reason });
       pkeUserId = String(provisioned?.user?.user_id || provisioned?.user?.id || '');
       if (!pkeUserId) throw new Error('Akun PKE pending dibuat tanpa ID pengguna yang valid.');
 
-      // Neon Auth Admin requires an initial password. Generate it only in memory;
-      // never display, persist, log, or transmit it to the invited user.
+      // Neon Auth Admin requires an initial password. Generate a high-entropy temporary password;
+      // reveal it once to the Platform Admin for secure out-of-band handoff. Never log or persist it.
       const temporaryPassword = makeTemporaryPassword();
       const authResult: any = await authClient.admin.createUser({
         email,
@@ -2563,12 +2565,10 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
         isActive: true,
         reason: 'Aktivasi setelah identitas Neon Auth terverifikasi melalui webhook.',
       });
-      // Send the password-setup link only after the identity is linked and the account is active.
-      await post(`/admin/users/${encodeURIComponent(pkeUserId)}/password-reset`, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-
+      // Email verification/reset tokens are deliberately not part of this onboarding path.
+      // Admin-created identities use a one-time temporary password; the recipient changes it after first login.
       setInviteSentEmail(email);
+      setIssuedCredential({ email, password: temporaryPassword });
       setProvisionEmail('');
       setProvisionName('');
       setProvisionReason('');
@@ -2745,7 +2745,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
     <PageTitle eyebrow="IDENTITY & GOVERNANCE" title="Role & permission" subtitle="Status akun bersifat global; role dan status keanggotaan ditetapkan terpisah untuk setiap proyek." actions={<ActionButton variant="secondary" onClick={() => { roles.refresh(); roleTemplates.refresh(); permissionCatalogue.refresh(); users.refresh(); projects.refresh(); projectDetail.refresh(); provisioning.refresh(); }}><RefreshCw size={16} /> Segarkan</ActionButton>} />
     {canPlatformAdmin && <>
     <Card>
-      <PanelHeading title="Pembuatan akun oleh Admin" description="Pendaftaran publik tetap ditutup. Akun baru dibuat melalui Neon Auth Admin SDK, lalu dipetakan oleh webhook bertanda tangan; akun PKE tetap nonaktif sampai diaktifkan Admin." />
+      <PanelHeading title="Pembuatan akun oleh Admin" description="Pendaftaran publik dan verifikasi OTP untuk onboarding dinonaktifkan. Admin membuat akun, webhook bertanda tangan menautkan identitas, lalu Admin mengaktifkan akun. Password awal sementara disampaikan langsung melalui kanal aman." />
       {provisioning.loading ? <Loading /> : provisioning.error ? <ErrorState message={provisioning.error} retry={provisioning.refresh} /> : !provisioning.data?.ready ? <div className="muted">{provisioning.data?.reason || 'Provisioning belum diaktifkan pada environment ini.'}</div> : <>
         <form className="form-grid" onSubmit={createAccount}>
           <FormField label="Email pengguna"><input type="email" autoComplete="off" value={provisionEmail} onChange={e => setProvisionEmail(e.target.value)} required placeholder="nama@perusahaan.com" /></FormField>
@@ -2753,12 +2753,14 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
           <FormField label="Alasan pembuatan akun"><input value={provisionReason} onChange={e => setProvisionReason(e.target.value)} required minLength={5} maxLength={500} placeholder="Dasar pemberian akses" /></FormField>
           <div className="form-actions"><button className="primary-button" disabled={provisionBusy}>{provisionBusy ? 'Membuat akun…' : 'Buat akun baru'}</button></div>
         </form>
-        <p className="muted">Pengguna akan menerima tautan penyiapan password melalui email setelah identitas Neon Auth tersinkron dan akun diaktifkan. Akun belum dapat digunakan sebelum proses ini selesai.</p>
+        <p className="muted">Tidak ada OTP, tautan verifikasi, atau reset password email pada onboarding ini. Setelah akun aktif, Admin menyampaikan password sementara melalui kanal aman; pengguna login dan segera menggantinya.</p>
       </>}
-      {inviteSentEmail && <div className="identity-success" role="status">
-        <strong>Tautan penyiapan password diminta</strong>
+      {inviteSentEmail && issuedCredential && <div className="identity-success" role="status">
+        <strong>Akun berhasil dibuat dan diaktifkan</strong>
         <p>{inviteSentEmail}</p>
-        <p className="muted">Periksa inbox dan folder spam. Pengguna akan dapat masuk setelah tautan diselesaikan.</p>
+        <label className="field"><span>Password awal sementara — tampil satu kali</span><input type="text" readOnly value={issuedCredential.password} onFocus={e => e.currentTarget.select()} /></label>
+        <button type="button" className="secondary-button" onClick={() => { void navigator.clipboard?.writeText(issuedCredential.password); onNotice('success', 'Password sementara disalin. Sampaikan melalui kanal aman dan jangan kirim melalui grup.'); }}>Salin password sementara</button>
+        <p className="muted">Sampaikan secara langsung melalui kanal aman. Pengguna harus menggantinya setelah login pertama. Password ini tidak dikirim lewat email dan tidak disimpan kembali setelah halaman ditutup.</p>
       </div>}
     </Card>
     <Card><PanelHeading title="Akun pengguna" description="Akun autentikasi global. Menonaktifkan membership proyek tidak menonaktifkan akun ini atau membership proyek lainnya." />{users.loading ? <Loading /> : users.error ? <ErrorState message={users.error} retry={users.refresh} /> : <DataTable rows={users.data?.users || []} columns={[

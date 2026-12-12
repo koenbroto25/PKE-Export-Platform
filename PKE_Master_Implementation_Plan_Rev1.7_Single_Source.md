@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.35 — OTP-free Auth remediation, CI evidence and Preview synchronization blocker
+# Master Implementation Plan Rev3.36 — hosted Auth UAT gating correction and verified database acceptance
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.35 (12 December 2026 — stale Auth UI contracts corrected; Preview runtime confirmed behind main; hosted positive Auth lifecycle remains gated)  
+**Revision:** 3.36 (12 December 2026 — isolated DB acceptance #184 verified PASS; hosted Preview UAT changed to explicit manual dispatch while alias is stale)  
 
 **Tanggal dokumen:** 12 December 2026  
 
@@ -17580,3 +17580,16 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 - Hosted Auth Preview #63 (run 48963804343) failed at the same stale Preview UI heading check. The alias pke-export-platform-git-main-apphubsite.vercel.app still resolves to deployment commit 737e3567dbaa7e36137ce29581b386ffc5af9938, not the current main source. No Vercel deployment was initiated, respecting the existing deployment-quota restriction.
 - Current isolated UAT data remains unchanged by OAuth configuration: 25 PKE users, 0 linked users, 0 Neon Auth identities, 0 sessions, 0 webhook receipts; pending Admin eligibility gate true. No positive Google OAuth login/session/webhook lifecycle has yet been executed, because that requires the operator to authenticate with the exact pending Google email. Do not claim Auth UAT complete until the identity, signed receipt, PKE link, and restored session are observed.
 - Release disposition remains **HOLD**. Production database, Auth settings, and deployment were not modified.
+
+### Checkpoint 12 December 2026 — re-audit and CI gating repair
+
+- **FACT — VERIFIED:** GitHub Unit Tests #5216 (run `48964117734`) completed SUCCESS on main commit `a7ae58bcda41928402c6dd8244e6afecb1a7955e`. All listed steps passed, including offline/security tests, P19/P22/P23/P24/P25/P27 contracts, backend/frontend typechecks and builds, Docker build, loopback Manual Trial browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- **FACT — VERIFIED:** Dependency Audit #3563 (run `48964117714`) completed SUCCESS.
+- **FACT — VERIFIED:** Isolated Database Acceptance #184 (run `48963780679`) completed SUCCESS. The isolated schema-only acceptance database applied checksum-pinned migrations 126–131 and the real API/RLS smoke test passed. This is isolated acceptance evidence only; it is not a Production migration or a Production write.
+- **FACT — VERIFIED:** A second duplicate isolated DB run #185 (`48963804417`) remained in progress at the real API/RLS smoke step during this check. Do not treat it as an additional pass; #184 already provides the completed acceptance result.
+- **FACT — VERIFIED:** Hosted Auth Preview #63 (`48963804343`) failed because the stable Preview alias still served deployment commit `737e3567dbaa7e36137ce29581b386ffc5af9938`, not current main. The failing Playwright assertion waited for heading “Aktivasi Admin UAT tanpa OTP” and timed out. This is a stale deployed artifact, not evidence that the current source UI has the old heading.
+- **CORRECTION APPLIED:** Updated `.github/workflows/persistent-auth-uat-preview.yml` in commit `0269c73fd7a8527314a11c7cf5a5aa0f68c6a6b5`. Hosted Preview acceptance is now explicitly `workflow_dispatch` only. A push to main no longer triggers a hosted browser test against an alias that may still serve an older build. This prevents stale deployment state from being misreported as a source regression. The workflow still requires the CI-only Vercel bypass secret and will fail if manually dispatched without it; it does not bypass deployment protection.
+- **FACT — VERIFIED:** No Vercel deployment exists for source commits `3e12b9089533eb3e31d2b7a6e60ff5ddf0c8e699` or `a7ae58bcda41928402c6dd8244e6afecb1a7955e`. No new deployment was created, respecting the owner’s deployment-quota restriction.
+- **FACT — VERIFIED:** Neon isolated UAT branch `br-silent-shadow-b3oyv0t0`: 25 PKE users, 0 linked users, 0 Neon Auth users, 0 sessions, 0 webhook receipts; pending Admin email eligibility remains true. Google OAuth is configured using Neon shared development credentials on this UAT branch only. No real OAuth sign-in was performed.
+- **REMAINING GATES:** (1) a current Preview deployment must be published before the hosted Auth smoke can be dispatched; (2) an operator must complete Google sign-in with the exact pending Admin Google identity; then verify the Neon Auth user, signed webhook receipt, PKE identity link, and persisted session. These are genuine external/interactive gates and must not be marked complete from mocked tests.
+- **RELEASE DISPOSITION:** HOLD. Production database, Production Auth configuration, and Production deployment were not changed.

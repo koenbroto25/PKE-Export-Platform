@@ -458,7 +458,7 @@ app.post("/api/v1/auth/bootstrap-first-admin", async (req: express.Request, res:
   // The first Admin is not linked to public.users yet, so requireAuth cannot
   // resolve it. Verify the actual Neon JWT and bind its subject to the exact
   // verified provider identity in the UAT-only SECURITY DEFINER function.
-  const bearer = /^Bearer\\s+([A-Za-z0-9._~-]+)$/i.exec((req.header("authorization") || "").trim());
+  const bearer = /^Bearer\s+([A-Za-z0-9._~-]+)$/i.exec((req.header("authorization") || "").trim());
   if (!bearer) {
     return res.status(401).json({ error: "Neon Auth session is required.", code: "AUTHENTICATION_REQUIRED" });
   }

@@ -31,6 +31,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return payload as T;
 }
 
+// Explicit unauthenticated requests are reserved for server routes that are
+// intentionally public and independently fail-closed (for example isolated UAT bootstrap).
+export async function postPublic<T>(path: string, body: unknown): Promise<T> {
+  const headers = new Headers({ 'Content-Type': 'application/json', Accept: 'application/json' });
+  const response = await fetch(`${API_BASE}${path.startsWith('/') ? path : `/${path}`}`, {
+    method: 'POST',
+    headers,
+    credentials: 'same-origin',
+    cache: 'no-store',
+    body: JSON.stringify(body),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError(payload?.error || payload?.message || `Permintaan gagal (${response.status})`, response.status, payload?.code, payload);
+  }
+  return payload as T;
+}
+
 export const get = <T,>(path: string) => api<T>(path);
 export const post = <T,>(path: string, body: unknown) => api<T>(path, { method: 'POST', body: JSON.stringify(body) });
 export const patch = <T,>(path: string, body: unknown) => api<T>(path, { method: 'PATCH', body: JSON.stringify(body) });

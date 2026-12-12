@@ -463,7 +463,7 @@ app.post("/api/v1/auth/bootstrap-first-admin", async (_req: express.Request, res
     const failure = sqlState === "P0002"
       ? {
           code: "AUTH_ADMIN_IDENTITY_NOT_READY",
-          error: "Identitas Neon Auth belum memenuhi seluruh syarat: email harus terverifikasi, role provider harus admin, dan receipt user.created harus tercatat.",
+          error: "Identitas Neon Auth belum memenuhi seluruh syarat: email harus terverifikasi, tidak diblokir, cocok dengan provisi Admin pending, dan receipt user.created harus tercatat.",
         }
       : sqlState === "42501"
         ? {

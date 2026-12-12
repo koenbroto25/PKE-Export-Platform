@@ -8,7 +8,7 @@ import {
   Users, Wallet, X, Building2, MapPin, PackageCheck, TrendingUp, Workflow,
 } from 'lucide-react';
 import { authClient, getBearerToken, manualTrialRequested, manualTrialBlocked } from './auth-client';
-import { api, get, patch, post } from './api';
+import { api, get, patch, post, postPublic } from './api';
 import AdminControlCenter from './AdminControlCenter';
 import PMProject360 from './PMProject360';
 import { UXEmpty, UXMetric } from './UXFoundation';
@@ -323,7 +323,7 @@ function IdentityLinkRequired({ message, onSignOut }: { message: string; onSignO
     setBootstrapBusy(true);
     setBootstrapMessage('');
     try {
-      const result: any = await post('/auth/bootstrap-first-admin', {});
+      const result: any = await postPublic('/auth/bootstrap-first-admin', {});
       if (result?.error) throw new Error(result.error.message || 'Bootstrap belum dapat diselesaikan.');
       setBootstrapMessage('Admin UAT berhasil diaktifkan. Memuat ulang sesi PKE…');
       window.location.assign('/');
@@ -437,7 +437,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
         <label className="field"><span>Email kerja</span><input autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@perusahaan.com" required maxLength={254} /></label>
         <label className="field"><span>Password</span><div className="password-wrap"><input autoComplete="current-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" required minLength={1} /><button type="button" className="text-button" onClick={() => setShowPassword(v => !v)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div></label>
         <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
-        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button>{persistentAuthUatUiEnabled && <Link className="text-button" to="/bootstrap-admin">Aktivasi Admin pertama (UAT)</Link>}</div>
+        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button>{persistentAuthUatUiEnabled && <Link className="text-button" to="/bootstrap-admin">Pengujian Auth Admin (UAT)</Link>}</div>
         <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
         <div className="login-bottom">Akses hanya melalui undangan Admin · Self-registration dinonaktifkan</div>
       </>}
@@ -508,7 +508,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
     setBusy(true);
     setStatusMessage('Memeriksa kelayakan akun Admin UAT…');
     try {
-      const eligibility: any = await post('/auth/bootstrap-first-admin/check-email', { email: normalizedEmail });
+      const eligibility: any = await postPublic('/auth/bootstrap-first-admin/check-email', { email: normalizedEmail });
       if (eligibility?.eligible !== true) {
         throw new Error('Email belum cocok dengan akun Admin UAT yang diprovisikan. Permintaan OTP tidak dikirim.');
       }
@@ -597,16 +597,16 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
 
   return <div className="identity-screen"><div className="identity-card">
     <div className="identity-icon"><ShieldCheck size={24} /></div>
-    <div className="eyebrow">ONE-TIME UAT ADMIN BOOTSTRAP</div>
-    <h1>Aktivasi Admin pertama</h1>
-    <p>Halaman ini hanya untuk akun Admin PKE yang sudah diprovisikan. Neon Auth dan webhook UAT menolak email yang tidak cocok dengan akun pending yang telah disiapkan Admin.</p>
+    <div className="eyebrow">ISOLATED UAT AUTH TEST</div>
+    <h1>Pengujian aktivasi Admin UAT</h1>
+    <p>Halaman ini hanya untuk menguji provisioning identitas pada database UAT terisolasi. Ini bukan aktivasi ulang akun Admin Production, tidak mengubah akun Production, dan tidak diperlukan untuk login ke PKE Production.</p>
     {!submitted ? <form className="form-grid" onSubmit={submit}>
-      <p className="muted">Lengkapi nama dan password awal (8–128 karakter). Status pemeriksaan dan kegagalan pengiriman akan tampil di halaman ini.</p>
+      <p className="muted">Gunakan email UAT yang telah diprovisikan dan password khusus UAT (8–128 karakter). Jangan gunakan password Production. Status pemeriksaan dan kegagalan pengiriman akan tampil di halaman ini.</p>
       <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} placeholder={provisionedEmailLoading ? 'Memuat alamat Admin UAT…' : 'Email belum tersedia'} aria-busy={provisionedEmailLoading} /></label>
       {provisionedEmailError && <p role="alert" className="muted">{provisionedEmailError}</p>}
       <label className="field"><span>Nama</span><input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={160} /></label>
-      <label className="field"><span>Password awal</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} /></label>
-      <button type="submit" className="primary-button" disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{provisionedEmailLoading ? 'Memuat akun Admin…' : busy ? 'Mengirim permintaan…' : 'Kirim kode verifikasi'}</button>
+      <label className="field"><span>Password khusus UAT</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} /></label>
+      <button type="submit" className="primary-button" disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{provisionedEmailLoading ? 'Memuat akun Admin…' : busy ? 'Mengirim permintaan…' : 'Mulai pengujian verifikasi email'}</button>
       <button type="button" className="secondary-button" onClick={() => navigate('/login')}>Kembali</button>
     </form> : <>
       {!emailVerified ? <form className="form-grid" onSubmit={verifyOtp}>

@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.32 — Preview runtime synchronization and hosted negative Auth acceptance
+# Master Implementation Plan Rev3.33 — OTP-free Auth onboarding remediation and release gate
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.32 (9 December 2026 — Preview synced; 1,049 runtime tests, hosted preflight and 18/18 isolated API/RLS acceptance passed; positive OTP lifecycle remains gated)  
+**Revision:** 3.33 (12 December 2026 — OTP-free onboarding selected; latest CI failures identified and remediation committed; positive Auth lifecycle remains gated pending hosted UAT proof)  
 
-**Tanggal dokumen:** 8 December 2026  
+**Tanggal dokumen:** 12 December 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -17499,3 +17499,26 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 - Neon UAT config read-back: PASS.
 - Successful end-to-end Admin create → signed webhook link → PKE activation → first login with temporary password: NOT YET VERIFIED.
 - Production DB, Production Auth config, and Vercel Production: unchanged.
+
+
+---
+
+## 32.1 Execution ledger — 12 December 2026: OTP-free Auth remediation
+
+**Baseline inspected:** `main` commit `93e608f44fee5b279a2df01186b1587abd8dde44`.
+
+**Evidence at baseline:** Unit Tests run #5200 failed at `src/admin-user-lifecycle.contract.test.ts` because the contract still required `autoComplete="one-time-code"` although the first-Admin page had moved to password-based OTP-free bootstrap. Persistent Auth UAT Preview run #55 failed because the smoke test searched for heading `Aktivasi Admin pertama`, while the UI heading is `Aktivasi Admin UAT tanpa OTP`. Dependency Audit #3547 passed; Isolated Database Acceptance #181 passed.
+
+**Changes committed to main:**
+- Updated the lifecycle contract to reject the stale OTP autocomplete requirement and require the new-password autocomplete field.
+- Updated the hosted Preview smoke test to target the actual OTP-free bootstrap heading.
+
+**Commits:**
+- `13da61298f7e5cd73acba9c2dcbd21218cbf4eaa` — align first-Admin contract with OTP-free password flow.
+- `0bf3f36f40e6f4ad762ad9f48201f0656557d8d1` — align Preview smoke heading with OTP-free UI.
+
+**Still gated / not claimed complete:** hosted positive sign-up and login; actual Neon Auth user creation; signed webhook receipt and identity linking; first-login password-change enforcement; Admin-created non-Admin provisioning; role-specific end-to-end UAT. No Production migration or Production deployment was performed.
+
+**Observed isolated UAT database state at audit time:** 25 PKE users; 0 Neon Auth users; 0 Neon Auth sessions; 0 verification rows; 0 webhook receipts; 0 linked PKE users. This confirms the identity lifecycle has not yet been demonstrated end-to-end. Keep this as a release blocker until positive Auth acceptance evidence exists.
+
+**Next execution gate:** wait for CI on the two remediation commits; inspect the latest Unit Tests and Persistent Auth UAT Preview logs; then proceed to positive isolated Auth UAT only if the negative preflight and environment isolation checks pass. Do not promote to Vercel Production while any Auth acceptance gate remains unresolved.

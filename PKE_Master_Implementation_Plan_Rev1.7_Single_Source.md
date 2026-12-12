@@ -17406,3 +17406,6 @@ Owner approved adding a general in-app guide and role-specific guidance on each 
 - `e0e4a38c355dd7e3bc47df212655d6a923328f95` — surface both guides on role dashboards.
 
 **Verification boundary:** source writes were accepted by GitHub. No build/CI result has yet been inspected for these commits; therefore status is not marked CI PASS or release-ready. Vercel deployment/Production promotion was not requested and was not performed.
+
+
+**Follow-up verification — 12 December 2026:** GitHub Actions run `48929314360` (Unit Tests, push) reached successful completion for frontend typecheck (step 35) and frontend production build (step 36); backend build/typecheck and Docker build also completed successfully. Browser acceptance (step 38) was still in progress and private object-storage round-trip (step 39) was pending at the last inspection, so the overall workflow is not yet PASS. Role guide coverage audit found 1 missing dashboard role (`contract_manager`); added its role-specific purpose, routine, and authority boundaries in commit `db240fff9788590bd643dd07652413d68c88a2f9`. Re-run/confirm CI against this latest commit before release. No Vercel deployment or Production promotion performed.

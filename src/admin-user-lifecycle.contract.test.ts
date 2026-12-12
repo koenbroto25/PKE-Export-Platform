@@ -70,7 +70,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("readOnly");
   });
 
-  it("preflights the exact pending Admin email before calling Neon Auth sign-up", () => {
+  it("preflights the pending Admin email before starting Google OAuth without OTP", () => {
     const block = routeBlock('app.post("/api/v1/auth/bootstrap-first-admin/check-email"', 2400);
     expect(block).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
     expect(block).toContain('VERCEL_ENV === "preview"');
@@ -83,18 +83,16 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("Aktivasi Admin UAT tanpa OTP");
     expect(APP).toContain("tidak mengirim OTP");
     expect(APP).not.toContain("Mulai pengujian verifikasi email");
-    const signupStart = APP.indexOf("const submit = async (event: FormEvent)");
-    const signupEnd = APP.indexOf("const finalizeBootstrap", signupStart);
-    const signupBlock = APP.slice(signupStart, signupEnd);
-    expect(signupBlock).toContain("onNotice('success'");
-    expect(signupBlock).toContain("setStatusMessage('Memeriksa akun Admin UAT yang telah diprovisikan…')");
-    expect(signupBlock).toContain("setStatusMessage(message)");
-    expect(signupBlock).toContain("/auth/bootstrap-first-admin");
-    expect(signupBlock).toContain("for (let attempt = 0; attempt < 15; attempt += 1)");
-    expect(signupBlock).not.toContain("emailOtp");
-    expect(APP).not.toContain("role Admin Neon Auth");
-    expect(signupBlock).toContain("!result?.data");
-    expect(APP).toContain('type="submit"');
+    expect(APP).toContain("authClient.signIn.social");
+    expect(APP).toContain("provider: 'google'");
+    expect(APP).toContain("callbackURL: window.location.origin + '/bootstrap-admin/complete'");
+    expect(APP).toContain("BootstrapFirstAdminCompletion");
+    expect(APP).toContain("pendingEmail !== sessionEmail");
+    expect(APP).toContain("for (let attempt = 0; attempt < 20; attempt += 1)");
+    expect(APP).toContain("/auth/bootstrap-first-admin");
+    expect(APP).not.toContain("authClient.signUp.email");
+    expect(APP).not.toContain("emailOtp");
+    expect(APP).not.toContain("autoComplete=\"one-time-code\"");
     expect(APP).toContain('aria-live="polite"');
   });
 
@@ -176,13 +174,15 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain("pke_reconcile_neon_auth_user_created");
   });
 
-  it("exposes the first-Admin email signup wrapper without enabling Manual Trial signup", () => {
-    expect(AUTH).toContain("signUp: {");
-    expect(AUTH).toContain("client.signUp?.email");
-    expect(AUTH).toContain("Neon Auth sign-up tidak tersedia dalam Manual Trial Mode.");
+  it("exposes managed Google OAuth for isolated first-Admin bootstrap without enabling Manual Trial auth", () => {
+    expect(AUTH).toContain("signIn: {");
+    expect(AUTH).toContain("social: async (args: { provider: string; callbackURL: string })");
+    expect(AUTH).toContain("client.signIn?.social");
+    expect(AUTH).toContain("Login OAuth tidak tersedia dalam Manual Trial Mode.");
     expect(APP).toContain("BootstrapFirstAdminPage");
-    expect(APP).toContain("authClient.signUp.email");
-    expect(APP).toContain("Selesaikan bootstrap Admin UAT");
+    expect(APP).toContain("authClient.signIn.social");
+    expect(APP).toContain("Lanjutkan dengan Google — tanpa OTP");
+    expect(APP).toContain("BootstrapFirstAdminCompletion");
     expect(AUTH).toContain("emailOtp: {");
     expect(AUTH).toContain("client.emailOtp?.verifyEmail");
     expect(AUTH).toContain("client.emailOtp?.sendVerificationOtp");
@@ -190,11 +190,9 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).not.toContain("authClient.emailOtp.sendVerificationOtp");
     expect(APP).toContain("Aktivasi Admin UAT tanpa OTP");
     expect(APP).not.toContain('autoComplete="one-time-code"');
-    expect(APP).toContain('autoComplete="new-password"');
     expect(APP).toContain("VITE_PKE_PERSISTENT_AUTH_UAT === 'true'");
     expect(APP).toContain("persistentAuthUatUiEnabled ? <BootstrapFirstAdminPage");
     expect(APP).toContain("persistentAuthUatUiEnabled && <Link");
-
   });
 
   it("preserves the independent active Admin provisioner in the first-Admin bootstrap audit", () => {

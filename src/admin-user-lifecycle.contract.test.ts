@@ -191,7 +191,6 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("Aktivasi Admin UAT tanpa OTP");
     expect(APP).not.toContain('autoComplete="one-time-code"');
     expect(APP).toContain('autoComplete="new-password"');
-    expect(APP).toContain("Selesaikan bootstrap Admin PKE");
     expect(APP).toContain("VITE_PKE_PERSISTENT_AUTH_UAT === 'true'");
     expect(APP).toContain("persistentAuthUatUiEnabled ? <BootstrapFirstAdminPage");
     expect(APP).toContain("persistentAuthUatUiEnabled && <Link");

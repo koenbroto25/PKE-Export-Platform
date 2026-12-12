@@ -17460,3 +17460,42 @@ Owner approved adding a general in-app guide and role-specific guidance on each 
 6. Keep Production DB and Vercel Production unchanged until separately authorized.
 
 **A75 decision:** automated regression/backtest and build gates are PASS on the audited HEAD. Persistent Auth onboarding and OTP lifecycle are still NOT VERIFIED because the isolated Auth branch has no user, session, verification, or webhook receipt. No claim of 100% UAT closure or Production readiness is made.
+
+---
+
+## A76. 2026-12-12 — OTP onboarding removed from Admin-managed account creation
+
+### Decision
+The repeated OTP / reset-token failure is treated as an application-side blocker, not as a customer UAT dependency. Admin-managed onboarding no longer depends on email OTP, email verification links, or password-reset tokens.
+
+### Implemented on main
+- Commit: `8a3ae83270b4422cc4b09541dcf1e0da9313139c`.
+- Admin account creation now:
+  1. Creates the pending PKE account.
+  2. Creates the Neon Auth identity using the Neon Auth Admin SDK and a cryptographically random temporary password.
+  3. Waits for the signed `user.created` webhook to link the Neon identity.
+  4. Activates the PKE account only after identity linking.
+  5. Displays the temporary password one time to the Platform Admin for secure out-of-band handoff.
+  6. Does not call the password-reset endpoint and does not wait for OTP or email token delivery.
+- UI wording now explicitly says that public self-registration is closed and onboarding uses an Admin-issued temporary password. The password is not emailed, logged, or persisted by the application; Admin must convey it through a secure separate channel. The user signs in with it and should change it immediately.
+- This keeps the PKE account and Project role model separate: the global account starts as viewer; Admin appoints PM; PM manages project staffing.
+- UAT Neon Auth configuration updated on isolated branch `br-silent-shadow-b3oyv0t0` only:
+  - `disable_sign_up=true`
+  - `require_email_verification=false`
+  - `send_verification_email_on_sign_up=false`
+  - `send_verification_email_on_sign_in=false`
+  - Email/password enabled; signed webhook remains enabled for `user.before_create` and `user.created`.
+- Read-back confirmed these UAT settings. Production Auth configuration was not changed.
+
+### Security / operational constraints
+- Do not reuse temporary passwords. Admin conveys them privately and user changes password after first login.
+- Never place temporary passwords in tickets, chat groups, audit logs, or source control.
+- The one-time password display is intentionally ephemeral in browser memory and disappears when the page is refreshed/closed.
+- Provider Admin authorization for the existing singleton Platform Admin remains a prerequisite for the Neon Admin SDK. Do not create another PKE Platform Admin.
+- This change removes the OTP/reset-token dependency from account provisioning; it does not prove that a real first-login or password-change session has succeeded yet.
+
+### Verification status
+- Code committed to `main`; CI workflows triggered for the new commit and must be checked before marking this change PASS.
+- Neon UAT config read-back: PASS.
+- Successful end-to-end Admin create → signed webhook link → PKE activation → first login with temporary password: NOT YET VERIFIED.
+- Production DB, Production Auth config, and Vercel Production: unchanged.

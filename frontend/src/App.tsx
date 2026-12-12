@@ -516,7 +516,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
     <h1>Aktivasi Admin UAT tanpa OTP</h1>
     <p>Halaman ini hanya untuk menguji provisioning identitas pada database UAT terisolasi. Ini bukan aktivasi ulang akun Admin Production dan tidak mengubah akun Production.</p>
     <div className="form-grid">
-      <p className="muted">Jalur aktivasi diganti ke Google OAuth. Tidak ada OTP, kode verifikasi email, atau password sementara yang dimasukkan ke halaman ini.</p>
+      <p className="muted">Jalur aktivasi diganti ke Google OAuth dan tidak mengirim OTP. Tidak ada kode verifikasi email atau password sementara yang dimasukkan ke halaman ini.</p>
       <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} placeholder={provisionedEmailLoading ? 'Memuat alamat Admin UAT…' : 'Email belum tersedia'} aria-busy={provisionedEmailLoading} /></label>
       {provisionedEmailError && <p role="alert" className="muted">{provisionedEmailError}</p>}
       <button type="button" className="primary-button" onClick={startGoogleBootstrap} disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{busy ? 'Menghubungkan ke Google…' : 'Lanjutkan dengan Google — tanpa OTP'}</button>
@@ -581,7 +581,7 @@ function BootstrapFirstAdminCompletion({ user, onNotice }: { user: AnyRecord; on
     <div className="eyebrow">ISOLATED UAT AUTH TEST</div>
     <h1>Memverifikasi Admin UAT</h1>
     <p>{statusMessage}</p>
-    {failed && <button type="button" className="secondary-button" onClick={() => window.location.assign('/bootstrap-admin')}>Kembali ke aktivasi Admin UAT</button>}
+    {failed && <button type="button" className="secondary-button" onClick={async () => { await authClient.signOut(); window.location.assign('/bootstrap-admin'); }}>Kembali ke aktivasi Admin UAT</button>}
   </div></div>;
 }
 function RoleGuard({ children, allowedKeys, activeUser }: { children: ReactNode; allowedKeys: string[]; activeUser: AnyRecord | undefined }) {

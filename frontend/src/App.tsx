@@ -2530,7 +2530,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       setProvisionReason('');
       users.refresh();
       globalPmAppointments.refresh();
-      onNotice('success', `Tautan penyiapan password telah diminta untuk dikirim ke ${email}. Setelah pengguna menyelesaikan penyiapan, Admin dapat menunjuknya sebagai PM.`);
+      onNotice('success', `Akun ${email} berhasil dibuat dan diaktifkan. Sampaikan password awal melalui kanal aman; pengguna dapat login tanpa OTP lalu menggantinya.`);
     } catch (e) {
       users.refresh();
       onNotice('error', e instanceof Error ? e.message : 'Provisioning atau pengiriman tautan aktivasi gagal.');

@@ -152,6 +152,9 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(FIRST_ADMIN_BOOTSTRAP_141).toContain("approver.id <> pu.id");
     expect(FIRST_ADMIN_BOOTSTRAP_141).toContain("REVOKE EXECUTE ON FUNCTION public.pke_bootstrap_first_neon_auth_admin() FROM app_runtime_secure");
     expect(FIRST_ADMIN_BOOTSTRAP_141).toContain("GRANT EXECUTE ON FUNCTION public.pke_bootstrap_first_neon_auth_admin(uuid) TO app_runtime_secure");
+    const recoveryBlock = APP.slice(APP.indexOf("function IdentityLinkRequired"), APP.indexOf("function LoginPage"));
+    expect(recoveryBlock).toContain("await post('/auth/bootstrap-first-admin', {})");
+    expect(recoveryBlock).not.toContain("postPublic('/auth/bootstrap-first-admin'");
   });
 
   it("preflights unprovisioned addresses without calling Neon Auth sign-up", () => {

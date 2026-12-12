@@ -139,7 +139,7 @@ describe("Admin-managed global user lifecycle contract", () => {
 
   it("requires a verified matching Neon session for first Admin bootstrap", () => {
     expect(INDEX).toContain("verifyNeonAuthSessionToken(bearer[1])");
-    expect(INDEX).toContain(String.raw`const bearer = /^Bearer\\s+`);
+    expect(INDEX).toContain(String.raw`const bearer = /^Bearer\s+`);
     expect(INDEX).toContain("pke_bootstrap_first_neon_auth_admin($1::uuid)");
     expect(INDEX).toContain("AUTHENTICATION_REQUIRED");
     expect(INDEX).toContain("INVALID_OR_EXPIRED_TOKEN");

@@ -42,7 +42,7 @@ async function main() {
       throw new Error("Preview page could not be opened: " + (error instanceof Error ? error.message : "navigation failed"));
     }
     assert(pageResponse && pageResponse.ok(), "Preview returned HTTP " + (pageResponse ? pageResponse.status() : "no response") + ".");
-    await page.getByRole("heading", { name: "Aktivasi Admin pertama" }).waitFor({ state: "visible", timeout: 15000 });
+    await page.getByRole("heading", { name: "Aktivasi Admin UAT tanpa OTP" }).waitFor({ state: "visible", timeout: 15000 });
     const manifestLinkCount = await page.locator('link[rel="manifest"]').count();
     assert(manifestLinkCount === 0, "Protected UAT Preview must not request the manifest through Vercel SSO.");
 

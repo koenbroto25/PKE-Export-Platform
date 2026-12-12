@@ -5,6 +5,7 @@ import { get, post, patch } from './api';
 import './RoleDashboardPage.css';
 import AdminControlCenter from './AdminControlCenter';
 import { hasPageAccess, hasProjectPermission, type WorkspaceAccessUser } from './role-permissions';
+import { GeneralAppGuide, RoleDashboardGuide } from './HelpGuides';
 
 type RecordData = Record<string, any>;
 type DashboardData = {
@@ -215,6 +216,8 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
 
   return <div className="role-dashboard">
     <div className="page-heading"><div><div className="eyebrow">ROLE WORKSPACE · PROJECT SCOPED</div><h1>Dashboard Kerja</h1><p>Ringkasan, antrean dan hand-off mengikuti role aktif serta permission pada Project terpilih.</p></div><button className="secondary-button" onClick={() => setRevision(v => v + 1)}><RefreshCw size={16} /> Segarkan</button></div>
+    <GeneralAppGuide />
+    <RoleDashboardGuide roles={roles} />
     {activeUser?.platformAdmin === true && <AdminControlCenter portfolio={(data.adminPortfolio as RecordData | undefined)?.portfolio} projects={Array.isArray((data.adminPortfolio as RecordData | undefined)?.projects) ? (data.adminPortfolio as RecordData).projects : undefined} projectProgress={Array.isArray((data.adminPortfolio as RecordData | undefined)?.projectProgress) ? (data.adminPortfolio as RecordData).projectProgress : undefined} workItems={Array.isArray((data.adminPortfolio as RecordData | undefined)?.workItems) ? (data.adminPortfolio as RecordData).workItems : undefined} selectedProjectId={projectId} loading={state.loading} errors={sourceFailed('adminPortfolio') ? state.errors.filter(error => error.startsWith('adminPortfolio:')) : []} freshness={(data.adminPortfolio as RecordData | undefined)?.dataFreshness || null} refresh={() => setRevision(v => v + 1)} allowedPages={Object.values(ROLE_LINK_PAGE_KEYS).filter(page => hasPageAccess(page, activeUser as WorkspaceAccessUser))} canOpenProjectDetail={hasPageAccess('project-detail', activeUser as WorkspaceAccessUser)} />}
     <section className="panel role-identity"><div><div className="eyebrow">PROJECT / ROLE AKTIF</div><h2>{projectId ? 'Project terpilih' : activeUser?.platformAdmin ? 'Platform workspace' : 'Project belum dipilih'}</h2><p>{projectId || 'Pilih Project dari bagian atas untuk membuka data kerja.'}</p></div><div className="role-chip-list">{roles.map((r: string) => <span className="role-chip" key={r}>{ROLE_META[r]?.label || labelRole(r)}</span>)}</div></section>
 

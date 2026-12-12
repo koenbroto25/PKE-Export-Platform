@@ -80,17 +80,18 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).not.toContain("useState('koenbroto@gmail.com')");
     expect(APP).toContain("bootstrap-first-admin/check-email");
     expect(APP).toContain("readOnly");
-    expect(APP).toContain("Permintaan OTP tidak dikirim");
-    expect(APP).toContain("pembuatan akun dan pengiriman OTP belum terkonfirmasi");
-    expect(APP).toContain("Pengiriman email belum terkonfirmasi");
+    expect(APP).toContain("Aktivasi Admin UAT tanpa OTP");
+    expect(APP).toContain("tanpa OTP, tidak memakai tautan verifikasi");
+    expect(APP).not.toContain("Mulai pengujian verifikasi email");
     const signupStart = APP.indexOf("const submit = async (event: FormEvent)");
-    const signupEnd = APP.indexOf("const resendOtp", signupStart);
+    const signupEnd = APP.indexOf("const finalizeBootstrap", signupStart);
     const signupBlock = APP.slice(signupStart, signupEnd);
-    expect(signupBlock).not.toContain("onNotice('success'");
-    expect(signupBlock).toContain("onNotice('info'");
-    expect(signupBlock).toContain("setStatusMessage('Memeriksa kelayakan akun Admin UAT…')");
+    expect(signupBlock).toContain("onNotice('success'");
+    expect(signupBlock).toContain("setStatusMessage('Memeriksa akun Admin UAT yang telah diprovisikan…')");
     expect(signupBlock).toContain("setStatusMessage(message)");
-    expect(APP).toContain("receipt webhook dan persetujuan Admin PKE pending terkonfirmasi");
+    expect(signupBlock).toContain("/auth/bootstrap-first-admin");
+    expect(signupBlock).toContain("for (let attempt = 0; attempt < 15; attempt += 1)");
+    expect(signupBlock).not.toContain("emailOtp");
     expect(APP).not.toContain("role Admin Neon Auth");
     expect(signupBlock).toContain("!result?.data");
     expect(APP).toContain('type="submit"');
@@ -262,7 +263,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).not.toContain("isActive: false");
   });
 
-  it("sends a password-setup link after signed webhook identity linking without exposing the bootstrap password", () => {
+  it("issues a one-time temporary password after signed webhook identity linking without email OTP or reset tokens", () => {
     const factoryStart = APP.indexOf("const makeTemporaryPassword");
     const start = APP.indexOf("const createAccount");
     const end = APP.indexOf("const updateGlobalStatus", start);
@@ -273,12 +274,14 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain("const temporaryPassword = makeTemporaryPassword()");
     expect(block).toContain("linkedUser");
     expect(block).toContain("neon_auth_user_id");
-    expect(block).toContain("/password-reset");
+    expect(block).not.toContain("/password-reset");
     expect(block).toContain("setInviteSentEmail(email)");
-    expect(block).toContain("`${window.location.origin}/reset-password`");
+    expect(block).toContain("setIssuedCredential({ email, password: temporaryPassword })");
+    expect(block).toContain("Tidak ada OTP atau tautan reset email");
+    expect(APP).toContain("Password awal sementara — tampil satu kali");
     expect(block).not.toMatch(/localStorage|sessionStorage|console\\.(log|info|debug)/);
     expect(block).not.toContain("setTemporaryCredential");
-    expect(APP).not.toContain("Password sementara — tampil satu kali");
+    expect(APP).toContain("Password awal sementara — tampil satu kali");
   });
 
   it("keeps Admin password reset as a provider reset request, never a server-side password assignment", () => {

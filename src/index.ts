@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import * as schema from "./schema.js";
-import { requireAuth, requireAdmin } from "./auth.js";
+import { requireAuth, requireAdmin, verifyNeonAuthSessionToken } from "./auth.js";
 import { verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
 import { internalServerErrorPayload, requestRejectedPayload } from "./http-errors.js";
 import { normalizePostgresSslMode, roleFromDatabaseUrl, validateRuntimeRoleState } from "./runtime-security.js";
@@ -446,7 +446,7 @@ app.post("/api/v1/auth/bootstrap-first-admin/check-email", async (req: express.R
 // exact isolated UAT Preview runtime; the database function independently
 // requires a verified, non-banned Neon Auth Admin identity matching the sole
 // pending PKE Admin row. No identity ID or email is accepted from the browser.
-app.post("/api/v1/auth/bootstrap-first-admin", async (_req: express.Request, res: express.Response) => {
+app.post("/api/v1/auth/bootstrap-first-admin", async (req: express.Request, res: express.Response) => {
   const authUrl = (() => { try { return new URL(process.env.NEON_AUTH_BASE_URL || ""); } catch { return null; } })();
   const uatOnly =
     process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"
@@ -454,8 +454,24 @@ app.post("/api/v1/auth/bootstrap-first-admin", async (_req: express.Request, res
     && process.env.VERCEL_GIT_COMMIT_REF === "main"
     && authUrl?.hostname === "ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech";
   if (!uatOnly) return res.status(404).json({ error: "Bootstrap endpoint is not available in this environment." });
+
+  // The first Admin is not linked to public.users yet, so requireAuth cannot
+  // resolve it. Verify the actual Neon JWT and bind its subject to the exact
+  // verified provider identity in the UAT-only SECURITY DEFINER function.
+  const bearer = /^Bearer\\s+([A-Za-z0-9._~-]+)$/i.exec((req.header("authorization") || "").trim());
+  if (!bearer) {
+    return res.status(401).json({ error: "Neon Auth session is required.", code: "AUTHENTICATION_REQUIRED" });
+  }
+  const authSubject = await verifyNeonAuthSessionToken(bearer[1]);
+  if (!authSubject) {
+    return res.status(401).json({ error: "Neon Auth session is invalid or expired.", code: "INVALID_OR_EXPIRED_TOKEN" });
+  }
+
   try {
-    const { rows } = await pool.query("SELECT * FROM public.pke_bootstrap_first_neon_auth_admin()");
+    const { rows } = await pool.query(
+      "SELECT * FROM public.pke_bootstrap_first_neon_auth_admin($1::uuid)",
+      [authSubject],
+    );
     if (!rows[0]) return res.status(409).json({ error: "First Admin bootstrap is not ready." });
     return res.status(200).json({ ok: true, state: rows[0].bootstrap_state });
   } catch (error: any) {

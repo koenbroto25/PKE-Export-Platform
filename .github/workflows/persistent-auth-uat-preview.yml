@@ -1,25 +1,18 @@
 name: Persistent Auth UAT Preview Acceptance
 
+# Hosted Preview acceptance is intentionally manual. A push to main does not
+# imply that Vercel has published that commit; automatically testing the stable
+# alias while it still serves an older deployment creates a false application
+# failure. Dispatch this workflow only after a matching Preview is available.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "src/neon-auth-webhook.ts"
-      - "src/index.ts"
-      - "src/admin-user-lifecycle.contract.test.ts"
-      - "frontend/src/auth-client.ts"
-      - "frontend/src/App.tsx"
-      - "migrations/132_neon_auth_provider_event_receipts.sql"
-      - "migrations/133_fix_neon_auth_receipt_function_ambiguity.sql"
-      - "migrations/134_fix_first_admin_bootstrap_audit_actor.sql"
-      - "migrations/140_uat_first_admin_uses_pke_role_authority.sql"
-      - "scripts/persistent-auth-uat-preview-smoke.mjs"
-      - ".github/workflows/persistent-auth-uat-preview.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: persistent-auth-uat-preview
+  cancel-in-progress: false
 
 jobs:
   preview-auth:
@@ -36,28 +29,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check optional GitHub Actions Preview credential
-        id: preview_access
+      - name: Require CI-only Preview credential
         shell: bash
         run: |
-          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "CI-only Preview credential is available; value remains redacted."
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Hosted browser acceptance is skipped here; the protected Preview is tested through the isolated UAT runner. No deployment protection is disabled."
+          if [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            echo "::error::VERCEL_AUTOMATION_BYPASS_SECRET is required; hosted Auth acceptance cannot be reported as PASS."
+            exit 1
           fi
-      - name: Require CI-only Preview credential for hosted acceptance
-        if: steps.preview_access.outputs.available != 'true'
-        run: |
-          echo "::error::VERCEL_AUTOMATION_BYPASS_SECRET is required; hosted Auth acceptance cannot be reported as PASS when the protected Preview test is skipped."
-          exit 1
-
+          echo "CI-only Preview credential is available; value remains redacted."
       - name: Install Playwright and Chromium
-        if: steps.preview_access.outputs.available == 'true'
         run: |
           npm install --no-save --package-lock=false playwright@1.57.0
           npx playwright install --with-deps chromium
       - name: Run preflight rejection and safe UI acceptance against isolated UAT Preview
-        if: steps.preview_access.outputs.available == 'true'
         run: node scripts/persistent-auth-uat-preview-smoke.mjs

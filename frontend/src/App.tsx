@@ -327,7 +327,7 @@ function IdentityLinkRequired({ message, onSignOut }: { message: string; onSignO
     setBootstrapBusy(true);
     setBootstrapMessage('');
     try {
-      const result: any = await postPublic('/auth/bootstrap-first-admin', {});
+      const result: any = await post('/auth/bootstrap-first-admin', {});
       if (result?.error) throw new Error(result.error.message || 'Bootstrap belum dapat diselesaikan.');
       setBootstrapMessage('Admin UAT berhasil diaktifkan. Memuat ulang sesi PKE…');
       window.location.assign('/');

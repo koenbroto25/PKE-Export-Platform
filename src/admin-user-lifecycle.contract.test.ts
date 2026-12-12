@@ -87,7 +87,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("provider: 'google'");
     expect(APP).toContain("callbackURL: window.location.origin + '/bootstrap-admin/complete'");
     expect(APP).toContain("BootstrapFirstAdminCompletion");
-    expect(APP).toContain("pendingEmail !== sessionEmail");
+    expect(APP).toContain("sessionEmail !== pendingEmail");
     expect(APP).toContain("for (let attempt = 0; attempt < 20; attempt += 1)");
     expect(APP).toContain("/auth/bootstrap-first-admin");
     expect(APP).not.toContain("authClient.signUp.email");

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.34 — OTP-free Auth onboarding remediation and release gate
+# Master Implementation Plan Rev3.35 — OTP-free Auth remediation, CI evidence and Preview synchronization blocker
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.34 (12 December 2026 — three stale Auth UI contract assertions remediated; positive Auth lifecycle remains gated pending hosted UAT proof)  
+**Revision:** 3.35 (12 December 2026 — stale Auth UI contracts corrected; Preview runtime confirmed behind main; hosted positive Auth lifecycle remains gated)  
 
 **Tanggal dokumen:** 12 December 2026  
 
@@ -17525,3 +17525,8 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 
 
 **Follow-up execution note — 12 December 2026:** The next Unit Tests run exposed one further stale assertion, expecting the obsolete UI label `Selesaikan bootstrap Admin PKE`. The current OTP-free UI correctly uses `Selesaikan bootstrap Admin UAT`; the obsolete duplicate assertion was removed in commit `8c11034a6f3d8ecb8713af24d2b02e9f557c80bc`. This is a test/UI naming mismatch, not a reason to restore OTP. Await the run triggered by this commit before declaring the unit suite green.
+
+
+**Hosted Preview synchronization blocker — 12 December 2026:** Persistent Auth UAT Preview run #58 executed against the fixed alias `pke-export-platform-git-main-apphubsite.vercel.app` and still failed to find the current UI heading `Aktivasi Admin UAT tanpa OTP`. Read-only Vercel deployment inspection resolves that alias to READY deployment `dpl_FL1EB5NteWc3zAe4r36wkJZAEDjh`, whose deployed Git commit is `737e3567dbaa7e36137ce29581b386ffc5af9938` (message: `fix(auth): allow isolated UAT bootstrap without an existing session`), which predates the current OTP-free UI remediation commits. Therefore this is a stale Preview artifact/runtime synchronization blocker, not proof that the current source UI is wrong. Do not alter the smoke test to accept the stale UI and do not bypass this acceptance gate. Resolution: after Vercel quota/approval permits, produce a Preview deployment from the current `main` commit and rerun hosted acceptance against that deployment. No deployment was initiated in this session.
+
+**Latest verification in progress at ledger update:** Unit Tests run #5204 had passed offline security/unit test stage and continued through backend build, backend typecheck and Docker build; frontend typecheck was also completed successfully. Final run conclusion is pending and must be recorded only after completion. Dependency Audit run #3551 passed. Persistent Auth UAT Preview run #58 failed on the stale Preview heading as described above. Isolated Database Acceptance run #183 was pending at the time of this note.

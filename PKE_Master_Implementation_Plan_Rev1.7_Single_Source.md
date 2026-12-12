@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.33 — OTP-free Auth onboarding remediation and release gate
+# Master Implementation Plan Rev3.34 — OTP-free Auth onboarding remediation and release gate
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.33 (12 December 2026 — OTP-free onboarding selected; latest CI failures identified and remediation committed; positive Auth lifecycle remains gated pending hosted UAT proof)  
+**Revision:** 3.34 (12 December 2026 — three stale Auth UI contract assertions remediated; positive Auth lifecycle remains gated pending hosted UAT proof)  
 
 **Tanggal dokumen:** 12 December 2026  
 
@@ -17522,3 +17522,6 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 **Observed isolated UAT database state at audit time:** 25 PKE users; 0 Neon Auth users; 0 Neon Auth sessions; 0 verification rows; 0 webhook receipts; 0 linked PKE users. This confirms the identity lifecycle has not yet been demonstrated end-to-end. Keep this as a release blocker until positive Auth acceptance evidence exists.
 
 **Next execution gate:** wait for CI on the two remediation commits; inspect the latest Unit Tests and Persistent Auth UAT Preview logs; then proceed to positive isolated Auth UAT only if the negative preflight and environment isolation checks pass. Do not promote to Vercel Production while any Auth acceptance gate remains unresolved.
+
+
+**Follow-up execution note — 12 December 2026:** The next Unit Tests run exposed one further stale assertion, expecting the obsolete UI label `Selesaikan bootstrap Admin PKE`. The current OTP-free UI correctly uses `Selesaikan bootstrap Admin UAT`; the obsolete duplicate assertion was removed in commit `8c11034a6f3d8ecb8713af24d2b02e9f557c80bc`. This is a test/UI naming mismatch, not a reason to restore OTP. Await the run triggered by this commit before declaring the unit suite green.

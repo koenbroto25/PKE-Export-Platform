@@ -142,6 +142,22 @@ export const authClient = {
       try { return await neonClient.signIn.email({ email, password }); }
       catch (e: any) { return { data: null, error: { message: safeAuthMessage(e, 'Login tidak berhasil. Periksa kredensial Anda.') } }; }
     },
+    social: async (args: { provider: string; callbackURL: string }) => {
+      if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Login OAuth tidak tersedia dalam Manual Trial Mode.' } };
+      const { neonClient } = getNeon();
+      const client: any = neonClient as any;
+      if (typeof client.signIn?.social !== 'function') {
+        return { data: null, error: { message: 'Login OAuth tidak tersedia pada SDK Neon Auth ini.' } };
+      }
+      try {
+        return await client.signIn.social({
+          provider: String(args.provider || '').trim(),
+          callbackURL: args.callbackURL,
+        });
+      } catch (e: any) {
+        return { data: null, error: { message: safeAuthMessage(e, 'Login Google tidak dapat dimulai.') } };
+      }
+    },
     manualTrial: manualTrialLogin,
   },
   signOut: async () => {

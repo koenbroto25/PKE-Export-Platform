@@ -126,11 +126,13 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(FIRST_ADMIN_BOOTSTRAP_137).not.toContain("SET is_active = true");
   });
 
-  it("fails hosted Auth acceptance closed when the protected Preview bypass credential is missing", () => {
-    expect(PREVIEW_AUTH_WORKFLOW).toContain("Require CI-only Preview credential for hosted acceptance");
-    expect(PREVIEW_AUTH_WORKFLOW).toContain("steps.preview_access.outputs.available != 'true'");
+  it("runs hosted Auth acceptance manually and fails closed when the protected Preview bypass credential is missing", () => {
+    expect(PREVIEW_AUTH_WORKFLOW).toContain("workflow_dispatch:");
+    expect(PREVIEW_AUTH_WORKFLOW).toContain("VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}");
+    expect(PREVIEW_AUTH_WORKFLOW).toContain("- name: Require CI-only Preview credential");
     expect(PREVIEW_AUTH_WORKFLOW).toMatch(/VERCEL_AUTOMATION_BYPASS_SECRET is required/);
     expect(PREVIEW_AUTH_WORKFLOW).toMatch(/exit 1/);
+    expect(PREVIEW_AUTH_WORKFLOW).not.toContain("steps.preview_access.outputs.available");
   });
 
   it("preflights unprovisioned addresses without calling Neon Auth sign-up", () => {

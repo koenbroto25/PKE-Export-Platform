@@ -140,6 +140,37 @@ async function verifyTestJwt(token: string): Promise<{ sub: string } | null> {
   }
 }
 
+/**
+ * Verifies a Neon Auth bearer token before the first PKE identity link exists.
+ * Unlike requireAuth, this deliberately does not resolve a PKE user; the caller
+ * must bind the verified JWT subject to the pending identity inside a guarded
+ * database function.
+ */
+export async function verifyNeonAuthSessionToken(token: string): Promise<string | null> {
+  if (!token || token.length > 16384) return null;
+  try {
+    const { jwks, issuer, isTest } = getNeonJwks();
+    let subject: unknown;
+    if (isTest) {
+      const verified = await verifyTestJwt(token);
+      subject = verified?.sub;
+    } else {
+      const verified = await jwtVerify(token, jwks, {
+        issuer,
+        algorithms: ["EdDSA"],
+        clockTolerance: 5,
+      });
+      if (typeof verified.payload.exp !== "number" || verified.payload.exp <= Math.floor(Date.now() / 1000)) {
+        return null;
+      }
+      subject = verified.payload.sub;
+    }
+    return typeof subject === "string" && UUID_PATTERN.test(subject) ? subject : null;
+  } catch {
+    return null;
+  }
+}
+
 function readBearerToken(req: Request): string | null {
   const value = req.header("authorization");
   if (!value) return null;

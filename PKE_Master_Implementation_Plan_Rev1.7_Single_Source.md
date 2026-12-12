@@ -17409,3 +17409,54 @@ Owner approved adding a general in-app guide and role-specific guidance on each 
 
 
 **Follow-up verification — 12 December 2026:** GitHub Actions run `48929314360` (Unit Tests, push) reached successful completion for frontend typecheck (step 35) and frontend production build (step 36); backend build/typecheck and Docker build also completed successfully. Browser acceptance (step 38) was still in progress and private object-storage round-trip (step 39) was pending at the last inspection, so the overall workflow is not yet PASS. Role guide coverage audit found 1 missing dashboard role (`contract_manager`); added its role-specific purpose, routine, and authority boundaries in commit `db240fff9788590bd643dd07652413d68c88a2f9`. Re-run/confirm CI against this latest commit before release. No Vercel deployment or Production promotion performed.
+
+---
+
+## A75. 2026-12-12 — Marathon audit: Admin-managed accounts, Neon Auth and backtest evidence
+
+### Verified repository and CI state
+- Target branch: `main`; audited HEAD before this record: `5673edcb0e5748ad000e23810c5376b057191b72`.
+- Unit Tests workflow run `48929558966` / #5193: **SUCCESS**. Its completed job includes offline security/unit tests, connected P22 export lifecycle backtest, backend build, backend API typecheck, Docker image build, frontend typecheck/build, loopback Manual Trial browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence run `48929558978` / #3540: **SUCCESS**.
+- These are verified automated CI/backtest results for the audited HEAD. They do not prove persistent Neon Auth activation, real mailbox delivery, or a production deployment.
+
+### Admin account-management implementation: corrected audit finding
+- The previous audit statement that no Admin account-management UI existed was incorrect. `AccessPage` in `frontend/src/App.tsx` contains the Admin account provisioning workflow, user directory, global status controls, password-reset request, project membership controls, and PM appointment flow.
+- The existing account-creation path calls `POST /api/v1/admin/users/provision`, then `authClient.admin.createUser({ role: 'user' })`, waits for the signed `user.created` webhook to link the identity, activates the PKE account, and requests a password-reset email.
+- Global PKE user creation deliberately starts with `viewer`; this is an identity/account shell, not the user's final Project role. PM appointment is a separate Admin action; project role staffing remains governed by the PM workflow. This separation must be retained.
+- The existing frontend invokes Neon Auth Admin SDK from the browser. Neon documentation states that Admin API methods require an authenticated Neon Auth identity with the provider-level `admin` role. PKE Platform Admin authorization and Neon Auth provider-admin authorization are distinct. The isolated UAT currently has no Neon Auth users, so this prerequisite has not been exercised. Do not solve this by granting a second PKE Platform Admin or by assigning provider-admin to ordinary PKE users.
+
+### Isolated Neon UAT snapshot — read-only
+- Project `purple-base-63944903`; branch `br-silent-shadow-b3oyv0t0` (`pke-persistent-auth-uat-20261208`); database `neondb`.
+- PKE `public.users`: 25 rows; 2 Admin-role rows (one active, one inactive), all 25 have `neon_auth_user_id IS NULL`. Synthetic role fixtures exist across PM, finance, buyer, supplier, transporter, warehouse, and other roles.
+- Neon Auth `neon_auth.user`: 0; `session`: 0; `verification`: 0; webhook receipt rows: 0.
+- Neon Auth config: email/password sign-up enabled; email verification required using OTP; auto sign-in after verification enabled; shared Neon SMTP sender; webhook enabled for `user.before_create` and `user.created`.
+- The current UAT acceptance script is a negative-path check against an unprovisioned `example.test` address. It does not create a successful provisioned user, does not prove OTP delivery, and does not exercise persistent login.
+- Because UAT has no Auth identity/session, the Admin account-creation UI cannot yet be exercised through a real authenticated Platform Admin session. The Admin SDK's provider-role prerequisite is therefore unresolved in live UAT.
+
+### Disposition and remaining gates
+| Gate | Status | Evidence / reason |
+|---|---|---|
+| Unit/security regression on audited HEAD | PASS | Workflow #5193 SUCCESS |
+| P22 export lifecycle backtest | PASS | Explicit completed CI step in #5193 |
+| Backend/frontend builds and typechecks | PASS | Explicit completed CI steps in #5193 |
+| Manual Trial browser acceptance | PASS | Loopback browser acceptance step in #5193 |
+| Private storage round-trip | PASS | Real PUT/HEAD/GET checksum step in #5193 |
+| Dependency audit workflow | PASS | Workflow #3540 SUCCESS |
+| Admin UI and API source presence | IMPLEMENTED | `AccessPage`, protected Admin endpoints, migration 038 and lifecycle contract tests |
+| Admin SDK authorization in persistent UAT | NOT VERIFIED | Neon Auth UAT has zero users; provider Admin role prerequisite not established |
+| Positive Admin provisioning and identity linking | NOT VERIFIED | No successful authenticated Admin create-user flow or signed receipt in UAT |
+| OTP send, mailbox receipt and OTP verification | NOT VERIFIED | No verification rows or delivery evidence |
+| Password setup, first login and persistent session | NOT VERIFIED | No Neon Auth user/session |
+| Role dashboard after activation | NOT VERIFIED | No activated Auth identity |
+| Production release | NOT AUTHORIZED / NOT PERFORMED | No Vercel deploy or Production promotion in this workstream |
+
+### Required safe closure sequence
+1. Establish the single existing Platform Admin identity in isolated UAT through the supported verified-email bootstrap; do not create another PKE Admin.
+2. Grant provider-level Neon Auth Admin capability only to that same owner-controlled identity if required by the Admin SDK; preserve PKE's own singleton Platform Admin invariant and verify the role mapping.
+3. Exercise the actual Admin UI to provision one disposable, owner-controlled test mailbox account. Do not use `example.test` for positive delivery.
+4. Verify OTP delivery, mailbox receipt, OTP validation, identity linking, activation, password setup, login, session persistence and correct role/project scope. Do not infer delivery from HTTP 200 or a queued/reset request.
+5. Run the full regression, P22 export lifecycle backtest, Manual Trial browser acceptance, storage acceptance, and dependency audit against the resulting commit; record exact run IDs and outcomes.
+6. Keep Production DB and Vercel Production unchanged until separately authorized.
+
+**A75 decision:** automated regression/backtest and build gates are PASS on the audited HEAD. Persistent Auth onboarding and OTP lifecycle are still NOT VERIFIED because the isolated Auth branch has no user, session, verification, or webhook receipt. No claim of 100% UAT closure or Production readiness is made.

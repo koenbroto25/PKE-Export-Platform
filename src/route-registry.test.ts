@@ -394,5 +394,14 @@ describe("API route registry (regression)", () => {
     expect(INDEX_SRC).toContain("pm.user_id = $1::uuid");
     expect(INDEX_SRC).toContain("pm.is_active = true");
   });
+
+  it("does not register duplicate literal HTTP method/path handlers in the canonical TypeScript API", () => {
+    const keys = registerRoutes(INDEX_SRC)
+      .filter((route) => route.method !== "USE")
+      .map((route) => `${route.method} ${route.path}`);
+    const duplicates = keys.filter((key, index) => keys.indexOf(key) !== index);
+    expect(duplicates).toEqual([]);
+  });
+
 });
 

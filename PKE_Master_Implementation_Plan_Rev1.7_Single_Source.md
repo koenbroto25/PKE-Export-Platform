@@ -17836,3 +17836,19 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 - UAT negative signed webhook callback: **PASS** from run #12.
 - Positive hosted Admin signup, OTP delivery/verification, signed `user.created` receipt, session-bound bootstrap, fresh login/logout and role authorization: **HOLD** until a Preview built from current `main` is tested with the real mailbox.
 - No Vercel deployment/promotion and no Production DB/Auth writes were performed in this checkpoint.
+
+
+### Rev3.45 — Persistent Auth UAT live-state checkpoint (14 Desember 2026)
+
+Read-only count query on isolated branch pke-persistent-auth-uat-20261208 confirms the positive hosted flow has not yet begun:
+- Neon Auth users: **0**.
+- Active Neon Auth sessions: **0**.
+- Signed provider webhook receipts: **0**.
+- Pending unlinked PKE Admin candidates: **1**.
+- Active linked PKE Admin accounts: **0**.
+
+This is consistent with the earlier negative-only webhook acceptance: the denied synthetic registration did not create an identity, session, or receipt. The pending Admin candidate remains available for the controlled positive UAT. No account, receipt, session, or Production record was created or modified by this query.
+
+**Release gate remains unchanged:** obtain a Preview deployment built from the current main, then perform the real mailbox OTP signup/verification and prove user.created receipt, identity link, session-bound first-Admin bootstrap, fresh login/logout, and role authorization. Do not infer any of those outcomes from the negative webhook test or static SQL checks.
+
+**Documentation commit:** 8fcde86668f3eaf144414a47750061973868c01d. The preceding code/documentation checkpoint 61c9f8f6 has Unit Tests #5270 and Dependency Audit #3617 SUCCESS. No workflow run/status has yet been returned for the new documentation-only commit; code is unchanged by this roadmap append.

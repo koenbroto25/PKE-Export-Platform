@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.39 — Production P17/Auth verification and compiled API acceptance
+# Master Implementation Plan Rev3.40 — CI, browser trial and compiled API acceptance verified
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.39 (14 December 2026 — Production P17/Auth verification and compiled API acceptance)  
+**Revision:** 3.40 (14 December 2026 — CI, browser trial and compiled API acceptance verified)  
 
 **Tanggal dokumen:** 14 December 2026  
 
@@ -17733,3 +17733,16 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 **Coverage disposition:** 128 test files dipanggil oleh `npm test`. Empat integration test lain dijalankan secara terpisah atau memerlukan target eksplisit. Tes read-only Production dan UAT yang memerlukan credential/target khusus tidak dipaksa masuk ke default CI; file placeholder/legacy JS duplicate tidak dihitung sebagai coverage bisnis. 
 
 **Release disposition:** `HOLD` sampai browser Manual Trial dan acceptance terbaru selesai PASS serta login baru + OTP email + session persisten + webhook hosted teramati pada deployment Preview/Production yang sesuai commit. Tidak ada deployment/promosi Vercel yang dilakukan dalam audit ini.
+
+
+### CI final checkpoint — 14 Desember 2026
+
+- **Unit Tests run 5257** pada commit `e9760865f8a3f5d4d0ef26b95478ba51da166e55`: **SUCCESS**. Rinciannya: 128/128 test files, 1.112/1.112 tests; backend build, API typecheck, production Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, dan Neon private object storage PUT/HEAD/GET checksum round-trip seluruhnya PASS.
+- **Dependency Audit Evidence run 3604** pada commit yang sama: **SUCCESS**.
+- **PKE Isolated Database Acceptance run 200**: **SUCCESS** terhadap compiled API artifact; provisioner, Migration 126–131 pada `pke_acceptance`, compile API, dan real HTTP/RLS smoke semuanya PASS.
+- **PKE Isolated Database Acceptance run 207** pada commit `e9760865f8a3f5d4d0ef26b95478ba51da166e55`: masih berjalan pada saat checkpoint ini; langkah provisioner, migration 126–131, dan compile artifact telah PASS, sedangkan real HTTP/RLS smoke belum selesai. Tidak boleh disamakan dengan run 200 yang sudah PASS.
+- Unit Tests run 5258 untuk commit dokumentasi terbaru juga sedang berjalan; jangan klaim hasil akhir sampai statusnya terminal.
+
+**Status operasional terbaru:** P17 Production catalog gate telah terverifikasi memenuhi seluruh kondisi; Neon Auth memiliki satu identitas PKE Admin verified/linked, tetapi seluruh session record yang teramati sudah expired. Browser Manual Trial lokal dan object storage round-trip telah PASS; hosted sign-in OTP dan pembuatan session baru belum dibuktikan pada percobaan terbaru.
+
+**Disposition:** `HOLD` hanya untuk hosted Auth sign-in/OTP/session evidence dan isolated acceptance run 207 yang belum selesai. Tidak ada Vercel deployment/promotion, tidak ada migrasi atau penulisan ke database operasional `neondb`.

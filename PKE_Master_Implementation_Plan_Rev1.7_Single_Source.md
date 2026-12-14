@@ -17809,3 +17809,30 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 - **Dependency Audit run 3615** pada commit yang sama: **SUCCESS**.
 - Jadi commit `77954ffd` memiliki bukti lengkap offline regression + isolated compiled-API HTTP/RLS acceptance. Commit dokumentasi Rev3.42 memicu ulang Unit Tests run 5269 dan Dependency Audit run 3616; keduanya diperiksa terpisah dan tidak boleh menggantikan bukti #5268/#3615 untuk source commit `77954ffd`.
 - Hosted positive Auth flow tetap `HOLD`: Vercel alias masih pada commit `737e356`, sedangkan tidak ada deployment untuk commit `77954ffd`. Tidak ada Vercel deployment/promotion selama sesi audit.
+
+
+### Rev3.44 — CI #5270 final, Production/UAT migration isolation and bootstrap boundary audit (14 Desember 2026)
+
+**Latest CI for documentation commit `61c9f8f6c177d586c9c430134ca659db078da700`:**
+- Unit Tests run `5270` (`49305382619`): **SUCCESS**; job `unit` completed successfully.
+- Dependency Audit Evidence run `3617` (`49305382655`): **SUCCESS**.
+- This closes the previously pending CI checkpoint; no failed or in-progress job remains in those two runs.
+
+**Read-only Neon migration ledger reconciliation:**
+- Production/default branch `br-damp-shape-b3xlh4nr`: latest ledger entry is ID `94`, file `131_field_capture_operational_write_rls_alignment.sql`; no migration numbered 132 or later is recorded on Production.
+- Persistent Auth UAT branch `br-silent-shadow-b3oyv0t0`: ledger records migrations 132–141, including provider event receipts, webhook dispatch restrictions, first-Admin lifecycle corrections, and the session-bound bootstrap. All corresponding UAT migration records inspected are marked `applied`.
+- The repository labels these Auth/bootstrap migrations as isolated-UAT work; Migration 141 explicitly says UAT-only. Production being at 131 is therefore an intentional environment boundary, not evidence of a failed Production migration sequence.
+- No migration was applied, reverted, or otherwise written to either branch during this reconciliation. Production ledger inspection was SELECT-only.
+
+**Bootstrap route and database boundary inspection:**
+- Current `src/index.ts` first-Admin bootstrap endpoint is gated to the exact UAT Preview environment, UAT feature flag, `main` ref, and expected UAT Neon Auth host.
+- The route requires a Bearer session token, verifies the Neon Auth session, derives the subject from the verified token (not browser-supplied identity data), and calls `pke_bootstrap_first_neon_auth_admin($1::uuid)`.
+- Migration 141 binds the database bootstrap to that authenticated subject and checks verified/non-banned provider identity, matching pending PKE Admin, signed `user.created` receipt, and an independent active Admin approver. Runtime EXECUTE is granted to the UUID-bound function, not the retired no-argument function.
+- Static boundary review is positive; it does not replace the still-pending live positive hosted OTP/session UAT.
+
+**Disposition:**
+- CI regression + dependency audit: **PASS**.
+- Production/UAT migration separation: **PASS / intentional**; do not apply migrations 132–141 to Production as a batch.
+- UAT negative signed webhook callback: **PASS** from run #12.
+- Positive hosted Admin signup, OTP delivery/verification, signed `user.created` receipt, session-bound bootstrap, fresh login/logout and role authorization: **HOLD** until a Preview built from current `main` is tested with the real mailbox.
+- No Vercel deployment/promotion and no Production DB/Auth writes were performed in this checkpoint.

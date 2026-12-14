@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.46 — audit remediation integrated on main; CI verification pending
+# Master Implementation Plan Rev3.47 — PM transfer UUID regression corrected; CI verification pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.46 (15 December 2026 — repository audit remediation integrated; CI verification pending)  
+**Revision:** 3.47 (15 December 2026 — PM transfer UUID validation fully corrected; CI verification pending)  
 
 **Tanggal dokumen:** 14 December 2026  
 
@@ -17882,3 +17882,19 @@ This is consistent with the earlier negative-only webhook acceptance: the denied
 6. Do not promote a Vercel deployment or mutate Neon Production as part of this code remediation.
 
 **Disposition:** The previously prepared large-file patch is now applied to `main`. The roadmap revision is updated to reflect the actual repository state. Release readiness remains **NOT READY / HOLD** pending CI and outstanding database, hosted-auth, and business-workflow gates.
+
+
+---
+
+### Rev3.47 — PM transfer UUID regression follow-up (15 December 2026)
+
+**Repository checkpoint:** `main` commit `93fabfd367347a290f7fab9b2bf4689dfb9ae619`, following Rev3.46.
+
+**CI finding and correction:**
+- Unit Tests run `5276` for source commit `b2b6116890cfd77bd4634117a2507306163d1ad6` failed: 128 test files passed, 1 failed; 1,121 tests passed, 1 failed.
+- The failing regression exposed a second occurrence of the same malformed UUID character class in the `userId` validation of `POST /api/v1/admin/projects/:projectId/pm-transfer`. The first remediation corrected `projectId` but had left `userId` using `[0-9]{3}`.
+- Commit `93fabfd367347a290f7fab9b2bf4689dfb9ae619` corrects the remaining `userId` pattern to `[0-9a-f]{3}`. Both project and user UUID validations now use hexadecimal character classes.
+- Dependency Audit Evidence run `3623` for the preceding source commit completed **SUCCESS**.
+- A new GitHub Actions run for `93fabfd` was not yet returned at the time of this update. No PASS claim is made for the corrected source commit until fresh CI evidence is available.
+
+**Disposition:** BA-02 source correction is now applied to both UUID inputs. Release readiness remains **HOLD** pending fresh CI, isolated acceptance completion, and previously recorded Auth/database/business-workflow gates.

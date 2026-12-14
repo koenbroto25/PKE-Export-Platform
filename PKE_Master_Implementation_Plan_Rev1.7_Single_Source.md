@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.48 — Production state reconciled; shipment and audit APIs remediated
+# Master Implementation Plan Rev3.49 — CI fully verified for latest code; isolated acceptance retry awaits owner approval
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.48 (15 December 2026 — live Production ledger/Auth/RLS reconciled; shipment creation and durable export audit added)  
+**Revision:** 3.49 (15 December 2026 — Unit Tests and dependency audit PASS on latest code; isolated acceptance retry owner-gated)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -17958,3 +17958,22 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 6. Keep Vercel deployment/promotion and all writes to Production `neondb` on HOLD unless explicitly authorized.
 
 **Disposition:** Production schema and identity state are more complete than the earlier uploaded audit implied. The source-code gaps around shipment creation and durable export audit have been addressed. The platform remains **NOT RELEASE-READY / HOLD** because the isolated acceptance retry path, real interactive Auth session, historical migration provenance, report worker, and remaining finance/business workflows are not all proven complete.
+
+
+---
+
+### Rev3.49 — Final CI confirmation and acceptance retry gate (15 December 2026)
+
+**Latest code verification:**
+- Unit Tests #5288 (run `49340173580`, code commit `5d3096bcd44edab03ef971fe9617eb8f6a67c9be`): **SUCCESS** — 129 test files, 1,123 tests passed.
+- The same run completed backend build, backend typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip successfully.
+- Dependency Audit Evidence #3635 (run `49340173456`, same code commit): **SUCCESS**.
+- Current `main` is `a17f46cfa82a0858249c4aba18fedbb7d1e7f2bc`; the commits after `5d3096b` are documentation/manifest updates only. No runtime source changed after the successful Unit Tests run.
+- Vercel deployment lookup for both code commit `5d3096b` and documentation checkpoint `a17f46c` returned zero deployments. No deployment/promotion was triggered.
+
+**Acceptance retry status:**
+- The only failed assertion in isolated Acceptance #213 was corrected in `5d3096b`: compare the database numeric quantity as a number rather than requiring PostgreSQL to serialize it as the exact string `125` (the database correctly returned `125.00`).
+- The corrected integration test includes the shipment code replay and conflict assertions, but has not been rerun. The acceptance workflow is now manual-only and defaults to `confirm_acceptance_database=false`.
+- Do not dispatch Acceptance #214 until the owner explicitly authorizes the isolated `pke_acceptance` database write/test. This database is separate from business database `neondb`, but it resides on the same existing Production branch and retains synthetic `SD-` acceptance fixtures.
+
+**Disposition:** Latest unit/build/browser/storage CI and dependency audit are **PASS**. Release remains **HOLD** solely until the owner-authorized isolated acceptance rerun, live Admin session verification, authentic migration 029–035 source recovery, and the remaining report/finance business workflows are completed and evidenced.

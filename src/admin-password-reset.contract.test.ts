@@ -15,7 +15,8 @@ describe("Admin password reset contract (Rev 5.7 closure checks)", () => {
   it("resolves target by app user id and requires linked active neon_auth_user_id", () => {
     const i = INDEX_SRC.indexOf('/api/v1/admin/users/:id/password-reset');
     const block = INDEX_SRC.slice(i, i + 3000);
-    expect(block).toContain("WHERE id = $1::uuid");
+    expect(block).toContain("public.pke_admin_get_user($1::uuid)");
+    expect(block).toContain("[targetId]");
     expect(block).toContain("neon_auth_user_id");
     expect(block).toContain("NEON_IDENTITY_NOT_LINKED");
     expect(block).toContain("USER_INACTIVE");

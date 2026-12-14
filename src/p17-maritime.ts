@@ -32,9 +32,9 @@ const validateSimulationGraph=(g:any):boolean=>{
 };
 
 export function registerP17MaritimeRoutes(app:Express,d:D){
- // Migration 110 is present in the recorded Production ledger, but its AIS RLS policy set
- // does not satisfy the runtime's complete Project-scoped review contract. Keep P17 protected
- // routes fail-closed until every policy predicate below is independently verified.
+ // Migration 110a's Project-scope corrective policies are recorded as applied in Production.
+ // Keep P17 protected routes fail-closed unless this live runtime gate confirms every protected
+ // table RLS policy, canonical permission function/trigger, and exact AIS policy predicate below.
  const p17WriteReleaseGate:RequestHandler=async(req,res,next)=>{
   const path=req.path||"";
   const mutating=["POST","PUT","PATCH","DELETE"].includes(req.method);

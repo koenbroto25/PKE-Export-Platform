@@ -1,7 +1,7 @@
 import crypto, { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
-import app, { ensureRuntimeReady } from "../index.ts";
+import app, { ensureRuntimeReady } from "../index.js";
 import { createTestJwt } from "../auth.js";
 import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue.ts";
 

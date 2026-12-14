@@ -108,16 +108,13 @@ describe("isolated acceptance database provisioning safety contract", () => {
     expect(roleAllowlistManifest.owner_approval.status).toBe("approved");
   });
 
-  it("runs isolated acceptance on relevant main changes and only manually when explicitly confirmed", () => {
+  it("provisions isolated acceptance only after explicit manual owner confirmation", () => {
     expect(workflow).toContain("workflow_dispatch:");
     expect(workflow).toContain("confirm_acceptance_database");
-    expect(workflow).toContain("inputs.confirm_acceptance_database == true");
-    expect(workflow).toMatch(/branches:\s+- main/);
-    expect(workflow).toMatch(/paths:\s+- "src\/\*\*"/);
-    expect(workflow).toContain('      - "api/**"');
-    expect(workflow).toContain('      - "migrations/**"');
-    expect(workflow).toContain('      - "scripts/test-db/**"');
-    expect(workflow).toContain("github.event_name == 'push'");
+    expect(workflow).toContain("if: inputs.confirm_acceptance_database == true");
+    expect(workflow).toContain("default: false");
+    expect(workflow).not.toMatch(/^\s{2}push:/m);
+    expect(workflow).not.toContain("github.event_name == 'push'");
     expect(workflow).toContain("cancel-in-progress: false");
     expect(workflow).not.toMatch(/^\s{2}pull_request:/m);
     expect(workflow).toContain("PKE_ACCEPTANCE_SOURCE_DATABASE_URL");

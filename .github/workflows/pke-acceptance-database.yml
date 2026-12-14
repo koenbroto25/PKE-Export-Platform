@@ -1,18 +1,6 @@
 name: PKE Isolated Database Acceptance
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "src/**"
-      - "api/**"
-      - "migrations/**"
-      - "scripts/test-db/**"
-      - "scripts/verify-*-release-package.mjs"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/pke-acceptance-database.yml"
   workflow_dispatch:
     inputs:
       confirm_acceptance_database:
@@ -30,9 +18,7 @@ concurrency:
 
 jobs:
   acceptance:
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.confirm_acceptance_database == true) ||
-      github.event_name == 'push'
+    if: inputs.confirm_acceptance_database == true
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

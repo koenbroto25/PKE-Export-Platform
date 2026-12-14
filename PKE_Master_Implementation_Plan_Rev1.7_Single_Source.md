@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.43 — isolated compiled API acceptance and CI fully verified
+# Master Implementation Plan Rev3.46 — audit remediation integrated on main; CI verification pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.43 (14 December 2026 — isolated compiled API acceptance and CI fully verified)  
+**Revision:** 3.46 (15 December 2026 — repository audit remediation integrated; CI verification pending)  
 
 **Tanggal dokumen:** 14 December 2026  
 
@@ -17852,3 +17852,33 @@ This is consistent with the earlier negative-only webhook acceptance: the denied
 **Release gate remains unchanged:** obtain a Preview deployment built from the current main, then perform the real mailbox OTP signup/verification and prove user.created receipt, identity link, session-bound first-Admin bootstrap, fresh login/logout, and role authorization. Do not infer any of those outcomes from the negative webhook test or static SQL checks.
 
 **Documentation commit:** 8fcde86668f3eaf144414a47750061973868c01d. The preceding code/documentation checkpoint 61c9f8f6 has Unit Tests #5270 and Dependency Audit #3617 SUCCESS. No workflow run/status has yet been returned for the new documentation-only commit; code is unchanged by this roadmap append.
+
+
+---
+
+### Rev3.46 — Independent audit remediation applied to main (15 December 2026)
+
+**Repository checkpoint:** `main` commit `b2b6116890cfd77bd4634117a2507306163d1ad6`, parent `b83bb97955783f2447a2eea7c0230364e9b98a39`.
+
+**Code changes now present in the repository (not merely prepared as a patch):**
+- `src/index.ts`: corrected the PM-transfer project UUID validation pattern from `[0-9]{3}` to `[0-9a-f]{3}`.
+- `frontend/src/App.tsx`: passed `manualTrialMode={manualTrialRequested}` into `PMProject360`, enabling the demo-only panels only in Manual Trial; also gated Supplier synthetic explanatory copy so production wording no longer implies the synthetic dataset is active.
+- `scripts/migrate.mjs`: imports and invokes `guardProductionApply(migrationsDir, "Production")` before either generic `apply` or `baseline` mutation.
+- The guard module and its seven contract tests were added in the preceding commit `8f613c0665bf65a04bd7d37cd3252da22b55acfd`; the test remains included in the root `npm test` command.
+
+**Safety boundary:** These commits changed repository files only. No Neon connection/query/migration, no Production or UAT data mutation, no Vercel deployment/promotion, and no branch creation were performed.
+
+**CI evidence for this source commit:**
+- Unit Tests run `5276` (GitHub Actions run `49335045565`): **IN PROGRESS** at the time of this documentation update.
+- Dependency Audit Evidence run `3623` (GitHub Actions run `49335045454`): **IN PROGRESS** at the time of this documentation update.
+- Therefore, no PASS claim is made for this commit until both runs reach a terminal successful conclusion. Typecheck/build results for this exact commit are not yet independently established.
+
+**Remaining verification and release blockers:**
+1. Wait for and inspect both GitHub Actions runs for commit `b2b6116890cfd77bd4634117a2507306163d1ad6`; fix any failure and rerun on `main`.
+2. Verify the migration guard's behavior through the actual generic migration runner's dry-run and controlled unit/contract coverage. Do not run `apply` or `baseline` against any database.
+3. Reconcile canonical migration sources and manifests (including the previously identified 029–035 source gaps/mismatches) using repository evidence only; do not reconstruct or apply SQL without owner approval.
+4. Keep hosted Neon Auth positive-flow acceptance on HOLD until a permitted Preview is available and the real mailbox/session flow can be tested. Do not repeat speculative OTP work.
+5. Complete the still-partial shipment creation, finance posting/reconciliation, and reporting/audit workflows only after scope and data ownership are confirmed.
+6. Do not promote a Vercel deployment or mutate Neon Production as part of this code remediation.
+
+**Disposition:** The previously prepared large-file patch is now applied to `main`. The roadmap revision is updated to reflect the actual repository state. Release readiness remains **NOT READY / HOLD** pending CI and outstanding database, hosted-auth, and business-workflow gates.

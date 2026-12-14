@@ -21,7 +21,7 @@ const stages = [
   { name:'Shipment & Voyage', key:'voyage', page:'maritime-operations', description:'Vessel/voyage, shipment status, and independent source confirmation.', link:'/maritime-operations' },
   { name:'Finance & Settlement', key:'finance', page:'finance', description:'Budget, obligations, cash planning, FX, AP/AR, and settlement evidence.', link:'/finance' },
 ];
-export default function PMProject360({ project, sources, projectId, freshness, allowedPages, progressSummary, progressLoading, progressError, progressAuthorized = true }: { project?: Row; sources: Record<string,SourceBlock>; projectId: string; freshness?: string | null; allowedPages: string[]; progressSummary?: Row | null; progressLoading?: boolean; progressError?: string | null; progressAuthorized?: boolean }) {
+export default function PMProject360({ project, sources, projectId, freshness, allowedPages, progressSummary, progressLoading, progressError, progressAuthorized = true, manualTrialMode = false }: { project?: Row; sources: Record<string,SourceBlock>; projectId: string; freshness?: string | null; allowedPages: string[]; progressSummary?: Row | null; progressLoading?: boolean; progressError?: string | null; progressAuthorized?: boolean; manualTrialMode?: boolean }) {
   const sourceRows = (key:string) => sources[key]?.rows || [];
   const sourceVerified = (key:string) => Boolean(sources[key] && !sources[key].loading && !sources[key].error && sources[key].authorized!==false && sources[key].available!==false && sources[key].payloadValid!==false && Array.isArray(sources[key].rows));
   const safeSourceCount = (key:string, rows:Row[]) => sourceVerified(key) ? rows.length : '—';
@@ -83,8 +83,8 @@ export default function PMProject360({ project, sources, projectId, freshness, a
         return <article className="ux-stage" key={stage.key}><h3>{stage.name}</h3><UXStateBadge state={state} label={stateLabel}/><p>{stage.description}</p><div className="ux-stage-meta">{source?.loading?'Loading source…':source?.error?'Source error':sourceVerified(sourceKey)?'Records: '+source.rows!.length:'No verified source'}</div>{canOpen(stage.page) ? <Link className="ux-action-link" to={stage.link}>Open workspace →</Link> : <span className="ux-stage-meta">Workspace access not granted</span>}</article>;
       })}</div>
     </UXPanel>
-    <CrossProcessDependencyPanel projectId={projectId} allowedPages={allowedPages} />
-    <KnowledgeReviewQueuePanel />
+    {manualTrialMode && <CrossProcessDependencyPanel projectId={projectId} allowedPages={allowedPages} />}
+    {manualTrialMode && <KnowledgeReviewQueuePanel />}
     <UXPanel title="Evidence snapshot" subtitle="Counts are source records only; no quality, quantity, release, or settlement conclusion is made from counts.">
       <div className="ux-metric-grid">{evidenceSummary.map(x=><UXMetric key={x.key} label={x.label} value={x.count} detail="Records found" state={metricState(x.key)}/>)}</div>
       <div className="pm-evidence-chart"><div className="pm-evidence-chart-heading"><strong>Volume evidence per domain</strong><span>Jumlah record terverifikasi; bukan progress atau readiness</span></div>

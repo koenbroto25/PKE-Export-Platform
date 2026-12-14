@@ -24,4 +24,12 @@ describe("PM Project 360 dependency panel integration contract",()=>{
   expect(panel).toContain("canOpen(d.to)");
   expect(styles).toContain(".ux-dependency-provenance");
  });
+ it("gates synthetic demo panels behind manualTrialMode in production PM Project 360 (regression for F-01/F-02)",()=>{
+  // Both CrossProcessDependencyPanel and KnowledgeReviewQueuePanel use synthetic
+  // demo data. They must only render when manualTrialMode is true, so production
+  // users never see fabricated evidence or review-queue items.
+  expect(project360).toContain("manualTrialMode");
+  expect(project360).toContain("{manualTrialMode && <CrossProcessDependencyPanel");
+  expect(project360).toContain("{manualTrialMode && <KnowledgeReviewQueuePanel");
+ });
 });

@@ -1,4 +1,4 @@
--- Migration 135: keep the original first-Admin provisioning approval pending
+-- Migration 137: keep the original first-Admin provisioning approval pending
 -- until pke_bootstrap_first_neon_auth_admin() activates the verified Neon Auth Admin.
 -- UAT-only; do not apply to Production without separate owner approval.
 

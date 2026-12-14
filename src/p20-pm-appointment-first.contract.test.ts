@@ -108,4 +108,15 @@ describe("P20 appointment-first PM workflow contract",()=>{
     expect((migration.match(/^COMMIT;$/gm)||[]).length).toBe(1);
     expect(migration).not.toMatch(/^\s*(DROP TABLE|DROP SCHEMA|TRUNCATE)\b/im);
   });
+  it("pm-transfer UUID validation accepts hex letters in all UUID groups (regression for BA-02)",()=>{
+    // The pm-transfer route must use the canonical RFC 4122 UUID regex that allows
+    // hex letters (a-f) in every group, not a restricted [0-9]-only group.
+    const transferRouteIdx = api.indexOf('pm-transfer');
+    const transferSection = api.slice(transferRouteIdx, transferRouteIdx + 600);
+    // Must NOT contain the broken pattern [0-9]{3} which rejects valid UUIDs like
+    // 550e8400-e29b-4a73-a1ff-446655440000 (hex 'a','f' in groups 3-4)
+    expect(transferSection).not.toMatch(/\[0-9\]\{3\}/);
+    // Must contain the canonical hex pattern [0-9a-f]{3}
+    expect(transferSection).toMatch(/\[0-9a-f\]\{3\}/);
+  });
 });

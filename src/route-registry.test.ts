@@ -229,6 +229,39 @@ describe("API route registry (regression)", () => {
     expect(duplicates).toEqual([]);
   });
 
+  it("allows only explicit health, signed webhook and UAT bootstrap routes before global API authentication", () => {
+    const authMount = INDEX_SRC.indexOf('app.use("/api/v1", async (req: express.Request, res: express.Response, next: express.NextFunction) => {');
+    expect(authMount).toBeGreaterThan(0);
+    const preAuthRoutes = registerRoutes(INDEX_SRC.slice(0, authMount))
+      .filter((route) => route.path.startsWith("/api/v1") && route.method !== "USE")
+      .map((route) => `${route.method} ${route.path}`)
+      .sort();
+    expect(preAuthRoutes).toEqual([
+      "GET /api/v1/admin/provisioning/status",
+      "GET /api/v1/auth/bootstrap-first-admin/pending-email",
+      "GET /api/v1/health",
+      "GET /api/v1/health/live",
+      "POST /api/v1/admin/provisioning/reconcile",
+      "POST /api/v1/auth/bootstrap-first-admin",
+      "POST /api/v1/auth/bootstrap-first-admin/check-email",
+      "POST /api/v1/webhooks/neon-auth",
+    ].sort());
+
+    expect(INDEX_SRC).toContain('app.get("/api/v1/admin/provisioning/status", (req: express.Request, _res: express.Response, next: express.NextFunction) => { req.db = pool; next(); }, requireAuth, requireAdmin');
+    expect(INDEX_SRC).toContain('app.post("/api/v1/admin/provisioning/reconcile", (req: express.Request, _res: express.Response, next: express.NextFunction) => { req.db = pool; next(); }, requireAuth, requireAdmin');
+    const webhookStart = INDEX_SRC.indexOf('app.post("/api/v1/webhooks/neon-auth"');
+    const webhookEnd = INDEX_SRC.indexOf('app.get("/api/v1/admin/provisioning/status"', webhookStart);
+    expect(INDEX_SRC.slice(webhookStart, webhookEnd)).toContain("verifyNeonAuthWebhook");
+
+    const bootstrapStart = INDEX_SRC.indexOf('app.get("/api/v1/auth/bootstrap-first-admin/pending-email"');
+    const bootstrapEnd = INDEX_SRC.indexOf('app.post("/api/v1/admin/provisioning/reconcile"', bootstrapStart);
+    const bootstrap = INDEX_SRC.slice(bootstrapStart, bootstrapEnd);
+    expect(bootstrap).toContain('process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
+    expect(bootstrap).toContain('process.env.VERCEL_ENV === "preview"');
+    expect(bootstrap).toContain('process.env.VERCEL_GIT_COMMIT_REF === "main"');
+    expect(bootstrap).toContain("ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech");
+  });
+
   it("keeps the three required /api/v1 middleware mounts (auth + RLS transaction + phase schema gates)", () => {
     const mounts = registerRoutes(INDEX_SRC).filter((r) => r.method === "USE" && r.path === "/api/v1");
     expect(mounts).toHaveLength(3);

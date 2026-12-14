@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.41 — Neon Auth UAT webhook permission repair and negative callback verified
+# Master Implementation Plan Rev3.42 — API auth boundary and Neon Auth UAT webhook hardening verified
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.41 (14 December 2026 — Neon Auth UAT webhook permission repair and negative callback verified)  
+**Revision:** 3.42 (14 December 2026 — API auth boundary and Neon Auth UAT webhook hardening verified)  
 
 **Tanggal dokumen:** 14 December 2026  
 
@@ -17778,3 +17778,25 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 **CI checkpoint terkait:** Unit Tests run `5265` dan Dependency Audit run `3612` dipicu setelah perubahan UAT; dependency audit selesai SUCCESS. Unit Tests masih menjalankan loopback Manual Trial browser pada checkpoint ini. Status final wajib diperiksa sebelum menyatakan keseluruhan CI PASS.
 
 **Disposition:** Negative webhook security path `PASS`; positive hosted activation/OTP/session tetap `HOLD`.
+
+
+### API pre-auth allowlist, CI checkpoint and Vercel Preview alignment (14 Desember 2026)
+
+**API authentication boundary:**
+- Source inventory saat ini memuat 254 route registration literal pada `src/index.ts`.
+- `app.use("/api/v1", ...requireAuth...)` dipasang sebelum seluruh route operasional utama, disusul middleware transaksi RLS dan phase-schema release gate.
+- Route registry test kini membatasi route yang boleh didefinisikan sebelum global auth middleware menjadi allowlist eksplisit: health/live, health, signed Neon Auth webhook, dan tiga endpoint bootstrap Admin khusus UAT; dua endpoint Admin provisioning yang berada sebelum middleware global wajib tetap memiliki `requireAuth, requireAdmin` pada level route.
+- Tes ini lulus di Unit Tests run `5268`; dengan demikian penambahan endpoint baru sebelum middleware auth akan menggagalkan CI kecuali ditambahkan secara sadar ke allowlist dan guard yang sesuai.
+
+**CI pada commit `77954ffd3c52fc9815b92b0cc3b49258fc5a4f48`:**
+- Unit Tests run `5268`: **128/128 test files PASS; 1,113/1,113 tests PASS**.
+- Backend build, API typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, dan Neon private storage round-trip seluruhnya PASS.
+- Dependency Audit Evidence run `3615`: SUCCESS.
+- PKE Isolated Database Acceptance run `208`: provision database `pke_acceptance`, migrations 126–131, dan API artifact compile telah PASS; HTTP/RLS smoke test masih berjalan pada checkpoint ini. Jangan mengklaim acceptance #208 terminal PASS sampai workflow selesai.
+
+**Vercel Preview alignment — read-only inspection:**
+- Alias `pke-export-platform-git-main-apphubsite.vercel.app` masih menunjuk ke deployment READY commit `737e3567dbaa7e36137ce29581b386ffc5af9938`, bukan commit `main` yang sedang diuji.
+- Pencarian deployment Vercel untuk commit `77954ffd3c52fc9815b92b0cc3b49258fc5a4f48` menghasilkan **0 deployment**.
+- Tidak ada deployment Vercel yang dibuat atau dipromosikan selama audit. Hosted positive Auth UAT tidak boleh dinyatakan lulus dari Preview lama; harus menunggu Preview yang dibangun dari commit source yang sesuai, kemudian pengujian OTP dan sesi nyata.
+
+**Disposition terbaru:** Unit/security regression dan API pre-auth boundary `PASS`; negative Neon Auth webhook path `PASS`; isolated HTTP/RLS acceptance #208 masih berjalan; positive hosted OTP/session `HOLD` karena belum ada Preview Vercel yang sesuai commit saat ini.

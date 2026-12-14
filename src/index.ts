@@ -6940,7 +6940,8 @@ app.post("/api/v1/projects/:projectId/shipments", requireAuth, async (req: expre
   const voyageId = body.voyageId == null || body.voyageId === "" ? null : String(body.voyageId).trim().toLowerCase();
   const pksSiteId = body.pksSiteId == null || body.pksSiteId === "" ? null : String(body.pksSiteId).trim().toLowerCase();
   let destinationPortId = body.destinationPortId == null || body.destinationPortId === "" ? null : String(body.destinationPortId).trim().toLowerCase();
-  const contractReference = body.contractReference == null || body.contractReference === "" ? null : String(body.contractReference).trim();
+  const contractReferenceValid = body.contractReference == null || body.contractReference === "" || typeof body.contractReference === "string";
+  const contractReference = typeof body.contractReference === "string" ? body.contractReference.trim() || null : null;
   const parseTimestamp = (value: unknown): { valid: boolean; iso: string | null } => {
     if (value == null || value === "") return { valid: true, iso: null };
     if (typeof value !== "string") return { valid: false, iso: null };
@@ -6957,6 +6958,7 @@ app.post("/api/v1/projects/:projectId/shipments", requireAuth, async (req: expre
       (voyageId !== null && !uuidPattern.test(voyageId)) ||
       (pksSiteId !== null && !uuidPattern.test(pksSiteId)) ||
       (destinationPortId !== null && !uuidPattern.test(destinationPortId)) ||
+      !contractReferenceValid ||
       (contractReference !== null && contractReference.length > 160) ||
       !departure.valid || !arrival.valid) {
     return res.status(400).json({
@@ -6980,6 +6982,8 @@ app.post("/api/v1/projects/:projectId/shipments", requireAuth, async (req: expre
     (prior.planned_arrival_at ? new Date(prior.planned_arrival_at).toISOString() : null) === plannedArrivalAt &&
     String(prior.contract_reference || "") === String(contractReference || "");
 
+  let resolvedPlannedDepartureAt = departure.iso;
+  let resolvedPlannedArrivalAt = arrival.iso;
   try {
     const { rows: projectRows } = await req.db.query(
       "SELECT id FROM projects WHERE id = $1::uuid AND is_active = true",
@@ -7022,9 +7026,9 @@ app.post("/api/v1/projects/:projectId/shipments", requireAuth, async (req: expre
       if (rows.length !== 1) return res.status(400).json({ error: "Destination port must be active and verified.", code: "INVALID_DESTINATION_PORT" });
     }
 
-    const plannedDepartureAt = departure.iso || (voyage?.planned_departure_at ? new Date(voyage.planned_departure_at).toISOString() : null);
-    const plannedArrivalAt = arrival.iso || (voyage?.planned_arrival_at ? new Date(voyage.planned_arrival_at).toISOString() : null);
-    if (plannedDepartureAt && plannedArrivalAt && Date.parse(plannedArrivalAt) <= Date.parse(plannedDepartureAt)) {
+    resolvedPlannedDepartureAt = departure.iso || (voyage?.planned_departure_at ? new Date(voyage.planned_departure_at).toISOString() : null);
+    resolvedPlannedArrivalAt = arrival.iso || (voyage?.planned_arrival_at ? new Date(voyage.planned_arrival_at).toISOString() : null);
+    if (resolvedPlannedDepartureAt && resolvedPlannedArrivalAt && Date.parse(resolvedPlannedArrivalAt) <= Date.parse(resolvedPlannedDepartureAt)) {
       return res.status(400).json({ error: "Voyage schedule has an invalid arrival/departure order.", code: "INVALID_VOYAGE_DATES" });
     }
 
@@ -7033,7 +7037,7 @@ app.post("/api/v1/projects/:projectId/shipments", requireAuth, async (req: expre
       [shipmentCode],
     );
     if (existing.length > 0) {
-      if (sameShipmentRequest(existing[0], plannedDepartureAt, plannedArrivalAt)) {
+      if (sameShipmentRequest(existing[0], resolvedPlannedDepartureAt, resolvedPlannedArrivalAt)) {
         return res.status(200).json({ shipment: existing[0], idempotentReplay: true });
       }
       return res.status(409).json({ error: "Shipment code has already been used for a different shipment.", code: "SHIPMENT_CODE_CONFLICT" });
@@ -7047,13 +7051,13 @@ app.post("/api/v1/projects/:projectId/shipments", requireAuth, async (req: expre
                $7::uuid, $8::timestamptz, $9::timestamptz, $10::text, now(), now())
        RETURNING *`,
       [projectId, voyageId, pksSiteId, quantity, shipmentCode, unitCode, destinationPortId,
-       plannedDepartureAt, plannedArrivalAt, contractReference],
+       resolvedPlannedDepartureAt, resolvedPlannedArrivalAt, contractReference],
     );
     return res.status(201).json({ shipment: rows[0], idempotentReplay: false });
   } catch (error: any) {
     if (error?.code === "23505") {
       const { rows } = await req.db.query("SELECT * FROM shipments WHERE shipment_code = $1::text LIMIT 1", [shipmentCode]);
-      if (rows.length === 1 && sameShipmentRequest(rows[0], departure.iso, arrival.iso)) {
+      if (rows.length === 1 && sameShipmentRequest(rows[0], resolvedPlannedDepartureAt, resolvedPlannedArrivalAt)) {
         return res.status(200).json({ shipment: rows[0], idempotentReplay: true });
       }
       return res.status(409).json({ error: "Shipment code has already been used.", code: "SHIPMENT_CODE_CONFLICT" });

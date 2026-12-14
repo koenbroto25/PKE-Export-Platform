@@ -2,12 +2,8 @@ name: Neon Auth UAT Negative Signed Webhook Acceptance
 
 # This test calls the live isolated Neon Auth UAT endpoint with a synthetic,
 # unprovisioned address. The callback must reject it before account creation.
+# Live Neon Auth UAT test is manual-only; a regression could create a synthetic Auth account.
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/neon-auth-uat-webhook-acceptance.yml"
-      - "scripts/neon-auth-uat-webhook-acceptance.mjs"
   workflow_dispatch:
 
 permissions:

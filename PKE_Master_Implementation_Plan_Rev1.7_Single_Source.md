@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.38 — API artifact parity and route registry hardening
+# Master Implementation Plan Rev3.39 — Production P17/Auth verification and compiled API acceptance
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.38 (14 December 2026 — API artifact parity and route registry hardening)  
+**Revision:** 3.39 (14 December 2026 — Production P17/Auth verification and compiled API acceptance)  
 
 **Tanggal dokumen:** 14 December 2026  
 
@@ -17701,3 +17701,35 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 - **Scope tetap:** tidak ada deployment Vercel, promosi Production, perubahan Neon Auth, migrasi Production, atau perubahan data operasional `neondb`. Workflow isolated acceptance yang dipicu perubahan source sebelumnya memakai database khusus `pke_acceptance`, bukan database operasional `neondb`.
 
 **Remaining release gates:** final CI run termasuk browser Manual Trial; isolated DB acceptance run #198 yang masih antre; hosted email verification + signed webhook + identity link + persistent session pada Preview yang sesuai commit; dan audit matrix HTTP/RLS menyeluruh untuk seluruh route/role/project scope. Release disposition tetap `HOLD`.
+
+
+### Audit independen — Production P17/Auth state dan penguatan acceptance (14 Desember 2026)
+
+**Production database — read-only verification (tidak ada DDL/DML):**
+- Migration `110_p17d_vessel_position_runtime_rls_fix.sql` tercatat `applied` (ledger id 71); Migration `110a_p17d_legacy_position_project_scope.sql` tercatat `applied` (ledger id 85, 6 Desember 2026).
+- Menggunakan role runtime `app_runtime_secure`, pemeriksaan yang sama dengan gate P17 di source menghasilkan **40/40 protected tables ditemukan, 40/40 RLS aktif, 0 unsafe/missing policy**.
+- Role runtime juga dapat melihat hasil katalog yang diperlukan gate: **4/4 permission guard functions**, **2/2 allowlist guard triggers**, dan masing-masing **1/1** untuk policy Admin pending SELECT, Admin review UPDATE, Project review SELECT, serta legacy `pke_scope_select` Project-scoped. Dengan demikian, syarat katalog yang diuji P17 runtime gate terpenuhi pada Production saat audit ini. Ini bukan pengganti browser/API hosted UAT, tetapi menutup dugaan bahwa Migration 110a belum diaplikasikan.
+- Komentar stale pada `src/p17-maritime.ts` diperbaiki agar mencerminkan Migration 110a yang sudah tercatat applied; gate tetap fail-closed jika pemeriksaan live berikutnya gagal.
+
+**Production Neon Auth — read-only verification:**
+- Email/password aktif; public sign-up nonaktif (sesuai pola Admin provisioning); email verification wajib dan OTP dipakai saat sign-in; verify-on-sign-in aktif; auto sign-in after verification aktif; revoke sessions on password reset aktif.
+- Webhook aktif untuk event `user.created`; trusted origin yang terdaftar hanya domain Production PKE; tidak ada OAuth provider yang dikonfigurasi. Aplikasi tidak membutuhkan Google OAuth untuk konfigurasi saat ini.
+- Database saat audit menunjukkan 1 verified/unbanned Neon Auth user, 1 active verified PKE Admin identity link, 0 orphaned PKE links, dan 0 Neon Auth users yang belum tertaut ke PKE. Ada 4 session record, tetapi **4/4 sudah expired** saat query dilakukan. Ini membuktikan identity link aktif dan konsisten, bukan sesi login yang masih hidup atau keberhasilan pengiriman OTP pada percobaan baru. Hosted login/OTP tetap harus diuji melalui browser/email aktual.
+
+**Perubahan kode dan tes yang sudah masuk ke `main`:**
+- Menambahkan pemeriksaan duplikasi method/path route literal pada `src/route-registry.test.ts`.
+- Menghapus entri test ganda dari script `npm test`.
+- Mengubah urutan build Vercel menjadi compile API TypeScript dahulu, baru menjalankan `npm test`; workflow Unit Tests juga meng-emit API artifact sebelum suite dijalankan.
+- Acceptance integration sekarang mengimpor `src/index.js` hasil compile, bukan `src/index.ts`; workflow isolated acceptance menjalankan `npx tsc -p api/tsconfig.json` sebelum tes HTTP. Ini menutup gap utama: tes acceptance sekarang menjalankan Express app dari artefak JS yang dipakai serverless entrypoint.
+- Memasukkan sembilan tes yang sebelumnya tidak dipanggil oleh `npm test`: Admin password reset, MFA deferral, Manual Trial mode/release guard, Migration 071 AP match, P17 runtime release gate, P17-B port network, serta dua preflight guard test. Kontrak lama diperbarui mengikuti implementasi saat ini; test P17-D lama yang mengasumsikan endpoint review-queue nonaktif diganti dengan tes gate/route yang sesuai source terkini.
+- Kontrak P20 yang bergantung pada komentar P17 diselaraskan dengan status Migration 110a.
+
+**CI / acceptance evidence:**
+- Unit Tests run `5255` pada commit `544275f0e3e701c4e4f77fcbe6d833554906515e`: **128/128 test files PASS; 1,112/1,112 tests PASS**. Backend build, API typecheck, Docker build, frontend typecheck dan frontend build juga PASS. Browser Manual Trial masih berjalan pada checkpoint ini.
+- Dependency Audit Evidence run `3604` pada commit `e9760865f8a3f5d4d0ef26b95478ba51da166e55`: PASS.
+- Isolated Database Acceptance run `200` pada commit `553c9b395f64da3a84c2df38d075e432a7e17567`: PASS. Workflow memprovision database `pke_acceptance` yang terpisah pada endpoint/branch Production, menerapkan migration 126–131 hanya pada database acceptance tersebut, meng-emit API JS, lalu menjalankan real HTTP/RLS smoke test terhadap artefak hasil compile. Tidak ada migration atau data operasional yang ditulis ke database `neondb`.
+- Run acceptance terbaru `207` dan Unit Tests terbaru `5257` masih berjalan pada checkpoint ini. Jangan mengklaim keduanya final sebelum status terminal diperiksa.
+
+**Coverage disposition:** 128 test files dipanggil oleh `npm test`. Empat integration test lain dijalankan secara terpisah atau memerlukan target eksplisit. Tes read-only Production dan UAT yang memerlukan credential/target khusus tidak dipaksa masuk ke default CI; file placeholder/legacy JS duplicate tidak dihitung sebagai coverage bisnis. 
+
+**Release disposition:** `HOLD` sampai browser Manual Trial dan acceptance terbaru selesai PASS serta login baru + OTP email + session persisten + webhook hosted teramati pada deployment Preview/Production yang sesuai commit. Tidak ada deployment/promosi Vercel yang dilakukan dalam audit ini.

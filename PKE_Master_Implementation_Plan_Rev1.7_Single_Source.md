@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.47 — PM transfer UUID regression corrected; CI verification pending
+# Master Implementation Plan Rev3.48 — Production state reconciled; shipment and audit APIs remediated
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.47 (15 December 2026 — PM transfer UUID validation fully corrected; CI verification pending)  
+**Revision:** 3.48 (15 December 2026 — live Production ledger/Auth/RLS reconciled; shipment creation and durable export audit added)  
 
-**Tanggal dokumen:** 14 December 2026  
+**Tanggal dokumen:** 15 December 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -17898,3 +17898,63 @@ This is consistent with the earlier negative-only webhook acceptance: the denied
 - A new GitHub Actions run for `93fabfd` was not yet returned at the time of this update. No PASS claim is made for the corrected source commit until fresh CI evidence is available.
 
 **Disposition:** BA-02 source correction is now applied to both UUID inputs. Release readiness remains **HOLD** pending fresh CI, isolated acceptance completion, and previously recorded Auth/database/business-workflow gates.
+
+
+---
+
+### Rev3.48 — Live Production reconciliation and API remediation (15 December 2026)
+
+**Repository checkpoint:** `main` source commit `5d3096bcd44edab03ef971fe9617eb8f6a67c9be`. The roadmap update is documentation-only; no Vercel deployment was created for this source commit.
+
+#### 1. Live Production state — SELECT-only inspection
+
+Target inspected: Neon project `purple-base-63944903`, existing Production branch `br-damp-shape-b3xlh4nr`, database `neondb`. No schema, migration, account, or business-data write was issued against `neondb`.
+
+- `public.migration_history`: 94 records, IDs 1–94; latest applied record is Migration 131 (`131_field_capture_operational_write_rls_alignment.sql`).
+- Public base tables: 184. RLS enabled on 182; FORCE RLS on 91.
+- The two public RLS-disabled exceptions are permission/reference catalogs: `pke_project_role_permission_allowlist` is SELECT-only for `app_runtime_secure` plus owner access; `pke_project_role_policy` is owner-only. No PUBLIC grants were observed for either.
+- Previously reported critical finance/audit tables are present in the live schema: `audit_events`, `payment_instructions`, `payment_instruction_approvals`, `payment_evidence`, `payment_verifications`, `payment_reconciliations`, `project_profitability`, `cost_obligations`, and `shipments`. Table presence does not mean each has a complete API/workflow.
+- Production Neon Auth configuration: email/password enabled, public sign-up disabled, email verification required, Auth webhook enabled for `user.created`, and no OAuth provider configured. Read-only counts show one Neon Auth user, one active PKE Admin, one linked verified identity, and zero active sessions. The Admin identity exists and is linked; a fresh interactive login/session has not been proven by this audit.
+- No `neon_auth_webhook_receipts` table exists in the Production database. The earlier finding that this table existed without RLS does not describe current Production. The identity-linking function records event context in approval/audit events and is idempotent for an already-linked identity; a separate durable provider-receipt table is not present in Production.
+- Nine critical finance/audit/shipment tables checked above are present; no table was created or modified by these queries.
+
+#### 2. Migration source reconciliation
+
+Added `migration_history_manifest_001_094.json`, a live ledger snapshot containing all 94 Production ledger records and their recorded SHA-256 values. This is a ledger snapshot only; it deliberately does not claim that the current repository SQL bytes match the historical hashes.
+
+- 87 ledger filenames have an exact-name SQL file in `migrations/`; their current SHA-256 values are **not independently verified** in this snapshot.
+- Five historical source files are missing: 029, 030, 031, 032, and 035.
+- Two historical filenames mismatch the available candidates: 033 and 034.
+- Recovery evidence explicitly labels the 029–035 candidates as reconstructed/review-only, not authentic source. Migration 033 is a cumulative parent/child catalog delta, not an isolated migration. Migration 035 has no executable source.
+- All seven are already recorded as applied in Production. **Do not replay them, rename candidates into `migrations/`, or fabricate authentic source.** Closure requires authoritative original SQL or a precise point-in-time recovery with independently verified checksums and isolated rehearsal.
+
+#### 3. Code changes applied to main
+
+- `POST /api/v1/projects/:projectId/shipments` added with `shipping.create` permission enforcement, positive quantity/unit validation, project-scoped Voyage validation, active Project PKS participation validation, active/verified destination-port validation, schedule ordering, pending initial status, and shipment-code idempotency/conflict handling.
+- `POST /api/v1/reports/export/audit` no longer returns a synthetic `status: recorded` response. It inserts a durable `report.export.audit_recorded` event into `audit_events`, including actor, Project, report type, format, row count, and outcome.
+- Shipment retry handling now compares Voyage-derived schedule timestamps as well as caller-supplied dates, including the concurrent unique-key conflict path.
+- Shipment input rejects non-string contract references instead of silently coercing arbitrary JSON values.
+- Migration header guard remains integrated before generic `apply` and `baseline` modes.
+- The isolated acceptance workflow no longer runs on every push to `main`. It now requires manual `workflow_dispatch` and explicit `confirm_acceptance_database=true`; default is false. A contract test enforces this. This prevents future code pushes from automatically provisioning the separate acceptance database.
+
+#### 4. Test evidence and one acceptance limitation
+
+- Unit Tests #5287 (run `49339472355`, source `768606f9`): **SUCCESS**, 129 test files and 1,123 tests passed; backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip completed successfully.
+- Dependency Audit Evidence #3634 (run `49339472361`, source `768606f9`): **SUCCESS**.
+- Dependency Audit Evidence #3635 (run `49340173456`, source `5d3096b`): **SUCCESS**.
+- Unit Tests #5288 (run `49340173580`, source `5d3096b`): in progress at the time of this roadmap update; no PASS claim is made for this latest test-only commit until terminal status is returned.
+- Isolated Database Acceptance #213 (run `49338707614`, source `1c9f869`): **FAILED 1 of 20 tests; 19 passed**. The new shipment API returned HTTP 201 and persisted `SD-SHIP-B8BE0F65` with quantity `125.00`, unit `MT`, status `pending`. The failure was the test expecting PostgreSQL numeric text `125` instead of `125.00`; the durable report-export audit test passed and its `audit_events` row was verified. Because the assertion stopped the shipment test before its retry/conflict assertions, shipment-code replay/conflict behavior is not yet integration-verified.
+- The strict numeric assertion was corrected in commit `5d3096b` to compare `Number(quantity)`. A second isolated acceptance run has **not** been started: it now requires explicit owner confirmation, because it provisions and writes synthetic `SD-` fixtures to the separate `pke_acceptance` database on the existing Production branch.
+- Run #213 did provision/use `pke_acceptance` on the existing Production branch. This is a separate database from `neondb`; the workflow copies schema/configuration only, excludes `neon_auth`, and creates isolated SD fixtures. `neondb` was not written by this work. No Neon branch was created.
+- Vercel deployment lookup for source commit `5d3096b` returned zero deployments. No deployment or promotion was performed.
+
+#### 5. Remaining release gates
+
+1. Owner must explicitly approve one manual run of `PKE Isolated Database Acceptance` with `confirm_acceptance_database=true` to verify the corrected numeric assertion plus shipment replay/conflict path. Do not restore automatic push-triggered database provisioning.
+2. Perform a real Admin email/password login and verify a fresh session/logout. The production identity is linked and email-verified, but no active session existed during read-only inspection. Do not change sign-up/OAuth settings merely to make the test pass.
+3. Recover authentic migration source 029–035 and verify all source hashes. Do not replay already-applied migrations.
+4. Complete the report scheduler's actual render/storage worker; queued runs must not be marked completed without a verified artifact.
+5. Complete project profitability and cost-obligation APIs/workflows, finance posting/reconciliation controls, and shipment UI integration. Payment execution remains intentionally out of scope/410 until separately authorized.
+6. Keep Vercel deployment/promotion and all writes to Production `neondb` on HOLD unless explicitly authorized.
+
+**Disposition:** Production schema and identity state are more complete than the earlier uploaded audit implied. The source-code gaps around shipment creation and durable export audit have been addressed. The platform remains **NOT RELEASE-READY / HOLD** because the isolated acceptance retry path, real interactive Auth session, historical migration provenance, report worker, and remaining finance/business workflows are not all proven complete.

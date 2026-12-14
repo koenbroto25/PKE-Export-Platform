@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/neon-auth-uat-webhook-acceptance.yml"
+      - "scripts/neon-auth-uat-webhook-acceptance.mjs"
   workflow_dispatch:
 
 permissions:

@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm ci --include=dev && npm --prefix frontend ci --include=dev",
-  "buildCommand": "node scripts/audit-dependencies.mjs && npm test && tsc -p api/tsconfig.json && npm run frontend:build",
+  "buildCommand": "node scripts/audit-dependencies.mjs && tsc -p api/tsconfig.json && npm test && npm run frontend:build",
   "outputDirectory": "frontend/dist",
   "routes": [
     {

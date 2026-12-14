@@ -1,11 +1,8 @@
-name: Neon Auth UAT Signed Webhook Acceptance
+name: Neon Auth UAT Negative Signed Webhook Acceptance
 
+# This test calls the live isolated Neon Auth UAT endpoint. Keep it manual-only:
+# a broken guard could create a synthetic Auth account and trigger verification mail.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/neon-auth-uat-webhook-acceptance.mjs"
-      - ".github/workflows/neon-auth-uat-webhook-acceptance.yml"
   workflow_dispatch:
 
 permissions:
@@ -17,7 +14,7 @@ concurrency:
 
 jobs:
   signed-webhook-acceptance:
-    name: Real Neon Auth callback against isolated UAT
+    name: Real negative user.before_create callback against isolated UAT
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:

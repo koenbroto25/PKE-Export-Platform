@@ -45,10 +45,10 @@ async function main() {
   try { signupBody = JSON.parse(responseText); }
   catch { throw new Error(`Neon Auth returned non-JSON sign-up response (HTTP ${signupResponse.status}).`); }
   assert(
-    signupResponse.ok &&
-      signupBody?.token === null &&
-      signupBody?.user?.email === email,
-    `Unexpected Neon Auth pre-verification response (HTTP ${signupResponse.status}); response: ${responseText.slice(0, 1200)}`,
+    signupResponse.status === 403 &&
+      !String(signupBody?.code || "").includes("MISSING_OR_NULL_ORIGIN") &&
+      !/invalid origin/i.test(String(signupBody?.message || signupBody?.error || "")),
+    `Expected the signed PKE pre-provisioning webhook to reject an unprovisioned synthetic account with HTTP 403; received HTTP ${signupResponse.status}. Response: ${responseText.slice(0, 800)}`,
   );
 
   console.log(JSON.stringify({
@@ -56,11 +56,12 @@ async function main() {
     checks: [
       "Neon Function UAT HTTPS health endpoint",
       "real Neon Auth sign-up request",
-      "signed webhook request round-trip with pre-session sign-up response; DB persistence and deny decision verified separately",
+      "signed user.before_create callback rejected the unprovisioned synthetic email with HTTP 403",
     ],
     runId,
     syntheticEmail: email,
     signupHttpStatus: signupResponse.status,
+    expectedWebhookBlock: true,
     receiver: "isolated Neon UAT Function",
     followUpEvidence: "Neon Function logs and UAT database state",
     branch: "main",

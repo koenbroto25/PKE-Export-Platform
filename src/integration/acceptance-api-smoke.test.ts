@@ -236,6 +236,50 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(portfolio.body.projects).toContainEqual(expect.objectContaining({ project_id: projectId, pm_user_id: pmPkeUserId }));
   });
 
+  it("creates a Project-scoped shipment with code-based idempotency through the real API and RLS", async () => {
+    const shipmentCode = "SD-SHIP-" + randomUUID().slice(0, 8).toUpperCase();
+    const payload = { shipmentCode, quantity: 125, unitCode: "MT", contractReference: "SD-ACCEPTANCE-CONTRACT" };
+    const created = await request(`/api/v1/projects/${projectId}/shipments`, authToken, { method: "POST", body: payload });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body.idempotentReplay).toBe(false);
+    expect(created.body.shipment).toMatchObject({
+      project_id: projectId, shipment_code: shipmentCode, quantity: "125", unit_code: "MT", status: "pending",
+    });
+    const replay = await request(`/api/v1/projects/${projectId}/shipments`, authToken, { method: "POST", body: payload });
+    expect(replay.status, JSON.stringify(replay.body)).toBe(200);
+    expect(replay.body.idempotentReplay).toBe(true);
+    expect(replay.body.shipment.id).toBe(created.body.shipment.id);
+    const conflict = await request(`/api/v1/projects/${projectId}/shipments`, authToken, {
+      method: "POST", body: { ...payload, quantity: 126 },
+    });
+    expect(conflict.status).toBe(409);
+    expect(conflict.body.code).toBe("SHIPMENT_CODE_CONFLICT");
+    const persisted = await owner.query(
+      "SELECT count(*)::int AS n FROM public.shipments WHERE id=$1::uuid AND project_id=$2::uuid",
+      [created.body.shipment.id, projectId],
+    );
+    expect(persisted.rows[0].n).toBe(1);
+  });
+
+  it("writes report export audit events to the durable audit_events table", async () => {
+    const result = await request("/api/v1/reports/export/audit", authToken, {
+      method: "POST",
+      body: { projectId, reportType: "projects", format: "csv", rowCount: 1, reason: "SD acceptance export audit" },
+    });
+    expect(result.status, JSON.stringify(result.body)).toBe(201);
+    expect(result.body.status).toBe("recorded");
+    const persisted = await owner.query(
+      "SELECT actor_user_id,action,target_type,project_id,metadata,outcome FROM public.audit_events WHERE id=$1::uuid",
+      [result.body.auditEventId],
+    );
+    expect(persisted.rowCount).toBe(1);
+    expect(persisted.rows[0]).toMatchObject({
+      actor_user_id: pkeUserId, action: "report.export.audit_recorded", target_type: "report_export",
+      project_id: projectId, outcome: "success",
+    });
+    expect(persisted.rows[0].metadata).toMatchObject({ reportType: "projects", format: "csv", rowCount: 1 });
+  });
+
   it("activates a canonical Project role using the runtime read-only permission allowlist", async () => {
     const privilege = await owner.query(
       "SELECT has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','SELECT') AS can_read, has_table_privilege('app_runtime_secure','public.pke_project_role_permission_allowlist','INSERT') AS can_insert",

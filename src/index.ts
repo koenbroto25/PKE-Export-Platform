@@ -5092,7 +5092,42 @@ app.get("/api/v1/notifications/providers", requireAuth, async (req: express.Requ
 
 // Export audit
 app.post("/api/v1/reports/export/audit", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
-  res.status(201).json({ status: "recorded", timestamp: new Date().toISOString() });
+  const body = req.body ?? {};
+  const projectId = body.projectId == null || body.projectId === "" ? null : String(body.projectId).trim().toLowerCase();
+  const targetId = body.targetId == null || body.targetId === "" ? null : String(body.targetId).trim().toLowerCase();
+  const reportType = typeof body.reportType === "string" ? body.reportType.trim() : "projects";
+  const format = typeof body.format === "string" ? body.format.trim().toLowerCase() : "csv";
+  const rowCount = body.rowCount == null ? null : Number(body.rowCount);
+  const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : null;
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if ((projectId !== null && !uuidPattern.test(projectId)) ||
+      (targetId !== null && !uuidPattern.test(targetId)) ||
+      !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(reportType) ||
+      !["csv", "xlsx", "pdf", "json"].includes(format) ||
+      (rowCount !== null && (!Number.isInteger(rowCount) || rowCount < 0 || rowCount > 1000000))) {
+    return res.status(400).json({ error: "Invalid report export audit metadata.", code: "INVALID_EXPORT_AUDIT_INPUT" });
+  }
+  const actorId = req.user?.id;
+  if (!actorId) return res.status(401).json({ error: "Authenticated principal required.", code: "AUTHENTICATION_REQUIRED" });
+  try {
+    if (projectId) {
+      const { rows: projectRows } = await req.db.query("SELECT id FROM projects WHERE id = $1::uuid", [projectId]);
+      if (projectRows.length !== 1) return res.status(404).json({ error: "Project not found.", code: "PROJECT_NOT_FOUND" });
+    }
+    const metadata = { reportType, format, rowCount, recordedBy: "reports.export.audit" };
+    const { rows } = await req.db.query(
+      `INSERT INTO audit_events
+        (actor_user_id, actor_type, actor_role, action, target_type, target_id, project_id,
+         source, reason, metadata, outcome, occurred_at, created_at)
+       VALUES ($1::uuid, 'user', $2::text, 'report.export.audit_recorded', 'report_export',
+               $3::uuid, $4::uuid, 'api', $5::text, $6::jsonb, 'success', now(), now())
+       RETURNING id, occurred_at`,
+      [actorId, req.user?.role || "admin", targetId, projectId, reason, JSON.stringify(metadata)],
+    );
+    return res.status(201).json({ status: "recorded", auditEventId: rows[0].id, timestamp: rows[0].occurred_at });
+  } catch {
+    return res.status(500).json(internalServerErrorPayload());
+  }
 });
 
 // ============================================
@@ -6891,6 +6926,141 @@ app.post("/api/v1/inventory-holds", requireAuth, async (req: express.Request, re
     res.status(201).json({ inventoryHold: rows[0] });
   } catch (error) {
     res.status(500).json({ error: "Failed to create inventory hold" });
+  }
+});
+
+// Project-scoped shipment creation. The shipment code is the client idempotency key.
+app.post("/api/v1/projects/:projectId/shipments", requireAuth, async (req: express.Request, res: express.Response) => {
+  const projectId = String(req.params.projectId || "").toLowerCase();
+  const body = req.body ?? {};
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const shipmentCode = typeof body.shipmentCode === "string" ? body.shipmentCode.trim().toUpperCase() : "";
+  const unitCode = typeof body.unitCode === "string" ? body.unitCode.trim().toUpperCase() : "";
+  const quantity = Number(body.quantity);
+  const voyageId = body.voyageId == null || body.voyageId === "" ? null : String(body.voyageId).trim().toLowerCase();
+  const pksSiteId = body.pksSiteId == null || body.pksSiteId === "" ? null : String(body.pksSiteId).trim().toLowerCase();
+  let destinationPortId = body.destinationPortId == null || body.destinationPortId === "" ? null : String(body.destinationPortId).trim().toLowerCase();
+  const contractReference = body.contractReference == null || body.contractReference === "" ? null : String(body.contractReference).trim();
+  const parseTimestamp = (value: unknown): { valid: boolean; iso: string | null } => {
+    if (value == null || value === "") return { valid: true, iso: null };
+    if (typeof value !== "string") return { valid: false, iso: null };
+    const parsed = new Date(value);
+    return Number.isFinite(parsed.getTime()) ? { valid: true, iso: parsed.toISOString() } : { valid: false, iso: null };
+  };
+  const departure = parseTimestamp(body.plannedDepartureAt);
+  const arrival = parseTimestamp(body.plannedArrivalAt);
+
+  if (!uuidPattern.test(projectId) ||
+      !/^[A-Z0-9][A-Z0-9._/-]{2,63}$/.test(shipmentCode) ||
+      !/^[A-Z0-9._-]{1,16}$/.test(unitCode) ||
+      !Number.isFinite(quantity) || quantity <= 0 ||
+      (voyageId !== null && !uuidPattern.test(voyageId)) ||
+      (pksSiteId !== null && !uuidPattern.test(pksSiteId)) ||
+      (destinationPortId !== null && !uuidPattern.test(destinationPortId)) ||
+      (contractReference !== null && contractReference.length > 160) ||
+      !departure.valid || !arrival.valid) {
+    return res.status(400).json({
+      error: "Valid shipmentCode, positive quantity, unitCode and valid optional Project references/dates are required.",
+      code: "INVALID_SHIPMENT_INPUT",
+    });
+  }
+  if (departure.iso && arrival.iso && Date.parse(arrival.iso) <= Date.parse(departure.iso)) {
+    return res.status(400).json({ error: "plannedArrivalAt must be later than plannedDepartureAt.", code: "INVALID_SHIPMENT_DATES" });
+  }
+  if (!(await requireProjectPermission(req, res, projectId, "shipping.create"))) return;
+
+  const sameShipmentRequest = (prior: any, plannedDepartureAt: string | null, plannedArrivalAt: string | null) =>
+    String(prior.project_id).toLowerCase() === projectId &&
+    String(prior.voyage_id || "").toLowerCase() === String(voyageId || "").toLowerCase() &&
+    String(prior.pks_site_id || "").toLowerCase() === String(pksSiteId || "").toLowerCase() &&
+    Number(prior.quantity) === quantity &&
+    String(prior.unit_code || "").toUpperCase() === unitCode &&
+    String(prior.destination_port_id || "").toLowerCase() === String(destinationPortId || "").toLowerCase() &&
+    (prior.planned_departure_at ? new Date(prior.planned_departure_at).toISOString() : null) === plannedDepartureAt &&
+    (prior.planned_arrival_at ? new Date(prior.planned_arrival_at).toISOString() : null) === plannedArrivalAt &&
+    String(prior.contract_reference || "") === String(contractReference || "");
+
+  try {
+    const { rows: projectRows } = await req.db.query(
+      "SELECT id FROM projects WHERE id = $1::uuid AND is_active = true",
+      [projectId],
+    );
+    if (projectRows.length !== 1) return res.status(404).json({ error: "Active Project not found.", code: "PROJECT_NOT_FOUND" });
+
+    let voyage: any = null;
+    if (voyageId) {
+      const { rows } = await req.db.query(
+        "SELECT id, project_id, destination_port_id, planned_departure_at, planned_arrival_at FROM voyages WHERE id = $1::uuid AND project_id = $2::uuid",
+        [voyageId, projectId],
+      );
+      if (rows.length !== 1) return res.status(400).json({ error: "Voyage does not belong to this Project.", code: "INVALID_VOYAGE" });
+      voyage = rows[0];
+      if (destinationPortId && voyage.destination_port_id && String(voyage.destination_port_id).toLowerCase() !== destinationPortId) {
+        return res.status(409).json({ error: "Destination port conflicts with the selected Voyage.", code: "VOYAGE_DESTINATION_MISMATCH" });
+      }
+      if (!destinationPortId && voyage.destination_port_id) destinationPortId = String(voyage.destination_port_id).toLowerCase();
+    }
+
+    if (pksSiteId) {
+      const { rows } = await req.db.query(
+        `SELECT s.id FROM pks_sites s
+          JOIN project_pks_site_participation p ON p.pks_site_id = s.id
+         WHERE s.id = $1::uuid AND s.is_active = true
+           AND p.project_id = $2::uuid AND p.status = 'active'
+           AND (p.effective_from IS NULL OR p.effective_from <= CURRENT_DATE)
+           AND (p.effective_to IS NULL OR p.effective_to >= CURRENT_DATE)`,
+        [pksSiteId, projectId],
+      );
+      if (rows.length !== 1) return res.status(400).json({ error: "PKS site must be active and participating in this Project.", code: "INVALID_PROJECT_PKS_SITE" });
+    }
+
+    if (destinationPortId) {
+      const { rows } = await req.db.query(
+        "SELECT id FROM ports WHERE id = $1::uuid AND is_active = true AND verification_status = 'verified'",
+        [destinationPortId],
+      );
+      if (rows.length !== 1) return res.status(400).json({ error: "Destination port must be active and verified.", code: "INVALID_DESTINATION_PORT" });
+    }
+
+    const plannedDepartureAt = departure.iso || (voyage?.planned_departure_at ? new Date(voyage.planned_departure_at).toISOString() : null);
+    const plannedArrivalAt = arrival.iso || (voyage?.planned_arrival_at ? new Date(voyage.planned_arrival_at).toISOString() : null);
+    if (plannedDepartureAt && plannedArrivalAt && Date.parse(plannedArrivalAt) <= Date.parse(plannedDepartureAt)) {
+      return res.status(400).json({ error: "Voyage schedule has an invalid arrival/departure order.", code: "INVALID_VOYAGE_DATES" });
+    }
+
+    const { rows: existing } = await req.db.query(
+      "SELECT * FROM shipments WHERE shipment_code = $1::text LIMIT 1",
+      [shipmentCode],
+    );
+    if (existing.length > 0) {
+      if (sameShipmentRequest(existing[0], plannedDepartureAt, plannedArrivalAt)) {
+        return res.status(200).json({ shipment: existing[0], idempotentReplay: true });
+      }
+      return res.status(409).json({ error: "Shipment code has already been used for a different shipment.", code: "SHIPMENT_CODE_CONFLICT" });
+    }
+
+    const { rows } = await req.db.query(
+      `INSERT INTO shipments
+        (project_id, voyage_id, pks_site_id, quantity, status, shipment_code, unit_code,
+         destination_port_id, planned_departure_at, planned_arrival_at, contract_reference, created_at, updated_at)
+       VALUES ($1::uuid, $2::uuid, $3::uuid, $4::numeric, 'pending', $5::text, $6::text,
+               $7::uuid, $8::timestamptz, $9::timestamptz, $10::text, now(), now())
+       RETURNING *`,
+      [projectId, voyageId, pksSiteId, quantity, shipmentCode, unitCode, destinationPortId,
+       plannedDepartureAt, plannedArrivalAt, contractReference],
+    );
+    return res.status(201).json({ shipment: rows[0], idempotentReplay: false });
+  } catch (error: any) {
+    if (error?.code === "23505") {
+      const { rows } = await req.db.query("SELECT * FROM shipments WHERE shipment_code = $1::text LIMIT 1", [shipmentCode]);
+      if (rows.length === 1 && sameShipmentRequest(rows[0], departure.iso, arrival.iso)) {
+        return res.status(200).json({ shipment: rows[0], idempotentReplay: true });
+      }
+      return res.status(409).json({ error: "Shipment code has already been used.", code: "SHIPMENT_CODE_CONFLICT" });
+    }
+    if (error?.code === "23503") return res.status(400).json({ error: "Invalid Project, Voyage, PKS site, or destination port reference.", code: "INVALID_SHIPMENT_REFERENCE" });
+    if (error?.code === "42501" || error?.code === "55000") return res.status(403).json({ error: "Shipment creation was rejected by the database permission guard.", code: "SHIPMENT_CREATE_FORBIDDEN" });
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 

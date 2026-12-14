@@ -84,5 +84,7 @@ jobs:
         run: node scripts/test-db/apply-acceptance-migration-130.mjs
       - name: Apply checksum-pinned Field Capture operational write RLS Migration 131 only to isolated acceptance database
         run: node scripts/test-db/apply-acceptance-migration-131.mjs
-      - name: Run isolated real API and RLS smoke tests
+      - name: Compile the serverless API artifact used by production entrypoint
+        run: npx tsc -p api/tsconfig.json
+      - name: Run isolated real API and RLS smoke tests against compiled artifact
         run: npm run test:acceptance

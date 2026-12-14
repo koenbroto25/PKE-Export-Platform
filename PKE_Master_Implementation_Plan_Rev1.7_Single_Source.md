@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.42 — API auth boundary and Neon Auth UAT webhook hardening verified
+# Master Implementation Plan Rev3.43 — isolated compiled API acceptance and CI fully verified
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.42 (14 December 2026 — API auth boundary and Neon Auth UAT webhook hardening verified)  
+**Revision:** 3.43 (14 December 2026 — isolated compiled API acceptance and CI fully verified)  
 
 **Tanggal dokumen:** 14 December 2026  
 
@@ -17800,3 +17800,12 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 - Tidak ada deployment Vercel yang dibuat atau dipromosikan selama audit. Hosted positive Auth UAT tidak boleh dinyatakan lulus dari Preview lama; harus menunggu Preview yang dibangun dari commit source yang sesuai, kemudian pengujian OTP dan sesi nyata.
 
 **Disposition terbaru:** Unit/security regression dan API pre-auth boundary `PASS`; negative Neon Auth webhook path `PASS`; isolated HTTP/RLS acceptance #208 masih berjalan; positive hosted OTP/session `HOLD` karena belum ada Preview Vercel yang sesuai commit saat ini.
+
+
+### Final status correction — Acceptance #208 and CI #5268 verified PASS (14 Desember 2026)
+
+- **PKE Isolated Database Acceptance run 208** pada commit `77954ffd3c52fc9815b92b0cc3b49258fc5a4f48`: **SUCCESS**. Migration 126–131 hanya diterapkan pada `pke_acceptance`; serverless API artifact dikompilasi; real HTTP/RLS smoke test terhadap artefak hasil compile lulus **18/18 tests**.
+- **Unit Tests run 5268** pada commit yang sama: **SUCCESS**, 128/128 test files dan 1,113/1,113 tests; termasuk pre-auth route allowlist, Manual Trial browser acceptance, backend/API/frontend builds, Docker build, dan storage round-trip.
+- **Dependency Audit run 3615** pada commit yang sama: **SUCCESS**.
+- Jadi commit `77954ffd` memiliki bukti lengkap offline regression + isolated compiled-API HTTP/RLS acceptance. Commit dokumentasi Rev3.42 memicu ulang Unit Tests run 5269 dan Dependency Audit run 3616; keduanya diperiksa terpisah dan tidak boleh menggantikan bukti #5268/#3615 untuk source commit `77954ffd`.
+- Hosted positive Auth flow tetap `HOLD`: Vercel alias masih pada commit `737e356`, sedangkan tidak ada deployment untuk commit `77954ffd`. Tidak ada Vercel deployment/promotion selama sesi audit.

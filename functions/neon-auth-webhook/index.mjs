@@ -3,6 +3,11 @@ import crypto from "node:crypto";
 import pg from "pg";
 
 const { Pool } = pg;
+
+const EXPECTED_UAT_BRANCH_ID = "br-silent-shadow-b3oyv0t0";
+if (process.env.NEON_BRANCH_ID !== EXPECTED_UAT_BRANCH_ID) {
+  throw new Error("PKE Neon Auth webhook is restricted to its isolated UAT branch.");
+}
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 5,

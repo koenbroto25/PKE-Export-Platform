@@ -243,8 +243,9 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     expect(created.body.idempotentReplay).toBe(false);
     expect(created.body.shipment).toMatchObject({
-      project_id: projectId, shipment_code: shipmentCode, quantity: "125", unit_code: "MT", status: "pending",
+      project_id: projectId, shipment_code: shipmentCode, unit_code: "MT", status: "pending",
     });
+    expect(Number(created.body.shipment.quantity)).toBe(125);
     const replay = await request(`/api/v1/projects/${projectId}/shipments`, authToken, { method: "POST", body: payload });
     expect(replay.status, JSON.stringify(replay.body)).toBe(200);
     expect(replay.body.idempotentReplay).toBe(true);

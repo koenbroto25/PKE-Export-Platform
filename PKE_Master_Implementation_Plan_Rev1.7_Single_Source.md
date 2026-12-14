@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.40 — CI, browser trial and compiled API acceptance verified
+# Master Implementation Plan Rev3.41 — Neon Auth UAT webhook permission repair and negative callback verified
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.40 (14 December 2026 — CI, browser trial and compiled API acceptance verified)  
+**Revision:** 3.41 (14 December 2026 — Neon Auth UAT webhook permission repair and negative callback verified)  
 
 **Tanggal dokumen:** 14 December 2026  
 
@@ -17746,3 +17746,35 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 **Status operasional terbaru:** P17 Production catalog gate telah terverifikasi memenuhi seluruh kondisi; Neon Auth memiliki satu identitas PKE Admin verified/linked, tetapi seluruh session record yang teramati sudah expired. Browser Manual Trial lokal dan object storage round-trip telah PASS; hosted sign-in OTP dan pembuatan session baru belum dibuktikan pada percobaan terbaru.
 
 **Disposition:** `HOLD` hanya untuk hosted Auth sign-in/OTP/session evidence dan isolated acceptance run 207 yang belum selesai. Tidak ada Vercel deployment/promotion, tidak ada migrasi atau penulisan ke database operasional `neondb`.
+
+
+### Neon Auth UAT — webhook 42501 fixed and negative callback verified (14 Desember 2026)
+
+**Root cause verified from live Neon Function logs:**
+- Setelah deployment webhook UAT versi 5, callback Neon Auth gagal dengan HTTP 502 `WEBHOOK_DELIVERY_FAILED`.
+- Log Neon Function menunjukkan `neon_auth_webhook_database_failure 42501`. Fungsi `public.pke_auth_webhook_dispatch(text,text,uuid,text,text,text)` hanya memberi EXECUTE kepada `neondb_owner`; koneksi DATABASE_URL fungsi tidak memiliki hak untuk memanggilnya.
+- Bukan masalah signature/JWKS, bukan masalah email OTP, dan bukan masalah migration. Ini murni ketidaksesuaian hak eksekusi role database webhook.
+
+**Perbaikan pada isolated UAT branch `pke-persistent-auth-uat-20261208`:**
+- Membuat login role khusus `pke_auth_webhook_runtime`; tidak menjadi anggota role lain, bukan superuser, tidak memiliki BYPASSRLS, CREATEDB, CREATEROLE, atau hak CREATE schema.
+- Mencabut seluruh privilege tabel, sequence, function, dan schema yang tidak diperlukan; mencabut default privileges untuk objek public masa depan yang dibuat `neondb_owner`.
+- Memberi hanya `USAGE` pada schema `public` dan `EXECUTE` pada satu fungsi dispatch `pke_auth_webhook_dispatch(...)`.
+- Verifikasi katalog setelah hardening: **0 table grants, 1 routine grant**, `schema_usage=true`, `schema_create=false`, `dispatch_exec=true`, `rolsuper=false`, `rolbypassrls=false`.
+- Neon Function deployment **#6** selesai `completed` dan memakai DATABASE_URL role khusus tersebut. Secret connection string tidak dicatat di dokumen.
+
+**Live signed webhook acceptance:**
+- Run `Neon Auth UAT Negative Signed Webhook Acceptance #12` (`49303012860`) — **SUCCESS**.
+- Neon Auth mengirim callback `user.before_create`; log fungsi mengonfirmasi `allowed:false` untuk email sintetis yang tidak diprovisikan.
+- Neon Auth memang mengembalikan HTTP 200 dengan `token:null` dan user-shaped anti-enumeration response untuk permintaan yang ditolak. Ini perilaku provider yang disengaja; HTTP 200 bukan bukti bahwa akun dibuat atau sesi diterbitkan.
+- Sesudah tes, query read-only membuktikan **0 baris** untuk email sintetis di `neon_auth.user` dan `public.users`; total Neon Auth users UAT tetap 0; tepat 1 akun PKE masih pending pre-provisioning.
+- Pengujian langsung database melalui role webhook membuktikan fungsi dispatch memberi `allowed=false` untuk email tidak dikenal dan `allowed=true` untuk satu akun Admin pending yang telah diprovisikan. Tes positif ini hanya memeriksa keputusan eligibility database, bukan membuat akun atau mengirim OTP.
+- Workflow callback live dikembalikan ke `workflow_dispatch` only setelah tes selesai; tidak akan otomatis menjalankan pendaftaran akun sintetis pada setiap push.
+
+**Release gates yang tersisa untuk Auth:**
+1. Positive hosted flow untuk satu akun Admin UAT yang sudah pending: sign-up/provider create, OTP email benar-benar diterima, verifikasi OTP, signed `user.created` receipt, bootstrap identity link, lalu persistent session baru.
+2. Setelah itu uji login ulang, logout/revocation, dan role authorization dengan sesi baru. Jangan menganggap preflight eligibility atau negative callback PASS sebagai bukti positive activation.
+3. UAT branch tetap terisolasi; tidak ada akun Auth sintetis yang tersisa dari negative test. Production Neon Auth, Production DB, dan Vercel Production tidak diubah.
+
+**CI checkpoint terkait:** Unit Tests run `5265` dan Dependency Audit run `3612` dipicu setelah perubahan UAT; dependency audit selesai SUCCESS. Unit Tests masih menjalankan loopback Manual Trial browser pada checkpoint ini. Status final wajib diperiksa sebelum menyatakan keseluruhan CI PASS.
+
+**Disposition:** Negative webhook security path `PASS`; positive hosted activation/OTP/session tetap `HOLD`.

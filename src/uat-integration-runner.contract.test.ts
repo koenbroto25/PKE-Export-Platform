@@ -16,7 +16,7 @@ describe("retired multi-branch Neon UAT runner", () => {
     expect(workflow).toContain("workflow_dispatch:");
     expect(workflow).toContain("if: inputs.confirm_acceptance_database == true");
     expect(workflow).toContain("default: false");
-    expect(workflow.split(/\\r?\\n/).filter((line) => /^\\s+push:/.test(line))).toHaveLength(0);
+    expect(workflow.split(/\r?\n/).filter((line) => /^\s+push:/.test(line))).toHaveLength(0);
   });
   it("returns a non-zero result without opening a database connection", async () => {
     expect(await main()).toBe(1);

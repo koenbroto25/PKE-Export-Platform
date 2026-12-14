@@ -8352,7 +8352,7 @@ app.post("/api/v1/admin/projects/:projectId/pm-transfer", requireAuth, requireAd
   const projectId=req.params.projectId as string;
   const userId=typeof req.body?.userId==="string"?req.body.userId:"";
   const reason=typeof req.body?.reason==="string"?req.body.reason.trim():"";
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i.test(projectId)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i.test(userId)||reason.length<5)
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i.test(userId)||reason.length<5)
     return res.status(400).json({error:"Project, new PM, and audited transfer reason are required.",code:"INVALID_PM_TRANSFER"});
   try {
     const {rows}=await req.db.query("SELECT public.pke_admin_transfer_project_pm($1::uuid,$2::uuid,$3::text) AS result",[projectId,userId,reason]);

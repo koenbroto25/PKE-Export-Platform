@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import pg from "pg";
 import dotenv from "dotenv";
+import { guardProductionApply } from "./migration-header-guard.mjs";
 
 dotenv.config();
 dotenv.config({ path: ".env.migrate", override: false });
@@ -255,6 +256,8 @@ async function main() {
   }
 
   if (mode === "baseline" || mode === "apply") {
+    // Defense-in-depth: inspect migration headers before any Production mutation.
+    guardProductionApply(migrationsDir, "Production");
     if (mode === "apply" && process.env.MIGRATE_CONFIRM !== "1") fail("Apply requires MIGRATE_CONFIRM=1.");
     validateTargetUrl(databaseUrl, "MIGRATION_DATABASE_URL", { requireMaintenanceRole: true });
 

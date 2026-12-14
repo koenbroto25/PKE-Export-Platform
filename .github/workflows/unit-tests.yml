@@ -34,7 +34,9 @@ jobs:
         run: npm ci --include=dev --no-audit
       - name: Verify acceptance harness syntax without opening database connections
         run: npm run verify:acceptance-scripts
-      - name: Run offline security and unit tests
+      - name: Emit the same backend JavaScript artifact used by the Vercel serverless entrypoint
+        run: npx tsc -p api/tsconfig.json
+      - name: Run offline security and unit tests against the emitted backend artifact
         run: npm test
       - name: Run connected P22 export lifecycle backtest
         run: npx vitest run src/simulation/phase-j-full-process-backtest.test.ts

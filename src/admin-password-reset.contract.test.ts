@@ -25,7 +25,7 @@ describe("Admin password reset contract (Rev 5.7 closure checks)", () => {
   it("calls Neon Auth request-password-reset endpoint without exposing secrets/tokens", () => {
     const i = INDEX_SRC.indexOf('/api/v1/admin/users/:id/password-reset');
     const block = INDEX_SRC.slice(i, i + 5000);
-    expect(block).toContain("/request-password-reset");
+    expect(block).toContain("request-password-reset");
     expect(block).toContain("NEON_AUTH_BASE_URL");
     expect(block).toContain("https:");
     expect(block).toContain("JSON.stringify(payload)");

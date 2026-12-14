@@ -1,0 +1,35 @@
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 96733618..04cc3491 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1948,7 +1948,7 @@ function SupplierWorkspacePage({ projectId, onNotice }: { projectId: string; onN
+     <Card><PanelHeading title="Project Supplier" description="Project yang memiliki Supplier linkage eksplisit." />
+      {loading?<div className="empty-state">Memuat Project…</div>:error?<div className="empty-state">Data tidak ditampilkan karena otorisasi belum tersedia.</div>:projects.length?<div className="stack-list">{projects.map(p=><div className="list-row" key={p.id}><strong>{p.projectName||p.name||shortId(p.id)}</strong><p>{p.status} · Target {number(p.targetQuantity)} {p.settlementUnit||''}</p><small>Negara ekspor: {p.exportCountryCode||'Belum ditentukan'} · Project ID {shortId(p.id)}</small></div>)}</div>:<div className="empty-state"><CircleAlert size={24}/><div className="empty-title">Belum ada Project terhubung</div><div className="empty-desc">Project hanya ditampilkan setelah Supplier linkage ditetapkan.</div></div>}
+     </Card>
+-    <Card><PanelHeading title="Profil Supplier, Produk, Kapasitas & Alokasi" description="Data ini belum tersedia dalam synthetic dataset." /><div className="empty-state">Profil fasilitas, produk, kapasitas, dan alokasi stok belum diaktifkan pada Manual Trial.</div></Card>
++    <Card><PanelHeading title="Profil Supplier, Produk, Kapasitas & Alokasi" description={manualTrialRequested ? "Data ini belum tersedia dalam synthetic dataset." : "Profil fasilitas, produk, kapasitas, dan alokasi stok belum diaktifkan."} /><div className="empty-state">{manualTrialRequested ? "Profil fasilitas, produk, kapasitas, dan alokasi stok belum diaktifkan pada Manual Trial." : "Profil supplier, produk, kapasitas, dan alokasi stok akan tersedia setelah integrasi supplier master data diaktifkan."}</div></Card>
+  </>;
+}
+
+@@ -3040,7 +3040,7 @@ function ProjectDetailPage({ activeUser, onNotice }: { activeUser?: AnyRecord; o
+     <PageTitle eyebrow="PROJECT WORKSPACE" title={detailIsCurrent ? (detail.data?.project?.name || 'Project 360') : 'Project 360'} subtitle="Lifecycle, dependency, evidence and next-action view for the selected export project." actions={<button className="secondary-button" onClick={()=>navigate('/projects')}><ArrowLeft size={16}/> Kembali</button>}/>
+     {detail.loading ? <Loading text="Memuat project dan source terkait…"/> : detail.error ? <ErrorState message={detail.error} retry={detail.refresh}/> : !detailIsCurrent ? <Loading text="Memuat project dan source terkait…"/> : <>
+       <div className="form-actions project-detail-actions">{hasProjectPermission("project.update", activeUser) && <ActionButton onClick={() => navigate("/projects/" + id + "/edit")}>Edit Project</ActionButton>}{hasProjectPermission("project.configuration.manage", activeUser) && <ActionButton variant="secondary" onClick={() => navigate("/projects/" + id + "/configuration")}>Konfigurasi</ActionButton>}{hasAnyProjectPermission(["project.members.view", "project.members.manage"], activeUser) && <ActionButton variant="secondary" onClick={() => navigate("/projects/" + id + "/members")}>Anggota</ActionButton>}{hasProjectPermission("project.roles.manage", activeUser) && <ActionButton variant="secondary" onClick={() => navigate("/projects/" + id + "/roles")}>Role</ActionButton>}</div>
+-      <PMProject360 project={detail.data?.project} sources={sources} projectId={id||''} freshness={sourceFreshness} allowedPages={visiblePageKeys(activeUser || {})} progressSummary={progress.data} progressLoading={progress.loading} progressError={progress.error} progressAuthorized={canTasks && canOperations}/>
++      <PMProject360 project={detail.data?.project} sources={sources} projectId={id||''} freshness={sourceFreshness} allowedPages={visiblePageKeys(activeUser || {})} progressSummary={progress.data} progressLoading={progress.loading} progressError={progress.error} progressAuthorized={canTasks && canOperations} manualTrialMode={manualTrialRequested}/>
+     </>}
+  </div>;
+};
+diff --git a/src/index.ts b/src/index.ts
+index 5ad054b2..a3891e6e 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -8352,7 +8352,7 @@ app.post("/api/v1/admin/projects/:projectId/pm-transfer", requireAuth, requireAd
+  const projectId=req.params.projectId as string;
+  const userId=typeof req.body?.userId==="string"?req.body.userId:"";
+  const reason=typeof req.body?.reason==="string"?req.body.reason.trim():"";
+-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i.test(projectId)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i.test(userId)||reason.length<5)
++  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)||reason.length<5)
+    return res.status(400).json({error:"Project, new PM, and audited transfer reason are required.",code:"INVALID_PM_TRANSFER"});
+  try {
+    const {rows}=await req.db.query("SELECT public.pke_admin_transfer_project_pm($1::uuid,$2::uuid,$3::text) AS result",[projectId,userId,reason]);

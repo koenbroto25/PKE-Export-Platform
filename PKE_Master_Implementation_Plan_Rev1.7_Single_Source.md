@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.37 — independent source/build/acceptance audit
+# Master Implementation Plan Rev3.38 — API artifact parity and route registry hardening
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.37 (14 December 2026 — independent source/build/acceptance audit and runtime-test gap recorded)  
+**Revision:** 3.38 (14 December 2026 — API artifact parity and route registry hardening)  
 
 **Tanggal dokumen:** 14 December 2026  
 
@@ -17688,3 +17688,16 @@ The repeated OTP / reset-token failure is treated as an application-side blocker
 - **CI checkpoint setelah update dokumen:** commit dokumentasi `334a0f5e12220c118b17f2bdc23b9a0a513a1246` memicu ulang Unit Tests run `49295429247` dan Dependency Audit Evidence run `49295429488`. Keduanya masih `in_progress` pada saat addendum ini ditulis; jangan mengklaim hasilnya PASS sebelum status final diperiksa.
 
 **Prioritas tindakan berikut:** (1) buat smoke test build API yang menguji entrypoint yang sama dengan Vercel, (2) verifikasi output emit `tsc -p api/tsconfig.json` dalam workspace bersih tanpa menyentuh source tracked, (3) perluas matrix HTTP/RLS role-scope, dan (4) tetapkan kebijakan retensi/isolasi untuk data append-only di `pke_acceptance`. Tidak ada perubahan kode aplikasi, DB, Auth, atau deployment pada addendum ini.
+
+
+### Audit / hardening follow-up — 14 Desember 2026 (main)
+
+- **Code change:** `src/route-registry.test.ts` kini menolak duplikasi route literal untuk method HTTP yang sama. Middleware `app.use("/api/v1", ...)` sengaja dikecualikan karena beberapa middleware pada prefix yang sama memang berlapis dan sah.
+- **Code change:** menghapus duplikasi satu file test `src/production-feature-gate-ux.contract.test.ts` pada script `npm test`; tidak ada pengurangan cakupan test karena file yang sama tetap dipanggil sekali.
+- **Build parity improvement:** urutan `vercel.json` diubah menjadi dependency audit → `tsc -p api/tsconfig.json` → `npm test` → frontend build. Dengan demikian test backend berjalan setelah compiler menghasilkan JavaScript yang diimpor oleh `api/[...path].ts`, bukan sebelum emit.
+- **CI parity improvement:** workflow Unit Tests kini menjalankan `npx tsc -p api/tsconfig.json` sebelum `npm test`, sehingga urutan emit backend dan pengujian lebih dekat dengan build Vercel. Emit terjadi hanya pada workspace runner CI; tidak mengubah file source pada repository atau melakukan deployment.
+- **FACT — VERIFIED (workflow 5247 pada commit `fa5dd557096fe5e1fa0b4f736efede74112eee30`):** langkah emit API berhasil; offline security/unit tests terhadap backend setelah emit berhasil; P22 lifecycle backtest, P23 operational UX matrix, P19 assurance, P24 AI readiness, P25 security readiness, P27 vertical-slice readiness, release checks Migrations 052/054/055/110a/113–120/126, backend build, API typecheck, Docker build, frontend typecheck, dan frontend build seluruhnya telah selesai SUCCESS pada saat checkpoint ini. Langkah Playwright loopback Manual Trial masih berjalan/pending; workflow belum boleh dicatat sebagai final SUCCESS sampai job selesai.
+- **FACT — VERIFIED:** Dependency Audit Evidence run `49296126030` pada commit `fa5dd557096fe5e1fa0b4f736efede74112eee30` selesai SUCCESS.
+- **Scope tetap:** tidak ada deployment Vercel, promosi Production, perubahan Neon Auth, migrasi Production, atau perubahan data operasional `neondb`. Workflow isolated acceptance yang dipicu perubahan source sebelumnya memakai database khusus `pke_acceptance`, bukan database operasional `neondb`.
+
+**Remaining release gates:** final CI run termasuk browser Manual Trial; isolated DB acceptance run #198 yang masih antre; hosted email verification + signed webhook + identity link + persistent session pada Preview yang sesuai commit; dan audit matrix HTTP/RLS menyeluruh untuk seluruh route/role/project scope. Release disposition tetap `HOLD`.

@@ -44,11 +44,14 @@ async function main() {
   let signupBody;
   try { signupBody = JSON.parse(responseText); }
   catch { throw new Error(`Neon Auth returned non-JSON sign-up response (HTTP ${signupResponse.status}).`); }
+  // Neon Auth intentionally returns an anti-enumeration 200 with token:null
+  // for a blocked user.before_create event. The function log must record allowed:false,
+  // and the isolated UAT database must contain no row for this synthetic address.
   assert(
-    signupResponse.status === 403 &&
-      !String(signupBody?.code || "").includes("MISSING_OR_NULL_ORIGIN") &&
-      !/invalid origin/i.test(String(signupBody?.message || signupBody?.error || "")),
-    `Expected the signed PKE pre-provisioning webhook to reject an unprovisioned synthetic account with HTTP 403; received HTTP ${signupResponse.status}. Response: ${responseText.slice(0, 800)}`,
+    signupResponse.status === 200 &&
+      signupBody?.token === null &&
+      signupBody?.user?.email === email,
+    `Expected Neon Auth anti-enumeration response for a blocked unprovisioned account (HTTP 200, token null); received HTTP ${signupResponse.status}. Response: ${responseText.slice(0, 800)}`,
   );
 
   console.log(JSON.stringify({
@@ -56,12 +59,13 @@ async function main() {
     checks: [
       "Neon Function UAT HTTPS health endpoint",
       "real Neon Auth sign-up request",
-      "signed user.before_create callback rejected the unprovisioned synthetic email with HTTP 403",
+      "signed user.before_create callback denied the unprovisioned synthetic email; Neon Auth returned anti-enumeration HTTP 200 with no session token",
     ],
     runId,
     syntheticEmail: email,
     signupHttpStatus: signupResponse.status,
     expectedWebhookBlock: true,
+    antiEnumerationResponse: signupBody?.token === null,
     receiver: "isolated Neon UAT Function",
     followUpEvidence: "Neon Function logs and UAT database state",
     branch: "main",

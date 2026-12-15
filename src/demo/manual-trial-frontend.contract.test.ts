@@ -184,4 +184,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(routes).toContain("/api/v1/projects/:id/my-permissions");
     expect(routes).toContain("/api/v1/buyer/shipments");
   });
+  it("exposes the independent Accounting Checker persona in Manual Trial login", () => {
+    expect(app).toContain('value="accounting_checker"');
+  });
 });

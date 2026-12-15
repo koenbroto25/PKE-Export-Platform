@@ -18915,3 +18915,49 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 
 **Validation status**
 - Awaiting exact-branch Unit Tests and Dependency Audit outcomes for this checkpoint. No CI PASS is claimed until terminal runs are observed.
+---
+
+### Rev3.73 — P0 CI PASS; P1/P3/P6 implementation re-audit and P5 recovery correction (15 December 2026)
+
+**P0 — exact branch CI PASS**
+- Branch: `audit/marathon-p0-p8-20261215`.
+- Commit: `a0ecfce2c98e247dca5c3a0f2bdaf7e503fa13d0`.
+- Unit Tests #5428, run `49536851787`: SUCCESS. The acceptance harness syntax preflight, backend artifact, full unit suite, P22/P23/P19, migration checks, backend/API build and typecheck, Docker build, frontend typecheck/build, loopback browser Manual Trial, and private object-storage checksum round-trip all passed.
+- Dependency Audit #3775, run `49536851828`: SUCCESS.
+- Source remediation in this branch adds Migration 143 runner syntax checking to `verify:acceptance-scripts` and a regression assertion that the package script retains this check.
+- PR #28 is clean/mergeable and remains open; do not merge to main without reviewing the Vercel automatic-deployment boundary and release constraints.
+
+**P5 — authoritative recovery manifest correction**
+- `docs/recovery/migration-reconstruction/migration_029_035_recovery_manifest.json` records migrations 029, 030, 031, 032, and 033 as `source_recovered=true`, with the recorded raw-source SHA-256 matching the applied Production ledger. These five sources are recovered; they must never be replayed.
+- Migration 034 remains `source_recovered=false`; only a reconstructed review-only ACL candidate exists.
+- Migration 035 remains `source_recovered=false`; the unsupported inferred candidate is withdrawn and the current file is a non-executable blocked notice.
+- P5 is therefore narrowed to authentic source recovery for 034 and 035, plus retaining immutable checksum/ledger reconciliation. The prior blanket statement that 029–033 were all unrecovered is superseded by this manifest evidence.
+
+**P3 — implementation re-audit correction**
+- The active SPA Finance route is implemented in `frontend/src/App.tsx` (`FinancePage`, `FinanceReadinessPanel`, `FinanceSubledgerPanel`, and `JournalEntriesPage`). It consumes cost-obligation and project-profitability APIs and exposes maker-checker review/posting UI.
+- `src/components/finance/workspace.tsx` is a minimal legacy placeholder and is not the Finance route used by the active frontend SPA. Do not report the active Finance module as a placeholder based on that orphan file.
+- Finance source/contracts exist and are included in `npm test`. P3 remains acceptance-pending for real isolated API/RLS lifecycle, role separation, journal balance/posting and audit evidence; do not create synthetic Production finance rows.
+
+**P6 — implementation re-audit correction**
+- `src/report-worker.ts` implements queued/failed/stale-lease claim, project-scoped CSV rendering, private object upload with SHA-256, completion metadata, idempotent replay, and failure/retry state transitions.
+- `src/index.ts` exposes authenticated project-scoped process/download routes and enforces reports.view + reports.create, requester ownership, and additional finance/shipping permissions for sensitive templates.
+- `src/report-worker.test.ts` is included in `npm test`; frontend `ReportsPage` exposes process/retry/download actions. P6 is not a missing-worker implementation; it remains pending isolated real API/storage acceptance and runtime evidence.
+
+**Production read-only evidence**
+- Canonical branch: `production` / `br-damp-shape-b3xlh4nr`, the sole/default branch in the current Neon project inventory. No Neon branch was created.
+- Read-only checks: Migration 133 has one applied ledger row; Migration 143 has zero ledger rows and its provisioning function is absent from `neondb`.
+- Active PM accounts: 5; linked active PM identities: 0; PM appointments: 0. Neon Auth still has email/password enabled with OTP verification, `allow_sign_up=false`, and webhook events limited to `user.created` (not `user.before_create`). Do not open signup until the deployed signed before-create path and real mailbox acceptance are ready.
+- Runtime role `app_runtime_secure` has `rolbypassrls=false`; it is not superuser and has no role/database creation privileges. Relevant shipment, finance, report, and PM tables have RLS policies; FORCE ROW LEVEL SECURITY is not uniformly enabled, so continue to validate execution under the actual runtime role rather than owner-only inspection.
+
+**Remaining pending gates / execution constraints**
+- Migration 143: isolated acceptance workflow is still manual-only (`workflow_dispatch`, explicit `confirm_acceptance_database=true`). The available GitHub integration can inspect runs but does not expose a workflow-dispatch action in this session; do not bypass this gate by changing its trigger or inserting acceptance fixtures directly.
+- P1: run the isolated API/database acceptance for shipment create, persistence, identical replay, conflicting replay, project isolation, permission denial and nomination handoff.
+- P2: signed before-create webhook configuration plus real mailbox OTP, identity link, activation, login/logout and role authorization; user mailbox/interactive acceptance remains external.
+- P3: run isolated Finance obligation maker-checker, journal double-entry/posting, project isolation and audit assertions.
+- P5: recover authoritative 034/035 original bytes or point-in-time provenance; do not execute reconstructed candidates.
+- P6: run isolated report lifecycle, private artifact checksum, retry/recovery and authorized download acceptance.
+- P7/P8: Preview deployment and Production release remain HOLD under the no-deploy constraint. No Vercel deployment or configuration was changed.
+
+**Disposition**
+- P0 source/preflight: PASS on the audit branch, exact-head CI verified.
+- P1/P2/P3/P5/P6/P7/P8: not all closed; status remains acceptance-pending, interactive-blocked, provenance-blocked, or release-HOLD as specified above. No status is upgraded based solely on static contracts.

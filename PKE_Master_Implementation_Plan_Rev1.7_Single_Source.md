@@ -19086,3 +19086,29 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - P2 real Neon Auth provider webhook and mailbox OTP/session lifecycle: **interactive-blocked; signup remains disabled**.
 - P5 authentic original Migration 034/035 source recovery: **blocked**.
 - P7/P8 release: **HOLD**; no merge, Production migration/write, new Neon branch, Auth provider change, or Vercel deployment.
+
+
+---
+
+### Rev3.78 — Neon Production database inventory blocks stateful acceptance target (15 December 2026)
+
+**Read-only Neon inventory**
+- Queried canonical Neon project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr` (`production`), via branch description. The database tree lists only `neondb`.
+- A direct read-only `run_sql` attempt specifying database `pke_acceptance` was rejected by the Neon API: that database is not listed on this branch; Neon instructed that the available database name is `neondb`.
+- This contradicts the acceptance runners' hard-coded expectation of database `pke_acceptance` on the Production branch/host. Therefore `scripts/test-db/run-acceptance.mjs` and `scripts/test-db/apply-acceptance-migration-143.mjs` cannot currently connect to their declared target on the canonical Production branch.
+- The failure is a target-availability blocker, not evidence of a test assertion failure. The runners correctly fail closed; do not weaken their host/database/role/TLS checks or silently redirect them to Production `neondb`.
+
+**Safety decision**
+- No database was created, no schema/fixture was written, no Neon branch was created, and no Production migration was run.
+- Do not create a new database or branch to satisfy the runner without explicit owner approval. Preserve the existing no-additional-Neon-branch requirement.
+- Before stateful acceptance can proceed, the owner must explicitly authorize a safe target strategy compatible with the single-branch constraint, or provide/confirm an already-existing isolated acceptance database and its exact identity. Production `neondb` must not be used for synthetic acceptance writes.
+
+**Latest CI**
+- Unit Tests #5453, run ID `49554008597`, on prior PR head `1dc55d92f043358190237d7c8d9f15353c0363c2`, was still in progress at this checkpoint (frontend build).
+- Dependency Audit #3799 completed SUCCESS on that same head.
+- Do not claim exact-head Unit Tests PASS until #5453 completes. This inventory finding is not yet represented in a new code or test commit.
+
+**Phase impact**
+- P0 remains PASS for source reconciliation and exact-head CI at the prior validated SHA; new documentation commits require their own exact-head CI.
+- P1/P3/P6 stateful acceptance remains blocked until a verified isolated database target exists.
+- P2 remains interactive-blocked; P5 remains blocked on authentic Migration 034/035 recovery; P7/P8 remain HOLD.

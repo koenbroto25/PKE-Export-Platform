@@ -18815,3 +18815,31 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - PM Candidate Registry actual OTP/Auth-link/activation/appointment lifecycle remains interactive and unverified; no real Production candidate was provisioned.
 - No Neon branch was created; canonical Production was used only for read-only inspection. No synthetic business data or Production appointment was inserted.
 - No Vercel deployment or deployment setting change was made.
+
+
+---
+
+### Rev3.70 — CI #5405 full PASS; Migration 133 applied and verified (15 December 2026)
+
+**Exact-head CI closure**
+- Source commit: `5f5ac3ee846aa94d863c942e5c6beb5182766b6d`.
+- Unit Tests **#5405**, run ID `49520781663`: **SUCCESS**. All 40 substantive workflow steps completed, including backend build/typecheck, Docker build, frontend typecheck/build, Playwright Chromium install, loopback Manual Trial browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence **#3752**, run ID `49520781509`: **SUCCESS**.
+- The exact-source CI run covers the Migration 133 checksum-pinned contract and all PM appointment API guard assertions.
+
+**Migration 133 — applied to canonical Production**
+- File: `migrations/133_pm_appointment_role_guard.sql`.
+- Approved and independently rechecked SHA-256: `e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2`; exact byte count: 1,788.
+- Target: Neon project `purple-base-63944903`, canonical Production branch `br-damp-shape-b3xlh4nr`, database `neondb`; no additional branch.
+- Applied transactionally as the exact GitHub migration file, then inserted into `public.migration_history` in the same transaction.
+- Production ledger verification: row id **96**, filename `133_pm_appointment_role_guard.sql`, exact SHA-256 above, status `applied`, applied_at `2026-12-15T11:11:43.364Z`.
+- Post-apply function inspection confirms `SECURITY DEFINER`, fixed `search_path = pg_catalog, public`, Platform Admin check, reason validation, row lock, and new mandatory checks for `role = 'pm'`, active PKE account, and non-null Neon Auth identity.
+- Privilege/ownership verification: owner remains `neondb_owner`; `app_runtime_secure` retains EXECUTE; no PUBLIC EXECUTE grant; SECURITY DEFINER remains enabled.
+- Negative authorization check as `app_runtime_secure` without Platform Admin context failed closed with SQLSTATE `42501` (“Platform Admin required”). No appointment or business row was created by this negative test.
+
+**Disposition**
+- CI #5405: **PASS**.
+- Dependency Audit #3752: **PASS**.
+- Migration 133: **APPLIED + ledger/hash/function/ACL verified**.
+- API and DB-level PM appointment role invariant: **ENFORCED** (HTTP request row-lock guard plus SECURITY DEFINER database guard).
+- No Vercel deployment or setting change. No Neon branch creation. No synthetic Production user, appointment, or business data created.

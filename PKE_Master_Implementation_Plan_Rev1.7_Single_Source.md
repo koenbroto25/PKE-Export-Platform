@@ -19340,3 +19340,19 @@ A focused read-only inspection of the RLS context functions found a discrepancy 
 **Risk / recommendation:** Public EXECUTE on `set_rls_context(uuid)` allows a caller with SQL execution rights to set transaction-local identity context to an arbitrary UUID. This does not itself prove an externally reachable exploit, because the authenticated role has no public table privileges/policies and the application is expected to use the backend runtime connection. However, it violates the intended least-privilege boundary and should be treated as a high-priority ACL drift finding. Prepare a narrow forward-only remediation that explicitly revokes PUBLIC and `authenticated` EXECUTE on `set_rls_context(uuid)` and `clear_rls_context()`, preserves/grants only `app_runtime_secure` as required, and verifies request middleware behavior. **Do not apply it without presenting exact SQL/checksum and obtaining separate explicit Production approval.**
 
 Production remained read-only. This finding is not marked remediated.
+
+
+## Rev3.87 — Acceptance adapter lifecycle hardening and ACL remediation candidate (15 December 2026)
+
+Work-branch-only changes on `audit/marathon-p0-p8-20261215`:
+
+- Hardened `src/test/acceptance-pool-adapter.ts`: the adapter still routes all `query()` and `connect()` calls through one supplied PostgreSQL client, but now refuses COMMIT/ROLLBACK while a borrowed client remains unreleased; borrowed clients are invalidated after release or transaction end; release is idempotent; and `end()` refuses to silently abandon an active transaction.
+- Added `src/test/acceptance-pool-adapter.safety.test.ts` with tests for transaction pinning, borrowed-client lifecycle, refusal to finish with outstanding clients, invalidation, and adapter shutdown. Added the new test to the explicit root `npm test` command.
+- This is infrastructure hardening only. The live API acceptance test `src/integration/acceptance-api-smoke.test.ts` still uses an independently initialized API Pool and a separate fixture-owner Pool; the adapter has **not** yet been wired into the API. Therefore P1/P3/P6 remain BLOCKED, and no claim is made that their API writes are rollback-safe.
+- Added `security/reviews/2026-12-15-rls-context-acl-remediation.candidate.sql` as a review-only candidate. It narrowly revokes PUBLIC and `authenticated` EXECUTE on the two inspected context setters and explicitly grants the required functions to `app_runtime_secure`, with post-change assertions. This is not a numbered migration and was not executed against any database.
+- No Production SQL, DDL/DML, Auth, storage, role, policy, or ACL change was made. No Neon branch/database was created. No Vercel deployment or automatic-deploy setting was changed. PR #28 remains open/unmerged.
+
+### Verification disposition
+- The GitHub contents API confirms the work-branch commits were created. A push-event workflow lookup for the latest candidate commit returned no workflow runs; therefore CI status for the new head is **NOT YET VERIFIED**. Do not carry forward the earlier `fb604fa...` CI success as proof for these new commits.
+- Next required work: run the focused adapter safety test and full root suite in CI; then refactor the API to accept an injected transaction-bound Pool/DB dependency and inject a mock storage adapter so the existing real-handler acceptance lifecycle can run entirely inside one rollback transaction. Until that wiring and a rollback-proof test pass, the live DB acceptance harness must remain isolated and must never target Production.
+- Before any ACL remediation is proposed for Production execution, verify the function definitions, ownership, exact signature, middleware use of both setters, and the SQL file SHA-256; obtain separate explicit Production approval.

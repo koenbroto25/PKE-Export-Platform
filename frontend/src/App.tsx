@@ -1560,7 +1560,12 @@ function FinancePage({ projectId, activeUser, onNotice }: { projectId: string; a
       <Card><PanelHeading title="Kurs FX" description="Referensi kurs yang tercatat." action={<button className="icon-button" onClick={fxRates.refresh}><RefreshCw size={16} /></button>} />{fxRates.loading ? <Loading /> : fxRates.error ? <ErrorState message={fxRates.error} retry={fxRates.refresh} /> : <DataTable rows={(fxRates.data?.fxRates || []).slice(0, 12)} columns={[{ key: 'from_currency', label: 'Pasangan', render: r => <strong>{r.from_currency}/{r.to_currency}</strong> }, { key: 'rate', label: 'Kurs', render: r => number(r.rate, 6) }, { key: 'rate_type', label: 'Jenis' }, { key: 'effective_date', label: 'Efektif', render: r => dateTime(r.effective_date || r.rate_date) }]} />}</Card></div>
     <Card><PanelHeading title="Eksposur valuta asing" description="Posisi eksposur yang tercatat untuk tiap proyek." action={canCreateFinance ? <ActionButton variant="secondary" onClick={() => setForm('exposure')}><Plus size={15} /> Catat exposure</ActionButton> : undefined} />{exposure.loading ? <Loading /> : exposure.error ? <ErrorState message={exposure.error} retry={exposure.refresh} /> : <DataTable rows={(exposure.data?.fxExposure || []).filter(r => !projectId || r.project_id === projectId)} columns={[{ key: 'project_id', label: 'Proyek', render: r => shortId(r.project_id) }, { key: 'amount_idr', label: 'Nilai IDR', render: r => idr(r.amount_idr) }, { key: 'amount_fx', label: 'Nilai FX', render: r => number(r.amount_fx) }, { key: 'fx_rate', label: 'Kurs', render: r => number(r.fx_rate, 6) }, { key: 'exposure_type', label: 'Jenis', render: r => <StatusPill value={r.exposure_type} /> }]} />}</Card>
     <FinanceSubledgerPanel projectId={projectId} canCreateFinance={canCreateFinance} onNotice={onNotice} />
-    <FinanceReadinessPanel projectId={projectId} />
+    <FinanceReadinessPanel
+      projectId={projectId}
+      canCreateFinance={canCreateFinance}
+      canUpdateFinance={canManageGlobalReference || projectPermissions.includes('finance.update')}
+      activeUser={activeUser}
+    />
   </>;
 }
 
@@ -3288,7 +3293,12 @@ function ProjectWizardPage({ onNotice }: { onNotice: (kind: 'success' | 'error' 
 export default App;
 
 
-function FinanceReadinessPanel({ projectId }: { projectId: string }) {
+function FinanceReadinessPanel({ projectId, canCreateFinance, canUpdateFinance, activeUser }: {
+  projectId: string;
+  canCreateFinance: boolean;
+  canUpdateFinance: boolean;
+  activeUser?: AnyRecord;
+}) {
   const obligations = useLoad<{ costObligations?: AnyRecord[] }>(
     () => projectId ? get(`/cost-obligations?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ costObligations: [] }),
     [projectId],
@@ -3297,22 +3307,107 @@ function FinanceReadinessPanel({ projectId }: { projectId: string }) {
     () => projectId ? get(`/project-profitability?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ profitability: null, snapshotAvailable: false }),
     [projectId],
   );
+  const [createOpen, setCreateOpen] = useState(false);
+  const [reviewTarget, setReviewTarget] = useState<{ id: string; status: 'approved' | 'rejected' } | null>(null);
+  const [reviewNote, setReviewNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({
+    costCategory: 'operational',
+    costSubcategory: '',
+    description: '',
+    basis: '',
+    quantity: '1',
+    unit: 'MT',
+    unitPrice: '0',
+    currencyCode: 'IDR',
+    exchangeRate: '1',
+    estimatedTotal: '0',
+    plannedDate: '',
+    responsibleRole: '',
+    quotationRef: '',
+    assumptions: '',
+  });
   const obligationRows = obligations.data?.costObligations || [];
-  const estimatedTotal = obligationRows.reduce((sum, row) => sum + Number(row.estimated_total || 0), 0);
+  const saveObligation = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!canCreateFinance || !projectId) return;
+    setBusy(true);
+    try {
+      await post('/cost-obligations', {
+        projectId,
+        ...form,
+        quantity: Number(form.quantity),
+        unitPrice: Number(form.unitPrice),
+        exchangeRate: Number(form.exchangeRate),
+        estimatedTotal: Number(form.estimatedTotal),
+        plannedDate: form.plannedDate || null,
+      });
+      onNotice('success', 'Draft kewajiban biaya tersimpan. Persetujuan memerlukan Finance checker yang berbeda.');
+      setCreateOpen(false);
+      setForm(v => ({ ...v, description: '', basis: '', quantity: '1', unitPrice: '0', estimatedTotal: '0', quotationRef: '', assumptions: '' }));
+      obligations.refresh();
+    } catch (error) { onNotice('error', error instanceof Error ? error.message : 'Kewajiban biaya tidak dapat disimpan.'); }
+    finally { setBusy(false); }
+  };
+  const submitReview = async () => {
+    if (!reviewTarget || !canUpdateFinance || reviewNote.trim().length < 5) return;
+    setBusy(true);
+    try {
+      await patch(`/cost-obligations/${encodeURIComponent(reviewTarget.id)}/review`, {
+        approvalStatus: reviewTarget.status,
+        reviewNote: reviewNote.trim(),
+      });
+      onNotice('success', reviewTarget.status === 'approved' ? 'Kewajiban biaya disetujui oleh checker independen.' : 'Kewajiban biaya ditolak oleh checker independen.');
+      setReviewTarget(null);
+      setReviewNote('');
+      obligations.refresh();
+    } catch (error) { onNotice('error', error instanceof Error ? error.message : 'Review kewajiban biaya gagal.'); }
+    finally { setBusy(false); }
+  };
   const snapshot = profitability.data?.profitability;
   return <div className="content-two">
     <Card>
-      <PanelHeading title="Cost obligations" description="Daftar kewajiban biaya proyek yang tersimpan; bukan instruksi pembayaran." action={<button className="icon-button" onClick={obligations.refresh}><RefreshCw size={16} /></button>} />
-      {obligations.loading ? <Loading /> : obligations.error ? <ErrorState message={obligations.error} retry={obligations.refresh} /> : <>
-        <Metric label="Estimasi kewajiban" value={idr(estimatedTotal)} foot={`${obligationRows.length} catatan biaya`} icon={Wallet} tone="amber" />
-        <DataTable rows={obligationRows} columns={[
-          { key: "description", label: "Deskripsi" },
-          { key: "cost_category", label: "Kategori" },
-          { key: "estimated_total", label: "Estimasi", render: r => idr(r.estimated_total) },
-          { key: "approval_status", label: "Status", render: r => <StatusPill value={r.approval_status} /> },
-          { key: "planned_date", label: "Rencana", render: r => dateTime(r.planned_date) },
-        ]} />
-      </>}
+      <PanelHeading
+        title="Cost obligations"
+        description="Draft kewajiban biaya; keputusan persetujuan dicatat terpisah dengan maker-checker."
+        action={<>{canCreateFinance && <ActionButton onClick={() => setCreateOpen(v => !v)}><Plus size={15} /> Catat kewajiban</ActionButton>}<button className="icon-button" onClick={obligations.refresh}><RefreshCw size={16} /></button></>}
+      />
+      <Metric label="Catatan kewajiban" value={number(obligationRows.length, 0)} foot="Project aktif" icon={Wallet} tone="amber" />
+      {createOpen && canCreateFinance && <form className="form-grid" onSubmit={saveObligation}>
+        <FormField label="Kategori"><input value={form.costCategory} onChange={e => setForm(v => ({ ...v, costCategory: e.target.value }))} required maxLength={64} /></FormField>
+        <FormField label="Subkategori"><input value={form.costSubcategory} onChange={e => setForm(v => ({ ...v, costSubcategory: e.target.value }))} maxLength={100} /></FormField>
+        <FormField label="Deskripsi"><input value={form.description} onChange={e => setForm(v => ({ ...v, description: e.target.value }))} required maxLength={500} /></FormField>
+        <FormField label="Dasar / referensi"><input value={form.basis} onChange={e => setForm(v => ({ ...v, basis: e.target.value }))} required maxLength={200} /></FormField>
+        <FormField label="Kuantitas"><input type="number" min="0.000001" step="any" value={form.quantity} onChange={e => setForm(v => ({ ...v, quantity: e.target.value }))} required /></FormField>
+        <FormField label="Satuan"><input value={form.unit} onChange={e => setForm(v => ({ ...v, unit: e.target.value }))} required maxLength={32} /></FormField>
+        <FormField label="Harga satuan"><input type="number" min="0" step="any" value={form.unitPrice} onChange={e => setForm(v => ({ ...v, unitPrice: e.target.value }))} required /></FormField>
+        <FormField label="Mata uang"><select value={form.currencyCode} onChange={e => setForm(v => ({ ...v, currencyCode: e.target.value }))}><option>IDR</option><option>USD</option><option>EUR</option><option>CNY</option><option>PKR</option></select></FormField>
+        <FormField label="Kurs referensi"><input type="number" min="0.000001" step="any" value={form.exchangeRate} onChange={e => setForm(v => ({ ...v, exchangeRate: e.target.value }))} required /></FormField>
+        <FormField label="Estimasi total (mata uang pilihan)"><input type="number" min="0" step="any" value={form.estimatedTotal} onChange={e => setForm(v => ({ ...v, estimatedTotal: e.target.value }))} required /></FormField>
+        <FormField label="Tanggal rencana"><input type="date" value={form.plannedDate} onChange={e => setForm(v => ({ ...v, plannedDate: e.target.value }))} /></FormField>
+        <FormField label="Peran penanggung jawab"><input value={form.responsibleRole} onChange={e => setForm(v => ({ ...v, responsibleRole: e.target.value }))} maxLength={100} /></FormField>
+        <FormField label="Referensi penawaran"><input value={form.quotationRef} onChange={e => setForm(v => ({ ...v, quotationRef: e.target.value }))} maxLength={200} /></FormField>
+        <FormField label="Asumsi"><input value={form.assumptions} onChange={e => setForm(v => ({ ...v, assumptions: e.target.value }))} maxLength={2000} /></FormField>
+        <div className="form-actions"><ActionButton variant="secondary" onClick={() => setCreateOpen(false)}>Batal</ActionButton><button className="primary-button" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan draft'}</button></div>
+      </form>}
+      {obligations.loading ? <Loading /> : obligations.error ? <ErrorState message={obligations.error} retry={obligations.refresh} /> : <DataTable rows={obligationRows} columns={[
+        { key: "description", label: "Deskripsi" },
+        { key: "cost_category", label: "Kategori" },
+        { key: "estimated_total", label: "Estimasi", render: r => `${number(r.estimated_total, 2)} ${r.currency_code || ""}` },
+        { key: "created_by", label: "Maker", render: r => shortId(r.created_by) },
+        { key: "approval_status", label: "Status", render: r => <StatusPill value={r.approval_status} /> },
+        { key: "planned_date", label: "Rencana", render: r => dateTime(r.planned_date) },
+        { key: "review", label: "Review", render: r => canUpdateFinance && r.approval_status === 'draft' && String(r.created_by || '') !== String(activeUser?.id || '') ? <ActionButton variant="secondary" disabled={busy} onClick={() => { setReviewTarget({ id: String(r.id), status: 'approved' }); setReviewNote(''); }}>Review</ActionButton> : '—' },
+      ]} />}
+      {reviewTarget && <div className="form-panel">
+        <PanelHeading title={reviewTarget.status === 'approved' ? 'Review persetujuan' : 'Review penolakan'} description="Checker harus berbeda dari pembuat draft." />
+        <FormField label="Catatan reviewer"><textarea value={reviewNote} onChange={e => setReviewNote(e.target.value)} minLength={5} maxLength={1000} required /></FormField>
+        <div className="form-actions">
+          <ActionButton variant="secondary" onClick={() => setReviewTarget(null)}>Batal</ActionButton>
+          <ActionButton variant="secondary" disabled={busy || reviewNote.trim().length < 5} onClick={() => setReviewTarget({ ...reviewTarget, status: 'rejected' })}>Tolak</ActionButton>
+          <button className="primary-button" disabled={busy || reviewNote.trim().length < 5} onClick={() => void submitReview()}>{busy ? 'Menyimpan…' : 'Setujui'}</button>
+        </div>
+      </div>}
     </Card>
     <Card>
       <PanelHeading title="Profitability snapshot" description="Snapshot yang dihitung dan disimpan oleh proses Finance terotorisasi." action={<button className="icon-button" onClick={profitability.refresh}><RefreshCw size={16} /></button>} />

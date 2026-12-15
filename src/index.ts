@@ -165,7 +165,7 @@ export function configureAcceptanceDependencies(dependencies: {
     storage: dependencies?.storage,
   });
   pool = validated.pool as Pool;
-  privateStorage = validated.storage as PrivateStorageAdapter;
+  privateStorage = validated.storage as unknown as PrivateStorageAdapter;
   // Runtime readiness bypass is confined to this explicit NODE_ENV=test seam.
   runtimeStartupFailure = null;
 }

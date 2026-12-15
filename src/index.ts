@@ -7406,13 +7406,19 @@ app.post("/api/v1/journal-entries/:id/post", requireAuth, async (req: express.Re
   try {
     // Verify the journal exists and is in draft status
     const { rows: entryRows } = await req.db.query(
-      "SELECT id, project_id, status FROM journal_entries WHERE id = $1::uuid FOR UPDATE",
+      "SELECT id, project_id, status, posted_by FROM journal_entries WHERE id = $1::uuid FOR UPDATE",
       [journalEntryId],
     );
     if (entryRows.length === 0) return res.status(404).json({ error: "Journal entry not found" });
     if (!(await requireProjectPermission(req, res, entryRows[0].project_id, "accounting.update"))) return;
     if (entryRows[0].status !== "draft") {
       return res.status(400).json({ error: "Only draft journal entries can be posted" });
+    }
+    const makerUserId = entryRows[0].posted_by ? String(entryRows[0].posted_by) : "";
+    const checkerUserId = String(req.user?.id || "");
+    if (!makerUserId) return res.status(409).json({ error: "Journal maker identity is missing; posting is blocked.", code: "JOURNAL_MAKER_RECORD_MISSING" });
+    if (!checkerUserId || makerUserId === checkerUserId) {
+      return res.status(403).json({ error: "Journal posting requires a different authorized checker.", code: "MAKER_CHECKER_REQUIRED" });
     }
 
     // Validate all lines exist and accounts are valid
@@ -7441,18 +7447,45 @@ app.post("/api/v1/journal-entries/:id/post", requireAuth, async (req: express.Re
       return res.status(400).json({ error: "Journal entry is not balanced: total debit must equal total credit", totalDebit, totalCredit });
     }
 
-    // Post the journal
-    const { rows } = await req.db.query(
-      `UPDATE journal_entries
-       SET status = 'posted', posted_at = now(), posted_by = COALESCE($2::uuid, posted_by), updated_at = now()
-       WHERE id = $1::uuid AND project_id = $3::uuid AND status = 'draft'
-       RETURNING *`,
-      [journalEntryId, req.user?.id || null, entryRows[0].project_id],
-    );
-    if (rows.length === 0) {
-      return res.status(409).json({ error: "Journal entry was modified by another operation" });
+    // Journal maker is captured in posted_by while the entry is draft. The checker replaces it
+    // only when posting succeeds; the audit event preserves both identities permanently.
+    await req.db.query("SAVEPOINT journal_entry_post");
+    try {
+      const { rows } = await req.db.query(
+        `UPDATE journal_entries
+         SET status = 'posted', posted_at = now(), posted_by = $2::uuid, updated_at = now()
+         WHERE id = $1::uuid AND project_id = $3::uuid AND status = 'draft'
+         RETURNING *`,
+        [journalEntryId, checkerUserId, entryRows[0].project_id],
+      );
+      if (rows.length === 0) {
+        await req.db.query("ROLLBACK TO SAVEPOINT journal_entry_post");
+        await req.db.query("RELEASE SAVEPOINT journal_entry_post");
+        return res.status(409).json({ error: "Journal entry was modified by another operation" });
+      }
+      await req.db.query(
+        `INSERT INTO public.audit_events
+          (actor_user_id, actor_type, permission_code, action, target_type, target_id, project_id,
+           source, reason, before_snapshot, after_snapshot, metadata, outcome)
+         VALUES ($1::uuid, 'user', 'accounting.update', 'journal_entry.posted', 'journal_entry', $2::uuid, $3::uuid,
+                 'api', $4::text, $5::jsonb, $6::jsonb, $7::jsonb, 'success')`,
+        [
+          checkerUserId,
+          journalEntryId,
+          entryRows[0].project_id,
+          typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 500) || null : null,
+          JSON.stringify({ status: "draft", makerUserId, debit: totalDebit, credit: totalCredit }),
+          JSON.stringify({ status: "posted", checkerUserId, postedAt: rows[0].posted_at }),
+          JSON.stringify({ makerChecker: true, makerUserId, checkerUserId, totalDebit, totalCredit }),
+        ],
+      );
+      await req.db.query("RELEASE SAVEPOINT journal_entry_post");
+      return res.json({ journalEntry: rows[0], makerChecker: { makerUserId, checkerUserId } });
+    } catch (postError) {
+      await req.db.query("ROLLBACK TO SAVEPOINT journal_entry_post");
+      await req.db.query("RELEASE SAVEPOINT journal_entry_post");
+      throw postError;
     }
-    res.json({ journalEntry: rows[0] });
   } catch (error) {
     res.status(500).json(internalServerErrorPayload());
   }

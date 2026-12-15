@@ -18150,3 +18150,49 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Finance API: historical table SQL exists, but Production ledger/catalog/RLS verification, ORM model, and authorized route coverage remain open.
 - Report worker, Admin live Auth, migration provenance 029–035, BA-05 route remediation, current-SHA Vercel Preview, and Production release remain open.
 - Release status remains **NOT PRODUCTION READY — HOLD**.
+
+
+---
+
+### Rev3.53 — Production catalog/RLS verification and Admin Auth configuration (15 December 2026)
+
+**Read-only Neon Production inspection**
+- Target: Neon project `purple-base-63944903`, existing Production branch `br-damp-shape-b3xlh4nr`, database `neondb`.
+- Read-only table inventory reports 211 application tables/views.
+- Confirmed present in Production: `cost_obligations`, `payment_obligations`, `project_profitability`, `settlement_checklist_items`, `report_runs`, `report_schedules`, `audit_events`, `journal_entries`, and `journal_lines`.
+- Described live schemas for the six Finance/report tables. The `cost_obligations` table includes Project, category/subcategory, vendor, description, basis, quantity/unit/unit price, currency/exchange rate, estimated total, approval/cash classification and planning fields. `payment_obligations` includes amount paid and constraints that prevent paid status unless amount_paid equals amount; this is still an obligation record, not authorization to execute payment.
+- `project_profitability` has one row per Project (unique Project ID) and snapshot fields for contract/accepted revenue, budget, cost categories, AP/AR, paid/outstanding, margins, FX exposure, and working capital.
+- `report_runs` includes report payload and financial period fields. Its live check constraint `report_runs_completed_requires_file_reference` requires a non-empty `file_reference` whenever status is `completed`. This is a key durability gate: no API/worker may transition a run to completed before an actual verified artifact reference exists.
+- Production RLS is enabled on all six inspected tables. The live policy set is Project-scoped:
+  - `cost_obligations`: finance.view/create/update/delete
+  - `payment_obligations`: finance.view/create/update/delete
+  - `project_profitability`: finance.view/create/update/delete
+  - `report_runs` and `report_schedules`: reports.view/create/update/delete, plus explicitly shared Funder read policy for report runs
+  - `settlement_checklist_items`: operations.view/create/update/delete
+- `app_runtime_secure` has corresponding table privileges for these four operations; RLS policy evaluation remains the effective Project-level boundary. These tables were inspected only; no Production data or schema was changed.
+- The first query to `migration_history` under `app_runtime_secure` returned no rows. This is not evidence of absent migrations: ledger visibility is restricted under that role. The manifest `migration_history_manifest_001_094.json` records migrations 009 and 014 as `baselined`, with stored historical SHA values, while `source_sha256_verified=false`. Treat the catalog/manifest as separate evidence; do not claim repository migration SQL is checksum-identical to the historic applied bytes.
+- Source blobs observed for current migration files 009 and 014 differ from the manifest's historical values unless independently reconciled. No replay or Production migration was attempted.
+
+**Neon Auth Production configuration (read-only)**
+- Email/password sign-in is enabled.
+- Self-service sign-up is disabled (`allow_sign_up=false`).
+- Email verification is required for signup and sign-in; verification method is OTP; password reset revokes existing sessions.
+- Webhook is enabled for `user.created` only, with the configured PKE webhook endpoint.
+- This means live Admin verification must use an Admin-preprovisioned identity and a fresh authorized email/OTP login. Do not expect public self-signup to work, and do not weaken `allow_sign_up`, OTP verification, webhook validation, or role resolution to bypass this policy.
+- Actual interactive session lifecycle was not exercised in this read-only inspection. Keep Admin live-session gate OPEN until login, session-bound identity/role, protected route, logout/revocation are manually verified.
+
+**Implementation implications**
+- The former statement "Finance tables are absent" is incorrect. The correct gap is that these Production tables exist with Project-scoped RLS, but the ORM schema and route coverage are incomplete or not exposed through the inspected paths.
+- Before implementing any Finance API, add ORM models and route contracts matching the live columns and constraints, check the exact role permission names from the canonical permission catalog, and add isolated tests for cross-Project denial, invalid amounts/units, state transitions, and audit records.
+- For profitability, determine the authoritative calculation inputs and whether the current row is a maintained snapshot or derived view before adding writes. Never invent formulas or write financial totals based on incomplete source data.
+- For cost obligations, do not add endpoints for payment execution. Implement only obligation lifecycle and approved state transitions; separate payment instruction/settlement from payment execution.
+- For reporting, implement a worker only after identifying the actual renderer/template/data selection/storage APIs. The worker must write the artifact to private storage, verify size/checksum, persist the file reference, and only then mark the run completed. Retry/failure states must be explicit and idempotent.
+
+**Disposition update**
+- CI at `cf0c9949`: PASS (Rev3.52 evidence).
+- Production catalog/RLS on Finance/report tables: READ-ONLY VERIFIED; no mutations.
+- Finance API/ORM coverage: OPEN.
+- Migration 009/014 provenance against live manifest checksums: OPEN; ledger entries are baselined and repository SHA reconciliation is required.
+- Report worker: OPEN; database constraint confirms artifact requirement.
+- Admin Auth settings: READ-ONLY VERIFIED; interactive session remains OPEN / requires authorized user interaction.
+- Release remains **NOT PRODUCTION READY — HOLD**.

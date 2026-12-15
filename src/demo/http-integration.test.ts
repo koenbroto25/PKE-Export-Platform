@@ -68,9 +68,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
   it("offers all canonical role personas and keeps Platform Admin distinct from simulation trainer", async () => {
     const users = await request("/api/v1/demo/users");
-    const canonicalCodes = ["platform_admin","project_admin","pm","internal_auditor","procurement","pks_site_manager","supplier","buyer","contract_manager","production_manager","packing_supervisor","qc_officer","qa_manager","laboratory_officer","hse_officer","warehouse_manager","warehouse_officer","inventory_controller","transport_manager","dispatcher","transporter","checker","driver","master_of_loading","loading_supervisor","loading_operator","terminal_representative","shipping_agent","marine_surveyor","ship_master","finance","accounting","cashier","funder","document_officer","external_provider","field_manager","regulatory_compliance_officer","viewer"];
+    const canonicalCodes = ["platform_admin","project_admin","pm","internal_auditor","procurement","pks_site_manager","supplier","buyer","contract_manager","production_manager","packing_supervisor","qc_officer","qa_manager","laboratory_officer","hse_officer","warehouse_manager","warehouse_officer","inventory_controller","transport_manager","dispatcher","transporter","checker","driver","master_of_loading","loading_supervisor","loading_operator","terminal_representative","shipping_agent","marine_surveyor","ship_master","finance","accounting","accounting_checker","cashier","funder","document_officer","external_provider","field_manager","regulatory_compliance_officer","viewer"];
     const personaKeys=users.body.users.map((u:any)=>u.personaKey);
-    expect(users.body.users).toHaveLength(42);
+    expect(users.body.users).toHaveLength(43);
     expect(new Set(personaKeys).size).toBe(42);
     expect(personaKeys).toContain("pm_secondary");
     for (const role of canonicalCodes) {
@@ -135,7 +135,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(crossProject.status).toBe(404);
     const created2 = await request("/api/v1/projects", auth(pm2, { method: "POST", body: JSON.stringify({ name: "PM2 Assigned Project", targetQuantity: 60, settlementUnit: "MT" }) }));
     expect(created2.status).toBe(201);
-    expect(created2.body.project.pm_user_id).toBe("DEMO-USER-0041");
+    expect(created2.body.project.pm_user_id).toBe(secondaryIdentity.body.user.id);
     expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(1);
 
     // Permission-only guards must also enforce Project scope when context is
@@ -353,14 +353,18 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
   it("backtests role-scoped work-item inbox, lifecycle, review, and event trace", async () => {
     const pm=await login("pm");
+    const demoDirectory = await request("/api/v1/demo/users");
+    const documentOfficerId = demoDirectory.body.users.find((u:any) => u.personaKey === "document_officer")?.id;
+    expect(documentOfficerId).toBeTruthy();
     const pmInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm));
     expect(pmInbox.status).toBe(200);
     expect(pmInbox.body.scope).toBe("project");
     expect(pmInbox.body.workItems.length).toBeGreaterThanOrEqual(4);
-    const create=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm,{method:"POST",body:JSON.stringify({title:"Synthetic document verification task",description:"Validate checklist metadata.",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0036",priority:"high",dueAt:"2026-12-01T16:00:00.000Z"})}));
+    const create=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm,{method:"POST",body:JSON.stringify({title:"Synthetic document verification task",description:"Validate checklist metadata.",ownerRoleCode:"document_officer",assigneeUserId:documentOfficerId,priority:"high",dueAt:"2026-12-01T16:00:00.000Z"})}));
     expect(create.status,JSON.stringify(create.body)).toBe(201);
     const task=create.body.workItem;
-    expect(task).toMatchObject({status:"open",owner_role_code:"document_officer",assignee_user_id:"DEMO-USER-0036"});
+    expect(task).toMatchObject({status:"open",owner_role_code:"document_officer"});
+    expect(task.assignee_user_id).toBe(documentOfficerId);
     const documentOfficer=await login("document_officer");
     const assignedInbox=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(documentOfficer));
     expect(assignedInbox.body.scope).toBe("assigned");
@@ -404,7 +408,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const pm=await login("pm");
     const roles=await request("/api/v1/roles",auth(pm));
     expect(roles.status).toBe(200);
-    expect(roles.body.roles).toHaveLength(39);
+    expect(roles.body.roles).toHaveLength(40);
     expect(roles.body.readOnly).toBe(true);
     const projectRoleRead=await request("/api/v1/projects/DEMO-PROJECT-0001/roles",auth(pm));
     expect(projectRoleRead.status).toBe(200);

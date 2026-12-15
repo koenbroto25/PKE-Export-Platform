@@ -19222,3 +19222,29 @@ The standing owner policy requires one Neon project, one branch, and one databas
 **Security disposition**
 - No evidence from this query authorizes a blanket RLS migration. No schema, grants, policies, or Production data were changed.
 - Treat the two no-RLS tables as **REVIEW REQUIRED**, not as a confirmed exploit and not as a silently accepted exception, until application access paths and intended global scope are verified.
+
+
+## Rev3.83 — 2026-12-15 — Acceptance authorization and Production safety gate
+
+### Owner decision
+The owner explicitly approved proceeding with synthetic-data acceptance testing on the understanding that the current Production database contains no real business data and that test writes would be rolled back. This approval is recorded as acceptance-test authorization only; it is not approval for Migration 143/146/147, Neon Auth configuration changes, PR merge, or Vercel deployment.
+
+### Code-level safety finding
+A source review of `src/integration/acceptance-api-smoke.test.ts` and `scripts/test-db/run-acceptance.mjs` shows that the current end-to-end suite is NOT rollback-safe and is NOT designed to target the current Production database:
+
+- The suite requires `PKE_ACCEPTANCE_OWNER_DATABASE_URL` and `PKE_ACCEPTANCE_RUNTIME_DATABASE_URL`, with database name `pke_acceptance`, a hard-coded Neon endpoint host, and separate `neondb_owner` / `app_runtime_secure` connections.
+- The suite explicitly states in `afterAll` that SD fixtures and append-only `audit_events` are retained as auditable history rather than deleted.
+- It creates multiple synthetic users, a Buyer, PM candidate, appointment, Project, Shipment, Finance/Accounting actors, obligations, journal entries and report runs. The report test also processes a report through private object storage, which is an external side effect that a PostgreSQL rollback cannot undo.
+- The API server creates its own PostgreSQL Pool in `src/index.ts`; the fixture owner uses a separate Pool. A transaction opened by the test harness on a third connection cannot roll back API writes made through those independent connections.
+- The repository's current test-db policy explicitly rejects local PostgreSQL/Docker and alternate Neon branch/database targets; the existing acceptance runner expects a distinct `pke_acceptance` database and endpoint, which are not the current canonical `purple-base-63944903` / `br-damp-shape-b3xlh4nr` / `neondb` target.
+
+### Execution decision
+**No Production acceptance fixture was inserted.** The owner's approval is respected, but the stated rollback condition cannot be met by the current harness. Running it against `neondb` would knowingly leave persistent synthetic records and storage objects. This is a hard safety stop, not a test failure.
+
+### Safe next path
+1. Keep current Production `neondb` read-only while the harness is redesigned to support a genuinely isolated, reversible transaction context, including API pool connection pinning and a stubbed/non-persistent object-storage adapter; alternatively obtain separate explicit authorization for a dedicated acceptance target that does not violate the single-Production-database policy.
+2. Before any future write test, verify all DB writes share the rollback transaction and disable/replace all external side effects; add post-run assertions for fixture rows, audit rows, object keys, and sequence/other non-transactional effects.
+3. Continue source-only and offline CI verification. Do not apply Migration 143, 146 or 147, change Neon Auth, merge PR #28, or deploy to Vercel under this acceptance authorization.
+
+### CI snapshot
+On exact PR head `9caf8e891da801bcce7415cc457311154a135785`, Dependency Audit run #3804 (`49557894524`) completed SUCCESS. Unit Tests run #5458 (`49557894566`) was still IN_PROGRESS at the time this revision was recorded; its latest observed steps through loopback Manual Trial acceptance had passed, while the real Neon private-storage PUT/HEAD/GET checksum round-trip step was still running. This is not a full exact-head CI pass until the workflow completes.

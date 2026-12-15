@@ -2249,7 +2249,7 @@ function ReportsPage({ projectId, activeUser, onNotice }: { projectId: string; a
     if (!projectId || report.status !== 'completed' || !report.fileReference) return;
     setBusy(true);
     try {
-      const result = await get(`/reports/runs/${encodeURIComponent(report.id)}/download?projectId=${encodeURIComponent(projectId)}`);
+      const result = await get<{ downloadUrl?: string; expiresInSeconds?: number }>(`/reports/runs/${encodeURIComponent(report.id)}/download?projectId=${encodeURIComponent(projectId)}`);
       if (!result?.downloadUrl) throw new Error('URL unduhan laporan tidak tersedia.');
       window.open(result.downloadUrl, '_blank', 'noopener,noreferrer');
     } catch (e) { onNotice('error', e instanceof Error ? e.message : 'Laporan tidak dapat diunduh.'); }

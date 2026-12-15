@@ -17997,3 +17997,118 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Production business database `neondb` was not deleted or modified by the cleanup. No Neon branch was created or deleted.
 
 **Disposition update:** Isolated Acceptance #214 is **PASS**, and its temporary acceptance database has been deleted and verified absent. This does **not** remove the independent release holds: live Admin interactive session verification, recovery/authentication of original migration source 029–035 and checksum provenance, report render/storage worker, finance/project profitability/cost-obligation workflows, shipment UI integration, and explicit Vercel deployment/promotion decision. Platform release status remains **HOLD / NOT YET RELEASE-READY** until those gates are independently evidenced.
+
+
+---
+
+### Rev3.51 — Reconciliation audit, shipment UI integration, and finalization marathon plan (15 December 2026)
+
+**Repository checkpoint**
+- Repository: `koenbroto25/PKE-Export-Platform`; authoritative branch: `main` only.
+- Current main HEAD at this revision: `cf0c994935e12d8aaf08ede1d39c9f75478592c1` (commit `cf0c9949`), parent `554a21294f07e113bbe981a276e01512871554b6`.
+- The prior Rev3.50 record documents Acceptance #214 PASS and verified deletion of `pke_acceptance`. Preserve that historical evidence; do not recreate the database merely to repeat an already successful acceptance test.
+- Branch metadata currently reports `protected: false` and protection disabled. Do not force-push or rewrite history; use normal fast-forward commits on `main`.
+
+**Audit reconciliation of the 15 December external audit report**
+- The external report's assertion that the shipment frontend form was added is consistent with the current main commit message. Its reported frontend typecheck/build success is a session-level result; obtain a fresh commit-bound CI run before treating the latest source tree as fully regression-verified.
+- The external report lists live Admin session verification, migration-source provenance 029–035, finance posting/reconciliation and read APIs, BA-05 error normalization, and report render/storage worker as remaining gates.
+- Reconcile the apparent count discrepancy: the report executive summary says 7 blockers while its detailed table has 7 listed rows, but the report mixes one deployment blocker, one manual live-auth check, provenance, multiple finance items, and BA-05. Track each independently below; do not aggregate multiple independent finance obligations into one vague item.
+- The external report's earlier audit inventory and this roadmap's Rev3.50/Rev3.49 records refer to different commit checkpoints and different states of work. The current authoritative code checkpoint is `cf0c9949`; prior statements that shipment UI integration is open are superseded by this commit, subject to fresh CI and end-to-end evidence.
+- Acceptance #214 remains historically PASS. It does not by itself prove the new shipment UI form, Admin's interactive Auth lifecycle, finance workflows, report worker completion, or Production deployment.
+
+**Current implementation/test evidence at this checkpoint**
+- Commit `cf0c994935e12d8aaf08ede1d39c9f75478592c1` adds a shipment-creation form in `frontend/src/P17WorkflowActions.tsx`, gated by `shipping.create`, calling `POST /api/v1/projects/:projectId/shipments`, and populating the generated Shipment ID into the nomination form on success.
+- The external audit reports frontend typecheck PASS, frontend build PASS, and backend baseline 129 test files / 1,123 tests PASS. These results must be distinguished from commit-bound CI: at the time of the audit report, no CI run for `cf0c9949` had been observed.
+- Do not describe the complete `cf0c9949` source tree as CI-PASS until the GitHub Actions run for that exact commit is terminal-success and required test steps are inspected.
+- Vercel deployment reported by the external audit is Preview-only, from older source commit `737e3567`; it is not a deployment of `cf0c9949` and is not Production.
+- External audit states Vercel integration available to that agent was read-only and `vercel.json` has `git.deploymentEnabled.main: false`. Deployment must use an explicitly authorized, available deployment mechanism; never claim it occurred based on Preview READY or a Git commit alone.
+
+**Marathon work order — execute in sequence, keeping all source changes on main**
+1. **M0 — Baseline integrity and CI evidence**
+   - Re-fetch main HEAD, roadmap, package manifests, workflow definitions, and relevant source files before editing.
+   - Inspect the complete diff from `554a2129` to `cf0c9949`; verify that only intended source/documentation files changed.
+   - Trigger or otherwise obtain commit-bound CI for `cf0c9949` using an authorized GitHub Actions mechanism. Inspect jobs and logs, not just the run title.
+   - Required gates: backend unit/integration suite, backend build/typecheck, frontend typecheck/build, Docker build where configured, browser/manual-trial checks, security/dependency audit, and migration/source integrity tests. Record exact run IDs and SHA.
+   - If Actions dispatch is not available, record the exact limitation and use the repository's existing CI trigger safely; do not fabricate a PASS.
+
+2. **M1 — Shipment creation and maritime workflow end-to-end**
+   - Review the shipment form and API contract together, including permission, validation, project scope, voyage/port eligibility, quantity/unit handling, dates, and natural idempotency key.
+   - Add or run browser/API integration tests for create success, validation errors, missing/insufficient permission, wrong Project scope, duplicate idempotent replay, conflicting replay, and nomination form auto-population.
+   - Verify persistence and returned identifiers against an isolated test database or deterministic test fixtures only. Do not seed synthetic business data into Production `neondb`.
+   - Confirm accessible UI states, pending/loading/error/success feedback, and prevention of accidental duplicate submissions.
+   - Close the shipment UI integration gate only with actual end-to-end evidence, not merely the presence of a form.
+
+3. **M2 — Auth and Admin interactive lifecycle**
+   - Audit Neon Auth configuration, JWT verification, server-side identity-to-role resolution, webhook verification/replay protection, session lifecycle, and protected Admin routes.
+   - Use a dedicated authorized test identity and Preview environment for signup/OTP/session checks. Do not expose OTPs, passwords, tokens, or private keys in logs or the roadmap.
+   - Verify verified-email login, fresh session, role authorization, logout/session invalidation, and denied unauthenticated/unauthorized requests.
+   - Do not alter OAuth providers, disable verification, or loosen security controls just to make a test pass.
+   - Live verification requiring a user-operated email/OTP action must be reported as an external acceptance dependency, not hidden as an engineering failure or falsely marked PASS.
+
+4. **M3 — Migration provenance 029–035**
+   - Recover original migration files from authoritative Git objects, release artifacts, backups, or point-in-time repository snapshots where available.
+   - For each migration 029–035, capture original filename, source provenance, SHA-256, ledger record, dependencies, and evidence that the bytes correspond to the already-applied Production migration.
+   - Existing reconstructed candidates are review-only. Never rename or promote them as authentic migrations, never fabricate hashes, and never replay migrations already applied to Production.
+   - If authentic recovery is impossible, document each migration as unrecoverable, identify the exact missing schema/security objects, and propose a separately reviewed forward-only reconciliation migration. No Production application without explicit approval and isolated rehearsal.
+
+5. **M4 — Finance and project-control APIs**
+   - Inventory actual schema, constraints, RLS, grants, existing service/repository patterns, and operational event sources before designing APIs.
+   - Implement `cost_obligations` read/write surfaces only where table semantics, authorization, audit, validation, and state transitions are proven.
+   - Implement `project_profitability` as a derived/read model with explicit source-of-truth and calculation definitions; do not invent financial values or silently persist derived totals.
+   - Define posting rules and payment reconciliation as a reviewed accounting design first: event-to-journal mapping, debit/credit invariants, idempotency, reversal/correction, period controls, audit trail, and maker-checker approvals.
+   - Payment execution remains intentionally out of scope / HTTP 410 unless separately approved. Do not implement real money movement.
+   - Backtest with isolated synthetic fixtures, including rounding, duplicate event, reversal, partial data, cross-Project access denial, and audit evidence.
+
+6. **M5 — BA-05 error contract standardization**
+   - Inventory all 28 routes reported to return operation-name 500 errors; revalidate current count and exact locations at HEAD.
+   - Standardize safe client-facing error codes/messages and correlation IDs. Keep internal operation names, SQL details, stack traces, and secrets out of client responses.
+   - Preserve status semantics and avoid broad mechanical edits without route-specific tests.
+   - Add contract tests for expected error shape, authorization denial, validation failure, and unexpected exception handling.
+
+7. **M6 — Report render/storage worker completion**
+   - Trace report request lifecycle from API enqueue through worker claim, render, object storage, metadata/audit persistence, and download authorization.
+   - Ensure state machine distinguishes queued, processing, completed, and failed; completed requires an artifact whose stored bytes/checksum and metadata are verified.
+   - Implement safe retry/idempotency, bounded concurrency, stale-job recovery, and explicit failure reasons without leaking sensitive details.
+   - Test success, render failure, storage failure, worker crash/retry, duplicate request, artifact checksum, tenant/Project isolation, and audit export.
+   - Never mark a report completed while no verified artifact exists.
+
+8. **M7 — Vercel Preview verification**
+   - Confirm project root, build command/output, Node version, required environment variable names, domains, SSO/access protection, and current deployment settings.
+   - Build and deploy only the verified current `main` commit to Preview using an authorized mechanism. Preserve deployment protections and do not expose environment values.
+   - Verify deployment source SHA equals the audited commit; inspect build logs and runtime errors; run smoke checks for public route, login/session endpoint, protected route, Admin denial/allow behavior, shipment API/UI, report workflow, and critical dashboards.
+   - A Preview marked READY is insufficient without source-SHA match and application-level checks.
+
+9. **M8 — Production release gate**
+   - Production deployment is a separate controlled step. Do not deploy/promote until M0–M7 evidence is reviewed and all P0/P1 security, data-integrity, and critical workflow blockers are closed or explicitly accepted by the owner.
+   - Confirm exact commit SHA, environment readiness, migration state, rollback plan, domain/protection settings, and monitoring before deployment.
+   - Do not apply any unapproved Production migration or write synthetic records to `neondb`.
+   - After deployment, verify Production deployment target, commit SHA, canonical URL/domain, authentication, critical API/UI paths, runtime errors, and operational observability. If any critical check fails, stop further rollout and execute the documented rollback procedure.
+
+**Work discipline and change controls**
+- Use `main` only. Do not create branches, PR branches, snapshots, or unrelated repositories for this marathon. Do not force-push or rewrite history.
+- Keep this document as the single source of truth. Append dated revision notes and update the live status tables rather than creating competing roadmap documents.
+- Before each code change: inspect current source and tests; after each coherent change: run targeted tests, then full regression at the final checkpoint.
+- Never infer a PASS from code existence, typecheck alone, build success alone, a green workflow name, or a Vercel READY badge. Record exact commit SHA, run ID, job/step evidence, test count, and relevant artifact/URL.
+- Production `neondb` is protected: read-only audit by default. No schema/data mutation, synthetic fixtures, account changes, or destructive operations without explicit owner authorization.
+- Do not disable authentication, RLS, webhook verification, SSO, deployment protection, or branch controls to bypass a blocker.
+- No secrets, credentials, OTPs, JWTs, connection strings, or private environment values in commits, logs, comments, or this roadmap.
+
+**Live status at Rev3.51**
+| Workstream | Status | Evidence / closure condition |
+|---|---|---|
+| Shipment API | IMPLEMENTED — VERIFY | Existing endpoint; verify contract against current source and CI |
+| Shipment creation UI | IMPLEMENTED — VERIFY | Commit `cf0c9949`; requires commit-bound CI and browser/API E2E |
+| Durable report export audit | IMPLEMENTED — ACCEPTANCE EVIDENCE | Acceptance #214 PASS; worker completion remains separate |
+| Isolated Acceptance #214 | PASS / CLEANED | Run `49388241383`; `pke_acceptance` deleted and absent |
+| Commit-bound CI for `cf0c9949` | OPEN | Must inspect exact-SHA workflow runs and required jobs |
+| Live Admin Auth session | OPEN / USER-DEPENDENT | Verified only after dedicated real interactive session test |
+| Migration provenance 029–035 | OPEN / BLOCKER | Authentic originals/checksums not recovered |
+| Finance cost obligations API | OPEN | Schema/API/RLS-backed tests required |
+| Finance project profitability API | OPEN | Defined derivation and authorization required |
+| Finance posting/reconciliation design | OPEN | Accounting invariants and approval required |
+| BA-05 error standardization | OPEN | Re-audit the 28 routes and contract-test changes |
+| Report render/storage worker | OPEN | Verified artifact required before completed state |
+| Vercel Preview current SHA | OPEN | Deploy and smoke-test audited current `main` SHA |
+| Vercel Production | HOLD | Explicit release gate after all evidence reviewed |
+
+**Release disposition:** **NOT PRODUCTION READY — RELEASE HOLD.** The latest reported commit adds the shipment creation UI, and Acceptance #214 remains PASS, but there is not yet commit-bound CI proof for `cf0c9949`, no current-source Preview deployment evidence, no live Admin session proof, and independent migration provenance/report-worker/finance/error-contract gates remain open. Continue the marathon from M0 on `main`; do not skip gates to reach a deployment badge.

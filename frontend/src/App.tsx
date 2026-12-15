@@ -3294,7 +3294,7 @@ function ProjectWizardPage({ onNotice }: { onNotice: (kind: 'success' | 'error' 
 export default App;
 
 
-function FinanceReadinessPanel({ projectId, canCreateFinance, canUpdateFinance, activeUser }: {
+function FinanceReadinessPanel({ projectId, canCreateFinance, canUpdateFinance, activeUser, onNotice }: {
   projectId: string;
   canCreateFinance: boolean;
   canUpdateFinance: boolean;

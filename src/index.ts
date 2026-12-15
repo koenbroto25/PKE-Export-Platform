@@ -7703,19 +7703,177 @@ app.get("/api/v1/cost-obligations", requireAuth, async (req: express.Request, re
   if (!(await requireProjectPermission(req, res, projectId, "finance.view"))) return;
   try {
     const { rows } = await req.db.query(
-      `SELECT id, project_id, version, cost_category, cost_subcategory, vendor_id,
-              description, basis, quantity, unit, unit_price, currency_id, exchange_rate,
-              estimated_total, basis_description, assumptions, quotation_ref, planned_date,
-              responsible_role, approval_status, cash_classification, cash_required_before,
-              cash_gap_alert, created_by, created_at, updated_at
-         FROM public.cost_obligations
-        WHERE project_id = $1::uuid
-        ORDER BY created_at DESC, id DESC
+      `SELECT co.id, co.project_id, co.version, co.cost_category, co.cost_subcategory, co.vendor_id,
+              co.description, co.basis, co.quantity, co.unit, co.unit_price, co.currency_id, c.code AS currency_code,
+              co.exchange_rate, co.estimated_total, co.basis_description, co.assumptions, co.quotation_ref, co.planned_date,
+              co.responsible_role, co.approval_status, co.cash_classification, co.cash_required_before,
+              co.cash_gap_alert, co.created_by, co.created_at, co.updated_at
+         FROM public.cost_obligations co
+         JOIN public.currencies c ON c.id = co.currency_id
+        WHERE co.project_id = $1::uuid
+        ORDER BY co.created_at DESC, co.id DESC
         LIMIT 200`,
       [projectId],
     );
     return res.json({ costObligations: rows, projectId, limit: 200 });
   } catch {
+    return res.status(500).json(internalServerErrorPayload());
+  }
+});
+
+app.post("/api/v1/cost-obligations", requireAuth, async (req: express.Request, res: express.Response) => {
+  const body = req.body ?? {};
+  const projectId = typeof body.projectId === "string" ? body.projectId.trim() : "";
+  const actorId = req.user?.id ? String(req.user.id) : "";
+  const costCategory = typeof body.costCategory === "string" ? body.costCategory.trim().slice(0, 64) : "";
+  const costSubcategory = typeof body.costSubcategory === "string" ? body.costSubcategory.trim().slice(0, 100) || null : null;
+  const description = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
+  const basis = typeof body.basis === "string" ? body.basis.trim().slice(0, 200) : "";
+  const unit = typeof body.unit === "string" ? body.unit.trim().slice(0, 32) : "";
+  const currencyCode = typeof body.currencyCode === "string" ? body.currencyCode.trim().toUpperCase() : "IDR";
+  const quantity = Number(body.quantity);
+  const unitPrice = Number(body.unitPrice);
+  const estimatedTotal = Number(body.estimatedTotal);
+  const exchangeRate = body.exchangeRate === undefined || body.exchangeRate === null || body.exchangeRate === "" ? 1 : Number(body.exchangeRate);
+  const plannedDate = body.plannedDate ? new Date(String(body.plannedDate)) : null;
+  if (!p16UuidPattern.test(projectId) || !actorId || !costCategory || !description || !basis || !unit ||
+      !/^[A-Z]{3}$/.test(currencyCode) || !Number.isFinite(quantity) || quantity <= 0 ||
+      !Number.isFinite(unitPrice) || unitPrice < 0 || !Number.isFinite(estimatedTotal) || estimatedTotal < 0 ||
+      !Number.isFinite(exchangeRate) || exchangeRate <= 0 ||
+      (plannedDate && Number.isNaN(plannedDate.getTime()))) {
+    return res.status(400).json({ error: "Valid Project, category, description, basis, quantity, unit, currency and non-negative cost values are required.", code: "INVALID_COST_OBLIGATION" });
+  }
+  if (!(await requireProjectPermission(req, res, projectId, "finance.create"))) return;
+  try {
+    const { rows: currencyRows } = await req.db.query(
+      "SELECT id, code FROM public.currencies WHERE code=$1::text AND is_active=true LIMIT 1",
+      [currencyCode],
+    );
+    if (!currencyRows.length) return res.status(400).json({ error: "Selected currency is not active.", code: "INVALID_COST_CURRENCY" });
+    const optionalNumber = (value: unknown, minimum: number) => {
+      if (value === undefined || value === null || value === "") return null;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed >= minimum ? parsed : Number.NaN;
+    };
+    const cashGapAlert = optionalNumber(body.cashGapAlert, 0);
+    if (Number.isNaN(cashGapAlert)) return res.status(400).json({ error: "cashGapAlert must be a non-negative number.", code: "INVALID_CASH_GAP_ALERT" });
+    const cashRequiredBefore = body.cashRequiredBefore ? new Date(String(body.cashRequiredBefore)) : null;
+    if (cashRequiredBefore && Number.isNaN(cashRequiredBefore.getTime())) return res.status(400).json({ error: "cashRequiredBefore must be a valid date.", code: "INVALID_CASH_REQUIRED_DATE" });
+    const cashClassification = typeof body.cashClassification === "string" && body.cashClassification.trim()
+      ? body.cashClassification.trim().slice(0, 64) : "cash_operational";
+    await req.db.query("SAVEPOINT cost_obligation_create");
+    try {
+      const { rows } = await req.db.query(
+        `INSERT INTO public.cost_obligations
+          (project_id, cost_category, cost_subcategory, description, basis, quantity, unit, unit_price,
+           currency_id, exchange_rate, estimated_total, basis_description, assumptions, quotation_ref,
+           planned_date, responsible_role, approval_status, cash_classification, cash_required_before,
+           cash_gap_alert, created_by, created_at, updated_at)
+         VALUES
+          ($1::uuid,$2::text,$3::text,$4::text,$5::text,$6::numeric,$7::text,$8::numeric,
+           $9::uuid,$10::numeric,$11::numeric,$12::text,$13::text,$14::text,
+           $15::timestamptz,$16::text,'draft',$17::text,$18::timestamptz,$19::numeric,
+           $20::uuid,now(),now())
+         RETURNING *`,
+        [
+          projectId, costCategory, costSubcategory, description, basis, quantity, unit, unitPrice,
+          currencyRows[0].id, exchangeRate, estimatedTotal,
+          typeof body.basisDescription === "string" ? body.basisDescription.trim().slice(0, 1000) || null : null,
+          typeof body.assumptions === "string" ? body.assumptions.trim().slice(0, 2000) || null : null,
+          typeof body.quotationRef === "string" ? body.quotationRef.trim().slice(0, 200) || null : null,
+          plannedDate?.toISOString() ?? null,
+          typeof body.responsibleRole === "string" ? body.responsibleRole.trim().slice(0, 100) || null : null,
+          cashClassification, cashRequiredBefore?.toISOString() ?? null, cashGapAlert, actorId,
+        ],
+      );
+      const obligation = rows[0];
+      await req.db.query(
+        `INSERT INTO public.audit_events
+          (actor_user_id, actor_type, permission_code, action, target_type, target_id, project_id,
+           source, reason, before_snapshot, after_snapshot, metadata, outcome)
+         VALUES ($1::uuid,'user','finance.create','cost_obligation.created','cost_obligation',$2::uuid,$3::uuid,
+                 'api',NULL,NULL,$4::jsonb,$5::jsonb,'success')`,
+        [actorId, obligation.id, projectId, JSON.stringify({
+          costCategory, description, quantity, unit, unitPrice, estimatedTotal, currencyCode, approvalStatus: "draft",
+        }), JSON.stringify({ makerUserId: actorId })],
+      );
+      await req.db.query("RELEASE SAVEPOINT cost_obligation_create");
+      return res.status(201).json({ costObligation: { ...obligation, currency_code: currencyCode } });
+    } catch (error) {
+      await req.db.query("ROLLBACK TO SAVEPOINT cost_obligation_create");
+      await req.db.query("RELEASE SAVEPOINT cost_obligation_create");
+      throw error;
+    }
+  } catch (error: any) {
+    req.logger?.error("Failed to create cost obligation", { code: error?.code || "UNKNOWN" });
+    return res.status(500).json(internalServerErrorPayload());
+  }
+});
+
+app.patch("/api/v1/cost-obligations/:obligationId/review", requireAuth, async (req: express.Request, res: express.Response) => {
+  const obligationId = String(req.params.obligationId || "");
+  const { approvalStatus, reviewNote } = req.body ?? {};
+  const note = typeof reviewNote === "string" ? reviewNote.trim() : "";
+  if (!p16UuidPattern.test(obligationId) || !new Set(["approved", "rejected"]).has(String(approvalStatus)) || note.length < 5 || note.length > 1000) {
+    return res.status(400).json({ error: "A valid approval decision and review note (5–1000 characters) are required.", code: "INVALID_COST_OBLIGATION_REVIEW" });
+  }
+  const checkerUserId = req.user?.id ? String(req.user.id) : "";
+  if (!checkerUserId) return res.status(401).json({ error: "Authentication required." });
+  try {
+    const { rows: currentRows } = await req.db.query(
+      `SELECT id, project_id, created_by, approval_status, estimated_total, currency_id, description
+         FROM public.cost_obligations WHERE id=$1::uuid FOR UPDATE`,
+      [obligationId],
+    );
+    const current = currentRows[0];
+    if (!current) return res.status(404).json({ error: "Cost obligation not found.", code: "COST_OBLIGATION_NOT_FOUND" });
+    if (!(await requireProjectPermission(req, res, current.project_id, "finance.view"))) return;
+    if (!(await requireProjectPermission(req, res, current.project_id, "finance.update"))) return;
+    const makerUserId = current.created_by ? String(current.created_by) : "";
+    if (!makerUserId) return res.status(409).json({ error: "Cost obligation maker identity is missing; review is blocked.", code: "COST_OBLIGATION_MAKER_MISSING" });
+    if (makerUserId === checkerUserId) return res.status(403).json({ error: "A different Finance checker must review this cost obligation.", code: "MAKER_CHECKER_REQUIRED" });
+    if (current.approval_status !== "draft") return res.status(409).json({ error: "Only draft cost obligations can be reviewed.", code: "COST_OBLIGATION_NOT_DRAFT" });
+
+    await req.db.query("SAVEPOINT cost_obligation_review");
+    try {
+      const { rows } = await req.db.query(
+        `UPDATE public.cost_obligations
+            SET approval_status=$2::text, updated_at=now()
+          WHERE id=$1::uuid AND project_id=$3::uuid AND approval_status='draft'
+          RETURNING id, project_id, approval_status, estimated_total, currency_id, description, created_by, updated_at`,
+        [obligationId, approvalStatus, current.project_id],
+      );
+      if (!rows.length) {
+        await req.db.query("ROLLBACK TO SAVEPOINT cost_obligation_review");
+        await req.db.query("RELEASE SAVEPOINT cost_obligation_review");
+        return res.status(409).json({ error: "Cost obligation changed before review completed.", code: "COST_OBLIGATION_REVIEW_CONFLICT" });
+      }
+      await req.db.query(
+        `INSERT INTO public.audit_events
+          (actor_user_id, actor_type, permission_code, action, target_type, target_id, project_id,
+           source, reason, before_snapshot, after_snapshot, metadata, outcome)
+         VALUES ($1::uuid,'user','finance.update',$2::text,'cost_obligation',$3::uuid,$4::uuid,
+                 'api',$5::text,$6::jsonb,$7::jsonb,$8::jsonb,'success')`,
+        [
+          checkerUserId,
+          approvalStatus === "approved" ? "cost_obligation.approved" : "cost_obligation.rejected",
+          obligationId,
+          current.project_id,
+          note,
+          JSON.stringify({ approvalStatus: current.approval_status, makerUserId, estimatedTotal: current.estimated_total }),
+          JSON.stringify({ approvalStatus, checkerUserId }),
+          JSON.stringify({ makerChecker: true, makerUserId, checkerUserId }),
+        ],
+      );
+      await req.db.query("RELEASE SAVEPOINT cost_obligation_review");
+      return res.json({ costObligation: rows[0], makerChecker: { makerUserId, checkerUserId } });
+    } catch (error) {
+      await req.db.query("ROLLBACK TO SAVEPOINT cost_obligation_review");
+      await req.db.query("RELEASE SAVEPOINT cost_obligation_review");
+      throw error;
+    }
+  } catch (error: any) {
+    req.logger?.error("Failed to review cost obligation", { code: error?.code || "UNKNOWN" });
     return res.status(500).json(internalServerErrorPayload());
   }
 });

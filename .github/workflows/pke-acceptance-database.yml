@@ -77,6 +77,8 @@ jobs:
         run: node scripts/test-db/apply-acceptance-migration-131.mjs
       - name: Apply checksum-pinned Migration 142 Finance Checker and report worker policy only to isolated acceptance database
         run: node scripts/test-db/apply-acceptance-migration-142.mjs
+      - name: Apply checksum-pinned PM candidate provisioning Migration 143 only to isolated acceptance database
+        run: node scripts/test-db/apply-acceptance-migration-143.mjs
       - name: Compile the serverless API artifact used by production entrypoint
         run: npx tsc -p api/tsconfig.json
       - name: Run isolated real API and RLS smoke tests against compiled artifact

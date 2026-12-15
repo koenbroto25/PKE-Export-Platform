@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.93 — real API dependency injection smoke added; rollback acceptance remains pending
+# Master Implementation Plan Rev3.94 — mock storage type assertion corrected; exact-head CI rerun pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.93 (15 December 2026 — real API dependency injection smoke added; exact-head CI pending; business-handler rollback acceptance remains blocked)  
+**Revision:** 3.94 (15 December 2026 — real API smoke and type correction committed; exact-head CI rerun pending; business-handler rollback acceptance remains blocked)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -19469,3 +19469,14 @@ No Neon Production changes, migrations, fixtures, Auth changes, ACL changes, Ver
 - This proves the real Express health handler uses the injected pool, not the default production pool. It does not yet prove transactional rollback of authenticated business handlers, RLS behavior, fixture rollback, or storage side-effect suppression across document/report/field-capture/maritime routes.
 - The new smoke and guard contracts require a fresh exact-head CI run. No CI status is inferred from earlier runs.
 - No Neon/Production operation, fixture, migration, branch creation, Vercel deployment, or PR merge occurred.
+
+
+## Rev3.94 — TypeScript correction from exact CI evidence (15 December 2026)
+
+- Unit Tests #5489 and #5490 on head `e253a883...` both stopped at the backend acceptance syntax/typecheck preflight.
+- The exact diagnostic was TS2352 at `src/index.ts`: TypeScript rejected direct conversion from the structural storage contract to the class type `PrivateStorageAdapter`, because the class has private members.
+- Corrected the explicit test-only assignment to cast through `unknown` after the shared validator has verified the required runtime methods: `validated.storage as unknown as PrivateStorageAdapter`.
+- Dependency Audit #3834 on head `e253a883...` completed SUCCESS.
+- The type correction is committed as `457e2774412c1f20ff24c189dd98abb48b490e40`. It requires a new exact-head Unit Tests run; no PASS is claimed yet.
+- The real API loopback smoke test and dependency guard contracts are now part of the mandatory root test list. Their execution remains unverified until the corrected exact-head workflow passes.
+- No Production/Neon data or configuration was changed; no Vercel deployment or PR merge occurred.

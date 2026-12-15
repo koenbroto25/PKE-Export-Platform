@@ -37,6 +37,7 @@ describe("Migration header guard (DB-C5 defense-in-depth)", () => {
       "054_complete_project_permission_boundary.sql",
       "113_pm_appointment_first_project_creation.sql",
       "131_field_capture_operational_write_rls_alignment.sql",
+      "132_pm_candidate_registry.sql",
     ];
     for (const file of prodFiles) {
       const fullPath = path.join(migrationsDir, file);

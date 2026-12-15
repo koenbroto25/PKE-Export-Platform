@@ -194,7 +194,7 @@ describe("API route registry (regression)", () => {
     const routeStart = INDEX_SRC.indexOf('app.post("/api/v1/journal-entries/:id/post"');
     const routeEnd = INDEX_SRC.indexOf('app.patch("/api/v1/shipment-allocations/:id"', routeStart);
     const route = INDEX_SRC.slice(routeStart, routeEnd);
-    expect(route).toContain('requireProjectPermission(req, res, entryRows[0].project_id, "accounting.update")');
+    expect(route).toContain('requireProjectPermission(req, res, entryRows[0].project_id, "accounting.post")');
     expect(route).toContain("WHERE id = $1::uuid AND project_id = $3::uuid AND status = 'draft'");
     expect(route).toContain("entryRows[0].project_id");
   });

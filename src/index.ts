@@ -8383,6 +8383,32 @@ app.get("/api/v1/admin/pm-candidates", requireAuth, requireAdmin, async (req: ex
 
 // Admin provisioning creates a PKE pending account first. The browser then uses the Neon SDK Admin
 // createUser operation; only the signed user.created webhook may link the provider identity.
+// PM candidate provisioning is distinct from generic viewer provisioning.
+app.post("/api/v1/admin/pm-candidates/provision", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
+  if (process.env.NEON_AUTH_ADMIN_PROVISIONING_READY !== "true" || process.env.NEON_AUTH_WEBHOOK_ENABLED !== "true") {
+    return res.status(503).json({ error: "PM candidate provisioning is not enabled for this environment.", code: "PROVISIONING_NOT_READY" });
+  }
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+  if (!email || !name || reason.length < 5) {
+    return res.status(400).json({ error: "Email, name, and an audit reason of at least five characters are required.", code: "INVALID_PROVISION_INPUT" });
+  }
+  try {
+    const { rows } = await req.db.query(
+      "SELECT * FROM public.pke_admin_provision_pm_candidate($1::text, $2::text, $3::text)",
+      [email, name, reason],
+    );
+    return res.status(201).json({ user: rows[0] });
+  } catch (error: any) {
+    const code = typeof error?.code === "string" ? error.code : "";
+    if (code === "23505") return res.status(409).json({ error: "Email already belongs to an existing or ineligible PKE account.", code: "USER_ALREADY_EXISTS" });
+    if (code === "22023") return res.status(400).json({ error: "Provisioning input is invalid.", code: "INVALID_PROVISION_INPUT" });
+    if (code === "42501") return res.status(403).json({ error: "Platform Admin authorization is required.", code: "ADMIN_REQUIRED" });
+    return res.status(500).json(internalServerErrorPayload());
+  }
+});
+
 app.post("/api/v1/admin/users/provision", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
   if (process.env.NEON_AUTH_ADMIN_PROVISIONING_READY !== "true" || process.env.NEON_AUTH_WEBHOOK_ENABLED !== "true") {
     return res.status(503).json({ error: "Admin provisioning is not enabled for this environment.", code: "PROVISIONING_NOT_READY" });

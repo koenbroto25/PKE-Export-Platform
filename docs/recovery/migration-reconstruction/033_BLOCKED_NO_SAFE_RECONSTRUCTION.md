@@ -1,37 +1,31 @@
-# Migration 033 — reconstructed evidence, still blocked for execution
+# Migration 033 — exact source recovered; execution/replay remains prohibited
 
-Historical Production filename:
-`033_candidate_tenant_scoped_relations_rls_gps_reports.sql`
+**Historical Production filename:** `033_candidate_tenant_scoped_relations_rls_gps_reports.sql`
 
-Historical Production SHA-256:
-`bc759884315ecf3b0716f04581b7677e3ca4ec1dec2c683fab777ca848523029`
+**Historical Production SHA-256:** `bc759884315ecf3b0716f04581b7677e3ca4ec1dec2c683fab777ca848523029`
 
-## What is now known
+## Source authenticity closure — 15 December 2026
 
-A read-only parent/child comparison was completed:
+The original raw SQL file was recovered from the user's Library and its SHA-256 was calculated from the materialized raw bytes. The result exactly matches the authoritative checksum recorded for applied Migration 033 in `public.migration_history`.
 
+This closes the source-authenticity gap for Migration 033. The original file is retained as recovered evidence in the Library; its exact SHA-256 is recorded in `migration_029_035_recovery_manifest.json`.
+
+**Important historical-header discrepancy:** the recovered SQL itself contains comments saying “FINAL CANDIDATE FOR OWNER APPROVAL” and “REVIEW ONLY — NOT APPLIED”, and references the historical source project/branch. Those comments are part of the exact original bytes. They do not override the checksum-matched Production migration-history record showing Migration 033 as applied on 12 November 2026.
+
+## Existing catalog context
+
+The earlier parent/child comparison remains useful as cumulative context:
 - Parent branch `br-gentle-thunder-b3z7y3bk`: 80 public tables, all RLS enabled, 0 FORCE RLS.
 - Child branch `br-calm-glade-b3nrleet`: 152 public tables, all RLS enabled, 71 FORCE RLS.
-- 72 tables exist in child but not parent.
-- Cumulative object delta includes 1,259 added constraints, 225 added policies, 392 non-constraint indexes, 80 trigger definitions, 63 added public functions and 1 changed public function.
-- Five pre-existing NOT VALID FKs became VALID; two CHECK constraints were expanded; 137 columns were added to existing tables; one existing policy changed; 278 table privileges and 7 runtime function EXECUTE grants were added.
+- The comparison covers the full parent-to-child interval and must not be used as a substitute for the recovered exact SQL bytes.
 
-The exact 72-table and object definitions are captured in `029_035_CATALOG_RECONSTRUCTION_SNAPSHOT.sql`.
+## Execution boundary
 
-## Why it remains blocked
+- Migration 033 is already recorded as applied in Production.
+- Do not replay it against Production or any existing database.
+- Do not copy it into the executable `migrations/` directory or run it as a new migration.
+- Any future schema change must be a separately numbered, forward-only reconciliation with its own reviewed checksum and owner approval.
 
-This comparison covers the entire parent→child interval, not an isolated 033 migration boundary. The same interval also contains observable effects associated with 029, 030, 031, 032, 034 and possibly 035. It is therefore unsafe to label the cumulative SQL snapshot as the authentic 033 migration or execute it as a single migration.
+## Remaining historical-source gaps
 
-The repository's candidate `033_candidate_truck_trip_gps_and_fk_indexes.sql` has a different checksum and is NOT APPLIED. It must not be promoted.
-
-The snapshot is a reconstruction/evidence artifact only. It has not been run through PostgreSQL parser or rehearsed on an isolated database branch. This project is constrained to one Production branch and no temporary DB branch has been authorized.
-
-## Closure requirements
-
-1. Recover the authentic 033 source or a point-in-time catalog snapshot immediately before and after 033.
-2. Separate 033 changes from 029–032 and 034–035 using migration timestamps/LSNs or narrower branch snapshots.
-3. Review all tenant RLS USING/WITH CHECK expressions, grants, GPS constraints, report views/functions, triggers and FK dependencies.
-4. Run the isolated rehearsal and tenant-isolation/GPS/report tests.
-5. Only then promote a verified migration source into the ordered migration release.
-
-No executable 033 SQL is provided here. This is intentional fail-closed behavior.
+Migration 034 and Migration 035 still lack exact raw SQL source recovery. Their recorded filenames/checksums and review-only candidates are not substitutes for authentic bytes. Keep them blocked until raw files matching the manifest checksums are recovered.

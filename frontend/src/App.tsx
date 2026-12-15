@@ -783,7 +783,7 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
   const appointment = useLoad<{appointment?:AnyRecord|null;canCreateProject?:boolean}>(() => isAdmin ? Promise.resolve({}) : get('/pm/appointment/me'), [isAdmin,activeUser?.id]);
   const pmPortfolio = useLoad<{projects?:AnyRecord[];portfolioCount?:number}>(() => isAdmin ? Promise.resolve({projects:[]}) : get('/pm/portfolio'), [isAdmin,activeUser?.id]);
   const buyers = useLoad<{buyers?:AnyRecord[]}>(() => isAdmin || appointment.data?.canCreateProject ? get('/pm/buyers') : Promise.resolve({buyers:[]}), [isAdmin,appointment.data?.canCreateProject]);
-  const users = useLoad<{users?:AnyRecord[]}>(() => isAdmin ? get('/users') : Promise.resolve({users:[]}), [isAdmin]);
+  const pmCandidates = useLoad<{candidates?:AnyRecord[]}>(() => isAdmin ? get('/admin/pm-candidates') : Promise.resolve({candidates:[]}), [isAdmin]);
   const adminAppointments = useLoad<{appointments?:AnyRecord[]}>(() => isAdmin ? get('/admin/pm-appointments') : Promise.resolve({appointments:[]}), [isAdmin]);
   const projects = useLoad<{projects?:AnyRecord[]}>(() => get('/projects'), [activeUser?.id,isAdmin]);
   const canCreateProject = appointment.data?.canCreateProject === true;
@@ -795,6 +795,10 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
   const [appointReason,setAppointReason]=useState('');
   const [appointmentBusy,setAppointmentBusy]=useState(false);
   const [transferPmId,setTransferPmId]=useState<Record<string,string>>({});
+  const [candName,setCandName]=useState('');
+  const [candEmail,setCandEmail]=useState('');
+  const [candReason,setCandReason]=useState('');
+  const [candBusy,setCandBusy]=useState(false);
   const save=async(e:FormEvent)=>{
     e.preventDefault();if(!canCreateProject)return;setBusy(true);
     try{
@@ -817,7 +821,20 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
     try{await patch('/admin/pm-appointments/'+row.id,{status,reason});onNotice('success','Appointment PM '+status+'.');adminAppointments.refresh();}
     catch(e){onNotice('error',e instanceof Error?e.message:'Status appointment tidak dapat diubah.');}
   };
-  const availableUsers=(users.data?.users||[]).filter((u:AnyRecord)=>(manualTrialRequested?((u.isActive??u.is_active)===true&&u.role==='pm'):(u.is_active===true&&!!u.neon_auth_user_id))&&!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
+  const candidateRows=pmCandidates.data?.candidates||[];
+  const availableUsers=candidateRows.filter((u:AnyRecord)=>u.candidate_state==='ready_for_appointment'&&u.role==='pm'&&!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.user_id&&a.status==='active')).map((u:AnyRecord)=>({...u,id:u.user_id}));
+  const pendingCandidates=candidateRows.filter((u:AnyRecord)=>u.candidate_state!=='ready_for_appointment'&&u.candidate_state!=='appointed');
+  const provisionCandidate=async()=>{
+    if(!candEmail.trim()||!candName.trim()||candReason.trim().length<5){onNotice('error','Nama, email, dan alasan minimal 5 karakter wajib diisi.');return;}
+    setCandBusy(true);
+    try{
+      await post('/admin/users/provision',{email:candEmail.trim().toLowerCase(),name:candName.trim(),reason:candReason.trim()});
+      onNotice('success','Calon PM berhasil diprovisikan. Kandidat harus menyelesaikan signup Neon Auth, lalu diaktifkan dan diberi role PM sebelum appointment.');
+      setCandName('');setCandEmail('');setCandReason('');
+      pmCandidates.refresh();
+    }catch(e){onNotice('error',e instanceof Error?e.message:'Provisioning gagal.');}
+    finally{setCandBusy(false);}
+  };
   const activeAppointedPms=(adminAppointments.data?.appointments||[]).filter((a:AnyRecord)=>a.status==='active'&&a.is_active!==false);
   const transferPm=async(project:AnyRecord)=>{const target=transferPmId[project.id];if(!target)return;const reason=window.prompt((project.pm_user_id?'Alasan handover PM Project ':'Alasan appointment PM Project ')+project.name+' (minimal 5 karakter):');if(!reason||reason.trim().length<5)return;try{if(project.pm_user_id)await post('/admin/projects/'+project.id+'/pm-transfer',{userId:target,reason});else await post('/admin/projects/'+project.id+'/pm-appointment',{userId:target,reason});onNotice('success',project.pm_user_id?'PM Project berhasil ditransfer; history appointment dipertahankan.':'PM berhasil ditunjuk untuk Project legacy.');projects.refresh();adminAppointments.refresh();}catch(e){onNotice('error',e instanceof Error?e.message:'PM assignment gagal.');}};
   const portfolioRows=isAdmin?projects.data?.projects||[]:pmPortfolio.data?.projects||[];
@@ -842,9 +859,19 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
       </form>
     </Card>}
     {isAdmin&&<Card><PanelHeading title="Global PM Appointment" description="Appoint PM before any Project exists. Appointment is user-level, independent of Project membership."/>
-      {adminAppointments.loading||users.loading?<Loading/>:adminAppointments.error||users.error?<ErrorState message={adminAppointments.error||users.error} retry={()=>{adminAppointments.refresh();users.refresh();}}/>:<>
+      {adminAppointments.loading||pmCandidates.loading?<Loading/>:adminAppointments.error||pmCandidates.error?<ErrorState message={adminAppointments.error||pmCandidates.error} retry={()=>{adminAppointments.refresh();pmCandidates.refresh();}}/>:<>
+        <details className="form-panel" style={{marginBottom:'1rem'}}>
+          <summary style={{cursor:'pointer',fontWeight:600,padding:'.5rem 0'}}>Tambah Calon PM</summary>
+          <div className="form-grid" style={{marginTop:'.75rem'}}>
+            <FormField label="Nama lengkap"><input value={candName} onChange={e=>setCandName(e.target.value)} placeholder="Nama calon PM" minLength={2} maxLength={160}/></FormField>
+            <FormField label="Email"><input type="email" value={candEmail} onChange={e=>setCandEmail(e.target.value)} placeholder="email@perusahaan.com"/></FormField>
+            <FormField label="Alasan provisioning"><input value={candReason} onChange={e=>setCandReason(e.target.value)} placeholder="Dasar penambahan calon PM" minLength={5}/></FormField>
+            <div className="form-actions"><button className="secondary-button" disabled={candBusy||!candName.trim()||!candEmail.trim()||candReason.trim().length<5} onClick={provisionCandidate}>{candBusy?'Menyimpan…':'Tambah Calon'}</button></div>
+          </div>
+          {pendingCandidates.length>0&&<div style={{marginTop:'.75rem'}}><p className="muted" style={{fontSize:'.85rem',marginBottom:'.4rem'}}>Calon PM dalam pool ({pendingCandidates.length}):</p><div className="stack-list">{pendingCandidates.map((u:AnyRecord)=><div className="list-row" key={u.user_id}><div><strong>{u.name||u.email}</strong><small>{u.email}</small></div><StatusPill value={u.candidate_state}/></div>)}</div></div>}
+        </details>
         <div className="form-grid">
-          <FormField label={manualTrialRequested ? "Persona PM simulasi" : "User aktif & Neon Auth linked"}><select value={appointUserId} onChange={e=>setAppointUserId(e.target.value)}><option value="">Pilih calon PM…</option>{availableUsers.map((u:AnyRecord)=><option key={u.id} value={u.id}>{u.name||u.email} · {u.email}</option>)}</select></FormField>
+          <FormField label={manualTrialRequested ? "Persona PM simulasi" : "User aktif, linked, dan ber-role PM"}><select value={appointUserId} onChange={e=>setAppointUserId(e.target.value)}><option value="">Pilih calon PM…</option>{availableUsers.map((u:AnyRecord)=><option key={u.id} value={u.id}>{u.name||u.email} · {u.email}</option>)}</select></FormField>
           <FormField label="Reason"><input value={appointReason} onChange={e=>setAppointReason(e.target.value)} placeholder="Dasar penunjukan PM"/></FormField>
           <div className="form-actions"><button className="primary-button" disabled={appointmentBusy||!appointUserId||appointReason.trim().length<5} onClick={appoint}>{appointmentBusy?'Menyimpan…':'Appoint PM'}</button></div>
         </div>

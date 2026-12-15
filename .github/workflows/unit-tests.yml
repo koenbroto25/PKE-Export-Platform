@@ -101,7 +101,9 @@ jobs:
       - name: Install Playwright and Chromium for loopback Manual Trial acceptance
         run: |
           npm install --no-save --package-lock=false playwright@1.57.0
-          npx playwright install --with-deps chromium
+          # Avoid apt-based --with-deps: the hosted runner's Microsoft package feed can return HTTP 403.
+          # Ubuntu 24.04 GitHub-hosted images already include the shared libraries needed by Chromium.
+          npx playwright install chromium
       - name: Run loopback Manual Trial browser acceptance
         run: node scripts/manual-trial-browser-acceptance.mjs
       # Database-connected acceptance is read-only against the canonical Production database.

@@ -1,0 +1,53 @@
+diff --git a/src/admin-user-lifecycle.contract.test.ts b/src/admin-user-lifecycle.contract.test.ts
+index 60df83f6..20000d05 100644
+--- a/src/admin-user-lifecycle.contract.test.ts
++++ b/src/admin-user-lifecycle.contract.test.ts
+@@ -8,8 +8,8 @@ const APP = readFileSync(join(__dirname, "../frontend/src/App.tsx"), "utf8");
+ const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "utf8");
+ const BACKEND_AUTH = readFileSync(join(__dirname, "./auth.ts"), "utf8");
+ const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
+-const PM_APPOINTMENT_ROLE_GUARD_133 = readFileSync(join(__dirname, "../migrations/133_pm_appointment_role_guard.sql"), "utf8");
+-const PM_APPOINTMENT_ROLE_GUARD_133_SHA256 = "e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2";
++const PM_APPOINTMENT_ROLE_GUARD_145 = readFileSync(join(__dirname, "../migrations/145_pm_appointment_role_guard.sql"), "utf8");
++const PM_APPOINTMENT_ROLE_GUARD_145_SHA256 = "e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2";
+ const PM_CANDIDATE_PROVISION_143 = readFileSync(join(__dirname, "../migrations/143_pm_candidate_provisioning.sql"), "utf8");
+ const PM_ACCEPTANCE_TEST = readFileSync(join(__dirname, "integration/acceptance-api-smoke.test.ts"), "utf8");
+ const PM_ACCEPTANCE_WORKFLOW = readFileSync(join(__dirname, "../.github/workflows/pke-acceptance-database.yml"), "utf8");
+@@ -330,17 +330,17 @@ describe("Admin-managed global user lifecycle contract", () => {
+ 
+ 
+   it("enforces PM role, active account and Neon Auth linkage inside the SECURITY DEFINER appointment function", () => {
+-    expect(crypto.createHash("sha256").update(PM_APPOINTMENT_ROLE_GUARD_133).digest("hex")).toBe(PM_APPOINTMENT_ROLE_GUARD_133_SHA256);
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_appoint_pm");
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("SECURITY DEFINER");
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("SET search_path TO 'pg_catalog', 'public'");
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("v_user.role::text IS DISTINCT FROM 'pm'");
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("v_user.is_active IS DISTINCT FROM true");
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("v_user.neon_auth_user_id IS NULL");
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("FOR UPDATE");
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("USING ERRCODE = '42501'");
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("USING ERRCODE = '23514'");
+-    expect(PM_APPOINTMENT_ROLE_GUARD_133).not.toMatch(/CREATE TABLE|DROP TABLE|TRUNCATE/i);
++    expect(crypto.createHash("sha256").update(PM_APPOINTMENT_ROLE_GUARD_145).digest("hex")).toBe(PM_APPOINTMENT_ROLE_GUARD_145_SHA256);
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_appoint_pm");
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).toContain("SECURITY DEFINER");
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).toContain("SET search_path TO 'pg_catalog', 'public'");
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).toContain("v_user.role::text IS DISTINCT FROM 'pm'");
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).toContain("v_user.is_active IS DISTINCT FROM true");
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).toContain("v_user.neon_auth_user_id IS NULL");
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).toContain("FOR UPDATE");
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).toContain("USING ERRCODE = '42501'");
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).toContain("USING ERRCODE = '23514'");
++    expect(PM_APPOINTMENT_ROLE_GUARD_145).not.toMatch(/CREATE TABLE|DROP TABLE|TRUNCATE/i);
+   });
+ 
+   it("integrates the Production PM Candidate Registry through Admin-only API and governance UI", () => {
+@@ -360,7 +360,7 @@ describe("Admin-managed global user lifecycle contract", () => {
+     expect(APP).toContain("Tambah Calon PM");
+     expect(APP).toContain("/admin/users/provision");
+     expect(APP).toContain("manualTrialRequested?(users.data?.users||[])");
+-    const migration = readFileSync(join(__dirname, "../migrations/132_pm_candidate_registry.sql"), "utf8");
++    const migration = readFileSync(join(__dirname, "../migrations/144_pm_candidate_registry.sql"), "utf8");
+     expect(migration).toContain("CREATE INDEX IF NOT EXISTS idx_approval_events_pm_provisioned_user");
+     expect(migration).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_list_pm_candidates");
+     expect(migration).toContain("SECURITY DEFINER");

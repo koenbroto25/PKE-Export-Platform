@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.65 — report API contract added; mandatory suite expanded; isolated acceptance gates remain
+# Master Implementation Plan Rev3.79 — exact-head CI PASS; stateful acceptance target remains blocked
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.65 (15 December 2026 — report API authorization/download contract added to mandatory tests; latest exact-head CI running)  
+**Revision:** 3.79 (15 December 2026 — exact-head Unit Tests #5454 and Dependency Audit #3800 PASS; isolated acceptance target remains blocked)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -19112,3 +19112,39 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - P0 remains PASS for source reconciliation and exact-head CI at the prior validated SHA; new documentation commits require their own exact-head CI.
 - P1/P3/P6 stateful acceptance remains blocked until a verified isolated database target exists.
 - P2 remains interactive-blocked; P5 remains blocked on authentic Migration 034/035 recovery; P7/P8 remain HOLD.
+
+
+---
+
+### Rev3.79 — exact-head CI PASS; acceptance boundary reaffirmed (15 December 2026)
+
+**Exact latest-head validation**
+- PR #28 head `eecce298d9a7848083f2f3219e7b4c62074bfb4c`.
+- Unit Tests #5454, run `49554360503`: **SUCCESS**.
+- Dependency Audit Evidence #3800, run `49554360453`: **SUCCESS**.
+- Both workflows completed successfully against the same exact commit. This supersedes the Rev3.78 note that Unit Tests #5453 was still running on the preceding head.
+- PR #28 body was updated to record these exact-head results. PR remains open and unmerged.
+
+**Static acceptance review**
+- Re-inspected shipment create/idempotency contract tests, Finance obligation maker-checker tests, journal posting maker-checker tests, report API authorization/download tests, and report worker lifecycle tests.
+- Static contracts and mocked worker tests cover input validation, Project scoping, permission gates, idempotent shipment replay/conflict, independent Finance/Accounting checker, report worker claim/retry/finalize behavior, and private artifact upload metadata.
+- These tests are not evidence of real database RLS/API lifecycle acceptance. P1/P3/P6 remain pending until their stateful acceptance suite runs against a verified isolated target.
+- Report worker source review confirms a compare-and-set claim for queued/failed or stale-processing runs, Project-scoped report queries, checksum-bearing private upload, and guarded completion. Actual storage/provider and DB acceptance remains outstanding.
+
+**Unresolved target mismatch — unchanged**
+- The canonical Production branch inventory exposes only database `neondb`; the acceptance scripts require `pke_acceptance` on the same host/branch.
+- The scripts fail closed and must not be weakened or redirected to Production `neondb`.
+- The provisioner is stateful and requires owner-role DDL/configuration/fixture operations; it must not be invoked against Production `neondb`.
+- No approved isolated database target is currently available under the standing single-project/single-branch/single-database constraint. Do not create a database or branch, apply Migration 143, or insert synthetic records without explicit owner authorization and an approved target strategy.
+
+**Phase disposition**
+- P0 source reconciliation and exact-head CI: **PASS**.
+- P1 shipment lifecycle DB/API acceptance: **BLOCKED — isolated acceptance target unavailable**.
+- P2 real Neon Auth webhook, OTP, identity link, activation and session lifecycle: **INTERACTIVE-BLOCKED; signup remains disabled**.
+- P3 Finance obligation/journal maker-checker DB/RLS acceptance: **BLOCKED — isolated acceptance target unavailable**.
+- P5 authentic Migration 034/035 provenance recovery: **BLOCKED**.
+- P6 report lifecycle/private artifact DB acceptance: **BLOCKED — isolated acceptance target unavailable**.
+- P7/P8 release: **HOLD**; no merge or Vercel deployment.
+
+**Safety record**
+- No Production schema/data writes, migrations, database creation, Neon branch creation, Auth provider/configuration changes, PR merge, or Vercel deployment were performed during this checkpoint.

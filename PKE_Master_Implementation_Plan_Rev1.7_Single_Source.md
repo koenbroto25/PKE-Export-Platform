@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.79 — exact-head CI PASS; stateful acceptance target remains blocked
+# Master Implementation Plan Rev3.90 — Phase B dependency-injection foundation added; rollback-isolated real-handler acceptance remains pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.79 (15 December 2026 — exact-head Unit Tests #5454 and Dependency Audit #3800 PASS; isolated acceptance target remains blocked)  
+**Revision:** 3.90 (15 December 2026 — Phase B API pool/storage injection foundation added; exact-head CI pending; real-handler rollback acceptance remains blocked)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -19405,3 +19405,33 @@ The initial cleanup verifier could report success without a configured storage a
 - User/owner reports that migration 132/133 collision review was independently resolved. This note records the owner's statement only; no migration 132/133 operation is authorized or performed here. Before changing any ledger status, reconcile with canonical Production catalog/ledger evidence. Historical plan content is retained.
 
 No Neon Production changes, migrations, fixtures, Auth changes, ACL changes, Vercel deployment, or PR merge were performed.
+
+
+## Rev3.90 — Phase B dependency-injection foundation (15 December 2026)
+
+### Implementation added on `audit/marathon-p0-p8-20261215`
+- Added `src/test/acceptance-api-pool-adapter.ts`, a single-connection Pool facade for serialized real-handler acceptance. It permits pre-transaction authentication reads, binds pool/client queries to the same underlying connection, rejects writes outside an active request transaction, rejects concurrent borrowed clients, and exposes a cleanup assertion for leaked transactions.
+- Added `src/test/acceptance-api-pool-adapter.test.ts` covering pre-auth reads, write rejection outside a transaction, same-connection transaction routing, concurrent client rejection, leaked transaction detection, and released-client rejection.
+- Added a test-only `configureAcceptanceDependencies({ pool, storage })` seam in `src/index.ts`. It rejects calls unless `NODE_ENV=test` and Manual Trial mode is off. Production Pool construction, runtime validation, Auth checks, and storage singleton initialization remain the default behavior.
+- Extended `MockStorageAdapter` with the status and metadata validation surface used by actual API routes.
+- Added the new adapter tests to the mandatory root `npm test` command.
+
+### Critical limitations — do not mark Phase B complete
+- The new adapter and test-only injection seam are foundation code. This checkpoint has not yet wired a live API acceptance test to call `configureAcceptanceDependencies` with a real checked-out client and the mock storage adapter.
+- The existing `src/integration/acceptance-api-smoke.test.ts` still uses its separate fixture-owner Pool and persistent synthetic acceptance records. It is not rollback-isolated and is not evidence for the new adapter.
+- No real-handler rollback proof has yet demonstrated that all API/fixture writes are rolled back and that no external object, email, or worker side effect remains.
+- The acceptance pool facade is intentionally single-request/serial. It is test-only and must never be used by production runtime or concurrent production traffic.
+- SQL write detection is fail-closed for statements outside transactions. Extend and test it if application SQL introduces additional statement forms or query wrappers.
+
+### Required continuation
+1. Add a dedicated integration acceptance runner that injects the adapter before requests, uses one explicitly authorized test connection, and never falls back to Production synthetic fixtures.
+2. Move fixture setup into the same transaction/client, exercise actual handlers, and prove rollback plus database fixture absence.
+3. Verify all storage paths use the injected mock, including report, field-capture, maritime, survey, and evidence routes; add assertions for zero external calls/artifacts.
+4. Isolate worker/email/background dispatch and assert no side effects are emitted.
+5. Run exact-head Unit Tests, dependency audit, backend/frontend typecheck/build, and all release guards. Only then reassess P1/P3/P6 acceptance status.
+
+### Safety and CI state
+- No Neon Production DDL/DML, migration, fixture, Auth, ACL, role, policy, or storage operation was performed.
+- No Neon branch/database was created. No Vercel deployment or deployment-setting change was performed. PR #28 remains unmerged.
+- Migration 143 and the Migration 034/035 provenance gate remain unchanged.
+- The new commits require exact-head CI evidence. Previous CI PASS results do not automatically cover these changes.

@@ -3,7 +3,7 @@ import pg from "pg";
 import { fileURLToPath } from "node:url";
 
 const { Pool } = pg;
-const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
+const EXPECTED_HOST = "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech";
 const EXPECTED_DATABASE = "pke_acceptance";
 
 function validateUrl(raw, database, role, label) {

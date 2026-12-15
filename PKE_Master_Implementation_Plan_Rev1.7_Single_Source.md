@@ -18688,3 +18688,13 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Verified unauthenticated/non-admin runtime invocation fails closed with SQLSTATE `42501` and message `platform admin required`.
 - Snapshot creation was blocked by Neon snapshot quota; existing snapshot `snap-tiny-river-b3n5palp` is dated 7 December 2026 and predates Migration 132. The migration is additive and data-preserving; fresh snapshot remains a recorded operational limitation.
 - **BLOCKED — INTEGRATION/ACCEPTANCE:** Backend route, frontend candidate-pool integration, positive Platform Admin invocation, and full CI/acceptance suite have not yet been implemented or verified. Do not mark PM Candidate Registry complete until these gates pass. No synthetic candidate was inserted into Production.
+
+
+### 32.X+1 — PM Candidate Registry integration follow-through (15 December 2026)
+
+- Backend Admin-only GET route added: `GET /api/v1/admin/pm-candidates`, calls `pke_admin_list_pm_candidates`, clamps pagination, sets `Cache-Control: no-store`, and returns controlled 403/503 errors. Commit: `8abc5d97e7ac77afc5784556db1d1c0b65c36de3`.
+- Frontend PM Governance now loads the Production candidate registry, adds a candidate provisioning form, shows pending Auth/link/activation states, and only offers active + Auth-linked + role=PM candidates for appointment. Manual Trial retains its isolated synthetic-user source. Commits: `eeedb8ead1606df7706b490f42945b7312d0a8f9`, `3feb22c0d77a233358c30ae5ad3de7043984daf5`.
+- Added Admin lifecycle contract coverage for route, migration, and UI; updated Manual Trial frontend contract for the new production-vs-simulation source split. Commits: `6c13bbb37ad32f8b5ae7e4f11b745d0f411a5dcb`, `c94bf830d1048f6e6dd71720189ff6b8aa7a4109`, `b87956b5e14996cca20f39535cac9b71ef2ae69c`.
+- **FACT — VERIFIED:** Positive DB invocation using `app_runtime_secure` plus an existing active Platform Admin context succeeded and returned 0 candidates (no Production test data inserted). Negative invocation without Admin context failed with SQLSTATE 42501.
+- CI for commit `c94bf830` first reported one pre-existing Manual Trial contract assertion mismatch caused by the intentional source split; assertion was updated to the new source contract. CI for follow-up commit `b87956b5` was started; final result must be recorded after completion.
+- **Acceptance remains BLOCKED pending final CI, backend/API build and frontend typecheck/build evidence.** No Vercel deployment was requested or triggered as part of this work.

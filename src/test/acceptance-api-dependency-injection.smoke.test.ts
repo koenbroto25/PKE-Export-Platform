@@ -34,6 +34,29 @@ describe("real API acceptance dependency injection smoke", () => {
     pool.assertClean();
   });
 
+
+  it("rejects anonymous and invalid-token requests at the real P1/P3/P6 HTTP route boundaries", async () => {
+    const routes = [
+      { method: "POST", path: "/api/v1/projects/00000000-0000-4000-8000-000000000001/shipments" },
+      { method: "GET", path: "/api/v1/cost-obligations" },
+      { method: "POST", path: "/api/v1/cost-obligations" },
+      { method: "POST", path: "/api/v1/reports/runs/00000000-0000-4000-8000-000000000002/process" },
+    ] as const;
+
+    for (const route of routes) {
+      const anonymous = await fetch(baseUrl + route.path, { method: route.method });
+      expect(anonymous.status, `anonymous ${route.method} ${route.path}`).toBe(401);
+
+      const invalidToken = await fetch(baseUrl + route.path, {
+        method: route.method,
+        headers: { authorization: "Bearer not-a-valid-jwt" },
+      });
+      expect(invalidToken.status, `invalid-token ${route.method} ${route.path}`).toBe(401);
+    }
+
+    pool.assertClean();
+  });
+
   it("serves the real health handler through the injected pool without a database connection", async () => {
     const response = await fetch(`${baseUrl}/api/v1/health`);
     expect(response.status).toBe(200);

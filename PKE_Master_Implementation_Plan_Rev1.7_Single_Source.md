@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.49 — CI fully verified for latest code; isolated acceptance retry awaits owner approval
+# Master Implementation Plan Rev3.63 — P0 checkpoint PASS; tracking error response hardened; remaining release gates active
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.49 (15 December 2026 — Unit Tests and dependency audit PASS on latest code; isolated acceptance retry owner-gated)  
+**Revision:** 3.63 (15 December 2026 — exact-SHA P0 CI PASS at 25ac30c; tracking-event error response hardening committed; latest code CI revalidation pending)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -18563,3 +18563,40 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - No Neon Production schema/data writes were made. No Vercel deployment or promotion was performed. Production release remains HOLD.
 
 **Disposition:** PARTIALLY READY — RELEASE HOLD. The frontend syntax defect has been corrected and frontend typecheck/build now pass on current SHA. Exact-HEAD Unit Tests remain in progress pending browser and storage acceptance. Admin Auth interaction, Finance governance, BA-05, migration provenance, report worker and Vercel Preview verification remain open.
+
+---
+
+### Rev3.63 — P0 CI closure checkpoint and BA-05 tracking-error hardening (15 December 2026)
+
+**Verified P0 checkpoint**
+- Exact commit `25ac30cedf3d408d17c400bd30cf5fc85c2dfa41` completed Unit Tests run `49455033044` with conclusion `SUCCESS`; Dependency Audit run `49455033113` also concluded `SUCCESS`.
+- All 40 Unit Tests job steps completed successfully, including backend build/typecheck, production Docker build, frontend typecheck/build, Playwright/Chromium installation, loopback Manual Trial browser acceptance, and real Neon private object storage PUT/HEAD/GET checksum round-trip.
+- This is a verified P0 PASS for that exact SHA. Do not silently carry the PASS forward to later commits without exact-HEAD CI.
+
+**BA-05 tracking-event response hardening**
+- Commit `44288c72125c7c7de15d1ab7b6e184b0e0def482`: tracking-event catch path now returns `internalServerErrorPayload()`; acceptance diagnostics are not serialized into the HTTP response.
+- Commit `a7d79336c800e96cd8c84b01c0eae4799851c739`: acceptance context check retains only restricted server-side log fields (database role and boolean permission/context outcomes); diagnostic UUIDs, table/column names and database message are not returned to clients.
+- Commit `96bb5338d7ac8cdf44bd4de0a86c892eefc96cd8`: regression test asserts no debug payload or acceptance diagnostic object is exposed by the tracking-event API.
+- Route-aware scan after this patch finds 30 non-helper HTTP 500 response sites across 30 distinct route declarations in `src/index.ts`. Remaining sites are still subject to classification; this count is a source scan, not a proof that every route has a complete error-contract test.
+- Unit Tests run `49457304082` for exact SHA `96bb5338d7ac8cdf44bd4de0a86c892eefc96cd8` was in progress at this checkpoint. Dependency Audit run `49457304078` completed SUCCESS. Do not mark the tracking hardening fully validated until the Unit Tests run concludes SUCCESS.
+
+**Updated phase matrix**
+| Phase | Status | Remaining closure evidence |
+|---|---|---|
+| P0 — exact-head CI | PASS at `25ac30c`; latest code revalidation pending | Unit Tests and Dependency Audit must both pass for the newest main SHA after all source/doc commits. |
+| P1 — shipment end-to-end | PARTIAL | Dedicated isolated DB/API/browser evidence for create/persist/returned ID/nomination association, permission denial, cross-Project denial, exact replay and conflicting replay. The existing Manual Trial browser suite does not by itself prove the real shipment route against an isolated database. |
+| P2 — Admin Auth | BLOCKED_INTERACTIVE | Owner must use an already-provisioned account to complete live OTP/session refresh/role mapping/route denial/logout. No Production account provisioning or mutation in this phase. |
+| P3 — Finance | PARTIAL | Finance UI already covers RAB, FX, AP and AR entry/read flows; Finance read APIs exist for cost obligations and profitability. Still requires approved accounting/posting rules, controlled obligation lifecycle, journal maker-checker and UI/API acceptance for those flows. Do not invent accounting policy. |
+| P4 — BA-05 errors | PARTIAL — security hardening committed | Revalidate latest CI; classify remaining 30 non-helper 500 response sites across 30 route declarations; add route-level tests for safe stable payloads and preserve intentional domain status/error codes. |
+| P5 — migration 029–035 provenance | BLOCKED_EXTERNAL | Obtain authoritative original SQL bytes from owner-controlled backup/archive; compare SHA-256 to applied manifest and dependency order. Do not reconstruct, rename, or replay candidates. |
+| P6 — report completion worker | OPEN / IMPLEMENTATION BLOCKER | Implement an approved renderer, durable private artifact upload, checksum verification, `file_reference` persistence, queued/processing/completed/failed transitions, retry/idempotency and recovery tests. Queue insertion is not report completion. |
+| P7 — Vercel Preview | OPEN / RELEASE GATED | After P0/P1 gates, deploy the exact current main SHA to Preview and verify source metadata plus Auth/shipment smoke tests. No current-SHA Preview deployment is claimed. |
+| P8 — Production | HOLD | No promotion until P0–P7 are closed and the owner approves the release review. |
+
+**Safety and execution controls**
+- Keep work on `main`; do not create branches.
+- Neon Production remains read-only for this work. No business rows, migrations, user provisioning, cleanup or schema changes were performed.
+- No Vercel deployment or Production promotion was performed.
+- P2, P3, P5 and P6 cannot responsibly be marked FULL PASS without interactive owner action, approved accounting policy, authoritative migration originals and a completed report-worker implementation respectively.
+
+**Disposition:** P0 has a fully green exact-SHA checkpoint at `25ac30c`. BA-05 tracking error exposure is corrected in source and regression coverage added, but its latest exact-HEAD Unit Tests result is pending at this checkpoint. P1–P8 remain as individually classified above; Production remains on HOLD.

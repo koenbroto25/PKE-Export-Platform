@@ -319,4 +319,24 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("authClient.admin.revokeUserSessions");
   });
 
+
+  it("integrates the Production PM Candidate Registry through Admin-only API and governance UI", () => {
+    const route = routeBlock('app.get("/api/v1/admin/pm-candidates"', 1800);
+    expect(route).toContain("requireAuth, requireAdmin");
+    expect(route).toContain("pke_admin_list_pm_candidates");
+    expect(route).toContain('Cache-Control", "no-store"');
+    expect(APP).toContain("get('/admin/pm-candidates')");
+    expect(APP).toContain("candidate_state==='ready_for_appointment'");
+    expect(APP).toContain("Tambah Calon PM");
+    expect(APP).toContain("pke_admin_provision_user");
+    expect(APP).toContain("manualTrialRequested?(users.data?.users||[])");
+    const migration = readFileSync(join(__dirname, "../migrations/132_pm_candidate_registry.sql"), "utf8");
+    expect(migration).toContain("CREATE INDEX IF NOT EXISTS idx_approval_events_pm_provisioned_user");
+    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_list_pm_candidates");
+    expect(migration).toContain("SECURITY DEFINER");
+    expect(migration).toContain("REVOKE ALL ON FUNCTION");
+    expect(migration).toContain("GRANT EXECUTE ON FUNCTION");
+    expect(migration).not.toMatch(/CREATE TABLE/i);
+  });
+
 });

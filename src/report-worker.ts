@@ -40,7 +40,7 @@ export async function processReportRun(
   }
 
   const { rows: initialRows } = await db.query(
-    `SELECT id, project_id, template_id, template_version, cutoff_at, status, file_reference
+    `SELECT id, project_id, template_id, template_version, cutoff_at, status, file_reference, data_freshness
        FROM public.report_runs
       WHERE id = $1::uuid AND project_id = $2::uuid
       LIMIT 1`,
@@ -51,7 +51,10 @@ export async function processReportRun(
   if (initial.status === "completed" && typeof initial.file_reference === "string" && initial.file_reference.trim()) {
     return { id: runId, status: "completed", fileReference: initial.file_reference, size: 0, sha256: "", idempotentReplay: true };
   }
-  if (!["queued", "failed"].includes(String(initial.status)) || initial.file_reference) {
+  const staleProcessing = initial.status === "processing" &&
+    Number.isFinite(Date.parse(String(initial.data_freshness || ""))) &&
+    Date.parse(String(initial.data_freshness)) < Date.now() - 15 * 60 * 1000;
+  if (!["queued", "failed"].includes(String(initial.status)) && !staleProcessing || initial.file_reference) {
     throw new ReportWorkerError(409, "REPORT_RUN_NOT_PROCESSABLE", "Report run is already being processed or has an invalid state.");
   }
 
@@ -61,7 +64,7 @@ export async function processReportRun(
             report_payload = jsonb_build_object('workerState','processing','startedAt',now()),
             data_freshness = now()
       WHERE id = $1::uuid AND project_id = $2::uuid
-        AND status IN ('queued','failed')
+        AND (status IN ('queued','failed') OR (status='processing' AND data_freshness < now() - interval '15 minutes'))
         AND NULLIF(btrim(file_reference),'') IS NULL
       RETURNING id, project_id, template_id, template_version, cutoff_at`,
     [runId, projectId],

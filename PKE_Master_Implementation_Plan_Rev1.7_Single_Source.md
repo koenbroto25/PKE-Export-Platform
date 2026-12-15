@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.94 — mock storage type assertion corrected; exact-head CI rerun pending
+# Master Implementation Plan Rev3.95 — exact-head Unit Tests #5492 and Dependency Audit #3836 PASS; business rollback acceptance remains blocked
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.94 (15 December 2026 — real API smoke and type correction committed; exact-head CI rerun pending; business-handler rollback acceptance remains blocked)  
+**Revision:** 3.95 (15 December 2026 — exact-head Unit Tests #5492 and Dependency Audit #3836 PASS; business-handler rollback acceptance remains blocked)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -19480,3 +19480,40 @@ No Neon Production changes, migrations, fixtures, Auth changes, ACL changes, Ver
 - The type correction is committed as `457e2774412c1f20ff24c189dd98abb48b490e40`. It requires a new exact-head Unit Tests run; no PASS is claimed yet.
 - The real API loopback smoke test and dependency guard contracts are now part of the mandatory root test list. Their execution remains unverified until the corrected exact-head workflow passes.
 - No Production/Neon data or configuration was changed; no Vercel deployment or PR merge occurred.
+
+
+## Rev3.95 — Exact-head CI confirmation after Phase B injection foundation (15 December 2026)
+
+Exact tested source/document head: `5e890e215b492d57e3ea45b3d158bc1180b9c285`.
+
+### Unit Tests #5492 — SUCCESS
+Workflow run ID `49569492452` completed with all 43 steps successful:
+- acceptance harness syntax and safety guards;
+- backend artifact compilation;
+- full mandatory root unit/contract suite, including the new acceptance Pool adapter tests, dependency-injection guard contracts, and real Express health-handler injection smoke;
+- P22/P23/P19 assurance and operational contracts;
+- migration/release guards and dry-run;
+- backend build and API typecheck;
+- Docker image build;
+- frontend dependency install, typecheck and production build;
+- loopback Manual Trial browser acceptance;
+- Neon private object storage real PUT/HEAD/GET checksum round-trip.
+
+### Dependency Audit #3836 — SUCCESS
+Workflow run ID `49569492872` completed all steps successfully:
+- locked dependency installation;
+- root production dependency audit;
+- frontend production dependency audit;
+- root and frontend dependency-tree audit evidence upload.
+
+### Corrected CI finding
+Earlier Unit Tests #5489/#5490 reported TS2352 at `src/index.ts` for the validated mock storage adapter assignment. Commit `457e2774412c1f20ff24c189dd98abb48b490e40` corrected the class-type assertion through `unknown`; the corrected exact-head run #5492 passed.
+
+### Acceptance boundary — still not complete
+- The actual Express health handler has been exercised with injected fake Pool and mock storage, without Neon/database access.
+- The real business-handler path has not yet been exercised under a single rollback transaction. The existing database smoke test continues to use separate fixture-owner connection and persistent synthetic records; it is not rollback evidence.
+- RLS behavior, all handler writes, fixture absence after rollback, and zero storage/email/worker side effects remain unproven.
+- Do not seed synthetic business records into canonical Production. Do not create a Neon branch. The owner must explicitly authorize a safe test method/target before any stateful business-handler acceptance requiring database writes.
+
+### Safety
+No Neon Production DDL/DML, migration, fixture, Auth, ACL, role, policy, or object-storage mutation was performed by this Phase B work. No Neon branch/database was created, no Vercel deployment or deployment-setting change was made, and PR #28 remains open/unmerged.

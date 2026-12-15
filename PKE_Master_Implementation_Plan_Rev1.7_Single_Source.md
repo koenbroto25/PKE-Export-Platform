@@ -19322,3 +19322,21 @@ A fresh read-only catalog query on canonical Production evaluated effective EXEC
 - This current result indicates the previously reported PUBLIC EXECUTE on SECURITY DEFINER functions is no longer present in the live Production catalog. No ACL was changed during this audit.
 
 **Audit disposition:** SECURITY DEFINER PUBLIC EXECUTE risk is currently not observed by effective privilege check. Continue reviewing PUBLIC-executable SECURITY INVOKER functions and all runtime helper call paths. Production remained read-only.
+
+
+## Rev3.86 — RLS context setter ACL drift requiring narrow remediation review (15 December 2026)
+
+A focused read-only inspection of the RLS context functions found a discrepancy requiring a separate security work item:
+
+- Applied Production migration ledger contains `029_restrict_set_rls_context_public_execute.sql`, SHA-256 `d7b9376495a36e5bf5e90539403b674eb39f1df01308744a262eb6519f4ea5d1`.
+- Current `public.set_rls_context(uuid)` is SECURITY INVOKER with fixed `search_path=pg_catalog`, but its live ACL is `{=X/neondb_owner,neondb_owner=X/neondb_owner,app_runtime_secure=X/neondb_owner,authenticated=X/neondb_owner}`: effective EXECUTE is granted to PUBLIC and `authenticated`, as well as `app_runtime_secure`.
+- Current `public.clear_rls_context()` is also SECURITY INVOKER with fixed `search_path=pg_catalog`; its ACL includes PUBLIC and `authenticated`, but not an explicit `app_runtime_secure` ACL entry (runtime can execute it via PUBLIC).
+- Current `public.pke_current_user_id()` is SECURITY INVOKER with fixed `search_path=pg_catalog`; PUBLIC EXECUTE is present. It only reads transaction-local `app.current_user_id`.
+- Current global default function ACL for `neondb_owner` contains EXECUTE only for `neondb_owner`; no PUBLIC or authenticated function default grant was found. Therefore the observed context-function ACL is an existing-object ACL discrepancy, not explained by the current global function default.
+- Role `authenticated` is NOLOGIN, has public schema USAGE, and is neither SUPERUSER nor BYPASSRLS. Its table grants were previously revoked by Migration 037. No direct unauthenticated HTTP exploit or application Data API call path is established by these catalog facts.
+- The repository path `migrations/029_restrict_set_rls_context_public_execute.sql` could not be fetched from the current work branch through the GitHub contents API. Do not reconstruct its historical bytes or claim source parity from the ledger hash alone.
+- Migration 037 source is present and specifically hardens SECURITY DEFINER functions and future function defaults; it does not repair the existing SECURITY INVOKER context setter ACL. Its Production ledger row is applied (SHA-256 `c74f472812aca4e5eb6d7c2e9096b883ddfb232bc011f5096eec745e02b90b85`).
+
+**Risk / recommendation:** Public EXECUTE on `set_rls_context(uuid)` allows a caller with SQL execution rights to set transaction-local identity context to an arbitrary UUID. This does not itself prove an externally reachable exploit, because the authenticated role has no public table privileges/policies and the application is expected to use the backend runtime connection. However, it violates the intended least-privilege boundary and should be treated as a high-priority ACL drift finding. Prepare a narrow forward-only remediation that explicitly revokes PUBLIC and `authenticated` EXECUTE on `set_rls_context(uuid)` and `clear_rls_context()`, preserves/grants only `app_runtime_secure` as required, and verifies request middleware behavior. **Do not apply it without presenting exact SQL/checksum and obtaining separate explicit Production approval.**
+
+Production remained read-only. This finding is not marked remediated.

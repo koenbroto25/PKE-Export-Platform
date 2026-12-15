@@ -4817,13 +4817,14 @@ app.post("/api/v1/reports/runs/:runId/process", requireAuth, async (req: express
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (!uuid.test(runId) || !uuid.test(projectId)) return res.status(400).json({ error: "Valid report and Project identifiers are required.", code: "INVALID_REPORT_SCOPE" });
   if (!(await requireProjectPermission(req, res, projectId, "reports.view"))) return;
-  if (!(await requireProjectPermission(req, res, projectId, "reports.update"))) return;
+  if (!(await requireProjectPermission(req, res, projectId, "reports.create"))) return;
   try {
     const { rows } = await req.db.query(
-      "SELECT template_id FROM public.report_runs WHERE id=$1::uuid AND project_id=$2::uuid LIMIT 1",
+      "SELECT template_id, requested_by FROM public.report_runs WHERE id=$1::uuid AND project_id=$2::uuid LIMIT 1",
       [runId, projectId],
     );
     if (!rows.length) return res.status(404).json({ error: "Report run was not found in this Project.", code: "REPORT_RUN_NOT_FOUND" });
+    if (String(rows[0].requested_by || "") !== String(req.user?.id || "")) return res.status(403).json({ error: "Only the report requester may process this queued run.", code: "REPORT_RUN_OWNER_REQUIRED" });
     if (rows[0].template_id === "tpl-financial-report" && !(await requireProjectPermission(req, res, projectId, "finance.view"))) return;
     if (rows[0].template_id === "tpl-buyer-progress" && !(await requireProjectPermission(req, res, projectId, "shipping.view"))) return;
     const result = await processReportRun(req.db, privateStorage, runId, projectId);
@@ -7410,7 +7411,7 @@ app.post("/api/v1/journal-entries/:id/post", requireAuth, async (req: express.Re
       [journalEntryId],
     );
     if (entryRows.length === 0) return res.status(404).json({ error: "Journal entry not found" });
-    if (!(await requireProjectPermission(req, res, entryRows[0].project_id, "accounting.update"))) return;
+    if (!(await requireProjectPermission(req, res, entryRows[0].project_id, "accounting.post"))) return;
     if (entryRows[0].status !== "draft") {
       return res.status(400).json({ error: "Only draft journal entries can be posted" });
     }
@@ -7467,7 +7468,7 @@ app.post("/api/v1/journal-entries/:id/post", requireAuth, async (req: express.Re
         `INSERT INTO public.audit_events
           (actor_user_id, actor_type, permission_code, action, target_type, target_id, project_id,
            source, reason, before_snapshot, after_snapshot, metadata, outcome)
-         VALUES ($1::uuid, 'user', 'accounting.update', 'journal_entry.posted', 'journal_entry', $2::uuid, $3::uuid,
+         VALUES ($1::uuid, 'user', 'accounting.post', 'journal_entry.posted', 'journal_entry', $2::uuid, $3::uuid,
                  'api', $4::text, $5::jsonb, $6::jsonb, $7::jsonb, 'success')`,
         [
           checkerUserId,

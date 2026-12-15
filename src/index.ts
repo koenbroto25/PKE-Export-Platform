@@ -161,9 +161,15 @@ export function configureAcceptanceDependencies(dependencies: {
     throw new Error("Acceptance dependency injection is available only in NODE_ENV=test outside Manual Trial mode.");
   }
   const candidatePool = dependencies?.pool as { query?: unknown; connect?: unknown } | undefined;
+  const candidateStorage = dependencies?.storage as Record<string, unknown> | undefined;
+  const requiredStorageMethods = [
+    "status", "validateObjectKey", "validateFileMetadata", "presignedUpload",
+    "presignedDownload", "uploadObject", "verifyObject", "deleteObject",
+  ];
   if (!candidatePool || typeof candidatePool.query !== "function" ||
-      typeof candidatePool.connect !== "function" || !dependencies.storage) {
-    throw new Error("Acceptance dependencies require both a query/connect pool and a storage adapter.");
+      typeof candidatePool.connect !== "function" || !candidateStorage ||
+      requiredStorageMethods.some((method) => typeof candidateStorage[method] !== "function")) {
+    throw new Error("Acceptance dependencies require a query/connect pool and a complete storage adapter.");
   }
   pool = dependencies.pool as Pool;
   privateStorage = dependencies.storage as PrivateStorageAdapter;

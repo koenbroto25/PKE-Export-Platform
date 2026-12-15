@@ -3308,7 +3308,7 @@ function FinanceReadinessPanel({ projectId, canCreateFinance, canUpdateFinance, 
     [projectId],
   );
   const [createOpen, setCreateOpen] = useState(false);
-  const [reviewTarget, setReviewTarget] = useState<{ id: string; status: 'approved' | 'rejected' } | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<{ id: string } | null>(null);
   const [reviewNote, setReviewNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
@@ -3349,15 +3349,15 @@ function FinanceReadinessPanel({ projectId, canCreateFinance, canUpdateFinance, 
     } catch (error) { onNotice('error', error instanceof Error ? error.message : 'Kewajiban biaya tidak dapat disimpan.'); }
     finally { setBusy(false); }
   };
-  const submitReview = async () => {
+  const submitReview = async (approvalStatus: 'approved' | 'rejected') => {
     if (!reviewTarget || !canUpdateFinance || reviewNote.trim().length < 5) return;
     setBusy(true);
     try {
       await patch(`/cost-obligations/${encodeURIComponent(reviewTarget.id)}/review`, {
-        approvalStatus: reviewTarget.status,
+        approvalStatus,
         reviewNote: reviewNote.trim(),
       });
-      onNotice('success', reviewTarget.status === 'approved' ? 'Kewajiban biaya disetujui oleh checker independen.' : 'Kewajiban biaya ditolak oleh checker independen.');
+      onNotice('success', approvalStatus === 'approved' ? 'Kewajiban biaya disetujui oleh checker independen.' : 'Kewajiban biaya ditolak oleh checker independen.');
       setReviewTarget(null);
       setReviewNote('');
       obligations.refresh();
@@ -3397,15 +3397,15 @@ function FinanceReadinessPanel({ projectId, canCreateFinance, canUpdateFinance, 
         { key: "created_by", label: "Maker", render: r => shortId(r.created_by) },
         { key: "approval_status", label: "Status", render: r => <StatusPill value={r.approval_status} /> },
         { key: "planned_date", label: "Rencana", render: r => dateTime(r.planned_date) },
-        { key: "review", label: "Review", render: r => canUpdateFinance && r.approval_status === 'draft' && String(r.created_by || '') !== String(activeUser?.id || '') ? <ActionButton variant="secondary" disabled={busy} onClick={() => { setReviewTarget({ id: String(r.id), status: 'approved' }); setReviewNote(''); }}>Review</ActionButton> : '—' },
+        { key: "review", label: "Review", render: r => canUpdateFinance && r.approval_status === 'draft' && String(r.created_by || '') !== String(activeUser?.id || '') ? <ActionButton variant="secondary" disabled={busy} onClick={() => { setReviewTarget({ id: String(r.id) }); setReviewNote(''); }}>Review</ActionButton> : '—' },
       ]} />}
       {reviewTarget && <div className="form-panel">
-        <PanelHeading title={reviewTarget.status === 'approved' ? 'Review persetujuan' : 'Review penolakan'} description="Checker harus berbeda dari pembuat draft." />
+        <PanelHeading title="Review keputusan" description="Checker harus berbeda dari pembuat draft." />
         <FormField label="Catatan reviewer"><textarea value={reviewNote} onChange={e => setReviewNote(e.target.value)} minLength={5} maxLength={1000} required /></FormField>
         <div className="form-actions">
           <ActionButton variant="secondary" onClick={() => setReviewTarget(null)}>Batal</ActionButton>
-          <ActionButton variant="secondary" disabled={busy || reviewNote.trim().length < 5} onClick={() => setReviewTarget({ ...reviewTarget, status: 'rejected' })}>Tolak</ActionButton>
-          <button className="primary-button" disabled={busy || reviewNote.trim().length < 5} onClick={() => void submitReview()}>{busy ? 'Menyimpan…' : 'Setujui'}</button>
+          <ActionButton variant="secondary" disabled={busy || reviewNote.trim().length < 5} onClick={() => void submitReview('rejected')}>Tolak</ActionButton>
+          <button className="primary-button" disabled={busy || reviewNote.trim().length < 5} onClick={() => void submitReview('approved')}>{busy ? 'Menyimpan…' : 'Setujui'}</button>
         </div>
       </div>}
     </Card>

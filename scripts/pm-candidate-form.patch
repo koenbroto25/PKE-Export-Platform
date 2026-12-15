@@ -1,0 +1,74 @@
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+old mode 100644
+new mode 100755
+index 8e3b0eb0..e604640c
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -795,6 +795,11 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?:
+   const [appointReason,setAppointReason]=useState('');
+   const [appointmentBusy,setAppointmentBusy]=useState(false);
+   const [transferPmId,setTransferPmId]=useState<Record<string,string>>({});
++  // PM candidate provisioning state
++  const [candName,setCandName]=useState('');
++  const [candEmail,setCandEmail]=useState('');
++  const [candReason,setCandReason]=useState('');
++  const [candBusy,setCandBusy]=useState(false);
+   const save=async(e:FormEvent)=>{
+     e.preventDefault();if(!canCreateProject)return;setBusy(true);
+     try{
+@@ -817,7 +822,25 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?:
+     try{await patch('/admin/pm-appointments/'+row.id,{status,reason});onNotice('success','Appointment PM '+status+'.');adminAppointments.refresh();}
+     catch(e){onNotice('error',e instanceof Error?e.message:'Status appointment tidak dapat diubah.');}
+   };
+-  const availableUsers=(users.data?.users||[]).filter((u:AnyRecord)=>(manualTrialRequested?((u.isActive??u.is_active)===true&&u.role==='pm'):(u.is_active===true&&!!u.neon_auth_user_id))&&!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
++  const provisionCandidate=async()=>{
++    if(!candEmail.trim()||!candName.trim()||candReason.trim().length<5){onNotice('error','Nama, email, dan alasan minimal 5 karakter wajib diisi.');return;}
++    setCandBusy(true);
++    try{
++      const result:any=await post('/admin/users/provision',{email:candEmail.trim().toLowerCase(),name:candName.trim(),reason:candReason.trim()});
++      onNotice('success','Calon PM berhasil ditambahkan. Status: pending — kandidat harus signup via Neon Auth dengan email yang sama, lalu diaktivasi sebelum dapat di-appoint.');
++      setCandName('');setCandEmail('');setCandReason('');
++      users.refresh();
++    }catch(e:any){
++      const msg=e instanceof Error?e.message:'Provisioning gagal.';
++      if(msg.includes('PROVISIONING_NOT_READY')||msg.includes('503')){onNotice('error','Provisioning belum diaktifkan di environment ini. Hubungi admin untuk mengaktifkan NEON_AUTH_ADMIN_PROVISIONING_READY dan NEON_AUTH_WEBHOOK_ENABLED.');}
++      else if(msg.includes('USER_ALREADY_EXISTS')||msg.includes('409')){onNotice('error','Email sudah terdaftar atau sudah terhubung ke akun Auth.');}
++      else{onNotice('error',msg);}
++    }
++    finally{setCandBusy(false);}
++  };
++  const allCandidateUsers=(users.data?.users||[]).filter((u:AnyRecord)=>!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
++  const availableUsers=allCandidateUsers.filter((u:AnyRecord)=>(manualTrialRequested?((u.isActive??u.is_active)===true&&u.role==='pm'):(u.is_active===true&&!!u.neon_auth_user_id)));
++  const pendingCandidates=allCandidateUsers.filter((u:AnyRecord)=>!availableUsers.includes(u));
+   const activeAppointedPms=(adminAppointments.data?.appointments||[]).filter((a:AnyRecord)=>a.status==='active'&&a.is_active!==false);
+   const transferPm=async(project:AnyRecord)=>{const target=transferPmId[project.id];if(!target)return;const reason=window.prompt((project.pm_user_id?'Alasan handover PM Project ':'Alasan appointment PM Project ')+project.name+' (minimal 5 karakter):');if(!reason||reason.trim().length<5)return;try{if(project.pm_user_id)await post('/admin/projects/'+project.id+'/pm-transfer',{userId:target,reason});else await post('/admin/projects/'+project.id+'/pm-appointment',{userId:target,reason});onNotice('success',project.pm_user_id?'PM Project berhasil ditransfer; history appointment dipertahankan.':'PM berhasil ditunjuk untuk Project legacy.');projects.refresh();adminAppointments.refresh();}catch(e){onNotice('error',e instanceof Error?e.message:'PM assignment gagal.');}};
+   const portfolioRows=isAdmin?projects.data?.projects||[]:pmPortfolio.data?.projects||[];
+@@ -841,13 +864,27 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?:
+         <div className="form-actions"><ActionButton variant="secondary" onClick={()=>setShowForm(false)}>Batal</ActionButton><button className="primary-button" disabled={busy||(!isAdmin&&(!form.buyerId||!form.basisReference.trim()))}>{busy?'Menyimpan…':'Simpan Project'}</button></div>
+       </form>
+     </Card>}
+-    {isAdmin&&<Card><PanelHeading title="Global PM Appointment" description="Appoint PM before any Project exists. Appointment is user-level, independent of Project membership."/>
++    {isAdmin&&<Card><PanelHeading title="Global PM Appointment" description="Tambahkan calon PM, lalu tunjuk saat siap. Kandidat harus signup via Neon Auth dan diaktivasi sebelum dapat di-appoint."/>
+       {adminAppointments.loading||users.loading?<Loading/>:adminAppointments.error||users.error?<ErrorState message={adminAppointments.error||users.error} retry={()=>{adminAppointments.refresh();users.refresh();}}/>:<>
++        <details className="form-panel" style={{marginBottom:'1rem'}}>
++          <summary style={{cursor:'pointer',fontWeight:600,padding:'.5rem 0'}}>Tambah Calon PM</summary>
++          <div className="form-grid" style={{marginTop:'.75rem'}}>
++            <FormField label="Nama lengkap"><input value={candName} onChange={e=>setCandName(e.target.value)} placeholder="Nama calon PM" minLength={2} maxLength={160}/></FormField>
++            <FormField label="Email"><input type="email" value={candEmail} onChange={e=>setCandEmail(e.target.value)} placeholder="email@perusahaan.com"/></FormField>
++            <FormField label="Alasan provisioning"><input value={candReason} onChange={e=>setCandReason(e.target.value)} placeholder="Dasar penambahan calon PM" minLength={5}/></FormField>
++            <div className="form-actions"><button className="secondary-button" disabled={candBusy||!candName.trim()||!candEmail.trim()||candReason.trim().length<5} onClick={provisionCandidate}>{candBusy?'Menyimpan…':'Tambah Calon'}</button></div>
++          </div>
++          {pendingCandidates.length>0&&<div style={{marginTop:'.75rem'}}>
++            <p className="muted" style={{fontSize:'.85rem',marginBottom:'.4rem'}}>Calon PM dalam pool ({pendingCandidates.length}):</p>
++            <div className="stack-list">{pendingCandidates.map((u:AnyRecord)=><div className="list-row" key={u.id}><div><strong>{u.name||u.email}</strong><small>{u.email}</small></div><StatusPill value={u.is_active?'Aktif (belum linked)':u.neon_auth_user_id?'Linked (belum aktif)':'Pending Auth'}/></div>)}</div>
++          </div>}
++        </details>
+         <div className="form-grid">
+           <FormField label={manualTrialRequested ? "Persona PM simulasi" : "User aktif & Neon Auth linked"}><select value={appointUserId} onChange={e=>setAppointUserId(e.target.value)}><option value="">Pilih calon PM…</option>{availableUsers.map((u:AnyRecord)=><option key={u.id} value={u.id}>{u.name||u.email} · {u.email}</option>)}</select></FormField>
+           <FormField label="Reason"><input value={appointReason} onChange={e=>setAppointReason(e.target.value)} placeholder="Dasar penunjukan PM"/></FormField>
+           <div className="form-actions"><button className="primary-button" disabled={appointmentBusy||!appointUserId||appointReason.trim().length<5} onClick={appoint}>{appointmentBusy?'Menyimpan…':'Appoint PM'}</button></div>
+         </div>
++        {availableUsers.length===0&&pendingCandidates.length>0&&<div className="inline-warning" style={{marginTop:'.5rem'}}><CircleAlert size={16}/> Belum ada calon PM yang aktif dan terhubung Neon Auth. Tambahkan kandidat di atas, lalu minta mereka signup via Neon Auth dengan email yang sama. Setelah webhook menghubungkan identitas, aktifkan akun mereka di halaman Access.</div>}
+         <DataTable rows={adminAppointments.data?.appointments||[]} columns={[
+           {key:'name',label:'PM',render:r=><div className="primary-cell"><strong>{r.name||r.email}</strong><small>{r.email}</small></div>},
+           {key:'status',label:'Appointment',render:r=><StatusPill value={r.status}/>},

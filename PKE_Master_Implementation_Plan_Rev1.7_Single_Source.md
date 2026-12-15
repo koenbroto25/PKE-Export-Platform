@@ -18476,3 +18476,57 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - No new Vercel deployment was initiated. Preview remains pending exact-HEAD CI and explicit application smoke-test scope; Production promotion remains prohibited under the release hold.
 
 **Disposition:** PARTIALLY READY — RELEASE HOLD. Shipment UI defect and stale regression assertion are corrected in source; exact-HEAD CI verification for the corrected HEAD remains pending. Vercel current-commit deployment and all other release gates remain open.
+---
+
+### Rev3.61 — Final checkpoint for shipment fix, audit evidence and remaining release blockers (15 December 2026)
+
+**Current main and CI references**
+- Current `main` HEAD at this checkpoint: `9252fa2756ea13eb36e277b8393f1fe2e9fd0883` — `docs(pke): record Rev3.60 shipment CI regression diagnosis`.
+- Unit Tests run `49438708274`, head SHA `9252fa2756ea13eb36e277b8393f1fe2e9fd0883`: status `in_progress`, conclusion `PENDING`.
+- Dependency Audit Evidence run `49438708220`, same head SHA: status `completed`, conclusion `success`.
+- Unit Tests run for source fix commit `31d5ded19290b2532f9c3ae6da2f2ac60cbf4e1e`: status `in_progress`, conclusion `PENDING`.
+- Dependency Audit run for `31d5ded`: status `completed`, conclusion `success`.
+- Prior `c8651f7` Unit Tests run `49438566762` FAILED because the newly added static assertion still expected `result.idempotentReplay===true`; the actual corrected implementation checks `?.idempotentReplay===true` inside the new response-aware formatter. Exact failure is documented in Rev3.60. Its Dependency Audit run `49438566789` succeeded.
+- The corrected assertion was committed as `31d5ded`; no PASS is claimed for its Unit Tests until the run completes. A documentation-only commit then moved HEAD to `9252fa2`, so the HEAD-specific run above remains the release evidence target.
+
+**Shipment changes currently on main**
+- Backend route consumes `shipment_code` as a natural idempotency key, compares all material request fields, returns the same persisted shipment for an identical replay, and rejects a code reused with conflicting fields. The unique database index handles concurrent duplicate attempts.
+- Server checks `shipping.create`, active Project scope, and linked Voyage/PKS/verified Port membership. Neon Production catalog read confirms matching shipment RLS policies.
+- Frontend now reads nested `shipment.id`, guards invalid response, sets nomination `shipmentId`, retains canonical code and shows create versus replay feedback. Shared `run()` is response-aware to avoid overwriting the replay status.
+- Static regression test checks the response shape and helper behavior. It is not a browser-level end-to-end test; that remains required.
+
+**Read-only Finance / report pipeline facts**
+- Finance `cost_obligations` and `project_profitability` tables and Finance `finance.view/create/update/delete` policies exist in Production. Read APIs are implemented and contract-tested; UI integration, controlled lifecycle write APIs, posting rules and journal maker-checker remain open.
+- `report_runs` has unique idempotency key and completed-requires-file-reference constraint; generation and schedule routes enqueue `queued` runs, but the inspected route path does not render, write private artifacts, hash/verify them, persist file reference and transition to completed. P6 remains a blocker.
+- No Neon database writes or schema changes were made in this audit.
+
+**Migration provenance**
+- Live migration manifest 001–094 records all 029–035 as applied with checksums, but original byte-for-byte SQL is not source-verified.
+- Current 033 and 034 files are candidate/different filename content, not the real applied files according to the manifest SHA values. Exact original 029–035 sources remain unrecovered from repository path history checked at this time.
+- No candidate was executed, renamed to impersonate an applied file, replayed or manually inserted into migration ledger.
+
+**Vercel current source and deployment state**
+- Vercel team `apphubsite`; linked project `pke-export-platform`, project ID `prj_Xv6a7ogFkpQ1XRFEn8Y6XOdidTBF`. Project metadata currently reports `live:false`.
+- Latest deployments in the observed list include READY Preview-like deployment ID `dpl_FL1EB5NteWc3zAe4r36wkJZAEDjh`, commit `737e3567dbaa7e36137ce29581b386ffc5af9938`, message `fix(auth): allow isolated UAT bootstrap without an existing session`; it is not current HEAD. No deployment for `9252fa2` was observed.
+- A write-capable Vercel create-deployment action is available to the connected toolchain, correcting the earlier read-only assumption. No deployment action was called in this checkpoint. Preview still requires exact-HEAD CI PASS and the owner-approved smoke-test sequence; Production promotion remains held.
+
+**Prioritized marathon execution ledger**
+| Priority | Work | Current status | Closure evidence required |
+|---|---|---|---|
+| P0 | Exact current HEAD and CI | OPEN / CI PENDING | Unit and dependency runs for `9252fa2` both finish SUCCESS; inspect every job/step and confirm backend/frontend build, typecheck, browser acceptance and storage test. |
+| P1 | Shipment create/idempotency/permission/nomination | PARTIAL — UI fix on main | Exact-HEAD CI PASS plus component/browser/API acceptance on an authorized isolated harness; prove create, DB persistence, returned ID, nomination association, permission denial, cross-Project denial, identical replay and conflicting replay. |
+| P2 | Admin Auth | OPEN / INTERACTIVE | Use existing provisioned account. Verify signup/OTP or approved invitation flow, session issuance/refresh, role mapping, route access/denial and logout with actual UI/API evidence. No user provisioning/deletion in Production. |
+| P3 | Finance APIs + UX + journal posting | PARTIAL | Complete UI for obligations/profitability; specify and implement lifecycle write contracts with maker-checker, audit, transaction boundaries and idempotency; implement/review journal posting rules. Keep read-only until governed. |
+| P4 | BA-05 safe error contract | OPEN | Map all direct HTTP 500 sites to exact route/method; reconcile 28 versus 30 versus current textual 31 matches; normalize only after route-by-route tests. |
+| P5 | Migration 029–035 source integrity | BLOCKED | Recover original bytes from authoritative backups/archive; compute SHA-256; match file names, exact hashes, ledger order, dependencies and applied catalog effect. Do not reconstruct or replay. |
+| P6 | Report run completion pipeline | OPEN / BLOCKER | Build worker/render/upload path; private artifact verification; durable file_reference/checksum; queued→processing→completed/failed state; retry/idempotency, audit and failure recovery tests. |
+| P7 | Vercel Preview | OPEN | Once P0/P1 gates permit, deploy exact current commit SHA to Preview, inspect source metadata/build output and run smoke test including Auth and shipment. |
+| P8 | Vercel Production | HOLD | Only after P0–P7 complete and owner-approved release review; no promotion from old Preview. |
+
+**Execution controls retained**
+- Use only `main`. Do not create branches or parallel worktree branches. Do not alter the single-source roadmap filename.
+- Keep Neon Production project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr`, database `neondb` read-only until explicitly approved for a specific forward migration or controlled operation. No test business data in `neondb`.
+- Never report a deployment as completed from a `READY` status of an old commit. Bind every deployment claim to exact source SHA and environment.
+- For CI, avoid creating avoidable successive commits while an exact-HEAD run is still executing; finish one coherent code patch then validate it.
+
+**Disposition:** PARTIALLY READY — RELEASE HOLD. Shipment backend has permission and idempotency controls; front-end nested response handoff defect was corrected. The new regression test has not yet been confirmed green on the latest HEAD. Admin Auth, Finance completion, BA-05, migration source recovery, report worker, Preview current-SHA deployment and Production release all remain open.

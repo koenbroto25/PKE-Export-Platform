@@ -2201,7 +2201,7 @@ function CompliancePage({ projectId, activeUser, onNotice }: { projectId: string
 
 function ReportsPage({ projectId, activeUser, onNotice }: { projectId: string; activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const canGenerate = hasProjectPermission('reports.create', activeUser);
-  const canProcess = Boolean(projectId) && hasProjectPermission('reports.update', activeUser);
+  const canProcess = Boolean(projectId) && hasProjectPermission('reports.create', activeUser);
   const canShare = Boolean(projectId) && hasProjectPermission('project.members.manage', activeUser);
   const portfolio = useLoad<AnyRecord>(() => projectId && hasProjectPermission('reports.view', activeUser)
     ? get(`/reports/project/${encodeURIComponent(projectId)}`)

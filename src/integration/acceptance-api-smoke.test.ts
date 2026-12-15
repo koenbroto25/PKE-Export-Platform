@@ -293,6 +293,11 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
   });
 
   it("creates a draft cost obligation and requires an independent Finance checker", async () => {
+    await owner.query(
+      `INSERT INTO public.currencies (code,name,is_functional,is_active)
+       VALUES ('IDR','Indonesian Rupiah',false,true)
+       ON CONFLICT (code) DO NOTHING`,
+    );
     const financeRole = await owner.query(
       "SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code='finance' AND is_active=true",
       [projectId],

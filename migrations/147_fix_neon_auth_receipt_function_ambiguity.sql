@@ -1,4 +1,5 @@
 -- Migration 147: qualify the linker result column in the receipt function.
+-- UAT-only; do not apply to Production.
 -- Fixes PL/pgSQL ambiguity between the OUT parameter and returned link_state column.
 
 BEGIN;

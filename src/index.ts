@@ -10,6 +10,7 @@ import { verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
 import { internalServerErrorPayload, requestRejectedPayload } from "./http-errors.js";
 import { normalizePostgresSslMode, roleFromDatabaseUrl, validateRuntimeRoleState } from "./runtime-security.js";
 import { privateStorage } from "./storage.js";
+import { processReportRun, ReportWorkerError } from "./report-worker.js";
 import { createHash, randomUUID } from "node:crypto";
 import { validateFieldCaptureInput, normalizeFieldCapturePayload, type FieldCaptureInput } from "./field-capture-rules.js";
 import { validateSingleBranchDatabaseUrl } from "../scripts/test-db/preflight.mjs";
@@ -4807,6 +4808,52 @@ app.get("/api/v1/notifications", requireAuth, async (req: express.Request, res: 
     res.json({ notifications, unreadCount: notifications.filter((n: any) => !n.readAt).length });
   } catch (error) {
     res.status(500).json(internalServerErrorPayload());
+  }
+});
+
+app.post("/api/v1/reports/runs/:runId/process", requireAuth, async (req: express.Request, res: express.Response) => {
+  const runId = String(req.params.runId || "");
+  const projectId = typeof req.body?.projectId === "string" ? req.body.projectId.trim() : "";
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(runId) || !uuid.test(projectId)) return res.status(400).json({ error: "Valid report and Project identifiers are required.", code: "INVALID_REPORT_SCOPE" });
+  if (!(await requireProjectPermission(req, res, projectId, "reports.view"))) return;
+  if (!(await requireProjectPermission(req, res, projectId, "reports.update"))) return;
+  try {
+    const { rows } = await req.db.query(
+      "SELECT template_id FROM public.report_runs WHERE id=$1::uuid AND project_id=$2::uuid LIMIT 1",
+      [runId, projectId],
+    );
+    if (!rows.length) return res.status(404).json({ error: "Report run was not found in this Project.", code: "REPORT_RUN_NOT_FOUND" });
+    if (rows[0].template_id === "tpl-financial-report" && !(await requireProjectPermission(req, res, projectId, "finance.view"))) return;
+    if (rows[0].template_id === "tpl-buyer-progress" && !(await requireProjectPermission(req, res, projectId, "shipping.view"))) return;
+    const result = await processReportRun(req.db, privateStorage, runId, projectId);
+    return res.status(200).json({ reportRun: result });
+  } catch (error) {
+    if (error instanceof ReportWorkerError) return res.status(error.statusCode).json({ error: error.message, code: error.code });
+    req.logger?.error("Report worker failed", { runId, projectId });
+    return res.status(500).json(internalServerErrorPayload());
+  }
+});
+
+app.get("/api/v1/reports/runs/:runId/download", requireAuth, async (req: express.Request, res: express.Response) => {
+  const runId = String(req.params.runId || "");
+  const projectId = typeof req.query.projectId === "string" ? req.query.projectId.trim() : "";
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(runId) || !uuid.test(projectId)) return res.status(400).json({ error: "Valid report and Project identifiers are required.", code: "INVALID_REPORT_SCOPE" });
+  if (!(await requireProjectPermission(req, res, projectId, "reports.view"))) return;
+  try {
+    const { rows } = await req.db.query(
+      "SELECT status, file_reference FROM public.report_runs WHERE id=$1::uuid AND project_id=$2::uuid LIMIT 1",
+      [runId, projectId],
+    );
+    if (!rows.length) return res.status(404).json({ error: "Report run was not found in this Project.", code: "REPORT_RUN_NOT_FOUND" });
+    if (rows[0].status !== "completed" || typeof rows[0].file_reference !== "string" || !rows[0].file_reference.trim()) {
+      return res.status(409).json({ error: "Report artifact is not ready for download.", code: "REPORT_ARTIFACT_NOT_READY" });
+    }
+    const download = await privateStorage.presignedDownload(rows[0].file_reference);
+    return res.json({ downloadUrl: download.downloadUrl, expiresInSeconds: download.expiresInSeconds });
+  } catch {
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 

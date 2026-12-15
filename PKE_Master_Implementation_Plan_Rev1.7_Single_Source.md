@@ -18784,3 +18784,34 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 
 **Disposition:** API-layer PM role enforcement is implemented; exact-head CI is pending. Database-level appointment role enforcement remains **BLOCKED_OWNER_APPROVAL** for a forward-only migration.
 
+
+
+---
+
+### Rev3.69 — PM appointment DB invariant prepared; exact-head CI refresh (15 December 2026)
+
+**CI closure for API-layer guard**
+- Exact source commit `f32e9b4e058a970ab5a27f18a48060dd51261508`: Unit Tests run **#5399** (run ID `49518925544`) **SUCCESS**, all 40 substantive steps passed.
+- Dependency Audit Evidence run **#3746** (run ID `49518925485`) **SUCCESS**.
+- This supersedes the pending CI note in Rev3.68. The HTTP appointment route's role/active/Auth-link guard and its regression contract are now exact-head CI verified.
+
+**Forward-only Migration 133 prepared — NOT APPLIED**
+- Added `migrations/133_pm_appointment_role_guard.sql` to `main`; commit `6043ccbda18e87fb67a52be5c53a0c875cdd4900`.
+- SHA-256: `e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2` (1,788 bytes).
+- The replacement retains the existing `SECURITY DEFINER` function boundary, fixed `search_path = pg_catalog, public`, Platform Admin check, reason validation, row lock, idempotent active-appointment behavior and appointment event write. It adds a database-level invariant requiring `users.role::text = 'pm'`, `is_active = true`, and a non-null `neon_auth_user_id`.
+- A contract test in `src/admin-user-lifecycle.contract.test.ts` verifies the guard semantics and pins the exact migration SHA-256. The test file is already part of `npm test`; it is not duplicated in the package script.
+- Migration 133 is a review artifact only. No Production SQL/DDL was run, no migration ledger row was inserted, and no user or appointment was created. **Do not apply until explicit owner approval of the exact file and checksum.**
+- The generic migration runner's release controls still apply; a new migration must receive its own owner-approved release path and exact-source review. No approval is implied by adding it to GitHub.
+
+**Latest exact-head CI after adding migration contract**
+- Source commit with checksum-pinned contract: `5f5ac3ee846aa94d863c942e5c6beb5182766b6d`.
+- Unit Tests run **#5405**, run ID `49520781663`: **IN_PROGRESS** at this documentation checkpoint.
+- Dependency Audit Evidence run **#3752**, run ID `49520781509`: **IN_PROGRESS** at this documentation checkpoint.
+- Record terminal outcomes before declaring the migration package CI PASS.
+
+**Disposition / boundaries**
+- API-layer PM appointment guard: **PASS (CI verified)**.
+- Database-level PM role invariant: **PREPARED / NOT APPLIED / OWNER APPROVAL REQUIRED**.
+- PM Candidate Registry actual OTP/Auth-link/activation/appointment lifecycle remains interactive and unverified; no real Production candidate was provisioned.
+- No Neon branch was created; canonical Production was used only for read-only inspection. No synthetic business data or Production appointment was inserted.
+- No Vercel deployment or deployment setting change was made.

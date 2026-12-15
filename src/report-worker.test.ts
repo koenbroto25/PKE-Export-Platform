@@ -40,6 +40,29 @@ describe("Project-scoped report worker", () => {
     expect(storage.uploadObject).not.toHaveBeenCalled();
   });
 
+  it("reclaims a processing run only after the 15-minute stale lease expires", async () => {
+    const { db, storage } = setup();
+    db.query.mockImplementationOnce(async () => ({ rows: [{
+      ...queuedRun,
+      status: "processing",
+      data_freshness: new Date(Date.now() - 16 * 60 * 1000).toISOString(),
+    }] }));
+    const result = await processReportRun(db, storage, runId, projectId);
+    expect(result.status).toBe("completed");
+    expect(storage.uploadObject).toHaveBeenCalledOnce();
+  });
+
+  it("does not steal a report run while its processing lease is fresh", async () => {
+    const { db, storage } = setup();
+    db.query.mockImplementationOnce(async () => ({ rows: [{
+      ...queuedRun,
+      status: "processing",
+      data_freshness: new Date().toISOString(),
+    }] }));
+    await expect(processReportRun(db, storage, runId, projectId)).rejects.toMatchObject({ statusCode: 409, code: "REPORT_RUN_NOT_PROCESSABLE" });
+    expect(storage.uploadObject).not.toHaveBeenCalled();
+  });
+
   it("fails closed when a report belongs to another Project", async () => {
     const { db, storage } = setup();
     db.query.mockImplementationOnce(async () => ({ rows: [] }));

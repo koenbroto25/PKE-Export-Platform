@@ -11,6 +11,9 @@ const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/13
 const PM_APPOINTMENT_ROLE_GUARD_133 = readFileSync(join(__dirname, "../migrations/133_pm_appointment_role_guard.sql"), "utf8");
 const PM_APPOINTMENT_ROLE_GUARD_133_SHA256 = "e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2";
 const PM_CANDIDATE_PROVISION_143 = readFileSync(join(__dirname, "../migrations/143_pm_candidate_provisioning.sql"), "utf8");
+const PM_ACCEPTANCE_TEST = readFileSync(join(__dirname, "integration/acceptance-api-smoke.test.ts"), "utf8");
+const PM_ACCEPTANCE_WORKFLOW = readFileSync(join(__dirname, "../.github/workflows/pke-acceptance-database.yml"), "utf8");
+const PM_ACCEPTANCE_RUNNER = readFileSync(join(__dirname, "../scripts/test-db/apply-acceptance-migration-143.mjs"), "utf8");
 const PM_CANDIDATE_PROVISION_143_SHA256 = "87d10a5c9abf9d0685e4f873c2bc5a206b9567b327d92ce8e1ad285075031e70";
 const FIRST_ADMIN_BOOTSTRAP_140 = readFileSync(join(__dirname, "../migrations/140_uat_first_admin_uses_pke_role_authority.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_141 = readFileSync(join(__dirname, "../migrations/141_uat_bind_first_admin_bootstrap_to_neon_session.sql"), "utf8");
@@ -383,6 +386,21 @@ describe("Admin-managed global user lifecycle contract", () => {
     const provisionBlock = APP.slice(provisionStart, provisionStart + 1600);
     expect(provisionBlock).toContain("post('/admin/pm-candidates/provision'");
     expect(provisionBlock).not.toContain("post('/admin/users/provision'");
+  });
+
+
+
+  it("wires PM candidate provisioning into the explicit isolated acceptance workflow", () => {
+    const pmLifecycleStart = PM_ACCEPTANCE_TEST.indexOf('it("provisions an SD PM');
+    const pmLifecycle = PM_ACCEPTANCE_TEST.slice(pmLifecycleStart, pmLifecycleStart + 6200);
+    expect(pmLifecycle).toContain('/api/v1/admin/pm-candidates/provision');
+    expect(pmLifecycle).toContain('role: "pm"');
+    expect(pmLifecycle).toContain('createTestJwt(pmAuthUserId, "pm", false)');
+    expect(PM_ACCEPTANCE_WORKFLOW).toContain("confirm_acceptance_database");
+    expect(PM_ACCEPTANCE_WORKFLOW).toContain("apply-acceptance-migration-143.mjs");
+    expect(PM_ACCEPTANCE_RUNNER).toContain("pke_acceptance");
+    expect(PM_ACCEPTANCE_RUNNER).toContain("87d10a5c9abf9d0685e4f873c2bc5a206b9567b327d92ce8e1ad285075031e70");
+    expect(PM_ACCEPTANCE_RUNNER).toContain("migrations/143_pm_candidate_provisioning.sql");
   });
 
 

@@ -19356,3 +19356,16 @@ Work-branch-only changes on `audit/marathon-p0-p8-20261215`:
 - The GitHub contents API confirms the work-branch commits were created. A push-event workflow lookup for the latest candidate commit returned no workflow runs; therefore CI status for the new head is **NOT YET VERIFIED**. Do not carry forward the earlier `fb604fa...` CI success as proof for these new commits.
 - Next required work: run the focused adapter safety test and full root suite in CI; then refactor the API to accept an injected transaction-bound Pool/DB dependency and inject a mock storage adapter so the existing real-handler acceptance lifecycle can run entirely inside one rollback transaction. Until that wiring and a rollback-proof test pass, the live DB acceptance harness must remain isolated and must never target Production.
 - Before any ACL remediation is proposed for Production execution, verify the function definitions, ownership, exact signature, middleware use of both setters, and the SQL file SHA-256; obtain separate explicit Production approval.
+
+
+## Rev3.88 — Current-head CI checkpoint for Rev3.87 changes (15 December 2026)
+
+Current PR head at this checkpoint: `9240cdc9c5bd852a0ba3b12f23f4c25374cdbc7a`.
+
+- Unit Tests workflow run #5468, run ID `49565568656`, was observed IN PROGRESS on the exact current head.
+- Completed successfully at the time of inspection: dependency install; acceptance harness syntax guard; backend artifact compile; offline security/unit tests (including the newly added acceptance adapter lifecycle test file); P22 lifecycle backtest; P23 operational UX matrix; P19 assurance contracts; migration/release guards; backend build; API typecheck; Docker build.
+- Still running/pending at inspection: frontend dependency install, frontend typecheck/build, loopback Manual Trial browser acceptance, and private object-storage checksum round-trip. Do not label the whole Unit Tests workflow PASS until its run concludes successfully.
+- Dependency Audit workflow #3814, run ID `49565568785`, completed SUCCESS on the exact same head.
+- Workflow links: Unit Tests `https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49565568656`; Dependency Audit `https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49565568785`.
+
+No Production database operation was performed. P1/P3/P6 remain BLOCKED because the API runtime pool and storage adapter are not yet injected into the transaction-bound acceptance harness. PR #28 remains open/unmerged; no Vercel deployment was performed.

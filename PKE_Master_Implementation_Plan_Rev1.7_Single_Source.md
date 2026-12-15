@@ -18891,3 +18891,27 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 1. Obtain explicit approval for Migration 143's exact hash, then apply it only to canonical Production and verify function owner, fixed search_path, ACL, negative authorization, and zero unintended data changes.
 2. Design and configure the Production OTP path safely: enable only pre-provisioned signup, add signed `user.before_create` plus `user.created` webhook events, verify fail-closed behavior, then test with a real owner-supplied candidate mailbox. Keep the deployment disabled until explicitly authorized.
 3. Continue P1, P3, and P6 only through existing approved test harnesses that do not create Neon branches or synthetic Production records. Keep P5 blocked until authentic original migration bytes are recovered; keep P7/P8 unchanged.
+
+---
+
+### Rev3.72 — Marathon audit execution checkpoint (15 December 2026)
+
+**Source baseline**
+- Audited main at exact SHA `56504bad8b3b2a48810875cd726e9b2814e98af4`; the latest prior checkpoint was Rev3.71.
+- Canonical Neon target remains project `purple-base-63944903`, default Production branch `br-damp-shape-b3xlh4nr`, database `neondb`. The branch inventory confirms this is the sole/default branch; no additional Neon branch was created.
+- Production branch is not protected at the Neon branch layer. This is a governance observation, not permission to alter branch protection or production schema.
+
+**P0 source remediation — prepared on an isolated Git branch**
+- Branch: `audit/marathon-p0-p8-20261215`.
+- Added `node --check scripts/test-db/apply-acceptance-migration-143.mjs` to `verify:acceptance-scripts`; this closes the discovered omission where the manually dispatched acceptance workflow invoked the runner but the shared syntax preflight did not validate it.
+- Extended `src/admin-user-lifecycle.contract.test.ts` to assert that the Migration 143 runner is included in the package syntax preflight.
+- These changes are source-only. They do not apply Migration 143, create users, write Production records, dispatch the isolated acceptance workflow, or trigger Vercel.
+
+**Remaining gates — explicitly not represented as PASS**
+- Migration 143: prepared; isolated acceptance workflow still requires its explicit `confirm_acceptance_database=true` dispatch and cannot be treated as executed merely because the runner is wired.
+- PM OTP/Auth: interactive/configuration blocker. Production sign-up remains disabled until signed `user.before_create` and `user.created` behavior can be configured and tested with an authorized mailbox. Do not bypass provider verification or use temporary passwords as OTP evidence.
+- P1 shipment, P3 Finance, P5 original Migration 029–035 provenance, P6 report worker, P7 current-SHA Preview, and P8 Production release remain open pending their own evidence. Historical source files must not be reconstructed or relabelled as originals without authoritative bytes/checksums.
+- Vercel deployment/promotion remains untouched under the existing owner constraint.
+
+**Validation status**
+- Awaiting exact-branch Unit Tests and Dependency Audit outcomes for this checkpoint. No CI PASS is claimed until terminal runs are observed.

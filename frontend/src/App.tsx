@@ -2201,6 +2201,7 @@ function CompliancePage({ projectId, activeUser, onNotice }: { projectId: string
 
 function ReportsPage({ projectId, activeUser, onNotice }: { projectId: string; activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const canGenerate = hasProjectPermission('reports.create', activeUser);
+  const canProcess = Boolean(projectId) && hasProjectPermission('reports.update', activeUser);
   const canShare = Boolean(projectId) && hasProjectPermission('project.members.manage', activeUser);
   const portfolio = useLoad<AnyRecord>(() => projectId && hasProjectPermission('reports.view', activeUser)
     ? get(`/reports/project/${encodeURIComponent(projectId)}`)
@@ -2232,6 +2233,26 @@ function ReportsPage({ projectId, activeUser, onNotice }: { projectId: string; a
       onNotice('success', 'Permintaan laporan dibuat.');
       runs.refresh();
     } catch (e) { onNotice('error', e instanceof Error ? e.message : 'Gagal generate laporan.'); }
+    finally { setBusy(false); }
+  };
+  const processReport = async (report: AnyRecord) => {
+    if (!canProcess || !projectId || !['queued', 'failed'].includes(String(report.status))) return;
+    setBusy(true);
+    try {
+      await post(`/reports/runs/${encodeURIComponent(report.id)}/process`, { projectId });
+      onNotice('success', 'Laporan selesai dibuat dan checksum private storage telah diverifikasi.');
+      runs.refresh();
+    } catch (e) { onNotice('error', e instanceof Error ? e.message : 'Worker laporan gagal memproses run.'); }
+    finally { setBusy(false); }
+  };
+  const downloadReport = async (report: AnyRecord) => {
+    if (!projectId || report.status !== 'completed' || !report.fileReference) return;
+    setBusy(true);
+    try {
+      const result = await get(`/reports/runs/${encodeURIComponent(report.id)}/download?projectId=${encodeURIComponent(projectId)}`);
+      if (!result?.downloadUrl) throw new Error('URL unduhan laporan tidak tersedia.');
+      window.open(result.downloadUrl, '_blank', 'noopener,noreferrer');
+    } catch (e) { onNotice('error', e instanceof Error ? e.message : 'Laporan tidak dapat diunduh.'); }
     finally { setBusy(false); }
   };
   const shareReport = async (reportRunId: string) => {
@@ -2276,6 +2297,8 @@ function ReportsPage({ projectId, activeUser, onNotice }: { projectId: string; a
       {key:'status',label:'Status',render:r=><StatusPill value={r.status||'queued'}/>},
       {key:'generatedAt',label:'Dibuat',render:r=>dateTime(r.generatedAt)},
       {key:'fileReference',label:'File',render:r=>r.fileReference||'—'},
+      {key:'worker',label:'Worker',render:r=>canProcess && ['queued','failed'].includes(String(r.status)) ? <ActionButton variant="secondary" disabled={busy} onClick={()=>void processReport(r)}>{r.status === 'failed' ? 'Retry' : 'Process'}</ActionButton> : '—'},
+      {key:'download',label:'Unduh',render:r=>r.status === 'completed' && r.fileReference ? <ActionButton variant="secondary" disabled={busy} onClick={()=>void downloadReport(r)}>Download</ActionButton> : '—'},
       {key:'share',label:'Funder',render:renderShareAction},
     ]} emptyTitle="Belum ada run" emptyText="Belum ada report run pada Project terpilih." />}</Card>
     {canShare && <Card><PanelHeading title="Bagikan laporan ke Funder" description="Pilih penerima yang memiliki assignment Funder aktif di Project ini." />

@@ -152,7 +152,8 @@ export async function processReportRun(
 
     const csv = Buffer.from(toCsv(records), "utf8");
     const sha256 = createHash("sha256").update(csv).digest("hex");
-    const objectKey = `reports/${projectId}/${runId}.csv`;
+    const objectPrefix = process.env.PKE_ACCEPTANCE_TEST_MODE === "true" ? "acceptance/reports" : "reports";
+    const objectKey = `${objectPrefix}/${projectId}/${runId}.csv`;
     const stored = await storage.uploadObject(objectKey, "text/csv", csv, sha256);
     const metadata = {
       format: "csv",

@@ -18996,3 +18996,37 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 **Disposition**
 - CI #5438 is a verified green checkpoint, but it predates the subsequent Migration 144 ACL correction and owner-gate contract additions. The latest branch must be judged on its own exact-head CI run.
 - Do not upgrade P1/P2/P3/P5/P6/P7/P8 to PASS without their corresponding acceptance/provenance/release evidence.
+
+
+---
+
+### Rev3.75 — Corrected Production migration identity; remove duplicate PM migrations (15 December 2026)
+
+**Critical correction to Rev3.74 and the temporary 144/145 renumbering**
+- A fresh read-only query against canonical Neon Production project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr`, database `neondb`, returned Migration 132 PM Candidate Registry as applied (ledger id 95) and Migration 133 PM Appointment Role Guard as applied (ledger id 96).
+- Exact recorded SHA-256 values: Migration 132 `556f83b211df62e93f14bdc7b0ee3a6bd87bb4e72612114c1c9894d71528cabf`; Migration 133 `e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2`.
+- Read-only catalog inspection confirmed both corresponding functions already exist in Production as SECURITY DEFINER with fixed `search_path = pg_catalog, public`. The Migration 133 appointment function includes the PM-role, active-account and Neon Auth identity checks. No DDL or data write was performed.
+- Therefore the prior branch files `144_pm_candidate_registry.sql` and `145_pm_appointment_role_guard.sql` were duplicate copies of already-applied PM migrations, not new pending migrations. They have been removed from the branch. The earlier Rev3.74 claim that 144/145 were prepared pending migrations is superseded by this correction.
+
+**Migration source reconciliation on the audit branch**
+- Restored exact historical PM source files to `migrations/132_pm_candidate_registry.sql` and `migrations/133_pm_appointment_role_guard.sql` from their original Git commits. The PM lifecycle contract now pins Migration 132 to the Production ledger SHA-256 and points the appointment role guard contract back to Migration 133's applied source and checksum.
+- The colliding, unapplied Neon Auth UAT-only files were moved to unique future filenames: `migrations/146_neon_auth_provider_event_receipts.sql` and `migrations/147_fix_neon_auth_receipt_function_ambiguity.sql`; their leading migration-number comments were updated consistently. The old conflicting UAT paths were removed.
+- Updated the migration-header-guard contract to identify 146/147 as UAT-only, retain the owner-gated header test for historical Migration 133, and explicitly verify that applied Migration 132 is not marked restricted.
+- Migration 143 PM candidate provisioning remains a separate prepared migration; Production ledger query still shows no applied row for 143 and `pke_admin_provision_pm_candidate(text,text,text)` remains absent.
+
+**Current branch state and validation**
+- Branch: `audit/marathon-p0-p8-20261215`; current source changes restore the canonical historical numbering and eliminate duplicate migration files.
+- Unit Tests #5438 and Dependency Audit #3784 were SUCCESS on the earlier checkpoint before the later ACL/migration reconciliation changes. Those earlier results are not evidence for the current branch head.
+- The exact-head CI pair for the final migration reconciliation and this roadmap checkpoint must complete before merge consideration. Record terminal Unit Tests and Dependency Audit results against the exact final SHA; do not infer PASS from an earlier commit.
+- PR #28 remains open and unmerged. No merge to `main`, Production migration, Production data write, Neon branch creation, Neon Auth configuration change, or Vercel deployment was performed.
+
+**Outstanding phase gates**
+- P0: migration identity/source reconciliation and test updates implemented; exact-head CI pending.
+- P1: isolated shipment API/database acceptance remains pending.
+- P2: real Neon Auth before-create webhook and mailbox OTP/session/identity-link/activation acceptance remain interactive-blocked; signup remains disabled.
+- P3: Finance implementation exists; isolated obligation and journal maker-checker API/RLS acceptance remains pending.
+- P5: original Migration 034/035 byte recovery remains blocked; recovered 029–033 sources must remain immutable and must not be replayed.
+- P6: report worker implementation exists; isolated lifecycle/private storage checksum/retry/download acceptance remains pending.
+- P7/P8: Preview and Production release remain HOLD under the existing no-deploy/no-merge constraint.
+
+**Disposition:** canonical Production migration ledger takes precedence over filename assumptions. Migrations 132/133 are applied historical sources; 146/147 are the renumbered UAT-only sources; 143 remains un-applied. Do not create a second PM registry/appointment migration under 144/145.

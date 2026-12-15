@@ -18961,3 +18961,38 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 **Disposition**
 - P0 source/preflight: PASS on the audit branch, exact-head CI verified.
 - P1/P2/P3/P5/P6/P7/P8: not all closed; status remains acceptance-pending, interactive-blocked, provenance-blocked, or release-HOLD as specified above. No status is upgraded based solely on static contracts.
+
+---
+
+### Rev3.74 — CI #5438 verified; PM migration ACL and release-gate correction (15 December 2026)
+
+**CI evidence at the previous stable checkpoint**
+- Unit Tests #5438, run `49550156946`, commit `8a1884a21340e80f484f470e4b157c9c4513431e`: SUCCESS.
+- Dependency Audit #3784, run `49550157069`, same commit: SUCCESS.
+- The earlier failure in Unit Tests #5437 was caused by stale contract-test references to the former PM migration filenames (132/133). The references were corrected to the new PM migration filenames 144/145.
+
+**Additional source review findings and corrections after #5438**
+- Static review found that the prepared Migration 144 post-condition block referenced an undefined relation alias `acl_base`; this would fail when the SQL is executed even though source-level TypeScript/unit tests can pass.
+- Replaced that invalid reference with PostgreSQL `aclexplode(COALESCE(proacl, acldefault(...)))` checks scoped to the exact function signature. The post-condition now explicitly rejects EXECUTE for PUBLIC and requires EXECUTE for `app_runtime_secure`.
+- Added an explicit review-only / owner-approval header to Migration 144. Updated the migration-header-guard contract to require both Migration 144 and 145 to be recognized as Production-restricted.
+- Extended the PM Candidate Registry contract to assert the ACL verification and release-gate markers and to reject the former undefined `acl_base` reference.
+- Removed the one-off `scripts/test-file-rename-update.patch` after applying its intended source changes; no patch artifact remains in the branch.
+- Latest source branch head after these changes: `4d2f7d05c953f7ee55bc89e7e533beb92c2bd3fb`. Unit Tests #5441 and Dependency Audit #3787 were triggered for this head; Dependency Audit completed SUCCESS, Unit Tests was still running through the frontend/Playwright validation at the time of this checkpoint. Do not claim exact-head CI PASS until the terminal run result is observed.
+
+**Migration and Production safety**
+- Migrations 144 and 145 are prepared/review-only and remain owner-gated. They have not been applied to Production.
+- No Production schema/data writes, Neon branch creation, Auth configuration changes, merge to `main`, or Vercel deployment were performed.
+- Migration 143 remains absent from the Production ledger and its provisioning function remains absent; its explicit isolated acceptance dispatch has not been performed.
+
+**Outstanding phase acceptance and release gates**
+- P0: source/preflight remediation is implemented. Exact-head CI after the latest ACL/guard changes is pending final Unit Tests result.
+- P1: shipment API/database lifecycle acceptance remains pending; no synthetic Production fixtures were inserted.
+- P2: Neon Auth signed before-create webhook and real mailbox OTP/identity-link/activation acceptance remain blocked on provider configuration and interactive mailbox validation. Signup remains disabled.
+- P3: Finance UI/API and maker-checker implementation exist; isolated obligation and journal-posting API/RLS acceptance remains pending.
+- P5: migrations 029–033 are recovered with matching historical hashes; authentic 034/035 source recovery remains blocked.
+- P6: report worker and UI implementation exist; isolated report lifecycle/private artifact checksum/retry/download acceptance remains pending.
+- P7/P8: Preview and Production release remain HOLD under the no-deploy/no-merge constraint.
+
+**Disposition**
+- CI #5438 is a verified green checkpoint, but it predates the subsequent Migration 144 ACL correction and owner-gate contract additions. The latest branch must be judged on its own exact-head CI run.
+- Do not upgrade P1/P2/P3/P5/P6/P7/P8 to PASS without their corresponding acceptance/provenance/release evidence.

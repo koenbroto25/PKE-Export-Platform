@@ -35,7 +35,8 @@ describe("AcceptanceApiPoolAdapter", () => {
   it("fails cleanup when a borrowed client is released with an open transaction", async () => {
     const pool = new AcceptanceApiPoolAdapter(fakeClient()), client = await pool.connect();
     await client.query("BEGIN"); client.release();
-    expect(() => pool.assertClean()).toThrow(/still active/);
+    expect(() => pool.assertClean()).toThrow(/poisoned/);
+    await expect(pool.query("SELECT 1")).rejects.toThrow(/poisoned/);
     expect(pool.unclosedTransactionCount).toBe(1);
   });
   it("rejects commands on a released request client", async () => {

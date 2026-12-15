@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.90 — Phase B dependency-injection foundation added; rollback-isolated real-handler acceptance remains pending
+# Master Implementation Plan Rev3.91 — Phase B injection foundation hardened; exact-head CI evidence pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.90 (15 December 2026 — Phase B API pool/storage injection foundation added; exact-head CI pending; real-handler rollback acceptance remains blocked)  
+**Revision:** 3.91 (15 December 2026 — Phase B API pool/storage injection foundation hardened; exact-head CI evidence pending; real-handler rollback acceptance remains blocked)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -19435,3 +19435,15 @@ No Neon Production changes, migrations, fixtures, Auth changes, ACL changes, Ver
 - No Neon branch/database was created. No Vercel deployment or deployment-setting change was performed. PR #28 remains unmerged.
 - Migration 143 and the Migration 034/035 provenance gate remain unchanged.
 - The new commits require exact-head CI evidence. Previous CI PASS results do not automatically cover these changes.
+
+
+## Rev3.91 — Acceptance adapter fail-closed hardening and CI trigger disposition (15 December 2026)
+
+- Hardened `AcceptanceApiPoolAdapter`: after a borrowed client is released with an open transaction, the adapter is permanently poisoned and refuses further pool/query reuse. The contract test now verifies this fail-closed behavior.
+- Hardened `configureAcceptanceDependencies`: it now verifies every storage method used by real API handlers is present before accepting the test adapter.
+- Marked `PrivateStorageAdapter` as a type-only import to preserve TypeScript module semantics.
+- Re-verified that the mandatory root `npm test` command includes `src/test/acceptance-api-pool-adapter.test.ts`.
+- Exact-head workflow lookup for the latest branch commit returned no Unit Tests or Dependency Audit run. Do not claim CI PASS. The available GitHub integration in this session does not expose a workflow-dispatch action; no workflow run has been fabricated or inferred from prior commits.
+- The Unit Tests workflow is configured for `push: main`, `pull_request: opened/synchronize/reopened/ready_for_review`, and `workflow_dispatch`; Dependency Audit supports `push: main`, `pull_request`, and `workflow_dispatch`. The branch's latest changes are present when fetching files by branch name, but the workflow-run API returned no runs for their exact commit.
+- Phase B remains PARTIAL. The real API acceptance runner still needs to invoke the injection seam and prove rollback, fixture absence, storage mock usage, and suppression of background/external side effects.
+- No Production database operations, Neon branch creation, Vercel deployment, or PR merge occurred.

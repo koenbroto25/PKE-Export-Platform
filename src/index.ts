@@ -166,6 +166,8 @@ export function configureAcceptanceDependencies(dependencies: {
   });
   pool = validated.pool as Pool;
   privateStorage = validated.storage as PrivateStorageAdapter;
+  // Runtime readiness bypass is confined to this explicit NODE_ENV=test seam.
+  runtimeStartupFailure = null;
 }
 
 function recordRuntimeStartupFailure(code: string, message: string, missingEnvironmentVariables: string[] = []): void {

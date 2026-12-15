@@ -9,7 +9,7 @@ import { requireAuth, requireAdmin, verifyNeonAuthSessionToken } from "./auth.js
 import { verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
 import { internalServerErrorPayload, requestRejectedPayload } from "./http-errors.js";
 import { normalizePostgresSslMode, roleFromDatabaseUrl, validateRuntimeRoleState } from "./runtime-security.js";
-import { privateStorage } from "./storage.js";
+import { privateStorage as productionPrivateStorage, PrivateStorageAdapter } from "./storage.js";
 import { processReportRun, ReportWorkerError } from "./report-worker.js";
 import { createHash, randomUUID } from "node:crypto";
 import { validateFieldCaptureInput, normalizeFieldCapturePayload, type FieldCaptureInput } from "./field-capture-rules.js";
@@ -145,7 +145,28 @@ app.use((req, res, next) => {
 const isProduction = process.env.NODE_ENV === "production";
 let configuredDatabaseRole = "";
 let pool!: Pool;
+let privateStorage: PrivateStorageAdapter = productionPrivateStorage;
 let runtimeStartupFailure: RuntimeStartupFailure | null = null;
+
+/**
+ * Replace external dependencies only for NODE_ENV=test acceptance runs.
+ * Production startup, Pool construction, auth validation and storage config
+ * remain unchanged; this hook is deliberately unavailable in every other mode.
+ */
+export function configureAcceptanceDependencies(dependencies: {
+  pool: Pick<Pool, "query" | "connect">;
+  storage: unknown;
+}): void {
+  if (process.env.NODE_ENV !== "test" || manualTrialMode.enabled) {
+    throw new Error("Acceptance dependency injection is available only in NODE_ENV=test outside Manual Trial mode.");
+  }
+  if (!dependencies?.pool || typeof dependencies.pool.query !== "function" ||
+      typeof dependencies.pool.connect !== "function" || !dependencies.storage) {
+    throw new Error("Acceptance dependencies require both a query/connect pool and a storage adapter.");
+  }
+  pool = dependencies.pool as Pool;
+  privateStorage = dependencies.storage as PrivateStorageAdapter;
+}
 
 function recordRuntimeStartupFailure(code: string, message: string, missingEnvironmentVariables: string[] = []): void {
   logger.error(message);

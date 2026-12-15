@@ -18451,3 +18451,28 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 4. Continue P2 Admin Auth, P3 Finance, P4 BA-05, P5 migration source recovery, P6 report worker. Keep P7/P8 blocked until write-capable deployment action and release gates are verified.
 
 **Disposition:** PARTIALLY READY — RELEASE HOLD. Shipment response-shape source bug has been corrected; exact-HEAD CI is queued and runtime E2E remains open.
+---
+
+### Rev3.60 — Shipment regression assertion correction and CI failure diagnosis (15 December 2026)
+
+**Exact-HEAD CI diagnosis for Rev3.59 code**
+- Unit Tests run `49438566762` for HEAD `c8651f792b3ce602250562a203e9c89720d54353` failed only in the new test assertion `result.idempotentReplay===true`; 1,124 tests passed, 1 failed across 129 files.
+- The implementation intentionally moved the replay discriminator into a success-message formatter and now reads `(result as any)?.idempotentReplay`; the static assertion was stale and did not match the new expression. This is a test expectation defect, not evidence of a runtime shipment failure.
+- Dependency Audit run `49438566789` for that exact SHA completed SUCCESS with both root and frontend production dependency audits and artifact upload successful.
+- Corrected the assertion to look for the optional-chain replay flag expression. Test-fix commit: `31d5ded19290b2532f9c3ae6da2f2ac60cbf4e1e`.
+- Latest observed `main` HEAD at this update: `31d5ded19290b2532f9c3ae6da2f2ac60cbf4e1e` (`test(p17): align shipment replay assertion with result formatter`).
+- CI for the corrected HEAD must be read as a new separate run; no PASS claim is made here until it completes.
+
+**Shipment UI state at Rev3.60**
+- The form now reads the nested backend response `result.shipment.id`, stores that ID in `shipmentId` for nomination, guards malformed response bodies, and preserves the canonical shipment code for retry.
+- Shared async helper now chooses the visible success message after the callback returns, so new shipment and idempotent replay messages are not overwritten.
+- The new static regression test verifies ID handoff, malformed-ID guard, no prior top-level `result.id` use, and persistence of replay-specific feedback.
+- API persistence/permissions/unique shipment_code replay behavior and Production RLS have been verified at source and catalog level only. No end-to-end browser/API write acceptance has yet been performed against an isolated database, and no writes were made to Production.
+
+**Validation / deployment gate correction**
+- The latest `c8651f7` Unit Tests result is FAIL due to the stale test assertion above; `c8651f7` dependency audit is PASS. The corrected HEAD needs fresh exact-SHA unit + audit verification.
+- A Vercel deployment-capable action is now discoverable in the connected Vercel tool catalog. Vercel team `apphubsite` and linked project `pke-export-platform` were identified (`prj_Xv6a7ogFkpQ1XRFEn8Y6XOdidTBF`).
+- Read-only Vercel project metadata reports `live:false`; latest READY deployment remains commit `737e3567dbaa7e36137ce29581b386ffc5af9938`. This is not the current PKE code HEAD and not production-ready evidence.
+- No new Vercel deployment was initiated. Preview remains pending exact-HEAD CI and explicit application smoke-test scope; Production promotion remains prohibited under the release hold.
+
+**Disposition:** PARTIALLY READY — RELEASE HOLD. Shipment UI defect and stale regression assertion are corrected in source; exact-HEAD CI verification for the corrected HEAD remains pending. Vercel current-commit deployment and all other release gates remain open.

@@ -19205,3 +19205,20 @@ The standing owner policy requires one Neon project, one branch, and one databas
 - P2 remains interactive-blocked specifically by the missing `user.before_create` webhook event and authorized mailbox acceptance.
 - Storage infrastructure is present; P5/P1/P3/P6 and release gates remain as previously recorded.
 - No SQL writes, DDL, migrations, fixture inserts, Neon Auth configuration changes, storage writes, database/branch creation, PR merge, or Vercel deployment were performed in this checkpoint.
+
+
+---
+
+### Rev3.82 — RLS exception tables classified by grants; no blanket FORCE RLS change (15 December 2026)
+
+**Read-only table-by-table security follow-up**
+- Catalog query on canonical Production found 184 public base tables: 182 have RLS enabled; 2 do not. Only 91 have FORCE RLS; the other 93 are RLS-enabled but not FORCE. No blanket ALTER TABLE was performed.
+- The two RLS-disabled tables are `pke_project_role_permission_allowlist` and `pke_project_role_policy`.
+- `pke_project_role_permission_allowlist`: columns are role_code, permission_code, created_at; primary key is (role_code, permission_code); FK to `pke_project_role_policy(role_code)`. Runtime role `app_runtime_secure` has **SELECT only**. Owner retains maintenance privileges. No runtime write privilege was observed.
+- `pke_project_role_policy`: columns are role_code, canonical_role_code, template_version, created_at; primary key role_code and positive template_version check. The inspected table grants showed owner privileges only; no `app_runtime_secure` grant was returned.
+- These appear to be global role-policy/reference configuration rather than tenant business records, but this is a classification to validate against all code paths and API exposure, not an automatic exemption. Keep them explicitly on the RLS exception register; verify read paths, view/function exposure, and intended global visibility. Do not add RLS or FORCE RLS blindly because that may break permission resolution.
+- The 93 RLS-enabled/non-FORCE tables require a prioritized ownership/role audit, especially tenant/business tables and tables accessed by SECURITY DEFINER functions. RLS enabled alone is not proof of correct policy semantics.
+
+**Security disposition**
+- No evidence from this query authorizes a blanket RLS migration. No schema, grants, policies, or Production data were changed.
+- Treat the two no-RLS tables as **REVIEW REQUIRED**, not as a confirmed exploit and not as a silently accepted exception, until application access paths and intended global scope are verified.

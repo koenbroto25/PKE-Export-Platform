@@ -19179,3 +19179,29 @@ The standing owner policy requires one Neon project, one branch, and one databas
 3. Complete P2 provider configuration with an authorized mailbox and recover authoritative Migration 034/035 source provenance.
 4. Re-run stateful acceptance only after the target and authorization are verified.
 5. Keep release HOLD until all gates have independent evidence and deployment boundary is explicitly reviewed.
+
+
+---
+
+### Rev3.81 — live Neon read-only reconciliation; Auth and storage state verified (15 December 2026)
+
+**Live canonical Production inspection — read-only**
+- Target: project `purple-base-63944903`, sole/default branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`. The branch inventory exposes only `neondb`; no Neon branch or database was created.
+- Branch protection: Neon branch metadata currently reports `protected=false`. This is a governance risk; no branch-protection change was made.
+- Public schema inventory: **184 tables**, **182 with RLS enabled**, **91 with FORCE ROW LEVEL SECURITY**. The remaining RLS/FORCE coverage must be assessed table-by-table; do not infer that RLS is uniformly enforced.
+- Runtime identity check used `app_runtime_secure`. A context-free read of `public.users` returned zero rows under its row policies; this is not a zero-account assertion. Owner-level read-only aggregate inspection found **24 active PKE user accounts**, including **5 PM accounts**, with **1 linked PKE identity** (the Admin). No individual identifiers or addresses are recorded here.
+- Owner-level read-only count of `neon_auth.user`: **1**.
+- Migration ledger `public.migration_history`: latest applied rows are Migration 132 (ledger id 95) and Migration 133 (ledger id 96), with the exact checksums recorded above. No ledger rows matching migrations 134–147 were returned. Migration 143 remains **NOT APPLIED**.
+- Neon Auth is provisioned and its base URL/JWKS are present. Email/password is enabled; email verification is required and uses OTP; `allow_sign_up=false`. Trusted origin includes `https://pke-export-platform.vercel.app`. The configured webhook is enabled but its event list contains only `user.created`; **`user.before_create` is absent**. Therefore the signed pre-provisioning gate/OTP lifecycle is not ready for PM onboarding. Do not enable signup or change provider settings without the required owner-approved configuration and mailbox acceptance.
+- Neon Object Storage is enabled in `ap-southeast-1`; bucket `pke-private-documents` exists with access level `private`. This verifies infrastructure presence, not application-level upload/download authorization or round-trip acceptance.
+
+**Exact-head CI after Rev3.80 documentation update**
+- Documentation commit: `b59cdce300a74d59f4504a32690d17dbe0a7ccb4`.
+- Unit Tests run `49557272166` and Dependency Audit Evidence run `49557272165` were observed **IN_PROGRESS** at the time of this checkpoint. Do not claim exact-head PASS until both complete successfully.
+- Previous exact-head checkpoint `f33e0f22c53237833e4a19acd65cbd1c727bbfea` remains independently verified PASS: Unit Tests #5455 / run `49555392617`, Dependency Audit #3801 / run `49555392637`.
+
+**Disposition**
+- Source/contract gate P0: PASS on the preceding exact head; latest documentation-only commit CI pending.
+- P2 remains interactive-blocked specifically by the missing `user.before_create` webhook event and authorized mailbox acceptance.
+- Storage infrastructure is present; P5/P1/P3/P6 and release gates remain as previously recorded.
+- No SQL writes, DDL, migrations, fixture inserts, Neon Auth configuration changes, storage writes, database/branch creation, PR merge, or Vercel deployment were performed in this checkpoint.

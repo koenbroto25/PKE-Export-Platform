@@ -8787,6 +8787,17 @@ app.post("/api/v1/admin/pm-appointments", requireAuth, requireAdmin, async (req:
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)||reason.length<5)
     return res.status(400).json({error:"User ID and appointment reason (at least five characters) are required.",code:"INVALID_PM_APPOINTMENT_INPUT"});
   try {
+    // Enforce PM role at the API boundary as well as active/Auth-linked state.
+    // req.db is the request-scoped transaction client; FOR UPDATE keeps this
+    // eligibility check stable until the SECURITY DEFINER appointment function returns.
+    const {rows:eligibleRows}=await req.db.query(
+      "SELECT role::text AS role,is_active,neon_auth_user_id FROM public.users WHERE id=$1::uuid FOR UPDATE",
+      [userId],
+    );
+    const eligible=eligibleRows[0];
+    if(!eligible || eligible.role!=="pm" || eligible.is_active!==true || !eligible.neon_auth_user_id) {
+      return res.status(409).json({error:"PM must have the PM role, an active PKE account, and a linked Neon Auth identity.",code:"PM_USER_NOT_READY"});
+    }
     const {rows}=await req.db.query("SELECT * FROM public.pke_admin_appoint_pm($1::uuid,$2::text)",[userId,reason]);
     return res.status(201).json({appointment:rows[0]});
   } catch(error:any) {

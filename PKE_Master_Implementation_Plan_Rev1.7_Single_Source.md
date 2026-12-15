@@ -18675,3 +18675,16 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Latest roadmap commit will trigger another exact-HEAD CI run. Do not mark P0 FULL PASS until that new Unit Tests and Dependency Audit pair conclude SUCCESS.
 
 **Current blocker disposition remains unchanged:** P1/P3/P6 require the manual isolated `pke_acceptance` workflow to be explicitly dispatched; P2 requires owner-interactive Neon Auth OTP/session verification; P5 still lacks authentic raw SQL 034/035; P7 is not deployed under the no-unnecessary-deploy constraint; P8 Production remains HOLD. No Production DB or deployment mutation occurred.
+
+
+### 32.X — Migration 132 PM Candidate Registry (15 December 2026)
+
+- **FACT — VERIFIED:** Owner approved and Migration 132 was applied to Neon Production project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr`, database `neondb`.
+- Migration file: `migrations/132_pm_candidate_registry.sql`; Git commit: `7786109591d2c2386c3571854bf522ca77572284`.
+- SHA-256: `556f83b211df62e93f14bdc7b0ee3a6bd87bb4e72612114c1c9894d71528cabf`.
+- Neon migration history row: id `95`, filename `132_pm_candidate_registry.sql`, status `applied`.
+- Reused `approval_events`; added partial index `idx_approval_events_pm_provisioned_user` and SECURITY DEFINER function `pke_admin_list_pm_candidates(integer,integer)`. No new business table and no business data writes.
+- Verified runtime EXECUTE grant only for `app_runtime_secure` (plus owner); PUBLIC has no EXECUTE grant. Function owner is `neondb_owner`, fixed search_path is `pg_catalog, public`.
+- Verified unauthenticated/non-admin runtime invocation fails closed with SQLSTATE `42501` and message `platform admin required`.
+- Snapshot creation was blocked by Neon snapshot quota; existing snapshot `snap-tiny-river-b3n5palp` is dated 7 December 2026 and predates Migration 132. The migration is additive and data-preserving; fresh snapshot remains a recorded operational limitation.
+- **BLOCKED — INTEGRATION/ACCEPTANCE:** Backend route, frontend candidate-pool integration, positive Platform Admin invocation, and full CI/acceptance suite have not yet been implemented or verified. Do not mark PM Candidate Registry complete until these gates pass. No synthetic candidate was inserted into Production.

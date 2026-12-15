@@ -1560,6 +1560,7 @@ function FinancePage({ projectId, activeUser, onNotice }: { projectId: string; a
       <Card><PanelHeading title="Kurs FX" description="Referensi kurs yang tercatat." action={<button className="icon-button" onClick={fxRates.refresh}><RefreshCw size={16} /></button>} />{fxRates.loading ? <Loading /> : fxRates.error ? <ErrorState message={fxRates.error} retry={fxRates.refresh} /> : <DataTable rows={(fxRates.data?.fxRates || []).slice(0, 12)} columns={[{ key: 'from_currency', label: 'Pasangan', render: r => <strong>{r.from_currency}/{r.to_currency}</strong> }, { key: 'rate', label: 'Kurs', render: r => number(r.rate, 6) }, { key: 'rate_type', label: 'Jenis' }, { key: 'effective_date', label: 'Efektif', render: r => dateTime(r.effective_date || r.rate_date) }]} />}</Card></div>
     <Card><PanelHeading title="Eksposur valuta asing" description="Posisi eksposur yang tercatat untuk tiap proyek." action={canCreateFinance ? <ActionButton variant="secondary" onClick={() => setForm('exposure')}><Plus size={15} /> Catat exposure</ActionButton> : undefined} />{exposure.loading ? <Loading /> : exposure.error ? <ErrorState message={exposure.error} retry={exposure.refresh} /> : <DataTable rows={(exposure.data?.fxExposure || []).filter(r => !projectId || r.project_id === projectId)} columns={[{ key: 'project_id', label: 'Proyek', render: r => shortId(r.project_id) }, { key: 'amount_idr', label: 'Nilai IDR', render: r => idr(r.amount_idr) }, { key: 'amount_fx', label: 'Nilai FX', render: r => number(r.amount_fx) }, { key: 'fx_rate', label: 'Kurs', render: r => number(r.fx_rate, 6) }, { key: 'exposure_type', label: 'Jenis', render: r => <StatusPill value={r.exposure_type} /> }]} />}</Card>
     <FinanceSubledgerPanel projectId={projectId} canCreateFinance={canCreateFinance} onNotice={onNotice} />
+    <FinanceReadinessPanel projectId={projectId} />
   </>;
 }
 
@@ -3262,3 +3263,45 @@ function ProjectWizardPage({ onNotice }: { onNotice: (kind: 'success' | 'error' 
 }
 
 export default App;
+
+
+function FinanceReadinessPanel({ projectId }: { projectId: string }) {
+  const obligations = useLoad<{ costObligations?: AnyRecord[] }>(
+    () => projectId ? get(`/cost-obligations?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ costObligations: [] }),
+    [projectId],
+  );
+  const profitability = useLoad<{ profitability?: AnyRecord | null; snapshotAvailable?: boolean }>(
+    () => projectId ? get(`/project-profitability?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ profitability: null, snapshotAvailable: false }),
+    [projectId],
+  );
+  const obligationRows = obligations.data?.costObligations || [];
+  const estimatedTotal = obligationRows.reduce((sum, row) => sum + Number(row.estimated_total || 0), 0);
+  const snapshot = profitability.data?.profitability;
+  return <div className="content-two">
+    <Card>
+      <PanelHeading title="Cost obligations" description="Daftar kewajiban biaya proyek yang tersimpan; bukan instruksi pembayaran." action={<button className="icon-button" onClick={obligations.refresh}><RefreshCw size={16} /></button>} />
+      {obligations.loading ? <Loading /> : obligations.error ? <ErrorState message={obligations.error} retry={obligations.refresh} /> : <>
+        <Metric label="Estimasi kewajiban" value={idr(estimatedTotal)} foot={`${obligationRows.length} catatan biaya`} icon={Wallet} tone="amber" />
+        <DataTable rows={obligationRows} columns={[
+          { key: "description", label: "Deskripsi" },
+          { key: "cost_category", label: "Kategori" },
+          { key: "estimated_total", label: "Estimasi", render: r => idr(r.estimated_total) },
+          { key: "approval_status", label: "Status", render: r => <StatusPill value={r.approval_status} /> },
+          { key: "planned_date", label: "Rencana", render: r => dateTime(r.planned_date) },
+        ]} />
+      </>}
+    </Card>
+    <Card>
+      <PanelHeading title="Profitability snapshot" description="Snapshot yang dihitung dan disimpan oleh proses Finance terotorisasi." action={<button className="icon-button" onClick={profitability.refresh}><RefreshCw size={16} /></button>} />
+      {profitability.loading ? <Loading /> : profitability.error ? <ErrorState message={profitability.error} retry={profitability.refresh} /> : snapshot ? <div className="metric-grid two">
+        <Metric label="Pendapatan kontrak" value={idr(snapshot.contract_revenue)} icon={Wallet} tone="blue" />
+        <Metric label="Pendapatan diterima" value={idr(snapshot.accepted_revenue)} icon={TrendingUp} tone="green" />
+        <Metric label="Biaya terakru" value={idr(snapshot.accrued_expenses)} icon={CircleAlert} tone="amber" />
+        <Metric label="Margin realisasi" value={idr(snapshot.realized_margin)} icon={TrendingUp} tone="green" />
+        <Metric label="Margin forecast" value={idr(snapshot.forecast_margin)} icon={TrendingUp} tone="blue" />
+        <Metric label="Eksposur FX" value={idr(snapshot.fx_exposure)} icon={Globe2} tone="amber" />
+        <Metric label="Snapshot" value={dateTime(snapshot.snapshot_date)} foot={snapshot.is_realized ? "Realisasi" : "Forecast"} icon={CalendarDays} />
+      </div> : <EmptyState title="Belum ada snapshot profitability" description="Belum tersedia hasil kalkulasi Finance yang disimpan untuk proyek ini. Tidak ada margin yang dihitung di browser." />}
+    </Card>
+  </div>;
+}

@@ -205,6 +205,13 @@ export const CANONICAL_ROLE_TEMPLATES: readonly CanonicalRoleTemplate[] = [
   role("accounting", "Accountant", "finance", [
     "project.view", "accounting.view", "accounting.create", "reports.view", "report.view", "view_financial", "view_rab",
   ], ["Journal posting/reversal must be separately assigned and independently approved."]),
+  role("accounting_checker", "Accounting Checker", "finance", [
+    "project.view", "accounting.view", "accounting.post",
+  ], [
+    "May post only a balanced draft journal created by a different user.",
+    "No journal creation, editing, deletion, reversal, payment execution or approval of own work.",
+    "Assignment must be explicitly approved by the Project owner.",
+  ]),
   role("cashier", "Cashier", "finance", [
     "payment.view", "finance.view", "reports.view",
   ], ["No payment instruction issue, payment approval or payment evidence verification by default."]),

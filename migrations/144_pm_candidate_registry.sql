@@ -1,4 +1,5 @@
 -- PKE PM Candidate Registry (Migration 144)
+-- Prepared review-only migration; do not apply to Production without separate owner approval.
 -- Reuses approval_events. No new business table.
 -- Transaction-wrapped with post-condition grant verification.
 
@@ -100,22 +101,27 @@ BEGIN
   END IF;
 
   IF EXISTS (
-    SELECT 1 FROM pg_proc p
-      JOIN acl_base ON acl_base.oid = p.oid
-      JOIN pg_roles ON pg_roles.oid = acl_base.grantee
-      WHERE p.proname = 'pke_admin_list_pm_candidates'
-        AND pg_roles.rolname = 'PUBLIC'
+    SELECT 1
+    FROM pg_proc AS p
+    CROSS JOIN LATERAL aclexplode(
+      COALESCE(p.proacl, acldefault('f', p.proowner))
+    ) AS acl(grantor, grantee, privilege_type, is_grantable)
+    WHERE p.oid = 'public.pke_admin_list_pm_candidates(integer,integer)'::regprocedure
+      AND acl.grantee = 0
+      AND acl.privilege_type = 'EXECUTE'
   ) THEN
     RAISE EXCEPTION 'pke_admin_list_pm_candidates must not grant EXECUTE to PUBLIC';
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1 FROM pg_proc p
-      JOIN acl_base ON acl_base.oid = p.oid
-      JOIN pg_roles ON pg_roles.oid = acl_base.grantee
-      WHERE p.proname = 'pke_admin_list_pm_candidates'
-        AND pg_roles.rolname = 'app_runtime_secure'
-        AND (acl_base.privilege_mask & 32) <> 0
+    SELECT 1
+    FROM pg_proc AS p
+    CROSS JOIN LATERAL aclexplode(
+      COALESCE(p.proacl, acldefault('f', p.proowner))
+    ) AS acl(grantor, grantee, privilege_type, is_grantable)
+    WHERE p.oid = 'public.pke_admin_list_pm_candidates(integer,integer)'::regprocedure
+      AND acl.grantee = (SELECT oid FROM pg_roles WHERE rolname = 'app_runtime_secure')
+      AND acl.privilege_type = 'EXECUTE'
   ) THEN
     RAISE EXCEPTION 'pke_admin_list_pm_candidates must grant EXECUTE to app_runtime_secure';
   END IF;

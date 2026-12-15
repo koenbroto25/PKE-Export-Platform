@@ -293,16 +293,40 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
   });
 
   it("processes a queued Project report through the real API, private storage, and checksum read-back", async () => {
-    const queued = await request("/api/v1/reports/generate", authToken, {
+    const financeRole = await owner.query(
+      "SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code='finance' AND is_active=true",
+      [projectId],
+    );
+    expect(financeRole.rowCount).toBe(1);
+    const financeAuthId = randomUUID();
+    const financeUser = await owner.query(
+      `INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id)
+       VALUES ($1,$2,'viewer'::public.user_role,true,$3::uuid) RETURNING id`,
+      [`sd-acceptance-finance-${financeAuthId}@example.invalid`, "SD-ACCEPTANCE-FINANCE", financeAuthId],
+    );
+    const financeUserId = financeUser.rows[0].id as string;
+    const financeMember = await owner.query(
+      `INSERT INTO public.project_members (project_id,user_id,project_role_id,is_active)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,true) RETURNING id`,
+      [projectId, financeUserId, financeRole.rows[0].id],
+    );
+    await owner.query(
+      `INSERT INTO public.project_role_assignments
+         (project_id,project_member_id,user_id,project_role_id,is_active,assigned_by)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,true,$5::uuid)`,
+      [projectId, financeMember.rows[0].id, financeUserId, financeRole.rows[0].id, pmPkeUserId],
+    );
+    const financeToken = await createTestJwt(financeAuthId, "viewer", false);
+    const queued = await request("/api/v1/reports/generate", financeToken, {
       method: "POST",
-      body: { templateId: "tpl-daily-ops", projectId, cutoff: new Date().toISOString() },
+      body: { templateId: "tpl-weekly-rab", projectId, cutoff: new Date().toISOString() },
     });
     expect(queued.status, JSON.stringify(queued.body)).toBe(201);
     const reportRunId = queued.body.reportRun?.id;
     expect(reportRunId).toMatch(/^[0-9a-f-]{36}$/i);
     expect(queued.body.reportRun.status).toBe("queued");
 
-    const processed = await request(`/api/v1/reports/runs/${reportRunId}/process`, authToken, {
+    const processed = await request(`/api/v1/reports/runs/${reportRunId}/process`, financeToken, {
       method: "POST",
       body: { projectId },
     });
@@ -329,14 +353,14 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
       sha256: processed.body.reportRun.sha256,
     });
 
-    const replay = await request(`/api/v1/reports/runs/${reportRunId}/process`, authToken, {
+    const replay = await request(`/api/v1/reports/runs/${reportRunId}/process`, financeToken, {
       method: "POST",
       body: { projectId },
     });
     expect(replay.status, JSON.stringify(replay.body)).toBe(200);
     expect(replay.body.reportRun.idempotentReplay).toBe(true);
 
-    const download = await request(`/api/v1/reports/runs/${reportRunId}/download?projectId=${encodeURIComponent(projectId)}`, authToken);
+    const download = await request(`/api/v1/reports/runs/${reportRunId}/download?projectId=${encodeURIComponent(projectId)}`, financeToken);
     expect(download.status, JSON.stringify(download.body)).toBe(200);
     expect(download.body.downloadUrl).toMatch(/^https:\/\//);
     expect(download.body.expiresInSeconds).toBeGreaterThan(0);

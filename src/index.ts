@@ -6135,7 +6135,6 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
   const normalizedSource = typeof source === "string" && source.trim() ? source.trim().slice(0, 100) : "checker_device";
   const normalizedNotes = typeof notes === "string" && notes.trim() ? notes.trim().slice(0, 1000) : null;
 
-  let acceptanceDiagnostic: Record<string, unknown> | null = null;
   let requiredPermission = "record_truck_trips";
   try {
     const { rows: tripRows } = await req.db.query("SELECT id, project_id FROM truck_trips WHERE id = $1::uuid", [truckTripId]);
@@ -6148,7 +6147,11 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
         "SELECT current_user AS db_role, session_user AS session_role, current_setting('app.current_user_id', true) AS context_user_id, public.pke_current_user_id() AS resolved_user_id, $1::uuid = public.pke_current_user_id() AS checker_matches, public.pke_has_truck_trip_permission($2::uuid, $3::text) AS trip_permission",
         [actorId, truckTripId, requiredPermission],
       );
-      acceptanceDiagnostic = contextRows[0] ?? null;
+      req.logger?.info("Tracking acceptance context check", {
+        databaseRole: contextRows[0]?.db_role ?? "unknown",
+        checkerMatches: contextRows[0]?.checker_matches === true,
+        tripPermission: contextRows[0]?.trip_permission === true,
+      });
     }
 
     const matchesPrior = (prior: any) =>

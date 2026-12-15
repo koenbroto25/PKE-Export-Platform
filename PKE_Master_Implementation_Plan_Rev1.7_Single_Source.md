@@ -18243,3 +18243,32 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Admin session lifecycle remains a real user-authored/preprovisioned identity + OTP dependency; do not weaken Production signup or verification.
 - Deploy current audited SHA to Preview and test it before any separate Production release decision.
 - Production Release remains **NOT PRODUCTION READY — HOLD**.
+
+
+---
+
+### Rev3.55 — Finance read API commit CI complete (15 December 2026)
+
+**Latest code checkpoint and exact-SHA CI**
+- Application source change: `74d253e22d65205197435be36830f2636631cf7c`.
+- Contract-test change: `89660c0f891c8f2fb86b35c7eacaca799fde726e`.
+- Roadmap-only commit after those code commits: `97b37a27037dbd0dc86fc827358345c9b2d1c29b`.
+- Unit Tests run #5297, run ID `49436470573`, head SHA `89660c0f891c8f2fb86b35c7eacaca799fde726e`: **COMPLETED / SUCCESS**.
+- Unit job ID `152174632528`: SUCCESS. All 40 substantive steps passed, including backend artifact security/unit tests, P22, P23, P19, migration release/dry-run checks, backend build/typecheck, Docker build, frontend typecheck/build, Playwright/Chromium installation, loopback browser Manual Trial acceptance, and Neon private object storage real PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence run #3644, run ID `49436470482`, same head SHA: **COMPLETED / SUCCESS**; root and frontend production dependency audits and evidence upload passed.
+- This exact-SHA evidence closes CI verification for the two Finance read APIs and their contract test. It does not prove deployment/runtime integration or a live Admin session.
+- The roadmap-only commit `97b37a2` was committed after this CI run; it changes only this roadmap document. No code change occurred after the tested code SHA.
+
+**Finance read API status**
+- `GET /api/v1/cost-obligations?projectId=...`: IMPLEMENTED; auth + `finance.view`, Project-scoped SQL, bounded response (200), read-only.
+- `GET /api/v1/project-profitability?projectId=...`: IMPLEMENTED; auth + `finance.view`, Project-scoped SQL, stored snapshot only, no financial calculations/mutations.
+- Source-contract test `src/finance-read-api.contract.test.ts` is included in Unit Tests run #5297.
+- Status: **CODE + CI PASS**; Preview/browser API runtime smoke tests for these exact endpoints are still required.
+
+**Release status**
+- CI for latest code: PASS.
+- Production database: no writes or migrations in this revision.
+- Vercel Preview for this code SHA: not deployed/verified in this revision.
+- Admin interactive session: not performed; Auth settings require a pre-provisioned identity and OTP.
+- Report render/storage worker, authentic migration provenance (029–035 plus checksum reconciliation for 009/014), full Finance write/approval lifecycle, journal maker-checker/atomic posting review, and BA-05 route standardization remain open.
+- Release remains **NOT PRODUCTION READY — HOLD**.

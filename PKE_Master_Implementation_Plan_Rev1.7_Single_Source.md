@@ -18368,3 +18368,58 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Do not claim Vercel deploy/promote occurred. The currently available Vercel connection in the prior audit was reported as read-only; a write-capable deployment action must be positively discovered and authorized before P7/P8.
 
 **Disposition:** PARTIALLY READY — RELEASE HOLD. Commit `cf0c9949` has verified CI success; shipment E2E, Auth interaction, Finance completion, BA-05, migration history recovery, report worker and current-SHA Vercel verification remain open. The most recent `main` HEAD is a later roadmap-only commit at the time of this audit. No Production mutation or deployment has been performed.
+
+---
+
+### Rev3.58 — Shipment runtime/RLS evidence and migration filename/checksum integrity (15 December 2026)
+
+**Shipment backend acceptance findings (source + read-only Production catalog)**
+- Backend route `POST /api/v1/projects/:projectId/shipments` exists in `src/index.ts`. It validates Project UUID, shipment code, unit, positive quantity, optional voyage/PKS/port UUIDs, contract reference and timestamps; it rejects arrival times not later than departure.
+- Server checks authenticated caller's `shipping.create` Project permission before writes, verifies Project is active, ensures selected Voyage belongs to the same Project, validates active Project PKS participation, and validates destination port references.
+- `shipment_code` is a database-enforced globally unique natural idempotency key (`idx_shipments_code_unique` partial unique index). Backend reads by shipment_code, returns `200` with `idempotentReplay=true` for a matching existing request, `409 SHIPMENT_CODE_CONFLICT` for a mismatch, and handles concurrent unique-violation race by re-reading and comparing.
+- Read-only Production catalog confirmed `public.shipments` columns include `project_id`, `shipment_code`, voyage/PKS/port references, quantity/unit and planned dates; constraints include a unique index on non-null shipment_code, Project FK, Voyage FK and composite unique `(project_id,id)`. Production RLS policy `pke_shipments_insert` requires `pke_has_project_permission(project_id,'shipping.create')`; SELECT/UPDATE/DELETE use corresponding shipping permissions. Buyer summary read is separately restricted by active buyer grant.
+- Read-only query as `app_runtime_secure` confirms table grants for shipments, cost obligations, profitability and report runs; this is not itself a bypass of the respective RLS policies. Read-only `pg_policies` inspection confirmed the expected Project permission policies for these four tables.
+- The frontend shipment submit handler receives the backend payload shape `{ shipment, idempotentReplay }`, but currently checks `result.id`. The API returns the ID at `result.shipment.id`, not at the top level. Therefore shipment success will not populate `shipmentId` and the UI will not auto-fill nomination ID as currently implemented. This is a concrete response-shape bug that must be fixed before E2E acceptance.
+- The current form posts to `/projects/:projectId/shipments` with no visible idempotency key field; this is fine only because the backend naturally keys idempotency to `shipment_code`, but the front end must retain the same shipment code across retry and present replay/conflict accurately.
+- The new UI calls success messaging even when a 200 replay is returned; ideally display replay vs newly created state without implying a second record was made.
+- P1 status remains **OPEN / NEEDS FIX** despite strong backend and RLS evidence. Required next step is to change frontend extraction to `result?.shipment?.id`, handle malformed payload as an error, preserve the shipment code for safe retry, show whether response was replayed, and add a real component/API contract test proving ID handoff and conflict UX. Then run targeted tests and exact-SHA CI. Do not write test business records to Production.
+
+**Finance schema/API follow-up**
+- Production table definitions for `cost_obligations`, `project_profitability` and `report_runs` were re-read through Neon schema introspection in read-only mode. RLS policies require `finance.view/create/update/delete` and `reports.view/create/update/delete` respectively.
+- `cost_obligations` includes positive quantity, nonnegative unit price/estimated total, and positive optional exchange rate constraints. `project_profitability` has one unique snapshot row per Project. Do not implement write routes until lifecycle semantics, canonical permissions, audit and maker-checker are defined.
+- Existing read APIs are code/contract-test covered as recorded in Rev3.54–3.55; Finance frontend integration and journal posting controls remain open.
+
+**Report pipeline follow-up**
+- Production `report_runs` schema includes unique `idempotency_key` and check constraint `report_runs_completed_requires_file_reference`, which requires a nonblank `file_reference` for completed status.
+- Existing API `/api/v1/reports/generate` inserts status `queued`; scheduler `/api/v1/reports/scheduler/run-due` creates queued runs with schedule/due-time idempotency. It explicitly states no report becomes completed without verified storage artifact.
+- The reviewed route handlers do not render files, upload them, verify object checksums, persist `file_reference`, or transition worker state. P6 remains an open implementation blocker. Do not mark completed manually or fabricate a worker result.
+
+**Migration 029–035 — confirmed source mismatch**
+- Historical manifest `migration_history_manifest_001_094.json` records applied SQL provenance and SHA-256 for migrations 029–035. It explicitly lists 029, 030, 031, 032 and 035 as missing, and 033/034 as different-filename candidates with `source_sha256_verified=false`.
+- Current `migrations/033_candidate_truck_trip_gps_and_fk_indexes.sql` SHA-256 is represented in the historic manifest as a different candidate file and explicitly labels itself `CANDIDATE FOR OWNER REVIEW ONLY`, `NOT APPLIED`; it is not the authentic applied migration 033.
+- Current `migrations/034_regulatory_document_engine.sql` is a regulatory-document table migration and is not the ledger's `034_harden_trigger_function_execute_privileges.sql`. It is a different-file candidate and not the authentic applied migration 034.
+- Git commit-path history queries for the five missing exact filenames returned no commits in the repository's visible history. They remain **UNRECOVERED FROM CURRENT REPOSITORY HISTORY**; this is not an assertion that external backups do not exist.
+- Treat migration source provenance 029–035 as **BLOCKED / authoritative source recovery required**. Never execute current candidates as substitute, never rename them as originals, never replay the applied migration history, and never write migration history manually.
+
+**BA-05 updated inventory**
+- Current `src/index.ts` snapshot contains 257 Express route registrations and 31 direct inline `res.status(500).json({error:...})` patterns. This textual count is not necessarily 31 distinct routes; the authoritative route-by-route inventory is still required. It supersedes neither the original 28-route report nor the Rev3.52 30-inline-site scan until each site is mapped to a route.
+- Existing `src/http-errors.ts` provides safe generic payload helpers. Broad error normalization is not complete merely because helper unit tests pass.
+
+**Revised live status at Rev3.58**
+| Gate | Status | Latest evidence / next action |
+|---|---|---|
+| P0 — current source / CI | PARTIAL PASS | `cf0c9949` exact-SHA Unit Tests + dependency audit SUCCESS. Current `main` HEAD is later and must be checked at final code checkpoint. |
+| P1 — Shipment | OPEN / CONCRETE UI BUG | Backend idempotency, permission and Production RLS evidence verified; frontend reads wrong response property (`result.id` instead of `result.shipment.id`). Fix and add component/API regression test. |
+| P2 — Auth | OPEN / INTERACTIVE | No live signup/login/OTP/session/role/logout test was run by this audit. Use pre-provisioned identity and maintain current security policy. |
+| P3 — Finance | PARTIAL | Read APIs implemented and schema/RLS read-only verified; Finance UI, obligation lifecycle, posting rules and journal maker-checker remain open. |
+| P4 — BA-05 | OPEN | 31 inline 500 response patterns currently counted; map exact routes and standardize safely with route-specific tests. |
+| P5 — Migration 029–035 | BLOCKED / SOURCE GAP CONFIRMED | 033/034 filename candidates are not authentic ledger files; all seven original source files/checksums remain unverified. Recover authoritative originals; no replay. |
+| P6 — Report worker | OPEN / BLOCKER | Queue generation exists, but no verified render/store/checksum worker completion path found in inspected handlers. |
+| P7 — Preview | OPEN | No deployment from current verified `main` SHA and post-deploy smoke test in this audit. |
+| P8 — Production | HOLD | No Production deployment or migration authorized/performed. |
+
+**Execution log**
+- 15 Dec 2026: updated this single-source roadmap to Rev3.57, then performed read-only Neon schema/grant/RLS inspection and Git source/manifest audit. No Production mutation, synthetic business data, Auth user creation/deletion, branch creation, or Vercel operation occurred.
+- 15 Dec 2026: identified shipment frontend response-shape mismatch as the next safe code fix. Keep release hold until P1 is fixed and accepted and all independent gates are satisfied.
+
+**Disposition:** PARTIALLY READY — RELEASE HOLD. The shipment backend has meaningful correctness controls, but the new UI currently fails to consume the API response correctly. Migration sources 029–035 are not provenance-verifiable; report worker, interactive Auth, Finance completion, BA-05 and current-SHA Preview remain open. Production remains untouched.

@@ -9,7 +9,7 @@ import { requireAuth, requireAdmin, verifyNeonAuthSessionToken } from "./auth.js
 import { verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
 import { internalServerErrorPayload, requestRejectedPayload } from "./http-errors.js";
 import { normalizePostgresSslMode, roleFromDatabaseUrl, validateRuntimeRoleState } from "./runtime-security.js";
-import { privateStorage as productionPrivateStorage, PrivateStorageAdapter } from "./storage.js";
+import { privateStorage as productionPrivateStorage, type PrivateStorageAdapter } from "./storage.js";
 import { processReportRun, ReportWorkerError } from "./report-worker.js";
 import { createHash, randomUUID } from "node:crypto";
 import { validateFieldCaptureInput, normalizeFieldCapturePayload, type FieldCaptureInput } from "./field-capture-rules.js";

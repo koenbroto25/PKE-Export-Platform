@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.92 — injection guard contracts added; real-handler rollback acceptance remains pending
+# Master Implementation Plan Rev3.93 — real API dependency injection smoke added; rollback acceptance remains pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.92 (15 December 2026 — API dependency guard contracts added; exact-head CI for final head pending; real-handler rollback acceptance remains blocked)  
+**Revision:** 3.93 (15 December 2026 — real API dependency injection smoke added; exact-head CI pending; business-handler rollback acceptance remains blocked)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -19458,3 +19458,14 @@ No Neon Production changes, migrations, fixtures, Auth changes, ACL changes, Ver
 - These additions strengthen validation coverage but do not constitute real-handler rollback acceptance. The dedicated injected API integration runner, transactional fixture setup, storage side-effect assertions, and worker/email suppression are still pending.
 - CI run #5480 / Dependency Audit #3826 was triggered on earlier head `b79c69a...`; subsequent helper/test commits require a fresh exact-head run. Earlier CI success must not be attributed to the later commits.
 - Production/Neon/Vercel safety boundaries remain unchanged.
+
+
+## Rev3.93 — Real API dependency injection smoke (15 December 2026)
+
+- Added `src/test/acceptance-api-dependency-injection.smoke.test.ts` to import the actual Express API in test/serverless mode, inject `AcceptanceApiPoolAdapter` and `MockStorageAdapter`, and call the real `/api/v1/health` handler over loopback HTTP.
+- The test uses a fake in-memory query client only; it does not connect to Neon, create fixtures, or write database records.
+- The test-only injection seam now clears a prior runtime-startup failure only after the validated test dependency pair is installed. This is guarded by `NODE_ENV=test` and Manual Trial mode exclusion; production startup logic is unchanged.
+- Added the smoke test to the mandatory root `npm test` command.
+- This proves the real Express health handler uses the injected pool, not the default production pool. It does not yet prove transactional rollback of authenticated business handlers, RLS behavior, fixture rollback, or storage side-effect suppression across document/report/field-capture/maritime routes.
+- The new smoke and guard contracts require a fresh exact-head CI run. No CI status is inferred from earlier runs.
+- No Neon/Production operation, fixture, migration, branch creation, Vercel deployment, or PR merge occurred.

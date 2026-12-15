@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.91 — Phase B injection foundation hardened; exact-head CI evidence pending
+# Master Implementation Plan Rev3.92 — injection guard contracts added; real-handler rollback acceptance remains pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.91 (15 December 2026 — Phase B API pool/storage injection foundation hardened; exact-head CI evidence pending; real-handler rollback acceptance remains blocked)  
+**Revision:** 3.92 (15 December 2026 — API dependency guard contracts added; exact-head CI for final head pending; real-handler rollback acceptance remains blocked)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -19447,3 +19447,14 @@ No Neon Production changes, migrations, fixtures, Auth changes, ACL changes, Ver
 - The Unit Tests workflow is configured for `push: main`, `pull_request: opened/synchronize/reopened/ready_for_review`, and `workflow_dispatch`; Dependency Audit supports `push: main`, `pull_request`, and `workflow_dispatch`. The branch's latest changes are present when fetching files by branch name, but the workflow-run API returned no runs for their exact commit.
 - Phase B remains PARTIAL. The real API acceptance runner still needs to invoke the injection seam and prove rollback, fixture absence, storage mock usage, and suppression of background/external side effects.
 - No Production database operations, Neon branch creation, Vercel deployment, or PR merge occurred.
+
+
+## Rev3.92 — Dependency injection guard extracted and contract-tested (15 December 2026)
+
+- Extracted the test-only dependency validation into `src/acceptance-dependency-injection.ts` so its security boundary can be tested independently of importing the full API runtime.
+- Added `src/test/acceptance-dependency-injection.contract.test.ts` covering rejection of non-test environments, Manual Trial mode, incomplete pools, incomplete storage adapters, and acceptance of a complete dependency pair.
+- Updated `src/index.ts` to call the shared fail-closed validator before replacing the API Pool/storage dependencies.
+- Added the new contract test to root `npm test`.
+- These additions strengthen validation coverage but do not constitute real-handler rollback acceptance. The dedicated injected API integration runner, transactional fixture setup, storage side-effect assertions, and worker/email suppression are still pending.
+- CI run #5480 / Dependency Audit #3826 was triggered on earlier head `b79c69a...`; subsequent helper/test commits require a fresh exact-head run. Earlier CI success must not be attributed to the later commits.
+- Production/Neon/Vercel safety boundaries remain unchanged.

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.64 — shipment and report worker implementation added; BA-05 normalized; owner release gates remain
+# Master Implementation Plan Rev3.65 — report API contract added; mandatory suite expanded; isolated acceptance gates remain
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.64 (15 December 2026 — shipment API contract test added; PM Manual Trial selector corrected; report worker and Finance governance source re-audited; exact-head CI finalization pending)  
+**Revision:** 3.65 (15 December 2026 — report API authorization/download contract added to mandatory tests; latest exact-head CI running)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -18662,3 +18662,16 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 | P8 | HOLD | No Production promotion until all prior release gates close. |
 
 **Disposition:** P4 is closed at source level. P1 and P6 implementations are present with real isolated acceptance tests authored; P3 has materially advanced. P0 is awaiting final workflow conclusion for the latest SHA. P2 and P5 remain externally blocked; P7/P8 remain held. No Production mutation or deployment is authorized by this revision.
+
+
+---
+
+### Rev3.65 — Report API boundary tests and latest exact-head validation (15 December 2026)
+
+- Commit `9b3fc6383b6bc8673809d295c1bc94635c7837a5` adds `src/report-api.contract.test.ts`: processing requires authentication, Project `reports.view` + `reports.create`, requester ownership, and template-specific Finance/Shipping view permission; download requires same-Project completed artifact and `reports.view`.
+- Commit `24e9434ba0fe33eec6193b40800b439c9f8d7fb8` adds the report API contract test to the mandatory `npm test` suite.
+- Exact-head Unit Tests run `49482549928` for `24e9434...` had reached 37/42 completed steps with no failures at checkpoint; frontend typecheck and build were successful; Playwright/Chromium installation was in progress. Dependency Audit run `49482549917` completed SUCCESS.
+- The preceding source checkpoint `96dad0f1ca61ba81be6bf3257886215a4048c9f3` completed Unit Tests run `49481962355` SUCCESS and Dependency Audit run `49481962483` SUCCESS. It includes the shipment contract test in mandatory suite and the fixed PM browser selector.
+- Latest roadmap commit will trigger another exact-HEAD CI run. Do not mark P0 FULL PASS until that new Unit Tests and Dependency Audit pair conclude SUCCESS.
+
+**Current blocker disposition remains unchanged:** P1/P3/P6 require the manual isolated `pke_acceptance` workflow to be explicitly dispatched; P2 requires owner-interactive Neon Auth OTP/session verification; P5 still lacks authentic raw SQL 034/035; P7 is not deployed under the no-unnecessary-deploy constraint; P8 Production remains HOLD. No Production DB or deployment mutation occurred.

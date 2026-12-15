@@ -325,6 +325,13 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(route).toContain("requireAuth, requireAdmin");
     expect(route).toContain("pke_admin_list_pm_candidates");
     expect(route).toContain('Cache-Control", "no-store"');
+    const appointmentRoute = routeBlock('app.post("/api/v1/admin/pm-appointments"', 2200);
+    expect(appointmentRoute).toContain("role::text AS role");
+    expect(appointmentRoute).toContain("eligible.role!==\"pm\"");
+    expect(appointmentRoute).toContain("eligible.is_active!==true");
+    expect(appointmentRoute).toContain("eligible.neon_auth_user_id");
+    expect(appointmentRoute).toContain("FOR UPDATE");
+    expect(appointmentRoute.indexOf("FOR UPDATE")).toBeLessThan(appointmentRoute.indexOf("pke_admin_appoint_pm"));
     expect(APP).toContain("get('/admin/pm-candidates')");
     expect(APP).toContain("candidate_state==='ready_for_appointment'");
     expect(APP).toContain("Tambah Calon PM");

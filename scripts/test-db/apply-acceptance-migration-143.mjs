@@ -9,14 +9,15 @@ const EXPECTED_DATABASE = "pke_acceptance";
 const EXPECTED_ROLE = "neondb_owner";
 const EXPECTED_SHA256 = "87d10a5c9abf9d0685e4f873c2bc5a206b9567b327d92ce8e1ad285075031e70";
 const MIGRATION_PATH = new URL("../../migrations/143_pm_candidate_provisioning.sql", import.meta.url);
+const FUNCTION_SIGNATURE = "public.pke_admin_provision_pm_candidate(text,text,text)";
 
 async function main() {
   const rawUrl = process.env.PKE_ACCEPTANCE_OWNER_DATABASE_URL;
   if (!rawUrl) throw new Error("PKE_ACCEPTANCE_OWNER_DATABASE_URL is required.");
   if (process.env.VERCEL || process.env.VERCEL_ENV) throw new Error("Migration 143 acceptance runner is CI-only, never Vercel.");
   const url = new URL(rawUrl);
-  const host = url.hostname.replace(/-pooler(?=\.)/, "");
-  const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
+  const host = url.hostname.replace(/-pooler(?=\\.)/, "");
+  const database = decodeURIComponent(url.pathname.replace(/^\\//, ""));
   const role = decodeURIComponent(url.username);
   if (!["postgres:", "postgresql:"].includes(url.protocol) ||
       host !== EXPECTED_HOST ||
@@ -28,7 +29,7 @@ async function main() {
 
   const sql = await readFile(fileURLToPath(MIGRATION_PATH));
   const actualSha = createHash("sha256").update(sql).digest("hex");
-  if (actualSha !== EXPECTED_SHA256) throw new Error("Migration 142 proposal checksum mismatch; refusing to apply.");
+  if (actualSha !== EXPECTED_SHA256) throw new Error("Migration 143 checksum mismatch; refusing to apply.");
 
   const client = new Client({ connectionString: rawUrl, ssl: { rejectUnauthorized: true }, connectionTimeoutMillis: 15000 });
   try {
@@ -39,46 +40,41 @@ async function main() {
         identity.rows[0]?.sess !== EXPECTED_ROLE) {
       throw new Error("Migration 143 target identity proof failed.");
     }
-    const rls = await client.query(
-      `SELECT c.relrowsecurity
-         FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-        WHERE n.nspname='public' AND c.relname='report_runs'`,
-    );
-    if (rls.rows.length !== 1 || rls.rows[0].relrowsecurity !== true) {
-      throw new Error("report_runs RLS must be enabled before the report worker policy is added.");
-    }
-    const existingRole = await client.query(
-      "SELECT canonical_role_code FROM public.pke_project_role_policy WHERE role_code='accounting_checker'",
-    );
-    if (existingRole.rows.length && existingRole.rows[0].canonical_role_code !== "accounting_checker") {
-      throw new Error("Existing accounting_checker role mapping conflicts with the approved canonical role.");
-    }
-    const existingPolicy = await client.query(
-      "SELECT qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename='report_runs' AND policyname='pke_report_runs_process_own'",
-    );
-    if (existingPolicy.rows.length) {
-      const definition = String(existingPolicy.rows[0].qual || "") + " " + String(existingPolicy.rows[0].with_check || "");
-      if (!definition.includes("requested_by") || !definition.includes("reports.create")) {
-        throw new Error("Existing report worker policy does not match the expected requester-scoped boundary.");
-      }
-    }
 
     await client.query(sql);
 
     const postflight = await client.query(
       `SELECT
-         (SELECT count(*)::int FROM public.permissions WHERE code='accounting.post' AND is_active=true) AS post_permission,
-         (SELECT count(*)::int FROM public.pke_project_role_policy WHERE role_code='accounting_checker' AND canonical_role_code='accounting_checker') AS checker_role,
-         (SELECT count(*)::int FROM public.pke_project_role_permission_allowlist WHERE role_code='accounting_checker' AND permission_code IN ('project.view','accounting.view','accounting.post')) AS checker_permissions,
-         (SELECT count(*)::int FROM public.pke_project_role_permission_allowlist WHERE role_code='accounting' AND permission_code='accounting.post') AS accountant_default_post,
-         (SELECT count(*)::int FROM pg_policies WHERE schemaname='public' AND tablename='report_runs' AND policyname='pke_report_runs_process_own') AS report_policy`
+         p.prosecdef AS security_definer,
+         pg_get_userbyid(p.proowner) AS function_owner,
+         p.proconfig AS function_config,
+         has_function_privilege('app_runtime_secure', p.oid, 'EXECUTE') AS runtime_execute,
+         has_function_privilege('public', p.oid, 'EXECUTE') AS public_execute,
+         pg_get_functiondef(p.oid) AS function_definition
+       FROM pg_proc p
+       WHERE p.oid = $1::regprocedure`,
+      [FUNCTION_SIGNATURE],
     );
+    if (postflight.rows.length !== 1) throw new Error("Migration 143 function was not created.");
     const result = postflight.rows[0];
-    if (result.post_permission !== 1 || result.checker_role !== 1 ||
-        result.checker_permissions !== 3 || result.accountant_default_post !== 0 || result.report_policy !== 1) {
-      throw new Error("Migration 142 postflight did not verify every permission and policy.");
+    if (result.security_definer !== true ||
+        result.function_owner !== EXPECTED_ROLE ||
+        !Array.isArray(result.function_config) ||
+        !result.function_config.includes("search_path=pg_catalog, public") ||
+        result.runtime_execute !== true ||
+        result.public_execute !== false ||
+        !String(result.function_definition).includes("VALUES (v_email, v_name, 'pm', NULL, false")) {
+      throw new Error("Migration 143 postflight failed owner, SECURITY DEFINER, search_path, ACL, or PM-role verification.");
     }
-    console.log("PKE_ACCEPTANCE_MIGRATION_143_PASS", JSON.stringify({ database: EXPECTED_DATABASE, sha256: actualSha, ...result }));
+    console.log("PKE_ACCEPTANCE_MIGRATION_143_PASS", JSON.stringify({
+      database: EXPECTED_DATABASE,
+      sha256: actualSha,
+      function_owner: result.function_owner,
+      security_definer: result.security_definer,
+      function_config: result.function_config,
+      runtime_execute: result.runtime_execute,
+      public_execute: result.public_execute,
+    }));
   } finally {
     await client.end().catch(() => undefined);
   }

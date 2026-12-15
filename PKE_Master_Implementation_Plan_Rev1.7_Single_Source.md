@@ -18272,3 +18272,30 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Admin interactive session: not performed; Auth settings require a pre-provisioned identity and OTP.
 - Report render/storage worker, authentic migration provenance (029–035 plus checksum reconciliation for 009/014), full Finance write/approval lifecycle, journal maker-checker/atomic posting review, and BA-05 route standardization remain open.
 - Release remains **NOT PRODUCTION READY — HOLD**.
+
+
+---
+
+### Rev3.56 — Finance frontend integration and Vercel deployment gate re-audit (15 December 2026)
+
+**Frontend integration check**
+- Repository-wide searches at current `main` for `cost-obligations`, `project-profitability`, and frontend use of the corresponding Finance APIs returned no matches.
+- Therefore the new backend Finance read endpoints are **not yet proven to be consumed by the frontend**. Do not mark the Finance UX complete.
+- Next UI work: identify the canonical Finance/Accounting workspace and route ownership, inspect its data hooks and permission model, and wire the cost-obligation list and existing profitability snapshot into the appropriate Project-scoped workspace. Do not create a duplicate Finance page or invent a new navigation structure before checking existing role workspace routing.
+- Frontend acceptance must cover Finance role access, Project Admin read-only access, other roles denied, loading/empty/error states, no data from another Project, and numeric/currency display preserving database precision.
+
+**Vercel deployment verification**
+- Vercel project is `pke-export-platform`, project ID `prj_Xv6a7ogFkpQ1XRFEn8Y6XOdidTBF`, team `apphubsite` (Hobby).
+- The project is linked to GitHub repository `koenbroto25/PKE-Export-Platform`.
+- Project metadata currently reports `live: false`; SSO protection enabled for non-custom domains.
+- No deployment record exists for code SHA `89660c0f891c8f2fb86b35c7eacaca799fde726e`.
+- The latest listed deployment is `dpl_FL1EB5NteWc3zAe4r36wkJZAEDjh`, READY but target `null` (Preview), source commit `737e3567dbaa7e36137ce29581b386ffc5af9938`; this is older than the current code and does not contain the new Finance read endpoints.
+- Existing Vercel project configuration has `git.deploymentEnabled.main=false`; no automatic main deployment should be assumed.
+- No Preview or Production deployment was created in this revision; no promotion was attempted.
+- Next release action is an explicitly controlled Preview deployment from the exact verified `main` SHA after the full UI integration is completed. Smoke-test the actual deployment and source SHA before considering Production.
+
+**Disposition**
+- Finance backend read APIs: CODE + CI PASS; frontend integration OPEN.
+- Vercel current-SHA Preview: OPEN.
+- Vercel Production: HOLD.
+- Release remains **NOT PRODUCTION READY — HOLD**.

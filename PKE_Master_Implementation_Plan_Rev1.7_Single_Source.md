@@ -19030,3 +19030,34 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - P7/P8: Preview and Production release remain HOLD under the existing no-deploy/no-merge constraint.
 
 **Disposition:** canonical Production migration ledger takes precedence over filename assumptions. Migrations 132/133 are applied historical sources; 146/147 are the renumbered UAT-only sources; 143 remains un-applied. Do not create a second PM registry/appointment migration under 144/145.
+
+
+---
+
+### Rev3.76 — Exact-head CI PASS after PM migration ledger reconciliation (15 December 2026)
+
+**Final exact-head validation for the migration identity/guard correction**
+- Exact source head: `294c8d8e130cd7a180d299ee9ecc3a5c318db3c7` on `audit/marathon-p0-p8-20261215`.
+- Unit Tests **#5451**, run ID `49552422760`: **SUCCESS**. All 43 workflow steps completed successfully, including acceptance-script syntax preflight, offline security/unit suite, P22/P23/P19 assurance, migration release checks/dry-run, backend build/API typecheck, Docker build, frontend typecheck/build, Playwright/Chromium installation, loopback Manual Trial browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence **#3797**, run ID `49552422757`: **SUCCESS** on the same exact SHA.
+- The preceding Unit Tests #5450 failure (two migration-header-guard assertions) was caused by the newly renumbered UAT Migration 147 lacking an explicit UAT-only header marker. Both UAT migrations 146/147 now explicitly state UAT-only / do not apply to Production; the exact-head #5451 suite passes. Keep #5450 as historical failed evidence, not as current status.
+
+**Production ledger and function verification remains read-only**
+- Migration 132 PM Candidate Registry: ledger id 95, filename `132_pm_candidate_registry.sql`, SHA-256 `556f83b211df62e93f14bdc7b0ee3a6bd87bb4e72612114c1c9894d71528cabf`, status `applied`.
+- Migration 133 PM Appointment Role Guard: ledger id 96, filename `133_pm_appointment_role_guard.sql`, SHA-256 `e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2`, status `applied`.
+- Both functions remain SECURITY DEFINER, owned by `neondb_owner`, fixed search_path `pg_catalog, public`, no PUBLIC EXECUTE, and EXECUTE granted to `app_runtime_secure`.
+- Migration 143 PM provisioning remains not applied; its function is absent. No rows for 143/144/145 were found in the Production ledger.
+- The repository now restores canonical PM source paths 132/133, removes duplicate PM migration artifacts 144/145, and places the unapplied Neon Auth UAT files at 146/147 with explicit UAT-only headers.
+
+**Disposition and remaining acceptance**
+- P0 source reconciliation + exact-head CI: **PASS** at `294c8d8`.
+- PM Candidate Registry / appointment DB invariants from applied migrations 132/133: **APPLIED + ledger/hash/function/ACL verified**. This does not mean a real new PM account lifecycle has been completed; active linked PM identities remain 0 and no PM appointment was created.
+- P1 shipment API/database lifecycle acceptance: pending.
+- P2 Neon Auth before-create webhook, real mailbox OTP, identity link, activation and session acceptance: interactive-blocked; signup remains disabled.
+- P3 Finance obligation and journal maker-checker API/RLS acceptance: pending.
+- P5 original Migration 034/035 byte recovery: blocked; 029–033 remain recovered and immutable.
+- P6 report worker lifecycle/private artifact acceptance: pending.
+- P7/P8 Preview/Production release: HOLD under the no-deploy/no-merge constraint.
+- PR #28 remains open/unmerged. No Production writes/migrations, Neon branch creation, Auth configuration change, merge to `main`, or Vercel deployment occurred.
+
+**Next step:** retain the branch as a validated source proposal; proceed only with compliant isolated acceptance evidence for P1/P3/P6 and owner-interactive P2 validation. Do not mark all phases PASS based on CI alone.

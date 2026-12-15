@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 
 const { Client } = pg;
-const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
+const EXPECTED_HOST = "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech";
 const EXPECTED_DATABASE = "pke_acceptance";
 const EXPECTED_ROLE = "neondb_owner";
 const EXPECTED_SHA256 = "a8a88aec40a9ca77b6d8267339912e215772185bcf4846e7998f65e32f7b0eb6";
@@ -23,7 +23,7 @@ async function main() {
       database !== EXPECTED_DATABASE ||
       role !== EXPECTED_ROLE ||
       !["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode") || "")) {
-    throw new Error("Acceptance migration target must be the approved pke_acceptance database on the existing Production branch.");
+    throw new Error("Acceptance migration target must be the approved pke_acceptance database on the existing isolated UAT branch.");
   }
 
   const sql = await readFile(fileURLToPath(MIGRATION_PATH));

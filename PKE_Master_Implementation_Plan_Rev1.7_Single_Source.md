@@ -18863,7 +18863,7 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - The new SECURITY DEFINER function creates only an inactive, unlinked PKE account with `role='pm'`; it requires Platform Admin context and a valid audit reason, writes the existing provisioning approval and audit event, refuses to repurpose an existing non-PM or already-linked account, revokes PUBLIC execution, and grants EXECUTE only to `app_runtime_secure`.
 - Added Admin-only API route `POST /api/v1/admin/pm-candidates/provision`, gated by the existing Auth provisioning and webhook readiness flags.
 - PM Governance now calls the PM-specific route and reports the actual pending-Auth state. It no longer tells candidates to self-sign-up while Production signup is disabled.
-- Added a contract test for the dedicated PM role path and pinned the exact Migration 142 SHA-256.
+- Added a contract test for the dedicated PM role path and pinned the exact Migration 143 SHA-256.
 - Migration 143 exact SHA-256: `87d10a5c9abf9d0685e4f873c2bc5a206b9567b327d92ce8e1ad285075031e70`; exact byte count: **4,594**.
 - Migration file: https://github.com/koenbroto25/PKE-Export-Platform/blob/main/migrations/143_pm_candidate_provisioning.sql
 - Source/test head after migration renumbering and acceptance-workflow wiring: `65f7a701644d666351941d56530d28ce13bcfff0`.
@@ -18881,7 +18881,7 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 **Release boundary / remaining blockers**
 - Migration 143 is **PREPARED / NOT APPLIED**. It requires explicit owner approval of the exact SHA-256 above before any Production DDL. No SQL migration, user provisioning, Auth identity creation, appointment, or other Production write was performed for this remediation.
 - The isolated acceptance workflow was **NOT DISPATCHED**. Its required `confirm_acceptance_database=true` opt-in was not supplied. If later approved, it writes synthetic fixtures only to the separate `pke_acceptance` database on the existing canonical Production branch, not to `neondb`; it does not create a Neon branch. Its acceptance test intentionally preserves append-only audit fixtures in that isolated database.
-- PM-specific PKE provisioning is now implemented in code and exact-head CI verified, but it will return unavailable until Migration 142 is applied to canonical Production.
+- PM-specific PKE provisioning is now implemented in code and exact-head CI verified, but it will return unavailable until Migration 143 is applied to canonical Production.
 - Actual PM Auth onboarding remains **BLOCKED_INTERACTIVE / OTP_CONFIGURATION**: Production currently disables self-signup and does not send `user.before_create` to the pre-provisioning gate. Do not enable signups until the signed before-create webhook and fail-closed behavior are configured and verified. Do not substitute the existing temporary-password Admin path and call it OTP.
 - No PM candidate was provisioned; no synthetic user or business data was inserted.
 - No Vercel deployment was triggered. Read-only deployment history showed the latest Production deployment still points to earlier commit `12a455f839fd5b0cf571973e1d88525629592c76`, before this remediation. Vercel settings and deployments were not changed.

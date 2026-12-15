@@ -19307,3 +19307,18 @@ On exact PR head `9caf8e891da801bcce7415cc457311154a135785`, Dependency Audit ru
 5. Keep Auth, migration 143, Production branch protection, merge, and deployment unchanged until their specific approval gates are satisfied.
 
 **Status:** Production remained read-only. This is an independent audit/documentation correction, not a claim that the blocked phases are complete.
+
+
+## Rev3.85 — Current routine ACL verification supersedes historical PUBLIC EXECUTE finding (15 December 2026)
+
+A fresh read-only catalog query on canonical Production evaluated effective EXECUTE privileges for every public-schema function (`pg_proc.prokind='f'`). This is a current-state check and supersedes older historical statements in Sections 48/52 that reported broad PUBLIC EXECUTE on SECURITY DEFINER functions at that earlier time.
+
+- Public-schema functions with SECURITY DEFINER: 121.
+- SECURITY DEFINER functions effectively executable by PUBLIC: **0**.
+- SECURITY DEFINER functions effectively executable by `app_runtime_secure`: 60.
+- SECURITY INVOKER functions effectively executable by PUBLIC: 40.
+- Focused policy helper review (19 functions referenced by the inspected non-FORCE RLS policy set) found all selected SECURITY DEFINER helpers executable by `app_runtime_secure` and not by PUBLIC. They have fixed `search_path` settings; `pke_current_user_id()` is SECURITY INVOKER, executable by PUBLIC, and reads only transaction-local `app.current_user_id`.
+- The remaining 40 PUBLIC-executable SECURITY INVOKER functions still need classification by signature, returned data, side effects, and call surface. PUBLIC EXECUTE on an invoker function is not by itself proof of an exposure; do not revoke indiscriminately.
+- This current result indicates the previously reported PUBLIC EXECUTE on SECURITY DEFINER functions is no longer present in the live Production catalog. No ACL was changed during this audit.
+
+**Audit disposition:** SECURITY DEFINER PUBLIC EXECUTE risk is currently not observed by effective privilege check. Continue reviewing PUBLIC-executable SECURITY INVOKER functions and all runtime helper call paths. Production remained read-only.

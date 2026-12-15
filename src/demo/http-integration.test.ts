@@ -71,7 +71,7 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const canonicalCodes = ["platform_admin","project_admin","pm","internal_auditor","procurement","pks_site_manager","supplier","buyer","contract_manager","production_manager","packing_supervisor","qc_officer","qa_manager","laboratory_officer","hse_officer","warehouse_manager","warehouse_officer","inventory_controller","transport_manager","dispatcher","transporter","checker","driver","master_of_loading","loading_supervisor","loading_operator","terminal_representative","shipping_agent","marine_surveyor","ship_master","finance","accounting","accounting_checker","cashier","funder","document_officer","external_provider","field_manager","regulatory_compliance_officer","viewer"];
     const personaKeys=users.body.users.map((u:any)=>u.personaKey);
     expect(users.body.users).toHaveLength(43);
-    expect(new Set(personaKeys).size).toBe(42);
+    expect(new Set(personaKeys).size).toBe(43);
     expect(personaKeys).toContain("pm_secondary");
     for (const role of canonicalCodes) {
       const loginResult = await request("/api/v1/demo/login", { method: "POST", body: JSON.stringify({ role }) });
@@ -130,12 +130,13 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(pm1After.body.projects).toHaveLength(2);
 
     const pm2 = await login("pm_secondary");
+    const pm2Identity = await request("/api/v1/me", auth(pm2));
     expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(0);
     const crossProject = await request("/api/v1/projects/DEMO-PROJECT-0001", auth(pm2));
     expect(crossProject.status).toBe(404);
     const created2 = await request("/api/v1/projects", auth(pm2, { method: "POST", body: JSON.stringify({ name: "PM2 Assigned Project", targetQuantity: 60, settlementUnit: "MT" }) }));
     expect(created2.status).toBe(201);
-    expect(created2.body.project.pm_user_id).toBe(secondaryIdentity.body.user.id);
+    expect(created2.body.project.pm_user_id).toBe(pm2Identity.body.user.id);
     expect((await request("/api/v1/projects", auth(pm2))).body.projects).toHaveLength(1);
 
     // Permission-only guards must also enforce Project scope when context is
@@ -260,9 +261,10 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     const secondBody={...createBody,name:"PM Persona 2 Cycle",targetQuantity:25,idempotencyKey:"SIM-PM2-CREATE-KEY-0001"};
     const pm2Created=await request("/api/v1/pm/projects",auth(pm2,{method:"POST",body:JSON.stringify(secondBody)}));
     expect(pm2Created.status).toBe(201);
-    expect(pm2Created.body.project.pm_user_id).toBe("DEMO-USER-0041");
+    const pm2Identity = await request("/api/v1/me", auth(pm2));
+    expect(pm2Created.body.project.pm_user_id).toBe(pm2Identity.body.user.id);
 
-    const appointment=appointments.body.appointments.find((a:any)=>a.user_id==="DEMO-USER-0041");
+    const appointment=appointments.body.appointments.find((a:any)=>a.user_id===pm2Identity.body.user.id);
     expect(appointment.id).toMatch(/^SD-PM-APPOINTMENT-/);
     expect(appointment.id).not.toBe(appointment.user_id);
     const noStatusReason=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"suspended",reason:"no"})}));
@@ -391,9 +393,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(trace.body.events.map((e:any)=>e.event_type)).toEqual(["created","acknowledge","start","submit","resolve","close"]);
     const assignmentTask=await request("/api/v1/projects/DEMO-PROJECT-0001/work-items",auth(pm,{method:"POST",body:JSON.stringify({title:"Synthetic reassignment contract",ownerRoleCode:"pm",assigneeUserId:"DEMO-USER-0004"})}));
     expect(assignmentTask.status).toBe(201);
-    const assigned=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${assignmentTask.body.workItem.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"assign",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0036",reason:"Reassign to document owner"})}));
+    const assigned=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${assignmentTask.body.workItem.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"assign",ownerRoleCode:"document_officer",assigneeUserId:documentOfficerId,reason:"Reassign to document owner"})}));
     expect(assigned.status).toBe(200);
-    expect(assigned.body.workItem).toMatchObject({owner_role_code:"document_officer",assignee_user_id:"DEMO-USER-0036",status:"open"});
+    expect(assigned.body.workItem).toMatchObject({owner_role_code:"document_officer",assignee_user_id:documentOfficerId,status:"open"});
     const invalidAssign=await request(`/api/v1/projects/DEMO-PROJECT-0001/work-items/${assignmentTask.body.workItem.id}`,auth(pm,{method:"PATCH",body:JSON.stringify({action:"assign",ownerRoleCode:"document_officer",assigneeUserId:"DEMO-USER-0009",reason:"Wrong role"})}));
     expect(invalidAssign.status).toBe(422);
 

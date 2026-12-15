@@ -14,6 +14,23 @@ export class MockStorageAdapter {
   private _shouldFailUpload = false;
   private _shouldFailVerify = false;
 
+  status(): { available: boolean; bucket: string } { return { available: true, bucket: "mock-private-documents" }; }
+
+  validateObjectKey(objectKey: string): { ok: boolean; reason?: string } {
+    if (!objectKey || objectKey.startsWith("/") || objectKey.includes("..") || objectKey.length > 1024) {
+      return { ok: false, reason: "Mock storage rejected an invalid object key." };
+    }
+    return { ok: true };
+  }
+
+  validateFileMetadata(input: { mimeType?: string; contentLength?: number; filename?: string }): { ok: boolean; reason?: string } {
+    if (input.contentLength !== undefined && (!Number.isFinite(input.contentLength) || input.contentLength <= 0 || input.contentLength > 50 * 1024 * 1024)) {
+      return { ok: false, reason: "Mock storage rejected invalid content length." };
+    }
+    if (input.filename && input.filename.includes("..")) return { ok: false, reason: "Mock storage rejected an invalid filename." };
+    return { ok: true };
+  }
+
   setFailUpload(fail: boolean): void { this._shouldFailUpload = fail; }
   setFailVerify(fail: boolean): void { this._shouldFailVerify = fail; }
 

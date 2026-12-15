@@ -18698,3 +18698,26 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - **FACT — VERIFIED:** Positive DB invocation using `app_runtime_secure` plus an existing active Platform Admin context succeeded and returned 0 candidates (no Production test data inserted). Negative invocation without Admin context failed with SQLSTATE 42501.
 - CI for commit `c94bf830` first reported one pre-existing Manual Trial contract assertion mismatch caused by the intentional source split; assertion was updated to the new source contract. CI for follow-up commit `b87956b5` was started; final result must be recorded after completion.
 - **Acceptance remains BLOCKED pending final CI, backend/API build and frontend typecheck/build evidence.** No Vercel deployment was requested or triggered as part of this work.
+
+
+---
+
+### Rev3.66 — PM Candidate Registry CI diagnosis and Playwright setup hardening (15 December 2026)
+
+**Exact-head CI result**
+- Exact source commit `b87956b5e14996cca20f39535cac9b71ef2ae69c`: Unit Tests run `49494280716` concluded **FAILURE**; Dependency Audit run `49494280703` concluded **SUCCESS**.
+- Unit job `152368254224`: all substantive test/build steps before browser setup passed, including offline security/unit tests, P22/P23/P19 checks, migration release checks, backend build, API typecheck, Docker build, frontend typecheck, and frontend production build.
+- Failure was isolated to step “Install Playwright and Chromium for loopback Manual Trial acceptance”: `npx playwright install --with-deps chromium` invoked apt and failed because the Microsoft Ubuntu 24.04 package feed returned HTTP 403. The browser acceptance step was skipped as a consequence. This is an environment/package-feed setup failure, not a failing application test; however, browser acceptance is still unverified and the workflow is correctly red.
+
+**CI remediation**
+- Updated `.github/workflows/unit-tests.yml` to install Chromium using `npx playwright install chromium` without apt-based `--with-deps`, avoiding the blocked Microsoft feed on the GitHub-hosted Ubuntu 24.04 runner. The workflow comment records the reason.
+- Fix committed on `main`: `b5d11a2393c3505cbe7c8aa6037eeb0ac4fb2cc5`.
+- This commit must receive fresh exact-head Unit Tests and Dependency Audit results. The new Chromium-only installation must be followed by successful loopback Manual Trial browser acceptance; if runner shared libraries are missing, diagnose that separately and install only the required packages from available repositories rather than reintroducing the blocked full apt dependency path.
+
+**Current PM Candidate Registry status**
+- Migration 132 remains applied and verified in canonical Neon Production; no additional migration or business-data write was made in this checkpoint.
+- Backend PM candidate route and frontend PM Governance integration are committed. Production registry positive admin-context read returned 0 candidates; unauthenticated/non-admin invocation failed closed.
+- Frontend typecheck/build and backend build/typecheck passed in run `49494280716`; browser acceptance remains pending rerun.
+- No Vercel deployment was performed. No Neon branch was created. Existing release gates P1/P2/P3/P5/P6/P7/P8 retain their previously recorded status; Production release remains HOLD.
+
+**Disposition:** PM Candidate Registry implementation is integrated and database function access checks pass, but acceptance is **NOT FULL PASS** until run(s) for commit `b5d11a2` complete successfully, including browser acceptance. Do not carry forward the failed run as a pass.

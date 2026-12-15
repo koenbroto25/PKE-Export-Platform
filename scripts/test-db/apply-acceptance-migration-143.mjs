@@ -8,7 +8,7 @@ const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tec
 const EXPECTED_DATABASE = "pke_acceptance";
 const EXPECTED_ROLE = "neondb_owner";
 const EXPECTED_SHA256 = "87d10a5c9abf9d0685e4f873c2bc5a206b9567b327d92ce8e1ad285075031e70";
-const MIGRATION_PATH = new URL("../../docs/recovery/release-proposals/../../migrations/143_pm_candidate_provisioning.sql", import.meta.url);
+const MIGRATION_PATH = new URL("../../migrations/143_pm_candidate_provisioning.sql", import.meta.url);
 
 async function main() {
   const rawUrl = process.env.PKE_ACCEPTANCE_OWNER_DATABASE_URL;

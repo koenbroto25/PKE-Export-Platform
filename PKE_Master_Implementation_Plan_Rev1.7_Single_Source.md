@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.63 — P0 checkpoint PASS; tracking error response hardened; remaining release gates active
+# Master Implementation Plan Rev3.64 — shipment and report worker implementation added; BA-05 normalized; owner release gates remain
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.63 (15 December 2026 — exact-SHA P0 CI PASS at 25ac30c; tracking-event error response hardening committed; latest code CI revalidation pending)  
+**Revision:** 3.64 (15 December 2026 — shipment API contract test added; PM Manual Trial selector corrected; report worker and Finance governance source re-audited; exact-head CI finalization pending)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -18600,3 +18600,65 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - P2, P3, P5 and P6 cannot responsibly be marked FULL PASS without interactive owner action, approved accounting policy, authoritative migration originals and a completed report-worker implementation respectively.
 
 **Disposition:** P0 has a fully green exact-SHA checkpoint at `25ac30c`. BA-05 tracking error exposure is corrected in source and regression coverage added, but its latest exact-HEAD Unit Tests result is pending at this checkpoint. P1–P8 remain as individually classified above; Production remains on HOLD.
+
+
+---
+
+### Rev3.64 — Phase re-audit, shipment test coverage, report worker and corrected release matrix (15 December 2026)
+
+**Latest repository checkpoint**
+- Current `main` before this roadmap commit: `96dad0f1ca61ba81be6bf3257886215a4048c9f3`.
+- Commit `ee0c2e1cce2d14296287b9007a739efe21975869` corrected a literal interpolation bug in `scripts/manual-trial-browser-acceptance.mjs`: the Access-page PM option selector now interpolates `secondaryPmId` instead of searching for the literal string `${secondaryPmId}`.
+- Commit `cd313d6b9713b81b1f11c88be6c45472254ca7bb` added `src/shipments-api.contract.test.ts`, covering Project permission, active Project/Voyage/PKS/port validation, idempotent replay/conflict, and shipment response envelope handoff to nomination.
+- Commit `96dad0f1ca61ba81be6bf3257886215a4048c9f3` added that contract test to the mandatory `npm test` command.
+- Dependency Audit run `49481962483` for exact SHA `96dad0f...` completed SUCCESS. Unit Tests run `49481962355` was still reported `in_progress` by the run endpoint at last inspection, while its job-step endpoint showed all 42 steps completed successfully, including Manual Trial browser acceptance and private storage PUT/HEAD/GET checksum round-trip. Do not mark exact-head CI FULL PASS until GitHub reports the run conclusion `success`.
+
+**P1 — shipment**
+- The real API acceptance suite `src/integration/acceptance-api-smoke.test.ts` now contains database-backed cases for create/persist, exact idempotent replay, conflicting payload (409), no-permission denial, and cross-Project denial with zero rows persisted.
+- Mandatory offline suite also includes `src/shipments-api.contract.test.ts` for source-level and frontend response-envelope regression coverage.
+- The separate `PKE Isolated Database Acceptance` workflow is manual (`workflow_dispatch`) and requires explicit confirmation to provision/use only `pke_acceptance`; that workflow has not been dispatched in this session. P1 implementation is READY FOR ISOLATED ACCEPTANCE, not yet FULL PASS.
+
+**P2 — Admin Auth**
+- Remains `BLOCKED_INTERACTIVE`: the owner must complete live Neon Auth OTP, session refresh, role resolution, unauthorized route checks, and logout with an already-provisioned account. No user was provisioned and no Production account was modified.
+
+**P3 — Finance**
+- Source now includes Finance UI for cost obligations, independent checker review, profitability snapshot, and journal draft/line/posting flow.
+- `src/cost-obligations-api.contract.test.ts` checks draft-only creation, audit events, independent maker-checker review and no automatic GL posting.
+- `src/journal-entry-maker-checker.contract.test.ts` checks separate checker, active accounts, balanced double-entry, atomic status transition and audit record.
+- Real isolated API acceptance tests exercise cost obligation create/review and persisted maker/checker audit events.
+- Migration 142 defines a dedicated `accounting_checker` permission role and requester-scoped report-run RLS, but remains a prepared proposal; the acceptance workflow is manual and Production is not modified. Finance remains PARTIAL pending isolated acceptance, owner approval of accounting/posting policy, and confirmation of checker-role release semantics.
+
+**P4 — BA-05 HTTP error normalization**
+- Re-scan of current `src/index.ts` finds 233 `status(500)` responses; all 233 use `internalServerErrorPayload()`. No raw object response is returned directly from a 500 branch.
+- `src/http-errors.test.ts` verifies every 500 JSON response uses the safe payload. Tracking-event acceptance diagnostics are retained in restricted server logs and are not serialized to clients; `src/tracking-events-api.contract.test.ts` covers that regression.
+- Mark P4 implementation PASS; retain CI as final confirmation for the latest SHA.
+
+**P5 — historical migration provenance**
+- Exact original raw SQL source recovered for migrations 029–033; SHA-256 matches applied `migration_history` values. Recovery evidence is in `docs/recovery/migration-reconstruction/033_SOURCE_RECOVERY_VERIFICATION.md` and `migration_029_035_recovery_manifest.json`.
+- Migrations 034 and 035 remain unrecovered. Their review-only candidate files in Git history are not authentic originals and do not match the historical source checksum. Git path history and Library semantic search did not find exact original SQL bytes.
+- P5 remains PARTIAL. Do not reconstruct, rename, alter manifest hashes, or replay 029–035 on Production.
+
+**P6 — report worker**
+- `src/report-worker.ts` now claims queued/failed/stale runs, renders supported Project-scoped CSV templates, uploads via `privateStorage.uploadObject`, verifies actual object size and SHA-256 by HEAD+GET read-back, persists `file_reference` and metadata, and finalizes completed/failed state with idempotent replay and stale-lease recovery.
+- API routes require Project report permissions and requester ownership for processing; download requires Project `reports.view` and completed artifact state.
+- `src/report-worker.test.ts` covers claim, render, replay, stale lease, cross-Project denial and upload failure. The isolated real API acceptance suite tests generate → process → stored checksum metadata → replay → signed download URL.
+- P6 implementation is READY FOR ISOLATED ACCEPTANCE, not yet FULL PASS. The manual acceptance workflow has not been dispatched in this session.
+
+**P7/P8 — release**
+- No Vercel Preview deployment was made. Continue honoring the no-unnecessary-deploy/quota constraint; Preview remains release-gated until P0 and isolated P1/P3/P6 acceptance are green.
+- Production remains HOLD. No Neon Production DDL/DML, migration execution, user provisioning, business data writes or cleanup were performed.
+
+**Corrected phase matrix**
+| Phase | Status at Rev3.64 | Evidence / remaining gate |
+|---|---|---|
+| P0 | CI STEPS GREEN; RUN CONCLUSION PENDING | Unit run `49481962355` step API showed 42/42 completed success; wait for run conclusion. Dependency audit `49481962483` SUCCESS. |
+| P1 | IMPLEMENTED; ISOLATED ACCEPTANCE PENDING | Real API/RLS integration cases are authored; manual `pke_acceptance` workflow not dispatched. |
+| P2 | BLOCKED_INTERACTIVE | Owner OTP/session/role/logout acceptance required. |
+| P3 | PARTIAL | UI, cost obligation checker, journal posting contracts exist; isolated API acceptance and accounting policy approval remain. |
+| P4 | PASS — source normalization | 233/233 HTTP 500 JSON responses use safe helper; regression tests included. |
+| P5 | PARTIAL | 029–033 exact; 034–035 original bytes unavailable. |
+| P6 | IMPLEMENTED; ISOLATED ACCEPTANCE PENDING | Worker and real acceptance test authored; manual workflow not dispatched. |
+| P7 | HOLD / NOT DEPLOYED | Preview requires release gate and explicit deployment window. |
+| P8 | HOLD | No Production promotion until all prior release gates close. |
+
+**Disposition:** P4 is closed at source level. P1 and P6 implementations are present with real isolated acceptance tests authored; P3 has materially advanced. P0 is awaiting final workflow conclusion for the latest SHA. P2 and P5 remain externally blocked; P7/P8 remain held. No Production mutation or deployment is authorized by this revision.

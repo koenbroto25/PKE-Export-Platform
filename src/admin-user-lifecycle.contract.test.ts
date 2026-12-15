@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -8,6 +9,7 @@ const AUTH = readFileSync(join(__dirname, "../frontend/src/auth-client.ts"), "ut
 const BACKEND_AUTH = readFileSync(join(__dirname, "./auth.ts"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
 const PM_APPOINTMENT_ROLE_GUARD_133 = readFileSync(join(__dirname, "../migrations/133_pm_appointment_role_guard.sql"), "utf8");
+const PM_APPOINTMENT_ROLE_GUARD_133_SHA256 = "e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2";
 const FIRST_ADMIN_BOOTSTRAP_140 = readFileSync(join(__dirname, "../migrations/140_uat_first_admin_uses_pke_role_authority.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_141 = readFileSync(join(__dirname, "../migrations/141_uat_bind_first_admin_bootstrap_to_neon_session.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_137 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
@@ -322,6 +324,7 @@ describe("Admin-managed global user lifecycle contract", () => {
 
 
   it("enforces PM role, active account and Neon Auth linkage inside the SECURITY DEFINER appointment function", () => {
+    expect(crypto.createHash("sha256").update(PM_APPOINTMENT_ROLE_GUARD_133).digest("hex")).toBe(PM_APPOINTMENT_ROLE_GUARD_133_SHA256);
     expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_appoint_pm");
     expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("SECURITY DEFINER");
     expect(PM_APPOINTMENT_ROLE_GUARD_133).toContain("SET search_path TO 'pg_catalog', 'public'");

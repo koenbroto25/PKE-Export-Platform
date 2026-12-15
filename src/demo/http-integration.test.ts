@@ -185,6 +185,8 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
 
   it("backtests PM appointment governance, commercial-basis Project creation, idempotency and handover", async () => {
     const platform=await login("platform_admin");
+    const pm2UserId = (await request("/api/v1/demo/users")).body.users.find((u:any) => u.personaKey === "pm_secondary")?.id;
+    expect(pm2UserId).toBeTruthy();
     const appointments=await request("/api/v1/admin/pm-appointments",auth(platform));
     expect(appointments.status).toBe(200);
     expect(appointments.body.appointments.filter((a:any)=>a.status==="active")).toHaveLength(2);
@@ -282,24 +284,24 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(reactivated.status).toBe(200);
     const revokedForReappointment=await request(`/api/v1/admin/pm-appointments/${appointment.id}`,auth(platform,{method:"PATCH",body:JSON.stringify({status:"revoked",reason:"Synthetic reappointment test"})}));
     expect(revokedForReappointment.status).toBe(200);
-    const missingAppointmentReason=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041"})}));
+    const missingAppointmentReason=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:pm2UserId})}));
     expect(missingAppointmentReason.status).toBe(400);
     expect(missingAppointmentReason.body.code).toBe("DEMO_REASON_REQUIRED");
-    const reappointment=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",reason:"Synthetic reappointment approval"})}));
+    const reappointment=await request("/api/v1/admin/pm-appointments",auth(platform,{method:"POST",body:JSON.stringify({userId:pm2UserId,reason:"Synthetic reappointment approval"})}));
     expect(reappointment.status).toBe(200);
     expect(reappointment.body).toMatchObject({previousStatus:"revoked",status:"active",reason:"Synthetic reappointment approval"});
     const reappointmentEvent=getDemoState().events.find((e:any)=>e.event_type==="pm_appointment_reactivated"&&e.pm_appointment_id===appointment.id);
     expect(reappointmentEvent).toMatchObject({from_status:"revoked",to_status:"active",reason:"Synthetic reappointment approval",actor_user_id:"DEMO-USER-0002"});
 
-    const missingTransferReason=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041"})}));
+    const missingTransferReason=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:pm2UserId})}));
     expect(missingTransferReason.status).toBe(400);
     expect(missingTransferReason.body.code).toBe("DEMO_REASON_REQUIRED");
-    const transfer=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0041",reason:"Synthetic PM handover"})}));
+    const transfer=await request(`/api/v1/admin/projects/${createdProject.body.project.id}/pm-transfer`,auth(platform,{method:"POST",body:JSON.stringify({userId:pm2UserId,reason:"Synthetic PM handover"})}));
     expect(transfer.status).toBe(200);
-    expect(transfer.body.project.pm_user_id).toBe("DEMO-USER-0041");
-    expect(transfer.body.transfer).toMatchObject({fromUserId:"DEMO-USER-0004",toUserId:"DEMO-USER-0041",reason:"Synthetic PM handover"});
+    expect(transfer.body.project.pm_user_id).toBe(pm2UserId);
+    expect(transfer.body.transfer).toMatchObject({fromUserId:"DEMO-USER-0004",toUserId:pm2UserId,reason:"Synthetic PM handover"});
     const transferEvent=getDemoState().events.find((e:any)=>e.event_type==="project_pm_transferred"&&e.project_id===createdProject.body.project.id);
-    expect(transferEvent).toMatchObject({from_user_id:"DEMO-USER-0004",to_user_id:"DEMO-USER-0041",reason:"Synthetic PM handover",actor_user_id:"DEMO-USER-0002"});
+    expect(transferEvent).toMatchObject({from_user_id:"DEMO-USER-0004",to_user_id:pm2UserId,reason:"Synthetic PM handover",actor_user_id:"DEMO-USER-0002"});
     expect((await request("/api/v1/pm/portfolio",auth(pm))).body.projects).toHaveLength(2); // initial Project plus executed-contract Project remain with PM
     expect((await request(`/api/v1/projects/${createdProject.body.project.id}`,auth(pm))).status).toBe(404); // former PM loses access after handover
     expect((await request("/api/v1/pm/portfolio",auth(pm2))).body.projects).toHaveLength(2);
@@ -309,9 +311,9 @@ describe("Manual Trial Mode HTTP integration — in-memory only", () => {
     expect(missingDirectAssignmentReason.body.code).toBe("DEMO_REASON_REQUIRED");
     const directAssignment=await request(`/api/v1/admin/projects/${pm2Created.body.project.id}/pm-appointment`,auth(platform,{method:"POST",body:JSON.stringify({userId:"DEMO-USER-0004",reason:"Synthetic PM assignment correction"})}));
     expect(directAssignment.status).toBe(200);
-    expect(directAssignment.body.assignment).toMatchObject({fromUserId:"DEMO-USER-0041",toUserId:"DEMO-USER-0004",reason:"Synthetic PM assignment correction"});
+    expect(directAssignment.body.assignment).toMatchObject({fromUserId:pm2UserId,toUserId:"DEMO-USER-0004",reason:"Synthetic PM assignment correction"});
     const assignmentEvent=getDemoState().events.find((e:any)=>e.event_type==="project_pm_assigned"&&e.project_id===pm2Created.body.project.id);
-    expect(assignmentEvent).toMatchObject({from_user_id:"DEMO-USER-0041",to_user_id:"DEMO-USER-0004",reason:"Synthetic PM assignment correction",actor_user_id:"DEMO-USER-0002"});
+    expect(assignmentEvent).toMatchObject({from_user_id:pm2UserId,to_user_id:"DEMO-USER-0004",reason:"Synthetic PM assignment correction",actor_user_id:"DEMO-USER-0002"});
   });
 
   it("deactivates Project PM assignment without revoking global PM appointment or membership", async () => {

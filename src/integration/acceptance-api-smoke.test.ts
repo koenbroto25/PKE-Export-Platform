@@ -262,6 +262,36 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(persisted.rows[0].n).toBe(1);
   });
 
+  it("denies shipment writes without Project permission and across Project boundaries", async () => {
+    const unassignedAuthUserId = randomUUID();
+    await owner.query(
+      `INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id)
+       VALUES ($1,$2,'viewer'::public.user_role,true,$3::uuid)`,
+      [`SD-SHIP-NOACCESS-${unassignedAuthUserId}@example.invalid`, "SD-SHIP-NOACCESS", unassignedAuthUserId],
+    );
+    const unassignedToken = await createTestJwt(unassignedAuthUserId, "viewer", false);
+    const unassignedCode = "SD-DENY-" + randomUUID().slice(0, 8).toUpperCase();
+    const unassigned = await request(`/api/v1/projects/${projectId}/shipments`, unassignedToken, {
+      method: "POST",
+      body: { shipmentCode: unassignedCode, quantity: 10, unitCode: "MT" },
+    });
+    expect(unassigned.status, JSON.stringify(unassigned.body)).toBe(403);
+
+    const foreignProjectId = randomUUID();
+    const foreignCode = "SD-CROSS-" + randomUUID().slice(0, 8).toUpperCase();
+    const crossProject = await request(`/api/v1/projects/${foreignProjectId}/shipments`, pmToken, {
+      method: "POST",
+      body: { shipmentCode: foreignCode, quantity: 10, unitCode: "MT" },
+    });
+    expect(crossProject.status, JSON.stringify(crossProject.body)).toBe(403);
+
+    const persisted = await owner.query(
+      "SELECT count(*)::int AS n FROM public.shipments WHERE shipment_code = ANY($1::text[])",
+      [[unassignedCode, foreignCode]],
+    );
+    expect(persisted.rows[0].n).toBe(0);
+  });
+
   it("writes report export audit events to the durable audit_events table", async () => {
     const result = await request("/api/v1/reports/export/audit", authToken, {
       method: "POST",

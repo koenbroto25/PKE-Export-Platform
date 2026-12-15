@@ -18196,3 +18196,50 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Report worker: OPEN; database constraint confirms artifact requirement.
 - Admin Auth settings: READ-ONLY VERIFIED; interactive session remains OPEN / requires authorized user interaction.
 - Release remains **NOT PRODUCTION READY — HOLD**.
+
+
+---
+
+### Rev3.54 — Project-scoped Finance read API implementation (15 December 2026)
+
+**Code changes on main**
+- Added `GET /api/v1/cost-obligations?projectId=<uuid>` in `src/index.ts`.
+  - Requires authenticated session.
+  - Requires Project permission `finance.view` before querying.
+  - Reads only the requested Project's rows from `public.cost_obligations`.
+  - Returns a bounded, deterministic list (maximum 200) with the fields supported by the verified Production table.
+  - Read-only: no INSERT/UPDATE/DELETE and no payment action.
+- Added `GET /api/v1/project-profitability?projectId=<uuid>`.
+  - Requires authenticated session.
+  - Requires Project permission `finance.view` before querying.
+  - Returns only the existing Project's stored profitability snapshot or `null` when no snapshot exists.
+  - Does not calculate/overwrite margin, FX exposure, working-capital, or any other financial metric.
+  - Read-only: no INSERT/UPDATE/DELETE and no payment action.
+- Added `src/finance-read-api.contract.test.ts` to pin authentication, required Project ID, permission-before-query ordering, project-scoped SQL, result bound, stored-snapshot semantics, and absence of financial mutation/calculation.
+- Commits:
+  - API route implementation: `74d253e22d65205197435be36830f2636631cf7c`.
+  - Contract tests: `89660c0f891c8f2fb86b35c7eacaca799fde726e`.
+- Both changes are on `main`; no branch created.
+
+**CI evidence for latest code**
+- Dependency Audit Evidence run #3644, run ID `49436470482`: **SUCCESS**, root and frontend production dependency audit plus evidence upload passed.
+- Unit Tests run #5297, run ID `49436470573`: was still **IN_PROGRESS** at this roadmap checkpoint. The job had completed backend artifact/security/unit tests, P22, P23, P19, migration release checks, migration dry-run, backend build/typecheck, Docker build, frontend typecheck and frontend build successfully. Playwright/Chromium setup was in progress; browser Manual Trial and storage checksum round-trip were pending.
+- Do not mark Unit Tests #5297 PASS until the workflow run reaches completed/success and all final steps are inspected.
+- This code has not been deployed to Vercel. No Production or UAT database mutation was performed.
+
+**Current Finance scope boundaries**
+- Cost obligations and profitability are now available as Project-scoped read APIs only.
+- Create/update/approval/delete operations remain open. Implement them only with explicit lifecycle rules, maker-checker controls, audit events, schema constraints, and integration tests.
+- Payment obligations are obligation records, not payment execution. No transfer, disbursement, bank instruction, or payment execution endpoints are added.
+- Financial report submission remains distinct from the report artifact renderer/worker. Report worker remains OPEN.
+- Journal posting remains a separate review item: verify transaction atomicity, locking/concurrency, audit event, role separation, reversal/correction and maker-checker before claiming Finance posting fully ready.
+
+**Known remaining release gates**
+- Complete Unit Tests #5297 and inspect all steps.
+- Add runtime API integration tests for the new Finance reads, including no-Project access, missing permission, foreign Project denial, empty profitability snapshot, and bounded result set.
+- Recover/verify authentic migration provenance 029–035; also reconcile source file hashes for migrations 009 and 014 against the manifest before declaring source integrity complete.
+- Implement and test report rendering/storage worker; keep queued runs queued until a private artifact with verified bytes/checksum and file reference exists.
+- Complete BA-05 route-level safe error standardization based on a fresh route inventory (previous scan found 30 inline 500 sites, not necessarily the older 28-route count).
+- Admin session lifecycle remains a real user-authored/preprovisioned identity + OTP dependency; do not weaken Production signup or verification.
+- Deploy current audited SHA to Preview and test it before any separate Production release decision.
+- Production Release remains **NOT PRODUCTION READY — HOLD**.

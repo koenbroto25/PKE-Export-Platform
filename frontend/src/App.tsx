@@ -3300,8 +3300,8 @@ function FinanceReadinessPanel({ projectId }: { projectId: string }) {
         <Metric label="Margin realisasi" value={idr(snapshot.realized_margin)} icon={TrendingUp} tone="green" />
         <Metric label="Margin forecast" value={idr(snapshot.forecast_margin)} icon={TrendingUp} tone="blue" />
         <Metric label="Eksposur FX" value={idr(snapshot.fx_exposure)} icon={Globe2} tone="amber" />
-        <Metric label="Snapshot" value={dateTime(snapshot.snapshot_date)} foot={snapshot.is_realized ? "Realisasi" : "Forecast"} icon={CalendarDays} />
-      </div> : <EmptyState title="Belum ada snapshot profitability" description="Belum tersedia hasil kalkulasi Finance yang disimpan untuk proyek ini. Tidak ada margin yang dihitung di browser." />}
+        <Metric label="Snapshot" value={dateTime(snapshot.snapshot_date)} foot={snapshot.is_realized ? "Realisasi" : "Forecast"} icon={CalendarClock} />
+      </div> : <EmptyState title="Belum ada snapshot profitability" desc="Belum tersedia hasil kalkulasi Finance yang disimpan untuk proyek ini. Tidak ada margin yang dihitung di browser." />}
     </Card>
   </div>;
 }

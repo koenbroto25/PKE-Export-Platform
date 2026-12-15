@@ -141,23 +141,26 @@ try{
  await platformAdminPage.getByText("Actual quantity terverifikasi",{exact:true}).waitFor({timeout:15000});
  await platformAdminPage.getByText("50%",{exact:true}).first().waitFor({timeout:15000});
  await platformAdminPage.getByText("Blocker concentration by responsible role",{exact:true}).waitFor({timeout:15000});
+ const demoDirectory=await demoApi(platformAdminPage,"/api/v1/demo/users");
+ const secondaryPmId=demoDirectory.payload.users?.find(user=>user.personaKey==="pm_secondary")?.id;
+ if(!secondaryPmId)fail("secondary synthetic PM persona is missing from the current role directory");
  const appointmentList=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments");
  if(appointmentList.status!==200)fail("Admin PM appointment list unavailable");
- const secondaryAppointment=appointmentList.payload.appointments?.find(a=>a.user_id==="DEMO-USER-0041");
+ const secondaryAppointment=appointmentList.payload.appointments?.find(a=>a.user_id===secondaryPmId);
  if(!secondaryAppointment)fail("secondary synthetic PM appointment missing");
  const revoked=await demoApi(platformAdminPage,`/api/v1/admin/pm-appointments/${secondaryAppointment.id}`,"PATCH",{status:"revoked",reason:"P55 appointment-first acceptance reset"});
  if(revoked.status!==200)fail("Admin could not revoke secondary PM appointment for controlled acceptance");
  // Exercise the actual Admin PM Governance UI. Do not pre-appoint through the API:
  // the UI intentionally hides users who already have an active global appointment.
  await platformAdminPage.goto(frontUrl+"/projects");
- const pmPersonaSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator('option[value="DEMO-USER-0041"]')});
+ const pmPersonaSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator(`option[value="${secondaryPmId}"]`)});
  await pmPersonaSelect.waitFor({state:"visible",timeout:20000});
- await pmPersonaSelect.selectOption("DEMO-USER-0041");
+ await pmPersonaSelect.selectOption(secondaryPmId);
  await platformAdminPage.getByLabel("Reason").fill("P55 UI Admin appointment-first acceptance");
  await platformAdminPage.getByRole("button",{name:"Appoint PM"}).click();
  await platformAdminPage.getByText("PM berhasil ditunjuk secara global. PM sekarang dapat membuat Project.",{exact:true}).waitFor({timeout:15000});
  const appointed=await demoApi(platformAdminPage,"/api/v1/admin/pm-appointments");
- if(appointed.status!==200||!appointed.payload.appointments?.some(a=>a.user_id==="DEMO-USER-0041"&&a.status==="active"))fail("Admin UI appointment was not persisted");
+ if(appointed.status!==200||!appointed.payload.appointments?.some(a=>a.user_id===secondaryPmId&&a.status==="active"))fail("Admin UI appointment was not persisted");
  // Global appointment is only the prerequisite. Admin must separately assign that PM to this Project.
  // Access has its own Project selector; do not use the global picker, which navigates back to the dashboard.
  // This selection updates only AccessPage state and leaves the route mounted.
@@ -165,14 +168,14 @@ try{
  await platformAdminPage.waitForURL(url=>url.pathname==="/access",{timeout:15000});
  await platformAdminPage.getByRole("heading",{name:"Role & permission"}).waitFor({timeout:15000});
  await platformAdminPage.getByLabel("Pilih proyek").selectOption("DEMO-PROJECT-0001");
- const projectPmSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator('option[value="DEMO-USER-0041"]')});
+ const projectPmSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator('option[value="${secondaryPmId}"]')});
  await projectPmSelect.waitFor({state:"visible",timeout:20000});
- await projectPmSelect.selectOption("DEMO-USER-0041");
+ await projectPmSelect.selectOption(secondaryPmId);
  await platformAdminPage.getByLabel("Alasan penunjukan").fill("P55 UI project PM assignment acceptance");
  await platformAdminPage.getByRole("button",{name:"Tunjuk Project Manager"}).click();
  await platformAdminPage.getByText("Project Manager berhasil ditunjuk oleh Admin. Riwayat penunjukan tercatat.",{exact:true}).waitFor({timeout:15000});
  const projectGovernance=await demoApi(platformAdminPage,"/api/v1/admin/projects/DEMO-PROJECT-0001/pm-governance");
- if(projectGovernance.status!==200||!projectGovernance.payload.members?.some(m=>m.user_id==="DEMO-USER-0041"&&(m.role_assignments||[]).some(a=>a.roleCode==="pm"&&a.isActive===true)))fail("Admin UI did not assign the globally appointed synthetic PM to the selected Project");
+ if(projectGovernance.status!==200||!projectGovernance.payload.members?.some(m=>m.user_id===secondaryPmId&&(m.role_assignments||[]).some(a=>a.roleCode==="pm"&&a.isActive===true)))fail("Admin UI did not assign the globally appointed synthetic PM to the selected Project");
  await signOut(platformAdminPage);
  await platformAdminPage.close();
  const pmAppointmentPage=await browser.newPage();
@@ -298,7 +301,7 @@ try{
  await participantPage.getByText("Bukti langkah training tercatat.",{exact:true}).waitFor();
  await signOut(participantPage);
 
- // The appointment-first acceptance assigns DEMO-USER-0041 (pm_secondary) to this Project; use that same persona for PM task review.
+ // The appointment-first acceptance assigns the dynamically resolved pm_secondary persona to this Project; use that same persona for PM task review.
  await login(participantPage,"pm_secondary");
  await selectProject(participantPage);
  await participantPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});

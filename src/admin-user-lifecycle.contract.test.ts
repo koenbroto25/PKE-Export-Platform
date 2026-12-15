@@ -328,7 +328,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("get('/admin/pm-candidates')");
     expect(APP).toContain("candidate_state==='ready_for_appointment'");
     expect(APP).toContain("Tambah Calon PM");
-    expect(APP).toContain("pke_admin_provision_user");
+    expect(APP).toContain("/admin/users/provision");
     expect(APP).toContain("manualTrialRequested?(users.data?.users||[])");
     const migration = readFileSync(join(__dirname, "../migrations/132_pm_candidate_registry.sql"), "utf8");
     expect(migration).toContain("CREATE INDEX IF NOT EXISTS idx_approval_events_pm_provisioned_user");

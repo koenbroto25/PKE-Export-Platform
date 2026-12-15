@@ -19369,3 +19369,39 @@ Current PR head at this checkpoint: `9240cdc9c5bd852a0ba3b12f23f4c25374cdbc7a`.
 - Workflow links: Unit Tests `https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49565568656`; Dependency Audit `https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49565568785`.
 
 No Production database operation was performed. P1/P3/P6 remain BLOCKED because the API runtime pool and storage adapter are not yet injected into the transaction-bound acceptance harness. PR #28 remains open/unmerged; no Vercel deployment was performed.
+
+
+## Rev3.89 — Independent review of Phase A handover and cleanup fail-closed correction (15 December 2026)
+
+### Phase A source review
+The Phase A modules are present on the work branch:
+- `src/test/acceptance-pool-adapter.ts`
+- `src/test/mock-storage-adapter.ts`
+- `src/test/fixture-factory.ts`
+- `src/test/acceptance-cleanup-verifier.ts`
+- `src/test/acceptance-harness.contract.test.ts`
+
+The Phase A contract suite is included in root `npm test`. The handover reports 29 Phase A contract tests; CI has exercised the suite in earlier workflow runs. Phase A is therefore implemented as offline harness infrastructure and suitable for independent review, subject to the safety correction below.
+
+### Safety correction found during review
+The initial cleanup verifier could report success without a configured storage adapter and could report success when no database query function was supplied. This is unsafe for a cleanup gate because absence of verification was treated as success.
+- Changed `verifyStorageEmpty()` to FAIL when storage is not configured.
+- Changed `verify()` to FAIL when database fixture verification is omitted.
+- Added two contract tests for these fail-closed cases.
+- This makes the verifier's overall success contingent on both storage and database checks being explicitly configured and passing.
+
+### Boundary: offline Phase A versus real API acceptance
+- The real API still initializes its own `new Pool(...)` in `src/index.ts`; the test adapter is not injected into that runtime.
+- `privateStorage` is imported as a module singleton and is still used directly by report and document routes. The mock storage adapter is not yet wired into those handlers.
+- The isolated database API acceptance workflow intentionally creates persistent `SD-` fixtures and preserves append-only audit records; its test `afterAll` explicitly does not delete those records. It is not a rollback-only harness.
+- Therefore Phase A offline infrastructure is implemented, but the stronger objective "all real API/fixture writes are inside one transaction and every external side effect is mocked" remains **NOT IMPLEMENTED**. P1/P3/P6 acceptance evidence may establish behavior on the isolated acceptance database when that workflow is explicitly run, but it does not prove rollback isolation and must not be conflated with the new harness.
+- P1/P3/P6 status labels in handover reports must distinguish contract/unit coverage, isolated database acceptance, and rollback-isolated real-handler acceptance.
+
+### CI and repository state at review
+- PR #28 remains OPEN and UNMERGED; branch `main` unchanged.
+- Latest known Unit Tests run on `619716600cd8a56b4f0c35890cc33c58d102c83e` was still IN PROGRESS at the time of review. Backend and frontend typecheck/build plus offline unit/security stages had passed; loopback Manual Trial browser acceptance was running and storage checksum verification was pending.
+- Dependency Audit on that same commit was SUCCESS.
+- New cleanup-verifier changes are subsequent commits and require their own exact-head CI result; do not carry forward a prior PASS as proof for the updated head.
+- User/owner reports that migration 132/133 collision review was independently resolved. This note records the owner's statement only; no migration 132/133 operation is authorized or performed here. Before changing any ledger status, reconcile with canonical Production catalog/ledger evidence. Historical plan content is retained.
+
+No Neon Production changes, migrations, fixtures, Auth changes, ACL changes, Vercel deployment, or PR merge were performed.

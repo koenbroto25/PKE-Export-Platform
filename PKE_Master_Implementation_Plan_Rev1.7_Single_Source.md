@@ -17977,3 +17977,23 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Do not dispatch Acceptance #214 until the owner explicitly authorizes the isolated `pke_acceptance` database write/test. This database is separate from business database `neondb`, but it resides on the same existing Production branch and retains synthetic `SD-` acceptance fixtures.
 
 **Disposition:** Latest unit/build/browser/storage CI and dependency audit are **PASS**. Release remains **HOLD** solely until the owner-authorized isolated acceptance rerun, live Admin session verification, authentic migration 029–035 source recovery, and the remaining report/finance business workflows are completed and evidenced.
+
+
+---
+
+### Rev3.50 — Acceptance #214 PASS and isolated database cleanup (15 December 2026)
+
+**Owner-authorized isolated acceptance completed:**
+- GitHub Actions workflow **PKE Isolated Database Acceptance #214**, run ID `49388241383`, event `workflow_dispatch`, source `main` commit `6df8c63669556b909c9a21633da72affb2ce6151`: **SUCCESS**.
+- The `acceptance` job completed successfully. All setup, schema-only provisioning, checksum-pinned migrations 126–131, production-entrypoint TypeScript compilation, and isolated real API/RLS smoke-test steps completed with `success`.
+- The real API/RLS acceptance suite therefore passed, including the corrected shipment integration test path (shipment creation, idempotent replay, conflicting replay) and durable report-export audit test. This closes the previously open Acceptance #214 gate.
+
+**Mandatory cleanup performed and independently verified:**
+- Deleted database `pke_acceptance` from Neon project `purple-base-63944903`, existing Production branch `br-damp-shape-b3xlh4nr`.
+- Reconnected read-only to `neondb` and verified:
+  - `current_database() = neondb`
+  - `pke_acceptance_exists = false`
+  - `production_database_exists = true`
+- Production business database `neondb` was not deleted or modified by the cleanup. No Neon branch was created or deleted.
+
+**Disposition update:** Isolated Acceptance #214 is **PASS**, and its temporary acceptance database has been deleted and verified absent. This does **not** remove the independent release holds: live Admin interactive session verification, recovery/authentication of original migration source 029–035 and checksum provenance, report render/storage worker, finance/project profitability/cost-obligation workflows, shipment UI integration, and explicit Vercel deployment/promotion decision. Platform release status remains **HOLD / NOT YET RELEASE-READY** until those gates are independently evidenced.

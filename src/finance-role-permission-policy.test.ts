@@ -17,4 +17,16 @@ describe("Finance role permission boundary", () => {
       "finance.view", "finance.create", "finance.update", "finance.delete",
     ]));
   });
+  it("separates journal posting authority into an explicit Accounting Checker role", () => {
+    const accountant = getCanonicalRoleTemplate("accounting");
+    const checker = getCanonicalRoleTemplate("accounting_checker");
+    expect(accountant?.permissionCodes).toContain("accounting.create");
+    expect(accountant?.permissionCodes).not.toContain("accounting.post");
+    expect(checker?.permissionCodes).toEqual(expect.arrayContaining(["project.view", "accounting.view", "accounting.post"]));
+    expect(checker?.permissionCodes).not.toContain("accounting.create");
+    expect(checker?.permissionCodes).not.toContain("accounting.update");
+    expect(checker?.permissionCodes).not.toContain("accounting.delete");
+    expect(checker?.restrictions.join(" ")).toContain("different user");
+  });
+
 });

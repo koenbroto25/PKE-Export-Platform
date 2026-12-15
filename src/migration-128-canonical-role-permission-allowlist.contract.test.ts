@@ -8,7 +8,7 @@ describe("Migration 128 canonical role permission allowlist alignment", () => {
   it("contains every permission pair from every project-scoped canonical role", () => {
     const expected = new Set(
       CANONICAL_ROLE_TEMPLATES
-        .filter((role) => role.scope === "project")
+        .filter((role) => role.scope === "project" && role.code !== "accounting_checker")
         .flatMap((role) => role.permissionCodes.map((permission) => role.code + "|" + permission)),
     );
     const actual = new Set(

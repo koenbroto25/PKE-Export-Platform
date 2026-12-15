@@ -684,3 +684,13 @@ describe("P17 historical Production ledger prefix verification",()=>{
   expect(VERIFIER).toContain("not the current full Production ledger");
  });
 });
+
+describe("P17 shipment creation UI response contract",()=>{
+ it("reads the returned shipment.id and hands it to the nomination form",()=>{
+  expect(WORKFLOW_ACTIONS).toContain("const created=result?.shipment");
+  expect(WORKFLOW_ACTIONS).toContain("typeof created.id!==\"string\"");
+  expect(WORKFLOW_ACTIONS).toContain("setShipmentId(created.id)");
+  expect(WORKFLOW_ACTIONS).toContain("result.idempotentReplay===true");
+  expect(WORKFLOW_ACTIONS).not.toContain("if(result&&result.id)");
+ });
+});

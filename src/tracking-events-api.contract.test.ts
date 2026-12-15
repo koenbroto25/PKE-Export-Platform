@@ -64,6 +64,13 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
     expect(reviewRoute).toContain("Verified tracking evidence is immutable");
   });
 
+  it("never returns database diagnostics in HTTP errors, including acceptance mode", () => {
+    expect(captureRoute).toContain("internalServerErrorPayload()");
+    expect(captureRoute).not.toContain("debug: {");
+    expect(captureRoute).not.toContain("acceptanceDiagnostic");
+    expect(captureRoute).toContain("Tracking acceptance context check");
+  });
+
   it("limits review states and preserves explicit reasons for review exceptions", () => {
     expect(reviewRoute).toContain('new Set(["verified", "needs_review", "location_mismatch"])');
     expect(reviewRoute).toContain("note.length < 5");

@@ -19061,3 +19061,28 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - PR #28 remains open/unmerged. No Production writes/migrations, Neon branch creation, Auth configuration change, merge to `main`, or Vercel deployment occurred.
 
 **Next step:** retain the branch as a validated source proposal; proceed only with compliant isolated acceptance evidence for P1/P3/P6 and owner-interactive P2 validation. Do not mark all phases PASS based on CI alone.
+
+
+---
+
+### Rev3.77 — Exact latest-head CI confirmation and acceptance boundary (15 December 2026)
+
+**Latest branch-head validation**
+- Latest PR head at this checkpoint: `c1dbb058e58da8591c70254bfd97257ab09cc30b`.
+- Unit Tests **#5452**, run ID `49553030460`: **SUCCESS** on the exact latest head.
+- Dependency Audit **#3798**, run ID `49553030628`: **SUCCESS** on the exact same head.
+- This closes the exact-head CI requirement previously left pending in Rev3.76. It does not promote any database/API lifecycle phase to PASS by implication.
+- PR #28 remains open and unmerged; the PR description now records both exact-head workflow results.
+
+**Acceptance execution boundary**
+- The repository's real API acceptance runner is explicitly scoped to the existing `pke_acceptance` database and validates the Neon host, database, runtime/owner roles, TLS mode, and least-privilege identity before launching the API acceptance suite.
+- The suite creates uniquely named SD-prefixed synthetic actors, buyers, projects, and audit-linked records in that acceptance database. It is not a read-only test. Do not execute it without explicit owner authorization for those fixture writes and confirmation that the approved `pke_acceptance` target is available on the existing Production branch; do not create another Neon branch or target Production `neondb`.
+- The Migration 143 acceptance runner likewise performs DDL on the acceptance database. Its syntax preflight passing is not evidence that Migration 143 has been applied or that its database postflight passed.
+- CI #5452 verifies the current source/contract/test pipeline. It does not execute the stateful `test:acceptance` database lifecycle.
+
+**Current disposition**
+- P0 source migration reconciliation and exact latest-head CI: **PASS**.
+- P1 shipment lifecycle, P3 Finance obligation/journal API-RLS, and P6 report lifecycle/private artifact acceptance: **pending stateful acceptance evidence**.
+- P2 real Neon Auth provider webhook and mailbox OTP/session lifecycle: **interactive-blocked; signup remains disabled**.
+- P5 authentic original Migration 034/035 source recovery: **blocked**.
+- P7/P8 release: **HOLD**; no merge, Production migration/write, new Neon branch, Auth provider change, or Vercel deployment.

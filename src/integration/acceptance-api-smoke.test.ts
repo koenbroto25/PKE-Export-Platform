@@ -122,12 +122,12 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
   });
 
   it("provisions an SD PM, verifies a signed Auth webhook, and activates the linked identity", async () => {
-    const provisioned = await request("/api/v1/admin/users/provision", authToken, {
+    const provisioned = await request("/api/v1/admin/pm-candidates/provision", authToken, {
       method: "POST", body: { email: pmEmail, name: "SD-ACCEPTANCE-PM", reason: "SD acceptance user provisioning" },
     });
     expect(provisioned.status, JSON.stringify(provisioned.body)).toBe(201);
     pmPkeUserId = provisioned.body.user.user_id;
-    expect(provisioned.body.user).toMatchObject({ email: pmEmail, role: "viewer", is_active: false, neon_auth_user_id: null, provisioning_state: "pending_auth" });
+    expect(provisioned.body.user).toMatchObject({ email: pmEmail, role: "pm", is_active: false, neon_auth_user_id: null, provisioning_state: "pending_auth" });
 
     const payload = {
       event_id: randomUUID(), event_type: "user.created", timestamp: new Date().toISOString(),
@@ -174,7 +174,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     });
     expect(activated.status, JSON.stringify(activated.body)).toBe(200);
     expect(activated.body.user).toMatchObject({ user_id: pmPkeUserId, is_active: true, neon_auth_user_id: pmAuthUserId });
-    pmToken = await createTestJwt(pmAuthUserId, "viewer", false);
+    pmToken = await createTestJwt(pmAuthUserId, "pm", false);
   });
 
   it("blocks PM project creation before the global appointment and blocks PM access to Admin governance", async () => {

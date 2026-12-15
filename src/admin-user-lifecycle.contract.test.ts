@@ -366,6 +366,11 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(migration).toContain("SECURITY DEFINER");
     expect(migration).toContain("REVOKE ALL ON FUNCTION");
     expect(migration).toContain("GRANT EXECUTE ON FUNCTION");
+    expect(migration).toContain("aclexplode(");
+    expect(migration).toContain("acl.grantee = 0");
+    expect(migration).toContain("rolname = 'app_runtime_secure'");
+    expect(migration).not.toContain("acl_base");
+    expect(migration).toMatch(/do not apply to Production without separate owner approval/i);
     expect(migration).not.toMatch(/CREATE TABLE/i);
   });
 

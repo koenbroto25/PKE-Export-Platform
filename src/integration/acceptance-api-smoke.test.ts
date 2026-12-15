@@ -522,7 +522,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
         { accountId: creditAccount.rows[0].id, debit: 0, credit: 1000, description: "SD credit", lineOrder: 2 },
       ] },
     });
-    expect(lines.status, JSON.stringify(lines.body)).toBe(200);
+    expect(lines.status, JSON.stringify(lines.body)).toBe(201);
 
     const selfPost = await request(`/api/v1/journal-entries/${journalId}/post`, maker.token, {
       method: "POST", body: { reason: "SD maker cannot post own journal" },

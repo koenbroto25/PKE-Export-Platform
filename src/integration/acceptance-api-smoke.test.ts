@@ -451,6 +451,101 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(download.body.expiresInSeconds).toBeGreaterThan(0);
   });
 
+  it("creates a balanced draft journal and requires a separate Accounting Checker to post it", async () => {
+    const accountantRole = await request(`/api/v1/projects/${projectId}/role-templates/accounting/activate`, pmToken, { method: "POST", body: {} });
+    expect(accountantRole.status, JSON.stringify(accountantRole.body)).toBe(200);
+    expect(accountantRole.body.permissionCodes).toContain("accounting.create");
+    expect(accountantRole.body.permissionCodes).not.toContain("accounting.post");
+
+    const checkerRole = await request(`/api/v1/projects/${projectId}/role-templates/accounting_checker/activate`, pmToken, { method: "POST", body: {} });
+    expect(checkerRole.status, JSON.stringify(checkerRole.body)).toBe(200);
+    expect(checkerRole.body.permissionCodes).toContain("accounting.post");
+    expect(checkerRole.body.permissionCodes).not.toContain("accounting.create");
+
+    const roleRows = await owner.query(
+      "SELECT id,role_code FROM public.project_roles WHERE project_id=$1::uuid AND role_code IN ('accounting','accounting_checker') AND is_active=true",
+      [projectId],
+    );
+    const accountantProjectRoleId = roleRows.rows.find((row:any) => row.role_code === "accounting")?.id;
+    const checkerProjectRoleId = roleRows.rows.find((row:any) => row.role_code === "accounting_checker")?.id;
+    expect(accountantProjectRoleId).toBeTruthy();
+    expect(checkerProjectRoleId).toBeTruthy();
+
+    const createActor = async (label: string, roleId: string) => {
+      const authId = randomUUID();
+      const user = await owner.query(
+        `INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id)
+         VALUES ($1,$2,'viewer'::public.user_role,true,$3::uuid) RETURNING id`,
+        [`sd-journal-${label}-${authId}@example.invalid`, `SD-JOURNAL-${label.toUpperCase()}`, authId],
+      );
+      const userId = user.rows[0].id as string;
+      const member = await owner.query(
+        `INSERT INTO public.project_members (project_id,user_id,project_role_id,is_active)
+         VALUES ($1::uuid,$2::uuid,$3::uuid,true) RETURNING id`,
+        [projectId, userId, roleId],
+      );
+      await owner.query(
+        `INSERT INTO public.project_role_assignments
+           (project_id,project_member_id,user_id,project_role_id,is_active,assigned_by)
+         VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,true,$5::uuid)`,
+        [projectId, member.rows[0].id, userId, roleId, pmPkeUserId],
+      );
+      return { userId, token: await createTestJwt(authId, "viewer", false) };
+    };
+    const maker = await createActor("maker", accountantProjectRoleId);
+    const checker = await createActor("checker", checkerProjectRoleId);
+
+    const accountSuffix = randomUUID().slice(0, 8).toUpperCase();
+    const debitAccount = await owner.query(
+      `INSERT INTO public.chart_of_accounts (code,name,account_type,is_active)
+       VALUES ($1,$2,'asset',true) RETURNING id`,
+      [`SD-JE-${accountSuffix}-DR`, "SD Acceptance Journal Debit"],
+    );
+    const creditAccount = await owner.query(
+      `INSERT INTO public.chart_of_accounts (code,name,account_type,is_active)
+       VALUES ($1,$2,'expense',true) RETURNING id`,
+      [`SD-JE-${accountSuffix}-CR`, "SD Acceptance Journal Credit"],
+    );
+
+    const created = await request("/api/v1/journal-entries", maker.token, {
+      method: "POST",
+      body: { projectId, entryType: "manual", description: "SD acceptance balanced journal", entryDate: new Date().toISOString() },
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const journalId = created.body.journalEntry?.id;
+    expect(journalId).toMatch(/^[0-9a-f-]{36}$/i);
+
+    const lines = await request(`/api/v1/journal-entries/${journalId}/lines`, maker.token, {
+      method: "POST",
+      body: { lines: [
+        { accountId: debitAccount.rows[0].id, debit: 1000, credit: 0, description: "SD debit", lineOrder: 1 },
+        { accountId: creditAccount.rows[0].id, debit: 0, credit: 1000, description: "SD credit", lineOrder: 2 },
+      ] },
+    });
+    expect(lines.status, JSON.stringify(lines.body)).toBe(200);
+
+    const selfPost = await request(`/api/v1/journal-entries/${journalId}/post`, maker.token, {
+      method: "POST", body: { reason: "SD maker cannot post own journal" },
+    });
+    expect(selfPost.status).toBe(403);
+
+    const posted = await request(`/api/v1/journal-entries/${journalId}/post`, checker.token, {
+      method: "POST", body: { reason: "SD independent checker approved balanced journal" },
+    });
+    expect(posted.status, JSON.stringify(posted.body)).toBe(200);
+    expect(posted.body.journalEntry.status).toBe("posted");
+    expect(posted.body.makerChecker).toEqual({ makerUserId: maker.userId, checkerUserId: checker.userId });
+
+    const audit = await owner.query(
+      `SELECT actor_user_id,action,metadata FROM public.audit_events
+        WHERE target_type='journal_entry' AND target_id=$1::uuid AND action='journal_entry.posted'`,
+      [journalId],
+    );
+    expect(audit.rowCount).toBe(1);
+    expect(String(audit.rows[0].actor_user_id)).toBe(checker.userId);
+    expect(audit.rows[0].metadata).toMatchObject({ makerChecker: true, makerUserId: maker.userId, checkerUserId: checker.userId });
+  });
+
   it("writes report export audit events to the durable audit_events table", async () => {
     const result = await request("/api/v1/reports/export/audit", authToken, {
       method: "POST",

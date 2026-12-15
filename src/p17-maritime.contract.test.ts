@@ -693,4 +693,10 @@ describe("P17 shipment creation UI response contract",()=>{
   expect(WORKFLOW_ACTIONS).toContain("result.idempotentReplay===true");
   expect(WORKFLOW_ACTIONS).not.toContain("if(result&&result.id)");
  });
+ it("keeps the create-versus-replay message after the request resolves",()=>{
+  expect(WORKFLOW_ACTIONS).toContain("success:string|((result:unknown)=>string)");
+  expect(WORKFLOW_ACTIONS).toContain("typeof success===\"function\"?success(result):success");
+  expect(WORKFLOW_ACTIONS).toContain("return result;");
+ });
+
 });

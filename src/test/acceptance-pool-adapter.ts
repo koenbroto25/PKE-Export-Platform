@@ -1,19 +1,18 @@
 /**
- * Transaction-bound pool adapter for acceptance tests.
+ * Transaction-bound pool adapter for isolated acceptance tests.
  *
- * Wraps a single pg.Client so that all pool.query() and pool.connect()
- * calls route through the same transaction.
+ * Every query/connect call is pinned to one pg.Client and therefore one
+ * transaction. Connected clients must be released before commit/rollback.
+ * The adapter deliberately has no independent pool or fallback connection.
  */
 import type { Client, QueryResult, QueryResultRow } from "pg";
 
 export class TransactionBoundPoolAdapter {
-  private client: Client;
+  private readonly client: Client;
   private inTransaction = false;
-  private activeClients = new Set<WrappedClient>();
+  private readonly activeClients = new Set<WrappedClient>();
 
-  constructor(client: Client) {
-    this.client = client;
-  }
+  constructor(client: Client) { this.client = client; }
 
   async begin(): Promise<void> {
     if (this.inTransaction) throw new Error("Transaction already in progress; call rollback() or commit() first.");
@@ -21,44 +20,77 @@ export class TransactionBoundPoolAdapter {
     this.inTransaction = true;
   }
 
+  private assertTransaction(): void {
+    if (!this.inTransaction) throw new Error("No active transaction; call begin() first.");
+  }
+
+  private assertNoBorrowedClients(): void {
+    if (this.activeClients.size > 0) {
+      throw new Error(`Cannot finish transaction while ${this.activeClients.size} connected client(s) remain unreleased.`);
+    }
+  }
+
   async rollback(): Promise<void> {
     if (!this.inTransaction) return;
+    this.assertNoBorrowedClients();
     await this.client.query("ROLLBACK");
     this.inTransaction = false;
-    this.activeClients.clear();
   }
 
   async commit(): Promise<void> {
     if (!this.inTransaction) return;
+    this.assertNoBorrowedClients();
     await this.client.query("COMMIT");
     this.inTransaction = false;
-    this.activeClients.clear();
   }
 
   get isInTransaction(): boolean { return this.inTransaction; }
 
   query<R extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]): Promise<QueryResult<R>> {
-    if (!this.inTransaction) return Promise.reject(new Error("No active transaction; call begin() first."));
+    try { this.assertTransaction(); } catch (error) { return Promise.reject(error); }
     return this.client.query<R>(text, params) as Promise<QueryResult<R>>;
   }
 
-  connect(): Promise<WrappedClient> {
-    if (!this.inTransaction) return Promise.reject(new Error("No active transaction; call begin() first."));
-    const wrapped = new WrappedClient(this.client, () => {});
+  async connect(): Promise<WrappedClient> {
+    this.assertTransaction();
+    let wrapped!: WrappedClient;
+    wrapped = new WrappedClient(this.client, () => this.inTransaction, () => this.activeClients.delete(wrapped));
     this.activeClients.add(wrapped);
-    return Promise.resolve(wrapped);
+    return wrapped;
   }
 
-  async end(): Promise<void> { this.activeClients.clear(); }
+  async end(): Promise<void> {
+    if (this.inTransaction) throw new Error("Cannot end adapter with an active transaction; rollback() first.");
+    if (this.activeClients.size > 0) throw new Error("Cannot end adapter while connected clients remain unreleased.");
+  }
+
   on(_event: string, _listener: (...args: unknown[]) => void): this { return this; }
   get activeClientCount(): number { return this.activeClients.size; }
 }
 
 export class WrappedClient {
-  private client: Client;
-  private releaseFn: () => void;
-  constructor(client: Client, releaseFn: () => void) { this.client = client; this.releaseFn = releaseFn; }
-  query<R extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]): Promise<QueryResult<R>> { return this.client.query<R>(text, params) as Promise<QueryResult<R>>; }
-  release(): void { this.releaseFn(); }
+  private readonly client: Client;
+  private readonly isTransactionActive: () => boolean;
+  private readonly onRelease: () => void;
+  private released = false;
+
+  constructor(client: Client, isTransactionActive: () => boolean, onRelease: () => void) {
+    this.client = client;
+    this.isTransactionActive = isTransactionActive;
+    this.onRelease = onRelease;
+  }
+
+  query<R extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]): Promise<QueryResult<R>> {
+    if (this.released) return Promise.reject(new Error("Connected client has already been released."));
+    if (!this.isTransactionActive()) return Promise.reject(new Error("No active transaction; connected client is no longer valid."));
+    return this.client.query<R>(text, params) as Promise<QueryResult<R>>;
+  }
+
+  release(): void {
+    if (this.released) return;
+    this.released = true;
+    this.onRelease();
+  }
+
   on(_event: string, _listener: (...args: unknown[]) => void): this { return this; }
 }

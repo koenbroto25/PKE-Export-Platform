@@ -18530,3 +18530,36 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - For CI, avoid creating avoidable successive commits while an exact-HEAD run is still executing; finish one coherent code patch then validate it.
 
 **Disposition:** PARTIALLY READY — RELEASE HOLD. Shipment backend has permission and idempotency controls; front-end nested response handoff defect was corrected. The new regression test has not yet been confirmed green on the latest HEAD. Admin Auth, Finance completion, BA-05, migration source recovery, report worker, Preview current-SHA deployment and Production release all remain open.
+---
+
+### Rev3.62 — Repair malformed P17 handler boundary and revalidate current main (15 December 2026)
+
+**Root cause and correction**
+- Unit run `49438811149` on prior checkpoint `d6a25fb23e24d53087cf1b16225b1ef91ef79372` failed at frontend TypeScript typecheck: `frontend/src/P17WorkflowActions.tsx(19,1182): TS1128 Declaration or statement expected`.
+- Inspection found the shipment handler replacement had accidentally removed the `const submitVoyage` declaration prefix, leaving `));};=(e:FormEvent)=>...` on the same source line. This was the direct syntax failure.
+- Restored `const submitVoyage=(e:FormEvent)=>` immediately after the shipment handler. Fix commit: `5dedba961341def920b27a7e9de832ea70262960`.
+- Re-fetched the file from `main`; verified `const submitShipment=` and `const submitVoyage=` are both present and malformed `));};=(` sequence is absent.
+
+**Current exact-SHA CI**
+- Current `main` HEAD: `5dedba961341def920b27a7e9de832ea70262960` (`fix(p17): restore voyage submit handler declaration`).
+- Unit Tests run `49454807379` for exact SHA `5dedba961341def920b27a7e9de832ea70262960`: latest observed status `in_progress`; no failure steps observed.
+- Completed successfully at the latest inspection: acceptance harness syntax, backend artifact emission, offline security/unit tests, P22, P23, P19, migration package/ledger and dry-run checks, Migration 052/054/055/113–120/126 release package checks, Field Capture upload/server sync contracts, P24/P25/P27, backend build/typecheck, Docker build, frontend dependency install, frontend typecheck and frontend build.
+- Still pending at latest inspection: Playwright/Chromium install, loopback Manual Trial browser acceptance, and Neon private object storage PUT/HEAD/GET checksum round-trip. Do not report full Unit Tests PASS until the run concludes SUCCESS and these steps succeed.
+- Dependency Audit run `49454807384` for the same exact SHA completed SUCCESS.
+
+**P4 BA-05 evidence refinement**
+- A fresh route-aware source scan found 31 textual `res.status(500).json({error:...})` patterns in `src/index.ts`. They map to 26 distinct route/method pairs because several routes contain multiple 500 branches. The textual count is not a valid count of routes requiring conversion.
+- Examples include explicit state/consistency failure branches (e.g. tracking-event readback failure) as well as catch-all exception branches. Do not mechanically replace all 31 sites with one generic payload: preserve intentional status codes, stable error codes, and safe domain-specific semantics; remove sensitive detail only where actually exposed.
+- BA-05 remains OPEN pending a route-by-route classification and regression matrix. Reconcile the earlier 28/30 counts against the 26 distinct route/method pairs in this scan.
+
+**Admin Auth / Finance / report worker boundaries**
+- Auth route source confirms UAT-only first-Admin bootstrap is fail-closed to Preview, main ref, exact Neon Auth host and a pending identity; it validates actual Neon JWT and provider identity before bootstrap. This audit did not perform an interactive OTP/session/logout cycle because that requires the owner's already-provisioned account and live browser interaction. P2 remains OPEN / INTERACTIVE.
+- Finance exposes journal entry create/post and line APIs as well as cost-obligation and profitability read routes. No changes were made to posting semantics or obligation lifecycle because these need an approved accounting rule matrix and maker-checker design; no guessed journal rules were introduced. P3 remains PARTIAL.
+- Report generation/scheduler routes still enqueue work, but no verified renderer/worker/artifact checksum persistence path was found in the inspected implementation. P6 remains OPEN. Do not mark runs completed without actual artifact and checksum.
+
+**Release gate and constraints**
+- P1 shipment UI response envelope fix and source regression are present, but browser/API database acceptance is not yet complete. P1 remains PARTIAL.
+- P5 source SQL 029–035 cannot be restored from current repository path history; current 033/034 candidates do not match the applied manifest provenance. No migration was reconstructed, renamed, replayed or executed.
+- No Neon Production schema/data writes were made. No Vercel deployment or promotion was performed. Production release remains HOLD.
+
+**Disposition:** PARTIALLY READY — RELEASE HOLD. The frontend syntax defect has been corrected and frontend typecheck/build now pass on current SHA. Exact-HEAD Unit Tests remain in progress pending browser and storage acceptance. Admin Auth interaction, Finance governance, BA-05, migration provenance, report worker and Vercel Preview verification remain open.

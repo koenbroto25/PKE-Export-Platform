@@ -10,6 +10,7 @@ import { verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
 import { internalServerErrorPayload, requestRejectedPayload } from "./http-errors.js";
 import { normalizePostgresSslMode, roleFromDatabaseUrl, validateRuntimeRoleState } from "./runtime-security.js";
 import { privateStorage as productionPrivateStorage, type PrivateStorageAdapter } from "./storage.js";
+import { validateAcceptanceDependencies } from "./acceptance-dependency-injection.js";
 import { processReportRun, ReportWorkerError } from "./report-worker.js";
 import { createHash, randomUUID } from "node:crypto";
 import { validateFieldCaptureInput, normalizeFieldCapturePayload, type FieldCaptureInput } from "./field-capture-rules.js";
@@ -157,22 +158,14 @@ export function configureAcceptanceDependencies(dependencies: {
   pool: unknown;
   storage: unknown;
 }): void {
-  if (process.env.NODE_ENV !== "test" || manualTrialMode.enabled) {
-    throw new Error("Acceptance dependency injection is available only in NODE_ENV=test outside Manual Trial mode.");
-  }
-  const candidatePool = dependencies?.pool as { query?: unknown; connect?: unknown } | undefined;
-  const candidateStorage = dependencies?.storage as Record<string, unknown> | undefined;
-  const requiredStorageMethods = [
-    "status", "validateObjectKey", "validateFileMetadata", "presignedUpload",
-    "presignedDownload", "uploadObject", "verifyObject", "deleteObject",
-  ];
-  if (!candidatePool || typeof candidatePool.query !== "function" ||
-      typeof candidatePool.connect !== "function" || !candidateStorage ||
-      requiredStorageMethods.some((method) => typeof candidateStorage[method] !== "function")) {
-    throw new Error("Acceptance dependencies require a query/connect pool and a complete storage adapter.");
-  }
-  pool = dependencies.pool as Pool;
-  privateStorage = dependencies.storage as PrivateStorageAdapter;
+  const validated = validateAcceptanceDependencies({
+    nodeEnv: process.env.NODE_ENV,
+    manualTrialEnabled: manualTrialMode.enabled,
+    pool: dependencies?.pool,
+    storage: dependencies?.storage,
+  });
+  pool = validated.pool as Pool;
+  privateStorage = validated.storage as PrivateStorageAdapter;
 }
 
 function recordRuntimeStartupFailure(code: string, message: string, missingEnvironmentVariables: string[] = []): void {

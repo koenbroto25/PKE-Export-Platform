@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_acceptance_database:
-        description: "Confirm that this run may provision and test only pke_acceptance on the existing Production branch"
+        description: "Confirm that this run may provision and test only pke_acceptance on the existing isolated UAT branch"
         required: true
         type: boolean
         default: false
@@ -31,10 +31,10 @@ jobs:
       PKE_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       PKE_PRIVATE_BUCKET: pke-private-documents
     steps:
-      - name: Checkout production source
+      - name: Checkout selected acceptance source branch
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:

@@ -70,11 +70,12 @@ async function main() {
          (SELECT count(*)::int FROM public.permissions WHERE code='accounting.post' AND is_active=true) AS post_permission,
          (SELECT count(*)::int FROM public.pke_project_role_policy WHERE role_code='accounting_checker' AND canonical_role_code='accounting_checker') AS checker_role,
          (SELECT count(*)::int FROM public.pke_project_role_permission_allowlist WHERE role_code='accounting_checker' AND permission_code IN ('project.view','accounting.view','accounting.post')) AS checker_permissions,
-         (SELECT count(*)::int FROM pg_policies WHERE schemaname='public' AND tablename='report_runs' AND policyname='pke_report_runs_process_own') AS report_policy`,
+         (SELECT count(*)::int FROM public.pke_project_role_permission_allowlist WHERE role_code='accounting' AND permission_code='accounting.post') AS accountant_default_post,
+         (SELECT count(*)::int FROM pg_policies WHERE schemaname='public' AND tablename='report_runs' AND policyname='pke_report_runs_process_own') AS report_policy`
     );
     const result = postflight.rows[0];
     if (result.post_permission !== 1 || result.checker_role !== 1 ||
-        result.checker_permissions !== 3 || result.report_policy !== 1) {
+        result.checker_permissions !== 3 || result.accountant_default_post !== 0 || result.report_policy !== 1) {
       throw new Error("Migration 142 postflight did not verify every permission and policy.");
     }
     console.log("PKE_ACCEPTANCE_MIGRATION_142_PASS", JSON.stringify({ database: EXPECTED_DATABASE, sha256: actualSha, ...result }));

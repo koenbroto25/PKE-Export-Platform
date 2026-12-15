@@ -18423,3 +18423,31 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - 15 Dec 2026: identified shipment frontend response-shape mismatch as the next safe code fix. Keep release hold until P1 is fixed and accepted and all independent gates are satisfied.
 
 **Disposition:** PARTIALLY READY — RELEASE HOLD. The shipment backend has meaningful correctness controls, but the new UI currently fails to consume the API response correctly. Migration sources 029–035 are not provenance-verifiable; report worker, interactive Auth, Finance completion, BA-05 and current-SHA Preview remain open. Production remains untouched.
+---
+
+### Rev3.59 — Shipment response-shape bug fixed; targeted regression added (15 December 2026)
+
+**Implementation on main**
+- Fixed `frontend/src/P17WorkflowActions.tsx` to consume the actual API envelope `{ shipment, idempotentReplay }` and read `result.shipment.id` instead of the incorrect top-level `result.id`.
+- The handler now fails visibly if the API response omits a valid shipment ID, writes the returned ID into shared `shipmentId` state used by the nomination form, retains the normalized shipment code for safe idempotent retry, and reports new-create versus idempotent-replay outcomes distinctly.
+- UI fix commit: `23a97905b88b23ccdf0f0fb5fd9130f09480c2d0`.
+- Added a focused P17 contract regression checking the nested response read, valid ID guard, automatic nomination state handoff, replay feedback, and absence of the prior top-level response access.
+- Regression test commit: `4f4863c994caeb2f02b7ce01d7837ae028223e2d`.
+- Current `main` HEAD observed after these changes: `4f4863c994caeb2f02b7ce01d7837ae028223e2d`.
+
+**Validation status at this checkpoint**
+- The fix and regression source are present on `main` and both files were re-fetched successfully.
+- GitHub Actions created exact-HEAD workflow runs for `4f4863c`: Unit Tests run ID `49438413595` and Dependency Audit Evidence run ID `49438413653`; both were QUEUED at the last read. No PASS claim until run completion and job/step inspection.
+- Earlier intermediate runs for code commit `23a9790` and roadmap commit `7640417` were still in progress at last read; final code HEAD run `4f4863c` is the authoritative validation target.
+- No isolated data write, Production database mutation, migration, test-user change, Vercel deployment, or promotion was performed.
+
+**P1 status**
+- UI response-shape defect is fixed in source and a targeted static contract regression is added. P1 remains **OPEN / VALIDATION PENDING** until targeted regression and full exact-HEAD CI pass; dedicated end-to-end persistence, permission denial, duplicate replay/conflicting replay and nomination API execution in an owner-authorized isolated harness remain required.
+
+**Next execution order**
+1. Inspect the exact-HEAD Unit Tests and Dependency Audit workflow runs for `4f4863c`; inspect jobs and substantive steps, not only run conclusion.
+2. If either is red, diagnose and fix only the concrete failure, update this roadmap, then revalidate the new HEAD.
+3. Add real component/browser coverage for shipment creation response and nomination ID handoff if an existing safe harness supports it; do not seed Production data.
+4. Continue P2 Admin Auth, P3 Finance, P4 BA-05, P5 migration source recovery, P6 report worker. Keep P7/P8 blocked until write-capable deployment action and release gates are verified.
+
+**Disposition:** PARTIALLY READY — RELEASE HOLD. Shipment response-shape source bug has been corrected; exact-HEAD CI is queued and runtime E2E remains open.

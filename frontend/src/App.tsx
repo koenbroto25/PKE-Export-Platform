@@ -783,7 +783,8 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
   const appointment = useLoad<{appointment?:AnyRecord|null;canCreateProject?:boolean}>(() => isAdmin ? Promise.resolve({}) : get('/pm/appointment/me'), [isAdmin,activeUser?.id]);
   const pmPortfolio = useLoad<{projects?:AnyRecord[];portfolioCount?:number}>(() => isAdmin ? Promise.resolve({projects:[]}) : get('/pm/portfolio'), [isAdmin,activeUser?.id]);
   const buyers = useLoad<{buyers?:AnyRecord[]}>(() => isAdmin || appointment.data?.canCreateProject ? get('/pm/buyers') : Promise.resolve({buyers:[]}), [isAdmin,appointment.data?.canCreateProject]);
-  const pmCandidates = useLoad<{candidates?:AnyRecord[]}>(() => isAdmin ? get('/admin/pm-candidates') : Promise.resolve({candidates:[]}), [isAdmin]);
+  const pmCandidates = useLoad<{candidates?:AnyRecord[]}>(() => isAdmin && !manualTrialRequested ? get('/admin/pm-candidates') : Promise.resolve({candidates:[]}), [isAdmin,manualTrialRequested]);
+  const users = useLoad<{users?:AnyRecord[]}>(() => isAdmin && manualTrialRequested ? get('/users') : Promise.resolve({users:[]}), [isAdmin,manualTrialRequested]);
   const adminAppointments = useLoad<{appointments?:AnyRecord[]}>(() => isAdmin ? get('/admin/pm-appointments') : Promise.resolve({appointments:[]}), [isAdmin]);
   const projects = useLoad<{projects?:AnyRecord[]}>(() => get('/projects'), [activeUser?.id,isAdmin]);
   const canCreateProject = appointment.data?.canCreateProject === true;
@@ -822,7 +823,7 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
     catch(e){onNotice('error',e instanceof Error?e.message:'Status appointment tidak dapat diubah.');}
   };
   const candidateRows=pmCandidates.data?.candidates||[];
-  const availableUsers=candidateRows.filter((u:AnyRecord)=>u.candidate_state==='ready_for_appointment'&&u.role==='pm'&&!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.user_id&&a.status==='active')).map((u:AnyRecord)=>({...u,id:u.user_id}));
+  const availableUsers=(manualTrialRequested?(users.data?.users||[]).filter((u:AnyRecord)=>(u.isActive??u.is_active)===true&&u.role==='pm').map((u:AnyRecord)=>({...u,id:u.id})):candidateRows.filter((u:AnyRecord)=>u.candidate_state==='ready_for_appointment'&&u.role==='pm').map((u:AnyRecord)=>({...u,id:u.user_id}))).filter((u:AnyRecord)=>!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
   const pendingCandidates=candidateRows.filter((u:AnyRecord)=>u.candidate_state!=='ready_for_appointment'&&u.candidate_state!=='appointed');
   const provisionCandidate=async()=>{
     if(!candEmail.trim()||!candName.trim()||candReason.trim().length<5){onNotice('error','Nama, email, dan alasan minimal 5 karakter wajib diisi.');return;}
@@ -859,7 +860,7 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
       </form>
     </Card>}
     {isAdmin&&<Card><PanelHeading title="Global PM Appointment" description="Appoint PM before any Project exists. Appointment is user-level, independent of Project membership."/>
-      {adminAppointments.loading||pmCandidates.loading?<Loading/>:adminAppointments.error||pmCandidates.error?<ErrorState message={adminAppointments.error||pmCandidates.error} retry={()=>{adminAppointments.refresh();pmCandidates.refresh();}}/>:<>
+      {adminAppointments.loading||pmCandidates.loading||users.loading?<Loading/>:adminAppointments.error||pmCandidates.error||users.error?<ErrorState message={adminAppointments.error||pmCandidates.error||users.error} retry={()=>{adminAppointments.refresh();pmCandidates.refresh();users.refresh();}}/>:<>
         <details className="form-panel" style={{marginBottom:'1rem'}}>
           <summary style={{cursor:'pointer',fontWeight:600,padding:'.5rem 0'}}>Tambah Calon PM</summary>
           <div className="form-grid" style={{marginTop:'.75rem'}}>

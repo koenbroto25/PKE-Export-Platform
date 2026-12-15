@@ -292,6 +292,56 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(persisted.rows[0].n).toBe(0);
   });
 
+  it("processes a queued Project report through the real API, private storage, and checksum read-back", async () => {
+    const queued = await request("/api/v1/reports/generate", authToken, {
+      method: "POST",
+      body: { templateId: "tpl-daily-ops", projectId, cutoff: new Date().toISOString() },
+    });
+    expect(queued.status, JSON.stringify(queued.body)).toBe(201);
+    const reportRunId = queued.body.reportRun?.id;
+    expect(reportRunId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(queued.body.reportRun.status).toBe("queued");
+
+    const processed = await request(`/api/v1/reports/runs/${reportRunId}/process`, authToken, {
+      method: "POST",
+      body: { projectId },
+    });
+    expect(processed.status, JSON.stringify(processed.body)).toBe(200);
+    expect(processed.body.reportRun).toMatchObject({
+      id: reportRunId,
+      status: "completed",
+      fileReference: `reports/${projectId}/${reportRunId}.csv`,
+      idempotentReplay: false,
+    });
+    expect(processed.body.reportRun.sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(processed.body.reportRun.size).toBeGreaterThan(0);
+
+    const persisted = await owner.query(
+      "SELECT status,file_reference,report_payload FROM public.report_runs WHERE id=$1::uuid AND project_id=$2::uuid",
+      [reportRunId, projectId],
+    );
+    expect(persisted.rowCount).toBe(1);
+    expect(persisted.rows[0].status).toBe("completed");
+    expect(persisted.rows[0].file_reference).toBe(processed.body.reportRun.fileReference);
+    expect(persisted.rows[0].report_payload).toMatchObject({
+      format: "csv",
+      mimeType: "text/csv",
+      sha256: processed.body.reportRun.sha256,
+    });
+
+    const replay = await request(`/api/v1/reports/runs/${reportRunId}/process`, authToken, {
+      method: "POST",
+      body: { projectId },
+    });
+    expect(replay.status, JSON.stringify(replay.body)).toBe(200);
+    expect(replay.body.reportRun.idempotentReplay).toBe(true);
+
+    const download = await request(`/api/v1/reports/runs/${reportRunId}/download?projectId=${encodeURIComponent(projectId)}`, authToken);
+    expect(download.status, JSON.stringify(download.body)).toBe(200);
+    expect(download.body.downloadUrl).toMatch(/^https:\/\//);
+    expect(download.body.expiresInSeconds).toBeGreaterThan(0);
+  });
+
   it("writes report export audit events to the durable audit_events table", async () => {
     const result = await request("/api/v1/reports/export/audit", authToken, {
       method: "POST",

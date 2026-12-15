@@ -18847,7 +18847,7 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 
 ---
 
-### Rev3.71 — PM Candidate Provisioning role mismatch closed in code; Migration 142 prepared (15 December 2026)
+### Rev3.71 — PM Candidate Provisioning role mismatch closed in code; Migration 143 prepared (15 December 2026)
 
 **Production read-only audit — confirmed blocker**
 - Target inspected: Neon project `purple-base-63944903`, canonical Production branch `br-damp-shape-b3xlh4nr`, database `neondb`. No branch or Production data was created or changed during this audit.
@@ -18859,23 +18859,22 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Current Admin User Management has a separate Admin SDK create-user path using a one-time temporary password; its contract explicitly says it does not use OTP. This does not satisfy the desired OTP lifecycle and is not represented as OTP acceptance.
 
 **Code remediation — committed to main**
-- Added `migrations/142_pm_candidate_provisioning.sql`, creating `pke_admin_provision_pm_candidate(text,text,text)`.
+- Added `migrations/143_pm_candidate_provisioning.sql`, creating `pke_admin_provision_pm_candidate(text,text,text)`.
 - The new SECURITY DEFINER function creates only an inactive, unlinked PKE account with `role='pm'`; it requires Platform Admin context and a valid audit reason, writes the existing provisioning approval and audit event, refuses to repurpose an existing non-PM or already-linked account, revokes PUBLIC execution, and grants EXECUTE only to `app_runtime_secure`.
 - Added Admin-only API route `POST /api/v1/admin/pm-candidates/provision`, gated by the existing Auth provisioning and webhook readiness flags.
 - PM Governance now calls the PM-specific route and reports the actual pending-Auth state. It no longer tells candidates to self-sign-up while Production signup is disabled.
 - Added a contract test for the dedicated PM role path and pinned the exact Migration 142 SHA-256.
-- Migration 142 exact SHA-256: `a1f233845022ef04ad40977c6db93bd964e8cb5882c62d67b228983a3f26d201`; exact byte count: **4,594**.
-- Migration file: https://github.com/koenbroto25/PKE-Export-Platform/blob/main/migrations/142_pm_candidate_provisioning.sql
-- Source/test head: `43ed92afc9d1d9acf52fa8532678e194d53f8691`.
+- Migration 143 exact SHA-256: `87d10a5c9abf9d0685e4f873c2bc5a206b9567b327d92ce8e1ad285075031e70`; exact byte count: **4,594**.
+- Migration file: https://github.com/koenbroto25/PKE-Export-Platform/blob/main/migrations/143_pm_candidate_provisioning.sql
+- Source/test head after migration renumbering: `8e5930c8803df078c23830409bfe2b8506373d05`.
 
-**Exact-head CI**
-- Unit Tests **#5412**, run ID `49533829690`: **SUCCESS**. All 40 substantive workflow steps completed, including backend tests/build/typecheck, migration and release checks, frontend typecheck/build, loopback Manual Trial browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip.
-- Dependency Audit Evidence **#3759**, run ID `49533829543`: **SUCCESS**.
-- Unit run: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49533829690
-- Dependency audit run: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49533829543
+**CI after migration renumbering**
+- Prior exact-head Unit Tests #5412 / Dependency Audit #3759 passed before the migration was renumbered from 142 to 143. Those runs do not validate the final renumbered tree.
+- Fresh exact-head CI for source head `8e5930c8803df078c23830409bfe2b8506373d05` is required; do not mark the final tree CI-PASS until both workflows conclude SUCCESS.
+- Migration 142 remains reserved for the Finance Checker/report-worker acceptance proposal; PM provisioning uses Migration 143 to avoid a numbering collision.
 
 **Release boundary / remaining blockers**
-- Migration 142 is **PREPARED / NOT APPLIED**. It requires explicit owner approval of the exact SHA-256 above before any Production DDL. No SQL migration, user provisioning, Auth identity creation, appointment, or other Production write was performed for this remediation.
+- Migration 143 is **PREPARED / NOT APPLIED**. It requires explicit owner approval of the exact SHA-256 above before any Production DDL. No SQL migration, user provisioning, Auth identity creation, appointment, or other Production write was performed for this remediation.
 - PM-specific PKE provisioning is now implemented in code and exact-head CI verified, but it will return unavailable until Migration 142 is applied to canonical Production.
 - Actual PM Auth onboarding remains **BLOCKED_INTERACTIVE / OTP_CONFIGURATION**: Production currently disables self-signup and does not send `user.before_create` to the pre-provisioning gate. Do not enable signups until the signed before-create webhook and fail-closed behavior are configured and verified. Do not substitute the existing temporary-password Admin path and call it OTP.
 - No PM candidate was provisioned; no synthetic user or business data was inserted.
@@ -18883,6 +18882,6 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - P1 shipment isolated DB/API acceptance, P3 Finance acceptance/policy, P5 original Migration 034/035 provenance, P6 report worker isolated acceptance, P7 Preview smoke test, and P8 Production HOLD remain open and must not be marked complete from this PM work.
 
 **Next execution order**
-1. Obtain explicit approval for Migration 142's exact hash, then apply it only to canonical Production and verify function owner, fixed search_path, ACL, negative authorization, and zero unintended data changes.
+1. Obtain explicit approval for Migration 143's exact hash, then apply it only to canonical Production and verify function owner, fixed search_path, ACL, negative authorization, and zero unintended data changes.
 2. Design and configure the Production OTP path safely: enable only pre-provisioned signup, add signed `user.before_create` plus `user.created` webhook events, verify fail-closed behavior, then test with a real owner-supplied candidate mailbox. Keep the deployment disabled until explicitly authorized.
 3. Continue P1, P3, and P6 only through existing approved test harnesses that do not create Neon branches or synthetic Production records. Keep P5 blocked until authentic original migration bytes are recovered; keep P7/P8 unchanged.

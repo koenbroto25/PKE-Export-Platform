@@ -8,7 +8,7 @@ const migrationsDir = path.resolve("migrations");
 
 describe("Migration header guard (DB-C5 defense-in-depth)", () => {
   it("detects UAT-only migrations by header comment", () => {
-    // Migrations 132-141 are all UAT-only per their headers
+    // Migrations 132-141 are UAT-only per their headers; 145 is owner-gated
     const uatFiles = [
       "132_neon_auth_provider_event_receipts.sql",
       "134_fix_first_admin_bootstrap_audit_actor.sql",
@@ -16,6 +16,7 @@ describe("Migration header guard (DB-C5 defense-in-depth)", () => {
       "139_uat_pending_admin_email_lookup.sql",
       "140_uat_first_admin_uses_pke_role_authority.sql",
       "141_uat_bind_first_admin_bootstrap_to_neon_session.sql",
+      "145_pm_appointment_role_guard.sql",
     ];
     for (const file of uatFiles) {
       const fullPath = path.join(migrationsDir, file);

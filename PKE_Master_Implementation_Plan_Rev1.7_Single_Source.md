@@ -18866,15 +18866,21 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Added a contract test for the dedicated PM role path and pinned the exact Migration 142 SHA-256.
 - Migration 143 exact SHA-256: `87d10a5c9abf9d0685e4f873c2bc5a206b9567b327d92ce8e1ad285075031e70`; exact byte count: **4,594**.
 - Migration file: https://github.com/koenbroto25/PKE-Export-Platform/blob/main/migrations/143_pm_candidate_provisioning.sql
-- Source/test head after migration renumbering: `8e5930c8803df078c23830409bfe2b8506373d05`.
+- Source/test head after migration renumbering and acceptance-workflow wiring: `65f7a701644d666351941d56530d28ce13bcfff0`.
 
-**CI after migration renumbering**
-- Prior exact-head Unit Tests #5412 / Dependency Audit #3759 passed before the migration was renumbered from 142 to 143. Those runs do not validate the final renumbered tree.
-- Fresh exact-head CI for source head `8e5930c8803df078c23830409bfe2b8506373d05` is required; do not mark the final tree CI-PASS until both workflows conclude SUCCESS.
+**Acceptance workflow wiring and exact-head CI**
+- Added `scripts/test-db/apply-acceptance-migration-143.mjs`, which accepts only `pke_acceptance` on the existing Production branch, verifies the exact Migration 143 SHA-256, applies only that file, and post-verifies function owner, SECURITY DEFINER, fixed search_path, runtime EXECUTE, no PUBLIC EXECUTE, and PM role body.
+- Updated `.github/workflows/pke-acceptance-database.yml` to apply Migration 143 after the existing Finance Checker/report-worker Migration 142 proposal. The workflow remains manual and requires `confirm_acceptance_database=true`.
+- Updated `src/integration/acceptance-api-smoke.test.ts` to exercise `/api/v1/admin/pm-candidates/provision`, assert `role='pm'`, then use a PM JWT through activation, appointment, and project lifecycle. Added contract coverage for the workflow input, runner target, and migration checksum.
+- Unit Tests **#5425**, run ID `49534955588`, exact source SHA `65f7a701644d666351941d56530d28ce13bcfff0`: **SUCCESS**; all 40 substantive steps passed, including backend/frontend tests and builds, browser Manual Trial, and private object storage checksum round-trip.
+- Dependency Audit Evidence **#3772**, run ID `49534955695`, same exact source SHA: **SUCCESS**.
+- Unit run: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49534955588
+- Dependency audit run: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49534955695
 - Migration 142 remains reserved for the Finance Checker/report-worker acceptance proposal; PM provisioning uses Migration 143 to avoid a numbering collision.
 
 **Release boundary / remaining blockers**
 - Migration 143 is **PREPARED / NOT APPLIED**. It requires explicit owner approval of the exact SHA-256 above before any Production DDL. No SQL migration, user provisioning, Auth identity creation, appointment, or other Production write was performed for this remediation.
+- The isolated acceptance workflow was **NOT DISPATCHED**. Its required `confirm_acceptance_database=true` opt-in was not supplied. If later approved, it writes synthetic fixtures only to the separate `pke_acceptance` database on the existing canonical Production branch, not to `neondb`; it does not create a Neon branch. Its acceptance test intentionally preserves append-only audit fixtures in that isolated database.
 - PM-specific PKE provisioning is now implemented in code and exact-head CI verified, but it will return unavailable until Migration 142 is applied to canonical Production.
 - Actual PM Auth onboarding remains **BLOCKED_INTERACTIVE / OTP_CONFIGURATION**: Production currently disables self-signup and does not send `user.before_create` to the pre-provisioning gate. Do not enable signups until the signed before-create webhook and fail-closed behavior are configured and verified. Do not substitute the existing temporary-password Admin path and call it OTP.
 - No PM candidate was provisioned; no synthetic user or business data was inserted.

@@ -6,7 +6,7 @@ process.env.VERCEL = process.env.VERCEL || "1";
 const { app, configureAcceptanceDependencies } = await import("../index.js");
 
 describe("real API acceptance dependency injection smoke", () => {
-  let server: ReturnType<typeof app.listen>;
+  let server: ReturnType<typeof app.listen> | undefined;
   let baseUrl = "";
   const statements: string[] = [];
   const pool = new AcceptanceApiPoolAdapter({
@@ -30,7 +30,7 @@ describe("real API acceptance dependency injection smoke", () => {
   });
 
   afterAll(async () => {
-    if (server?.listening) await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    if (server?.listening) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()));
     pool.assertClean();
   });
 

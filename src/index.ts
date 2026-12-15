@@ -7623,6 +7623,55 @@ app.post("/api/v1/rab", requireAuth, async (req: express.Request, res: express.R
   }
 });
 
+// Project-scoped Finance read APIs. These endpoints expose existing snapshots/obligations only;
+// they do not create payment instructions, execute payments, or derive accounting values.
+app.get("/api/v1/cost-obligations", requireAuth, async (req: express.Request, res: express.Response) => {
+  const projectId = typeof req.query.projectId === "string" ? req.query.projectId.trim() : "";
+  if (!projectId) return res.status(400).json({ error: "projectId is required.", code: "PROJECT_ID_REQUIRED" });
+  if (!(await requireProjectPermission(req, res, projectId, "finance.view"))) return;
+  try {
+    const { rows } = await req.db.query(
+      `SELECT id, project_id, version, cost_category, cost_subcategory, vendor_id,
+              description, basis, quantity, unit, unit_price, currency_id, exchange_rate,
+              estimated_total, basis_description, assumptions, quotation_ref, planned_date,
+              responsible_role, approval_status, cash_classification, cash_required_before,
+              cash_gap_alert, created_by, created_at, updated_at
+         FROM public.cost_obligations
+        WHERE project_id = $1::uuid
+        ORDER BY created_at DESC, id DESC
+        LIMIT 200`,
+      [projectId],
+    );
+    return res.json({ costObligations: rows, projectId, limit: 200 });
+  } catch {
+    return res.status(500).json(internalServerErrorPayload());
+  }
+});
+
+app.get("/api/v1/project-profitability", requireAuth, async (req: express.Request, res: express.Response) => {
+  const projectId = typeof req.query.projectId === "string" ? req.query.projectId.trim() : "";
+  if (!projectId) return res.status(400).json({ error: "projectId is required.", code: "PROJECT_ID_REQUIRED" });
+  if (!(await requireProjectPermission(req, res, projectId, "finance.view"))) return;
+  try {
+    const { rows } = await req.db.query(
+      `SELECT id, project_id, snapshot_date,
+              contract_revenue, accepted_revenue, approved_budget,
+              procurement_cost, operational_cost, logistics_cost, port_handling_cost,
+              financing_cost, other_cost, accrued_expenses,
+              accounts_payable, accounts_receivable, amount_paid, outstanding_payment,
+              realized_margin, forecast_margin, fx_exposure,
+              working_capital_requirement, is_realized, created_at, updated_at
+         FROM public.project_profitability
+        WHERE project_id = $1::uuid
+        LIMIT 1`,
+      [projectId],
+    );
+    return res.json({ profitability: rows[0] ?? null, projectId, snapshotAvailable: rows.length === 1 });
+  } catch {
+    return res.status(500).json(internalServerErrorPayload());
+  }
+});
+
 // ============================================
 // Chart of accounts routes (P07 GL)
 // ============================================

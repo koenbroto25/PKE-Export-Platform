@@ -5807,7 +5807,7 @@ app.patch("/api/v1/truck-trips/:id", requireAuth, async (req: express.Request, r
     if (rows.length === 0) return res.status(404).json({ error: "Truck trip not found" });
     res.json({ truckTrip: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to update truck trip" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -6202,7 +6202,7 @@ app.post("/api/v1/tracking-events", requireAuth, async (req: express.Request, re
       "SELECT * FROM tracking_events WHERE truck_trip_id=$1::uuid AND idempotency_key=$2::text LIMIT 1",
       [truckTripId, normalizedKey],
     );
-    if (!insertedRows.length) return res.status(500).json({ error: "Tracking event was inserted but could not be read back under project RLS.", code: "TRACKING_EVENT_READBACK_FAILED" });
+    if (!insertedRows.length) return res.status(500).json(internalServerErrorPayload());
     // The database guard owns the initial state and audit event: captured evidence starts unverified.
     return res.status(201).json({ trackingEvent: insertedRows[0], idempotentReplay: false });
   } catch (error) {
@@ -6264,7 +6264,7 @@ app.patch("/api/v1/tracking-events/:eventId/review", requireAuth, async (req: ex
     req.logger?.error("Failed to review tracking event", { code: (error as any)?.code || "UNKNOWN" });
     if ((error as any)?.code === "42501") return res.status(403).json({ error: "Independent tracking reviewer permission is required.", code: "TRACKING_REVIEW_FORBIDDEN" });
     if ((error as any)?.code === "55000" || (error as any)?.code === "23514") return res.status(409).json({ error: "Tracking review transition was rejected by the evidence guard.", code: "TRACKING_REVIEW_REJECTED" });
-    return res.status(500).json({ error: "Failed to review tracking event" });
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -6400,7 +6400,7 @@ app.post("/api/v1/warehouse-receipts", requireAuth, async (req: express.Request,
     return res.status(201).json({ warehouseReceipt: rows[0], idempotentReplay: false });
   } catch (error) {
     req.logger?.error("Failed to create warehouse receipt", { code: (error as any)?.code || "UNKNOWN" });
-    return res.status(500).json({ error: "Failed to create warehouse receipt" });
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -6499,7 +6499,7 @@ app.patch("/api/v1/warehouse-receipts/:id", requireAuth, async (req: express.Req
     req.logger?.error("Failed to update warehouse receipt", { code: (error as any)?.code || "UNKNOWN" });
     if ((error as any)?.code === "42501") return res.status(403).json({ error: "Independent warehouse reviewer permission is required.", code: "RECEIPT_REVIEW_FORBIDDEN" });
     if ((error as any)?.code === "55000" || (error as any)?.code === "23514") return res.status(409).json({ error: "Warehouse receipt transition was rejected by the database evidence guard.", code: "RECEIPT_REVIEW_REJECTED" });
-    return res.status(500).json({ error: "Failed to update warehouse receipt" });
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -6541,7 +6541,7 @@ app.post("/api/v1/inventory-lots", requireAuth, async (req: express.Request, res
     req.logger?.error("Failed to create inventory lot", { code: (error as any)?.code || "UNKNOWN" });
     if ((error as any)?.code === "42501") return res.status(403).json({ error: "Inventory lot creation permission was rejected.", code: "INVENTORY_LOT_FORBIDDEN" });
     if ((error as any)?.code === "55000" || (error as any)?.code === "23514") return res.status(409).json({ error: "Inventory lot creation was rejected by the stock-ledger guard.", code: "INVENTORY_LOT_GUARD_REJECTED" });
-    return res.status(500).json({ error: "Failed to create inventory lot" });
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -6694,7 +6694,7 @@ app.post("/api/v1/inventory-movements", requireAuth, async (req: express.Request
     if ((error as any)?.code === "42501") return res.status(403).json({ error: "Inventory movement permission or actor context was rejected.", code: "INVENTORY_MOVEMENT_FORBIDDEN" });
     if ((error as any)?.code === "23514") return res.status(409).json({ error: "Inventory movement was rejected by the immutable ledger guard.", code: "INVENTORY_MOVEMENT_GUARD_REJECTED" });
     if ((error as any)?.code === "55000") return res.status(409).json({ error: "Inventory ledger rejected an immutable movement change.", code: "INVENTORY_MOVEMENT_IMMUTABLE" });
-    return res.status(500).json({ error: "Failed to create inventory movement" });
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -6916,7 +6916,7 @@ app.post("/api/v1/inventory-holds", requireAuth, async (req: express.Request, re
     }
     res.status(201).json({ inventoryHold: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create inventory hold" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7239,7 +7239,7 @@ app.get("/api/v1/fx-rates", requireAuth, async (req: express.Request, res: expre
     const { rows } = await req.db.query("SELECT * FROM fx_rates WHERE is_active = true ORDER BY rate_date DESC LIMIT 100");
     res.json({ fxRates: rows });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load FX rates" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7262,7 +7262,7 @@ app.post("/api/v1/fx-rates", requireAuth, requireAdmin, async (req: express.Requ
     );
     res.status(201).json({ fxRate: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create FX rate" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7293,7 +7293,7 @@ app.get("/api/v1/fx-exposure", requireAuth, async (req: express.Request, res: ex
       updatedAt: r.updated_at,
     })) });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load FX exposure" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7321,7 +7321,7 @@ app.post("/api/v1/fx-exposure", requireAuth, async (req: express.Request, res: e
     );
     res.status(201).json({ fxExposure: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create FX exposure" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7334,7 +7334,7 @@ app.get("/api/v1/journal-entries", requireAuth, async (req: express.Request, res
     const { rows } = await req.db.query("SELECT * FROM journal_entries WHERE project_id = $1::uuid ORDER BY created_at DESC LIMIT 100", [projectId]);
     res.json({ journalEntries: rows });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load journal entries" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7350,7 +7350,7 @@ app.post("/api/v1/journal-entries", requireAuth, async (req: express.Request, re
     );
     res.status(201).json({ journalEntry: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create journal entry" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7407,7 +7407,7 @@ app.post("/api/v1/journal-entries/:id/post", requireAuth, async (req: express.Re
     }
     res.json({ journalEntry: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to post journal entry" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7485,7 +7485,7 @@ app.post("/api/v1/journal-lines", requireAuth, async (req: express.Request, res:
     );
     res.status(201).json({ journalLine: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create journal line" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7890,7 +7890,7 @@ app.get("/api/v1/country-export-document-requirements", requireAuth, async (req:
       updatedAt: r.updated_at,
     })) });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load country export document requirements" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7909,7 +7909,7 @@ app.post("/api/v1/country-export-document-requirements", requireAuth, requireAdm
     );
     res.status(201).json({ countryRequirement: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create country export document requirement" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7946,7 +7946,7 @@ app.get("/api/v1/project-export-document-requirements", requireAuth, async (req:
       updatedAt: r.updated_at,
     })) });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load project export document requirements" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7964,7 +7964,7 @@ app.post("/api/v1/project-export-document-requirements", requireAuth, async (req
     );
     res.status(201).json({ projectDocumentRequirement: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create project export document requirement" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -7997,7 +7997,7 @@ app.get("/api/v1/project-export-documents", requireAuth, async (req: express.Req
       expiryDate: r.expiry_date, notes: r.notes, createdAt: r.created_at, updatedAt: r.updated_at,
     })) });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load project export documents" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -8030,7 +8030,7 @@ app.post("/api/v1/project-export-documents", requireAuth, async (req: express.Re
     );
     res.status(201).json({ projectExportDocument: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create project export document" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -8060,7 +8060,7 @@ app.patch("/api/v1/project-export-documents/:id", requireAuth, async (req: expre
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ document: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to update document" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -8119,7 +8119,7 @@ app.get("/api/v1/users", requireAuth, requireAdmin, async (req: express.Request,
     );
     res.json({ users: rows });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load users" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -8244,7 +8244,7 @@ app.post("/api/v1/admin/projects/:projectId/pm-appointment", requireAuth, requir
     );
     if (pmRoleRows.length !== 1) {
       const pmTemplate = getCanonicalRoleTemplate("pm");
-      if (!pmTemplate) return res.status(500).json({ error: "Canonical PM template is unavailable.", code: "PM_TEMPLATE_UNAVAILABLE" });
+      if (!pmTemplate) return res.status(500).json(internalServerErrorPayload());
       const { rows: permissionRows } = await req.db.query(
         "SELECT id, code FROM public.permissions WHERE code = ANY($1::text[]) AND is_active = true",
         [pmTemplate.permissionCodes],
@@ -8684,7 +8684,7 @@ app.post("/api/v1/admin/users/:id/password-reset", requireAuth, requireAdmin, as
     return res.json({ ok: true, requested: true });
   } catch (error) {
     try { await req.db.query(`INSERT INTO approval_events (entity_type, entity_id, action, approved_by, status, created_at, updated_at) VALUES ('user', $1::uuid, 'password_reset_requested', $2::uuid, 'failed', now(), now())`, [targetId, actorId]); } catch {}
-    return res.status(500).json({ error: "Failed to process password reset request.", code: "RESET_REQUEST_ERROR" });
+    return res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -8775,7 +8775,7 @@ app.get("/api/v1/roles", requireAuth, async (req: express.Request, res: express.
     const { rows } = await req.db.query("SELECT * FROM role_catalog WHERE is_active = true ORDER BY name");
     res.json({ roles: rows });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load roles" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -8784,7 +8784,7 @@ app.get("/api/v1/permissions", requireAuth, async (req: express.Request, res: ex
     const { rows } = await req.db.query("SELECT * FROM permissions WHERE is_active = true ORDER BY code");
     res.json({ permissions: rows });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load permissions" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -8804,7 +8804,7 @@ app.get("/api/v1/audit/privileged-actions", requireAuth, requireAdmin, async (re
     );
     res.json({ auditEvents: rows });
   } catch (error) {
-    res.status(500).json({ error: "Failed to load audit events" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 
@@ -8821,7 +8821,7 @@ app.post("/api/v1/audit/privileged-actions", requireAuth, requireAdmin, async (r
     );
     res.status(201).json({ auditEvent: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: "Failed to create audit event" });
+    res.status(500).json(internalServerErrorPayload());
   }
 });
 

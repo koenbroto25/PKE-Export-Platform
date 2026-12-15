@@ -18112,3 +18112,41 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 | Vercel Production | HOLD | Explicit release gate after all evidence reviewed |
 
 **Release disposition:** **NOT PRODUCTION READY — RELEASE HOLD.** The latest reported commit adds the shipment creation UI, and Acceptance #214 remains PASS, but there is not yet commit-bound CI proof for `cf0c9949`, no current-source Preview deployment evidence, no live Admin session proof, and independent migration provenance/report-worker/finance/error-contract gates remain open. Continue the marathon from M0 on `main`; do not skip gates to reach a deployment badge.
+
+
+---
+
+### Rev3.52 — Finance migration-source reconciliation and commit-bound CI evidence (15 December 2026)
+
+**New verified evidence**
+- Commit `cf0c994935e12d8aaf08ede1d39c9f75478592c1` has two successful GitHub Actions push workflows:
+  - Unit Tests run **#5292**, run ID `49434044046`, job `unit` ID `152166289760`: **SUCCESS**.
+  - Dependency Audit Evidence run **#3639**, run ID `49434043998`, job `audit` ID `152166289044`: **SUCCESS**.
+- Unit job completed all 40 substantive steps successfully, including emitted production API artifact/security+unit tests, P22 export lifecycle backtest, P23 UX matrix, P19 operational assurance, migration release/dry-run checks, backend build/typecheck, Docker image build, frontend typecheck/build, loopback Manual Trial browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency audit completed both root and frontend production dependency audits and uploaded audit evidence.
+- This closes the earlier Rev3.51 gap that lacked exact-SHA CI evidence for `cf0c9949`. Do not carry forward the statement that this commit has no CI.
+- Combined commit status endpoint returned no legacy status contexts; workflow run/job evidence above is the authoritative CI evidence.
+
+**Finance schema source reconciliation**
+- Repository contains historical source `migrations/009_cost_obligations_and_payment.sql` (blob `1b14064ff3f850e4e61e7ed24dec6dc97dbf5cdb`), which defines `cost_obligations` and `payment_obligations`.
+- Repository contains historical source `migrations/014_settlement_and_profitability.sql` (blob `853f8291a84f6e20c08ee0f286f3e9151abe2301`), which defines `settlement_checklist_items` and `project_profitability`.
+- The current ORM schema `src/schema.ts` does not define `cost_obligations` or `project_profitability`, and route search in `src/index.ts` did not find their API endpoints. This indicates an ORM/API coverage gap, **not proof that the Production tables are absent**.
+- Migration source presence in Git is not proof of successful Production application. Verify the Production migration ledger and read-only catalog existence/policies/grants before implementing routes. Do not create/replay either table migration solely to satisfy the API gap.
+- Existing `journal_entries` / `journal_lines` APIs already support draft creation, line insertion, balance checking, and posting, but their accounting workflow must be reviewed for transaction/locking, audit, role, and maker-checker safeguards before claiming finance posting is complete.
+- Migration 040 explicitly scopes the financial reporting workflow to reporting-only and states that it does not implement payment execution, transfer instructions, approval, or reconciliation. Maintain payment execution as out of scope until separately authorized.
+
+**Report worker finding refined**
+- `report_runs` and `report_schedules` exist in migration 016; migration 040 adds financial report payload/period/submission fields.
+- The current `POST /api/v1/reports/generate` and scheduler `/api/v1/reports/scheduler/run-due` create queued runs. Scheduler response explicitly states that no run is marked completed without a verified storage artifact.
+- The current audit did not find a worker/consumer that renders, stores, checksums, and completes these queued reports. This remains an open implementation gate. Do not add a fake worker or transition queued rows to completed without bytes and storage verification.
+
+**BA-05 finding refined**
+- A targeted scan of `src/index.ts` found 30 inline HTTP 500 response sites at this commit; this is not necessarily the same inventory as the earlier BA-05 count of 28 routes.
+- `src/http-errors.ts` currently offers generic safe payload helpers, and `src/http-errors.test.ts` tests those helpers. The next remediation must map route-level use and tests; do not bulk-replace the 30 sites mechanically or expose internal exception details.
+
+**Disposition**
+- CI for `cf0c9949`: **PASS** (Unit Tests #5292 and Dependency Audit #3639).
+- Shipment UI: implementation and CI/build evidence are present; dedicated runtime/API browser coverage of all create/replay/conflict/permission cases remains an additional acceptance check.
+- Finance API: historical table SQL exists, but Production ledger/catalog/RLS verification, ORM model, and authorized route coverage remain open.
+- Report worker, Admin live Auth, migration provenance 029–035, BA-05 route remediation, current-SHA Vercel Preview, and Production release remain open.
+- Release status remains **NOT PRODUCTION READY — HOLD**.

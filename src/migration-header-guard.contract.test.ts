@@ -8,7 +8,7 @@ const migrationsDir = path.resolve("migrations");
 
 describe("Migration header guard (DB-C5 defense-in-depth)", () => {
   it("detects UAT-only migrations by header comment", () => {
-    // Migrations 132-141 are UAT-only per their headers; 145 is owner-gated
+    // Migration 132 and 134-141 are UAT-only; PM migrations 144-145 are owner-gated
     const uatFiles = [
       "132_neon_auth_provider_event_receipts.sql",
       "134_fix_first_admin_bootstrap_audit_actor.sql",
@@ -16,6 +16,7 @@ describe("Migration header guard (DB-C5 defense-in-depth)", () => {
       "139_uat_pending_admin_email_lookup.sql",
       "140_uat_first_admin_uses_pke_role_authority.sql",
       "141_uat_bind_first_admin_bootstrap_to_neon_session.sql",
+      "144_pm_candidate_registry.sql",
       "145_pm_appointment_role_guard.sql",
     ];
     for (const file of uatFiles) {
@@ -47,9 +48,9 @@ describe("Migration header guard (DB-C5 defense-in-depth)", () => {
 
   it("listRestrictedMigrations returns all UAT-only files in the migrations directory", () => {
     const restricted = listRestrictedMigrations(migrationsDir);
-    // Migrations 132-141 should all be detected
+    // UAT-only and owner-gated migrations must all be detected
     const restrictedNumbers = restricted.map((r) => parseInt(r.file.substring(0, 3), 10));
-    for (const n of [132, 134, 137, 139, 140, 141]) {
+    for (const n of [132, 134, 137, 139, 140, 141, 144, 145]) {
       expect(restrictedNumbers).toContain(n);
     }
     // No Production migrations should be in the list

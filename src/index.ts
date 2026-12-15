@@ -8362,6 +8362,25 @@ app.get("/api/v1/users", requireAuth, requireAdmin, async (req: express.Request,
   }
 });
 
+// PM Candidate Registry: read-only projection over provisioned approval_events.
+// The SQL function enforces Platform Admin context again inside SECURITY DEFINER.
+app.get("/api/v1/admin/pm-candidates", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
+  try {
+    const limit = Math.max(1, Math.min(200, Number.parseInt(String(req.query.limit ?? "100"), 10) || 100));
+    const offset = Math.max(0, Number.parseInt(String(req.query.offset ?? "0"), 10) || 0);
+    const { rows } = await req.db.query(
+      "SELECT * FROM public.pke_admin_list_pm_candidates($1::integer, $2::integer)",
+      [limit, offset],
+    );
+    return res.set("Cache-Control", "no-store").json({ candidates: rows });
+  } catch (error: any) {
+    const code = typeof error?.code === "string" ? error.code : "";
+    if (code === "42501") return res.status(403).json({ error: "Platform Admin authorization is required.", code: "ADMIN_REQUIRED" });
+    req.logger?.error?.("PM candidate registry lookup failed", { code: code || "UNKNOWN" });
+    return res.status(503).json({ error: "PM candidate registry is temporarily unavailable.", code: "PM_CANDIDATE_REGISTRY_UNAVAILABLE" });
+  }
+});
+
 // Admin provisioning creates a PKE pending account first. The browser then uses the Neon SDK Admin
 // createUser operation; only the signed user.created webhook may link the provider identity.
 app.post("/api/v1/admin/users/provision", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {

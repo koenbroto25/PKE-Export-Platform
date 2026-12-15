@@ -829,8 +829,8 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
     if(!candEmail.trim()||!candName.trim()||candReason.trim().length<5){onNotice('error','Nama, email, dan alasan minimal 5 karakter wajib diisi.');return;}
     setCandBusy(true);
     try{
-      await post('/admin/users/provision',{email:candEmail.trim().toLowerCase(),name:candName.trim(),reason:candReason.trim()});
-      onNotice('success','Calon PM berhasil diprovisikan. Kandidat harus menyelesaikan signup Neon Auth, lalu diaktifkan dan diberi role PM sebelum appointment.');
+      await post('/admin/pm-candidates/provision',{email:candEmail.trim().toLowerCase(),name:candName.trim(),reason:candReason.trim()});
+      onNotice('success','Akun PKE calon PM berhasil dibuat dengan role PM dan status pending Auth. Lanjutkan pembuatan identitas melalui Admin > Users; appointment tetap terkunci sampai identitas Neon Auth terhubung dan akun aktif.');
       setCandName('');setCandEmail('');setCandReason('');
       pmCandidates.refresh();
     }catch(e){onNotice('error',e instanceof Error?e.message:'Provisioning gagal.');}

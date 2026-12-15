@@ -26,7 +26,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain("demoRole");
     expect(app).toContain("authClient.signIn.manualTrial(demoRole)");
     expect(app).toContain("manual-trial-account-directory");
-    expect(app).toContain("Daftar username seluruh akun trial (42 persona)");
+    expect(app).toContain("Daftar username seluruh akun trial (43 persona)");
     expect(app).toContain("Password default:");
     expect(app).toContain("tidak diperlukan");
     expect(app).toContain("SIMULATION ONLY");

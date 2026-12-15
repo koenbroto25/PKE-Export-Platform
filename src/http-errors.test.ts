@@ -13,8 +13,8 @@ describe("safe HTTP error payloads", () => {
 
   it("normalizes every HTTP 500 response through the safe server-error payload", () => {
     const source = readFileSync(join(process.cwd(), "src", "index.ts"), "utf8");
-    const all500 = source.match(/\\.status\\(500\\)\\.json\\(/g) || [];
-    const safe500 = source.match(/\\.status\\(500\\)\\.json\\(internalServerErrorPayload\\(\\)\\)/g) || [];
+    const all500 = source.match(/\.status\(500\)\.json\(/g) || [];
+    const safe500 = source.match(/\.status\(500\)\.json\(internalServerErrorPayload\(\)\)/g) || [];
     expect(all500.length).toBeGreaterThan(0);
     expect(safe500.length).toBe(all500.length);
   });

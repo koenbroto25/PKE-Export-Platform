@@ -16,8 +16,8 @@ async function main() {
   if (!rawUrl) throw new Error("PKE_ACCEPTANCE_OWNER_DATABASE_URL is required.");
   if (process.env.VERCEL || process.env.VERCEL_ENV) throw new Error("Migration 143 acceptance runner is CI-only, never Vercel.");
   const url = new URL(rawUrl);
-  const host = url.hostname.replace(/-pooler(?=\\.)/, "");
-  const database = decodeURIComponent(url.pathname.replace(/^\\//, ""));
+  const host = url.hostname.replace(/-pooler(?=\.)/, "");
+  const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
   const role = decodeURIComponent(url.username);
   if (!["postgres:", "postgresql:"].includes(url.protocol) ||
       host !== EXPECTED_HOST ||

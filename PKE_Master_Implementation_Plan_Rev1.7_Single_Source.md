@@ -18755,3 +18755,32 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 4. Keep P5 blocked until authentic original migration 034/035 bytes are recovered.
 5. Keep Vercel deployment disabled/untouched until the owner explicitly requests a deployment window and release gates justify it.
 
+
+
+---
+
+### Rev3.68 — PM appointment role enforcement hardening (15 December 2026)
+
+**Finding — database function invariant gap**
+- Read-only inspection of Neon Production `pg_get_functiondef('public.pke_admin_appoint_pm(uuid,text)')` confirmed the function checked Platform Admin context, reason, active PKE user and non-null `neon_auth_user_id`, but did not independently require `users.role = 'pm'`.
+- The PM Governance UI already filtered production candidates to `candidate_state = 'ready_for_appointment'` and `role = 'pm'`. UI filtering alone is not an authorization/business invariant; a direct Admin API request could otherwise bypass the role filter.
+- This finding was not detected by the earlier source-contract suite. It is a separate correctness issue despite green CI at Rev3.67.
+
+**Code remediation**
+- Backend route `POST /api/v1/admin/pm-appointments` now selects the target user row `FOR UPDATE` within the request-scoped RLS transaction and requires role `pm`, `is_active = true`, and non-null `neon_auth_user_id` before invoking `pke_admin_appoint_pm`.
+- A failed eligibility check returns HTTP 409 / `PM_USER_NOT_READY`; no appointment function is called for an ineligible user.
+- The row lock keeps the eligibility check stable for the remainder of the same request transaction.
+- Code commit: `44e9cbeb42614217052aeb94daace5830828de0d`.
+- Regression contract added to `src/admin-user-lifecycle.contract.test.ts` to assert role, active, linked-identity checks and lock-before-function ordering. Test commit: `f32e9b4e058a970ab5a27f18a48060dd51261508`.
+
+**Production boundary / remaining database-level hardening**
+- No Production DDL/function replacement was performed. Owner approval is required before a new forward-only migration changes `pke_admin_appoint_pm` to enforce `role = 'pm'` inside the SECURITY DEFINER function itself.
+- Until that migration is approved and applied, the HTTP API path enforces the invariant, but direct SQL invocation by a Platform Admin-context runtime remains dependent on the existing function's weaker checks. Treat database-level role enforcement as an open hardening item; do not claim the DB function itself is fixed.
+- No Neon branch, synthetic user, appointment or business data was created.
+
+**CI status**
+- For exact source commit `f32e9b4e058a970ab5a27f18a48060dd51261508`, Unit Tests run `49518925544` (#5399) and Dependency Audit run `49518925485` (#3746) were in progress at this checkpoint. Record terminal results after completion; do not carry forward the prior SHA's PASS.
+- No Vercel deployment was performed.
+
+**Disposition:** API-layer PM role enforcement is implemented; exact-head CI is pending. Database-level appointment role enforcement remains **BLOCKED_OWNER_APPROVAL** for a forward-only migration.
+

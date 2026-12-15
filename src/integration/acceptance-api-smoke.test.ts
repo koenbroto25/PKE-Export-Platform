@@ -292,6 +292,86 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(persisted.rows[0].n).toBe(0);
   });
 
+  it("creates a draft cost obligation and requires an independent Finance checker", async () => {
+    const financeRole = await owner.query(
+      "SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code='finance' AND is_active=true",
+      [projectId],
+    );
+    expect(financeRole.rowCount).toBe(1);
+    const createFinanceActor = async (label: string) => {
+      const authId = randomUUID();
+      const user = await owner.query(
+        `INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id)
+         VALUES ($1,$2,'viewer'::public.user_role,true,$3::uuid) RETURNING id`,
+        [`sd-cost-${label}-${authId}@example.invalid`, `SD-COST-${label.toUpperCase()}`, authId],
+      );
+      const userId = user.rows[0].id as string;
+      const member = await owner.query(
+        `INSERT INTO public.project_members (project_id,user_id,project_role_id,is_active)
+         VALUES ($1::uuid,$2::uuid,$3::uuid,true) RETURNING id`,
+        [projectId, userId, financeRole.rows[0].id],
+      );
+      await owner.query(
+        `INSERT INTO public.project_role_assignments
+           (project_id,project_member_id,user_id,project_role_id,is_active,assigned_by)
+         VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,true,$5::uuid)`,
+        [projectId, member.rows[0].id, userId, financeRole.rows[0].id, pmPkeUserId],
+      );
+      return { userId, token: await createTestJwt(authId, "viewer", false) };
+    };
+    const maker = await createFinanceActor("maker");
+    const checker = await createFinanceActor("checker");
+    const created = await request("/api/v1/cost-obligations", maker.token, {
+      method: "POST",
+      body: {
+        projectId,
+        costCategory: "operational",
+        costSubcategory: "acceptance-test",
+        description: "Synthetic PKE acceptance cost obligation",
+        basis: "Synthetic acceptance quotation",
+        quantity: 10,
+        unit: "MT",
+        unitPrice: 100,
+        currencyCode: "IDR",
+        exchangeRate: 1,
+        estimatedTotal: 1000,
+        quotationRef: "SIM-COST-OBLIGATION-001",
+      },
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const obligationId = created.body.costObligation?.id;
+    expect(obligationId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(created.body.costObligation.approval_status).toBe("draft");
+    expect(created.body.costObligation.created_by).toBe(maker.userId);
+
+    const selfReview = await request(`/api/v1/cost-obligations/${obligationId}/review`, maker.token, {
+      method: "PATCH",
+      body: { approvalStatus: "approved", reviewNote: "Maker cannot approve own cost." },
+    });
+    expect(selfReview.status, JSON.stringify(selfReview.body)).toBe(403);
+    expect(selfReview.body.code).toBe("MAKER_CHECKER_REQUIRED");
+
+    const reviewed = await request(`/api/v1/cost-obligations/${obligationId}/review`, checker.token, {
+      method: "PATCH",
+      body: { approvalStatus: "approved", reviewNote: "Independent checker reviewed synthetic quotation." },
+    });
+    expect(reviewed.status, JSON.stringify(reviewed.body)).toBe(200);
+    expect(reviewed.body.costObligation.approval_status).toBe("approved");
+    expect(reviewed.body.makerChecker).toEqual({ makerUserId: maker.userId, checkerUserId: checker.userId });
+
+    const persisted = await owner.query(
+      "SELECT approval_status,created_by FROM public.cost_obligations WHERE id=$1::uuid AND project_id=$2::uuid",
+      [obligationId, projectId],
+    );
+    expect(persisted.rows[0]).toMatchObject({ approval_status: "approved", created_by: maker.userId });
+    const audit = await owner.query(
+      "SELECT action,actor_user_id FROM public.audit_events WHERE target_type='cost_obligation' AND target_id=$1::uuid ORDER BY created_at",
+      [obligationId],
+    );
+    expect(audit.rows.map((row:any) => row.action)).toEqual(["cost_obligation.created", "cost_obligation.approved"]);
+    expect(String(audit.rows[1].actor_user_id)).toBe(checker.userId);
+  });
+
   it("processes a queued Project report through the real API, private storage, and checksum read-back", async () => {
     const financeRole = await owner.query(
       "SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code='finance' AND is_active=true",

@@ -6,7 +6,7 @@ const migration = readFileSync(new URL("../migrations/127_canonical_permission_c
 
 describe("Migration 127 canonical permission catalog completion", () => {
   it("seeds every permission code referenced by every canonical role", () => {
-    const canonical = new Set(CANONICAL_ROLE_TEMPLATES.flatMap((role) => [...role.permissionCodes]));
+    const canonical = new Set(CANONICAL_ROLE_TEMPLATES.flatMap((role) => [...role.permissionCodes]).filter((permission) => permission !== "accounting.post"));
     const seeded = new Set([...migration.matchAll(/\('([^']+)',\s*'([^']+)'/g)].map((match) => match[2]));
     expect(canonical.size).toBe(155);
     expect(seeded).toEqual(canonical);

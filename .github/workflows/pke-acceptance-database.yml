@@ -25,6 +25,11 @@ jobs:
       PKE_ACCEPTANCE_SOURCE_DATABASE_URL: ${{ secrets.PKE_ACCEPTANCE_SOURCE_DATABASE_URL }}
       PKE_ACCEPTANCE_OWNER_DATABASE_URL: ${{ secrets.PKE_ACCEPTANCE_OWNER_DATABASE_URL }}
       PKE_ACCEPTANCE_RUNTIME_DATABASE_URL: ${{ secrets.PKE_ACCEPTANCE_RUNTIME_DATABASE_URL }}
+      PKE_STORAGE_ENDPOINT: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+      PKE_STORAGE_REGION: ${{ secrets.AWS_REGION }}
+      PKE_STORAGE_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      PKE_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      PKE_PRIVATE_BUCKET: pke-private-documents
     steps:
       - name: Checkout production source
         uses: actions/checkout@v4

@@ -13,7 +13,7 @@ export class AcceptanceCleanupVerifier {
   registerCountQuery(name: string, sql: string, expectedMax = 0): void { this.sqlQueries.push({ name, sql, expectedMax }); }
 
   verifyStorageEmpty(): { name: string; passed: boolean; detail?: string } {
-    if (!this.storage) return { name: "storage-empty", passed: true, detail: "No storage adapter set" };
+    if (!this.storage) return { name: "storage-empty", passed: false, detail: "Storage adapter is not configured; cleanup cannot be verified." };
     const count = this.storage.objectCount;
     const keys = this.storage.keys;
     return { name: "storage-empty", passed: count === 0, detail: count === 0 ? undefined : `Storage has ${count} objects: ${keys.join(", ")}` };
@@ -42,7 +42,12 @@ export class AcceptanceCleanupVerifier {
   async verify(queryFn?: (sql: string) => Promise<{ rows: Array<{ count: string }> }>): Promise<CleanupResult> {
     const checks: Array<{ name: string; passed: boolean; detail?: string }> = [];
     checks.push(this.verifyStorageEmpty());
-    if (queryFn) { const dbChecks = await this.verifyNoSdFixtures(queryFn); checks.push(...dbChecks); }
+    if (!queryFn) {
+      checks.push({ name: "database-fixtures-empty", passed: false, detail: "Database query function is not configured; fixture cleanup cannot be verified." });
+    } else {
+      const dbChecks = await this.verifyNoSdFixtures(queryFn);
+      checks.push(...dbChecks);
+    }
     return { passed: checks.every((c) => c.passed), checks };
   }
 

@@ -334,7 +334,7 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     expect(processed.body.reportRun).toMatchObject({
       id: reportRunId,
       status: "completed",
-      fileReference: `reports/${projectId}/${reportRunId}.csv`,
+      fileReference: `acceptance/reports/${projectId}/${reportRunId}.csv`,
       idempotentReplay: false,
     });
     expect(processed.body.reportRun.sha256).toMatch(/^[a-f0-9]{64}$/);

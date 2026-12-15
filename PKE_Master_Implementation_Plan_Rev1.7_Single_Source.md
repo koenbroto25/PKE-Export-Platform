@@ -19248,3 +19248,62 @@ A source review of `src/integration/acceptance-api-smoke.test.ts` and `scripts/t
 
 ### CI snapshot
 On exact PR head `9caf8e891da801bcce7415cc457311154a135785`, Dependency Audit run #3804 (`49557894524`) completed SUCCESS. Unit Tests run #5458 (`49557894566`) was still IN_PROGRESS at the time this revision was recorded; its latest observed steps through loopback Manual Trial acceptance had passed, while the real Neon private-storage PUT/HEAD/GET checksum round-trip step was still running. This is not a full exact-head CI pass until the workflow completes.
+
+
+---
+
+## Rev3.84 — Independent Neon Production security re-audit and exact-head CI confirmation (15 December 2026)
+
+### Scope and safety
+- Auditor rechecked the canonical Production target using read-only Neon catalog/configuration queries: project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr` (`production`), database `neondb`.
+- No DDL/DML, fixture writes, migration, grant/policy/function changes, Auth configuration change, storage object mutation, branch creation, merge, or Vercel deployment was performed.
+- This entry supersedes the earlier approximate non-FORCE table count where it conflicts with the exact 15 December catalog result. Historical entries are retained as historical records.
+
+### Corrected live RLS inventory
+- Public schema: 184 base tables; 182 have RLS enabled; 91 have FORCE RLS; **91 have RLS enabled but not FORCE**; exactly 2 have RLS disabled.
+- RLS-disabled tables:
+  - `pke_project_role_permission_allowlist`: runtime role `app_runtime_secure` has SELECT only.
+  - `pke_project_role_policy`: no table privilege for `app_runtime_secure`.
+  - Neither table has an RLS policy. These facts require code-path/global-scope review; they do not alone prove an exploitable access path.
+- Of the 91 RLS-enabled/non-FORCE tables, 89 have one or more policies and 2 have none: `migration_history` and `notification_deliveries`.
+- No reviewed policy on the non-FORCE inventory targets PostgreSQL role `public`; policy role targeting is `app_runtime_secure`.
+- Column inventory across the 91 non-FORCE tables: 47 have a `project_id` column, 7 have child-resource foreign-key columns (e.g. shipment/journal/workflow/truck-trip/tracking-event IDs), and 21 have user/actor/recipient scope columns. These groups overlap.
+- A lexical policy-expression heuristic found explicit project-context tokens in 50/91 tables. Ten additional tables have scope-bearing columns but rely on policy/helper structure without those literal tokens; 29 appear to be global/catalog/system candidates; two have no policies. These are prioritization categories, not security verdicts.
+- Selected helper-based policies were inspected. `pke_has_journal_entry_permission`, `pke_has_shipment_permission`, `pke_has_tracking_event_permission`, `pke_has_truck_trip_permission`, and `pke_has_workflow_permission` are SECURITY DEFINER functions with fixed `search_path=pg_catalog, public`; each resolves the parent row's `project_id` before calling `pke_has_project_permission`. `pke_current_user_id` reads transaction-local `app.current_user_id`. `app_runtime_secure` is neither SUPERUSER nor BYPASSRLS.
+- `notification_deliveries` has RLS enabled, no policy, and runtime CRUD grants. Runtime access is therefore subject to default-deny RLS. Trace the worker identity and recipient/project authorization before proposing a narrow policy; do not add an unrestricted worker policy.
+- Branch record reports `protected=false`. This is a governance hardening item; no branch setting was changed.
+
+### Neon Auth, storage and migration ledger
+- Neon Auth email/password is enabled; OTP verification is required; public signup is disabled. Live counts: 1 Auth user, 5 sessions, 0 verification records.
+- Auth webhook is enabled for `user.created` only; `user.before_create` is absent. Configuration inspection does not prove OTP/email/webhook lifecycle.
+- Neon Object Storage is enabled in `ap-southeast-1`; private bucket `pke-private-documents` exists. Exact-head CI includes a successful PUT/HEAD/GET checksum round-trip, but that does not prove full P6 report-worker lifecycle/project isolation.
+- Migration ledger: 96 rows total; 80 applied and 16 baselined. Latest applied migration is 133. Migration 132 SHA-256: `556f83b211df62e93f14bdc7b0ee3a6bd87bb4e72612114c1c9894d71528cabf`. Migration 133 SHA-256: `e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2`.
+- No Migration 143 row exists; Migration 143 remains NOT APPLIED. Migrations 034 and 035 are recorded as applied in Production with their historical hashes, but this does not establish byte-identical recovery of the original source files in Git.
+
+### Exact-head CI confirmation
+- Commit: `fb604fa14fcc0a33e5c537189f3e1dca73f50d67`.
+- Unit Tests #5459, run `49558584102`: SUCCESS.
+- Dependency Audit #3805, run `49558584193`: SUCCESS.
+- Unit job completed the acceptance-harness syntax guard (without DB connection), backend artifact, offline security/unit tests, P22 export lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, migration/release guards, backend build/typecheck, Docker build, frontend typecheck/build, loopback browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency audit job completed root and frontend production dependency audit steps.
+- CI success is exact-head source/build/test evidence; it does not close P1/P3/P6 stateful business acceptance or P2 OTP/webhook lifecycle.
+
+### Phase disposition — independent audit
+- P0: exact-head CI PASS.
+- P1 Shipment stateful DB/API/RLS acceptance: BLOCKED pending safe transaction-bound harness and real DB acceptance.
+- P2 Neon Auth OTP/webhook lifecycle: INTERACTIVE-BLOCKED; signup remains disabled.
+- P3 Finance maker-checker stateful DB/API/RLS acceptance: BLOCKED pending safe harness.
+- P5 Migration 034/035 original source byte provenance: unresolved at repository level; Production ledger records applied hashes.
+- P6 report-worker lifecycle/project authorization: BLOCKED pending full acceptance; storage checksum round-trip is only partial evidence.
+- Migration 143: PREPARED / NOT APPLIED; exact source/checksum review and separate explicit Production approval required.
+- Migrations 146/147: UAT-only; not approved/applied to Production.
+- P7/P8: RELEASE HOLD.
+
+### Next independent audit work
+1. Complete the semantic table-by-table review of all 91 non-FORCE tables, prioritizing scope-bearing tables whose predicates delegate to SECURITY DEFINER helpers, then global catalog/system tables.
+2. Trace `notification_deliveries` worker access end-to-end and document the intended runtime principal, recipient/project boundary, and safe policy requirement.
+3. Inspect all relevant function ACLs and call paths before proposing least-privilege changes; no autonomous GRANT/REVOKE or function replacement.
+4. Continue P1/P3/P6 only after the acceptance harness proves every API query shares the same rollback-bound connection and all external side effects are stubbed.
+5. Keep Auth, migration 143, Production branch protection, merge, and deployment unchanged until their specific approval gates are satisfied.
+
+**Status:** Production remained read-only. This is an independent audit/documentation correction, not a claim that the blocked phases are complete.

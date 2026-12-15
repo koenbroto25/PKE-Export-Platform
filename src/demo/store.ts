@@ -63,8 +63,8 @@ function deterministicSeed(): StoredState {
     const code = template.code as DemoRole;
     users[code] = { id: uid("USER", index + 2), email: `${code}@demo.pke.local`, name: template.label, role: code, isActive: true, ...(code==="buyer"?{buyerId:"DEMO-BUYER-0001"}:{}), ...(code==="supplier"?{supplierId:"DEMO-SUPPLIER-0001"}:{}),  };
   });
-  users.pm_secondary = { id: "DEMO-USER-0041", email: "pm.secondary@demo.pke.local", name: "Project Manager — Persona 2", role: "pm", isActive: true };
-  users.warehouse = { id: "DEMO-USER-0042", email: "warehouse.legacy@demo.pke.local", name: "Warehouse Legacy Alias", role: "warehouse_manager", isActive: true };
+  users.pm_secondary = { id: uid("USER", CANONICAL_ROLE_TEMPLATES.length + 2), email: "pm.secondary@demo.pke.local", name: "Project Manager — Persona 2", role: "pm", isActive: true };
+  users.warehouse = { id: uid("USER", CANONICAL_ROLE_TEMPLATES.length + 3), email: "warehouse.legacy@demo.pke.local", name: "Warehouse Legacy Alias", role: "warehouse_manager", isActive: true };
   const buyers = [{ id: "DEMO-BUYER-0001", name: "Demo Buyer Co", code: "DEMOBUY", country_code: "CN", is_active: true, created_at: seededAt, updated_at: seededAt }];
   const suppliers = [{ id: "DEMO-SUPPLIER-0001", name: "Demo PKE Supplier Co", code: "DEMOSUP", country_code: "ID", is_active: true, created_at: seededAt, updated_at: seededAt }];
   const contracts = [{ id: "DEMO-CONTRACT-0001", buyer_id: buyers[0].id, code: "DEMO-CTR-001", name: "Demo Export Contract", start_date: seededAt, end_date: null, is_active: true, created_at: seededAt, updated_at: seededAt }];

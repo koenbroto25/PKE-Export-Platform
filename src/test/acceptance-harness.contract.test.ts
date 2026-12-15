@@ -251,6 +251,22 @@ describe("Phase A: Acceptance Harness Infrastructure", () => {
       expect(userCheck!.detail).toContain("3 rows");
     });
 
+
+    it("fails closed when storage adapter is missing", async () => {
+      const verifier = new AcceptanceCleanupVerifier();
+      const result = await verifier.verify(async () => ({ rows: [{ count: "0" }] }));
+      expect(result.passed).toBe(false);
+      expect(result.checks.find((check) => check.name === "storage-empty")?.detail).toMatch(/not configured/);
+    });
+
+    it("fails closed when database cleanup query is missing", async () => {
+      const verifier = new AcceptanceCleanupVerifier();
+      verifier.setStorage(new MockStorageAdapter());
+      const result = await verifier.verify();
+      expect(result.passed).toBe(false);
+      expect(result.checks.find((check) => check.name === "database-fixtures-empty")?.detail).toMatch(/not configured/);
+    });
+
     it("full verify returns aggregated result", async () => {
       const storage = new MockStorageAdapter();
       const verifier = new AcceptanceCleanupVerifier();

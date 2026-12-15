@@ -18299,3 +18299,72 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - Vercel current-SHA Preview: OPEN.
 - Vercel Production: HOLD.
 - Release remains **NOT PRODUCTION READY — HOLD**.
+
+---
+
+### Rev3.57 — Audit commit shipment, source history migrations, and release-order reconciliation (15 December 2026)
+
+**Scope and source-of-truth**
+- This revision supersedes the previous roadmap-only checkpoint by anchoring the audit to the observed repository state on 15 December 2026.
+- Observed `main` HEAD at audit time: `5756e67f16b4d1a3db88b0a368ac7bc15969f31b`, commit message `docs(pke): record Finance UI integration and Vercel gate Rev3.56`.
+- Shipment source commit: `cf0c994935e12d8aaf08ede1d39c9f75478592c1`. It is an ancestor checkpoint, not the current `main` HEAD. The commit changes `frontend/src/P17WorkflowActions.tsx` only.
+- No branch was created. No database schema/data was changed. No Vercel deployment or promotion was performed.
+
+**Corrected CI evidence for shipment commit**
+- Unit Tests run ID `49434044046`, event `push`, head SHA exactly `cf0c994935e12d8aaf08ede1d39c9f75478592c1`: COMPLETED / SUCCESS. Job `unit` ID `152166289760` succeeded.
+- Dependency Audit Evidence run ID `49434043998`, event `push`, the same exact head SHA: COMPLETED / SUCCESS. Job `audit` ID `152166289044` succeeded.
+- Unit job step evidence includes acceptance harness syntax checks, emitted backend artifact checks, offline security/unit test suite, P22 backtest, P23 operational UX matrix, P19 assurance contracts, migration package/ledger checks and migration dry-run, backend build/typecheck, Docker image build, frontend typecheck/build, loopback Playwright Manual Trial browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip. All reported substantive steps are SUCCESS.
+- Dependency audit job completed root and frontend production dependency audits and uploaded audit evidence.
+- Therefore, the earlier Rev3.51 claim that commit `cf0c9949` lacked exact-SHA CI evidence is superseded and incorrect. CI for that commit is verified PASS.
+- Separate isolated acceptance #214 run `49388241383` also completed SUCCESS, but its head SHA was `6df8c63669556b909c9a21633da72affb2ce6151`, not `cf0c9949`. It must not be presented as commit-bound evidence for the shipment change. Its cleanup of `pke_acceptance` remains separately reported; this audit did not repeat the database cleanup verification.
+
+**Shipment form review — implementation evidence versus runtime acceptance**
+- The shipment UI in `frontend/src/P17WorkflowActions.tsx` is shown only when `platformAdmin || permissions.includes("shipping.create")`.
+- The submit handler validates a non-empty shipment code, positive quantity and unit, then POSTs to `/projects/:projectId/shipments`. Optional voyage, contract reference, planned departure and planned arrival fields are passed when supplied.
+- The handler sets the returned `result.id` into the shared `shipmentId` state only when the response has an `id`; the nomination form uses this state. This is evidence of intended automatic ID handoff in the client code.
+- The current form does not visibly provide a stable idempotency key in the shipment request body. The UI disables submit while the shared request is busy, but that alone does not prevent replay after a timeout/retry or duplicate submission across tabs. A backend idempotency/unique business-key guarantee must be verified.
+- The inspected code alone does not establish server-side permission enforcement, successful database persistence, project-scope denial, or duplicate replay behavior.
+- Shipment E2E remains OPEN until dedicated API/browser tests prove: authorized creation and persistence in the permitted isolated harness; returned ID auto-population; nomination association; missing permission denial; cross-Project denial; validation failures; duplicate idempotent replay; conflicting replay; and no synthetic business writes to Production `neondb`.
+
+**Migration provenance 029–035 — per-file correction**
+- Direct listing of the current `main` `migrations/` directory shows authentic tracked files:
+  - `033_candidate_truck_trip_gps_and_fk_indexes.sql` (Git blob `2e28c49e510b094268eaad572915c135f1bfabf3`).
+  - `034_regulatory_document_engine.sql` (Git blob `1d6e697d7c94a8ea6dcf34b9acceae62bc2c7b34`).
+- Files `029`, `030`, `031`, `032`, and `035` were not present in the current directory listing. Their absence from current `main` is not proof that they are unrecoverable; the Git object/history search remains required.
+- Do not describe all seven files as missing. Do not classify any migration as unrecoverable until commits/tags/branches still available in Git history and authoritative archived manifests/backups have been checked.
+- Do not rewrite, reconstruct-and-relabel, renumber, or replay migrations. Any reconciliation must be forward-only, separately reviewed, checksummed and owner-approved before any Production action.
+
+**Release-order reconciliation**
+- Keep the owner-approved P0–P8 sequence as the active release plan. The sequence is an audit/work order, not a declaration that all gates can be closed from repository access alone:
+  - P0 current-head integrity and commit-bound CI evidence.
+  - P1 shipment create/idempotency/permission/project-scope/nomination acceptance.
+  - P2 Admin Auth lifecycle and protected-route verification.
+  - P3 Finance posting rules plus completion/approved scope of cost-obligation and profitability APIs/UI.
+  - P4 BA-05 route-level safe error contract; reconcile the historical count of 28 with the later observed scan of 30 inline HTTP 500 responses.
+  - P5 migration provenance 029–035 and legacy Finance migration checksum reconciliation.
+  - P6 report render/storage worker with artifact/checksum persistence and safe state transitions.
+  - P7 current-SHA Preview deployment and smoke test.
+  - P8 Production deployment only after P0–P7 pass or a specific owner-approved exception.
+- The report pipeline must be present consistently in the blocker table and execution ledger. A run-completion pipeline is not done merely because an acceptance test or queue creation passes.
+
+**Current release matrix at Rev3.57**
+| Gate | Status | Evidence / next closure condition |
+|---|---|---|
+| P0 — `main` / commit integrity | PARTIAL PASS | HEAD observed at `5756e67f16b4d1a3db88b0a368ac7bc15969f31b`; `cf0c9949` exact-SHA Unit Tests and Dependency Audit PASS. Inspect/test any code commits after `cf0c9949` separately. |
+| P1 — Shipment end-to-end | OPEN | UI code and exact-SHA CI PASS; actual API persistence, idempotency, permission, cross-Project denial and nomination link require dedicated acceptance. |
+| P2 — Admin Auth | OPEN / INTERACTIVE | Auth config was read-only verified in Rev3.53; live pre-provisioned identity + OTP + session + role + protected route + logout still needs interactive acceptance. |
+| P3 — Finance | PARTIAL | Cost-obligation and stored profitability read APIs + contract test recorded code/CI PASS in Rev3.54–3.55; frontend integration OPEN in Rev3.56. Journal posting rules and full obligation lifecycle remain open. |
+| P4 — BA-05 | OPEN | Re-inventory route-specific error responses; reconcile prior 28-route claim against 30 inline HTTP 500 sites observed in Rev3.52. |
+| P5 — Migration 029–035 provenance | OPEN / PARTIAL RECOVERY | Files 033/034 found in current Git tree; 029–032/035 absent from current directory and require history/archive recovery. Also reconcile Finance migration 009/014 source hashes to immutable manifests. |
+| P6 — Report render/storage worker | OPEN / BLOCKER | Queued/processing/completed/failed pipeline needs actual worker, private artifact, checksum, durable metadata/audit and retry/recovery evidence. |
+| P7 — Vercel Preview current SHA | OPEN | Current observed `main` SHA must be deployed to Preview through an authorized write-capable Vercel action; verify source SHA and smoke-test application. |
+| P8 — Vercel Production | HOLD | No promotion until prior gates and release controls are reviewed; deployment status must never be inferred from Preview READY. |
+
+**Execution constraints**
+- Work only on `main`; no new branch, no force push, no unrelated repository and no duplicated roadmap.
+- The roadmap is updated before further marathon code work. Every subsequent coherent change must be followed by targeted tests and ledger update in this file.
+- Neon Production project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr`, database `neondb` remains read-only for this work. No migration replay, schema modification, synthetic business data, test account provisioning, or cleanup against Production.
+- Use only explicitly authorized, isolated acceptance mechanisms for writes. The existence of the earlier `pke_acceptance` harness does not authorize new database provisioning or any change to the runtime system of record without owner-approved safeguards.
+- Do not claim Vercel deploy/promote occurred. The currently available Vercel connection in the prior audit was reported as read-only; a write-capable deployment action must be positively discovered and authorized before P7/P8.
+
+**Disposition:** PARTIALLY READY — RELEASE HOLD. Commit `cf0c9949` has verified CI success; shipment E2E, Auth interaction, Finance completion, BA-05, migration history recovery, report worker and current-SHA Vercel verification remain open. The most recent `main` HEAD is a later roadmap-only commit at the time of this audit. No Production mutation or deployment has been performed.

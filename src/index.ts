@@ -154,14 +154,15 @@ let runtimeStartupFailure: RuntimeStartupFailure | null = null;
  * remain unchanged; this hook is deliberately unavailable in every other mode.
  */
 export function configureAcceptanceDependencies(dependencies: {
-  pool: Pick<Pool, "query" | "connect">;
+  pool: unknown;
   storage: unknown;
 }): void {
   if (process.env.NODE_ENV !== "test" || manualTrialMode.enabled) {
     throw new Error("Acceptance dependency injection is available only in NODE_ENV=test outside Manual Trial mode.");
   }
-  if (!dependencies?.pool || typeof dependencies.pool.query !== "function" ||
-      typeof dependencies.pool.connect !== "function" || !dependencies.storage) {
+  const candidatePool = dependencies?.pool as { query?: unknown; connect?: unknown } | undefined;
+  if (!candidatePool || typeof candidatePool.query !== "function" ||
+      typeof candidatePool.connect !== "function" || !dependencies.storage) {
     throw new Error("Acceptance dependencies require both a query/connect pool and a storage adapter.");
   }
   pool = dependencies.pool as Pool;

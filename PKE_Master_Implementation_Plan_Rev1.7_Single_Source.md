@@ -18721,3 +18721,37 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 - No Vercel deployment was performed. No Neon branch was created. Existing release gates P1/P2/P3/P5/P6/P7/P8 retain their previously recorded status; Production release remains HOLD.
 
 **Disposition:** PM Candidate Registry implementation is integrated and database function access checks pass, but acceptance is **NOT FULL PASS** until run(s) for commit `b5d11a2` complete successfully, including browser acceptance. Do not carry forward the failed run as a pass.
+
+
+---
+
+### Rev3.67 — Exact-head CI closure for PM Candidate Registry integration (15 December 2026)
+
+**Final exact-head CI evidence**
+- Source/fix commit: `b5d11a2393c3505cbe7c8aa6037eeb0ac4fb2cc5`.
+- Unit Tests run **#5395**, run ID `49517792168`: **SUCCESS**; job `unit` ID `152448940569`. All 40 substantive steps succeeded, including backend tests/build/typecheck, Docker build, frontend typecheck/build, Playwright/Chromium installation, loopback Manual Trial browser acceptance, and Neon private storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence run **#3742**, run ID `49517792116`: **SUCCESS**.
+- The documentation-only follow-up commit `4bb43e40fb65494bde54d35b9077f888576ea220` also received exact-head CI:
+  - Unit Tests run **#5396**, run ID `49517876017`, job `unit` ID `152449230129`: **SUCCESS**, all 40 substantive steps succeeded.
+  - Dependency Audit Evidence run **#3743**, run ID `49517875975`: **SUCCESS**.
+- This closes P0 exact-head CI for the PM Candidate Registry integration checkpoint. The earlier failure on `b87956b5` was isolated to apt-based Playwright dependency installation (Microsoft package feed HTTP 403); Chromium-only installation fixed it and the actual browser acceptance then passed. Retain the failed run as historical evidence, not as current status.
+
+**PM Candidate Registry acceptance**
+- Migration 132 is applied and verified on canonical Neon Production; no new Neon branch, schema migration, synthetic candidate or business-data write was performed during this CI closure.
+- Backend PM candidate API and frontend PM Governance integration are present. Positive Platform Admin-context function invocation succeeded with 0 candidates; non-admin invocation failed closed.
+- Candidate registry integration now has successful exact-head CI, frontend/backend builds, and loopback Manual Trial browser acceptance.
+- This does **not** prove an actual candidate lifecycle with a real provisioned PM account, OTP/Auth linking, activation and appointment. No Production user was provisioned. Live account lifecycle remains a separate acceptance requirement.
+
+**Updated disposition**
+- P0 — exact-head CI: **PASS** for `b5d11a2` and documentation checkpoint `4bb43e4`.
+- PM Candidate Registry code/integration: **IMPLEMENTED + CI PASS**; real candidate lifecycle remains **BLOCKED_INTERACTIVE / no real candidate account available**.
+- P1 shipment isolated DB/API acceptance, P2 Admin Auth interactive lifecycle, P3 Finance acceptance/policy, P5 original migration 034/035 provenance, P6 report worker isolated acceptance, and P7 current Preview smoke test retain their prior status. P8 Production remains **HOLD**.
+- No Vercel deployment/promotion was performed. Neon Production was not mutated in this checkpoint.
+
+**Next execution order**
+1. Continue read-only source/schema/auth review for PM candidate lifecycle and verify no route/UI state can offer a candidate before verified Auth linkage and active PM role.
+2. Continue P1/P3/P6 closure only where the authorized test harness does not create Neon branches or violate Production-only controls. If the existing isolated acceptance workflow requires an alternate branch/database or synthetic Production writes, do not dispatch it; record the exact constraint and use static/contract coverage until an owner-approved compliant harness exists.
+3. Keep P2 live OTP/session validation explicitly interactive; do not provision a Production user or weaken Auth.
+4. Keep P5 blocked until authentic original migration 034/035 bytes are recovered.
+5. Keep Vercel deployment disabled/untouched until the owner explicitly requests a deployment window and release gates justify it.
+

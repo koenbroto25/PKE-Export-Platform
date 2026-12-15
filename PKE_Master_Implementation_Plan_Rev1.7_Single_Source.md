@@ -19148,3 +19148,34 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 
 **Safety record**
 - No Production schema/data writes, migrations, database creation, Neon branch creation, Auth provider/configuration changes, PR merge, or Vercel deployment were performed during this checkpoint.
+
+
+---
+
+### Rev3.80 — exact-head CI #5455/#3801 verified; acceptance blockers retained (15 December 2026)
+
+**Exact-head CI — independently rechecked**
+- PR #28 head: `f33e0f22c53237833e4a19acd65cbd1c727bbfea`.
+- Unit Tests #5455, run ID `49555392617`: **SUCCESS** on the exact head.
+- Dependency Audit Evidence #3801, run ID `49555392637`: **SUCCESS** on the exact same head.
+- These results supersede the Rev3.79 checkpoint (head `eecce298d9a7848083f2f3219e7b4c62074bfb4c`, runs #5454/#3800). P0 source reconciliation and exact-head CI remain **PASS**.
+- No stateful acceptance suite was run by these workflows; no database/API lifecycle gate is promoted by CI alone.
+
+**Unchanged acceptance and release blockers**
+- P1 Shipment DB/API lifecycle: **BLOCKED** — the canonical Production branch inventory lists only `neondb`; the runner requires `pke_acceptance`. Do not redirect synthetic fixtures to Production `neondb`.
+- P2 Neon Auth OTP lifecycle: **INTERACTIVE-BLOCKED** — signup remains disabled pending signed `user.before_create` and `user.created` webhook configuration plus authorized real-mailbox acceptance.
+- P3 Finance maker-checker/API/RLS acceptance: **BLOCKED** — no approved isolated acceptance target.
+- P5 migration provenance: **BLOCKED** — authentic original bytes for Migration 034 and 035 remain unrecovered; 029–033 are recovered and immutable.
+- P6 report lifecycle/private artifact DB acceptance: **BLOCKED** — no approved isolated acceptance target.
+- Migration 143: **PREPARED / NOT APPLIED**. It requires explicit owner approval of its exact SHA-256 and an approved safe target; no Production DDL was performed.
+- P7/P8: **HOLD**. No merge to `main`, Production migration/write, Neon database/branch creation, Auth provider change, or Vercel deployment is authorized by this checkpoint.
+
+**Single-database acceptance design decision required**
+The standing owner policy requires one Neon project, one branch, and one database (`neondb`), while stateful acceptance runners currently require a separate `pke_acceptance` database. These constraints conflict. Do not silently relax runner identity checks or write synthetic fixtures into business Production. A compliant acceptance design and explicit owner decision are required before P1/P3/P6 can execute.
+
+**Next actions**
+1. Keep source-only remediation and CI work on this PR branch.
+2. Obtain an owner-approved acceptance strategy compatible with the permanent Neon topology.
+3. Complete P2 provider configuration with an authorized mailbox and recover authoritative Migration 034/035 source provenance.
+4. Re-run stateful acceptance only after the target and authorization are verified.
+5. Keep release HOLD until all gates have independent evidence and deployment boundary is explicitly reviewed.

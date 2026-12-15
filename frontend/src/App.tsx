@@ -1565,6 +1565,7 @@ function FinancePage({ projectId, activeUser, onNotice }: { projectId: string; a
       canCreateFinance={canCreateFinance}
       canUpdateFinance={canManageGlobalReference || projectPermissions.includes('finance.update')}
       activeUser={activeUser}
+      onNotice={onNotice}
     />
   </>;
 }
@@ -3298,6 +3299,7 @@ function FinanceReadinessPanel({ projectId, canCreateFinance, canUpdateFinance, 
   canCreateFinance: boolean;
   canUpdateFinance: boolean;
   activeUser?: AnyRecord;
+  onNotice: (kind: 'success' | 'error' | 'info', text: string) => void;
 }) {
   const obligations = useLoad<{ costObligations?: AnyRecord[] }>(
     () => projectId ? get(`/cost-obligations?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ costObligations: [] }),

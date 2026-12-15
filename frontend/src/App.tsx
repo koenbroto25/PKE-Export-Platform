@@ -1634,7 +1634,7 @@ function JournalEntriesPage({ projectId, activeUser, onNotice }: { projectId: st
   const projectAccess = useLoad<{ permissions?: string[] }>(() => projectId ? get(`/projects/${encodeURIComponent(projectId)}/my-permissions`) : Promise.resolve({ permissions: [] }), [projectId]);
   const projectPermissions = projectAccess.data?.permissions || [];
   const canCreateJournal = activeUser?.platformAdmin === true || projectPermissions.includes('accounting.create');
-  const canPostJournal = activeUser?.platformAdmin === true || projectPermissions.includes('accounting.update');
+  const canPostJournal = activeUser?.platformAdmin === true || projectPermissions.includes('accounting.post');
   const entries = useLoad<{ journalEntries?: AnyRecord[] }>(() => projectId ? get(`/journal-entries?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ journalEntries: [] }), [projectId]);
   const accounts = useLoad<{ accounts?: AnyRecord[] }>(() => get('/chart-of-accounts'), []);
   const [formOpen, setFormOpen] = useState(false);

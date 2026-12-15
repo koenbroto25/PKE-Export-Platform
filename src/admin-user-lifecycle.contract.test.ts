@@ -10,8 +10,8 @@ const BACKEND_AUTH = readFileSync(join(__dirname, "./auth.ts"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
 const PM_APPOINTMENT_ROLE_GUARD_133 = readFileSync(join(__dirname, "../migrations/133_pm_appointment_role_guard.sql"), "utf8");
 const PM_APPOINTMENT_ROLE_GUARD_133_SHA256 = "e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2";
-const PM_CANDIDATE_PROVISION_142 = readFileSync(join(__dirname, "../migrations/142_pm_candidate_provisioning.sql"), "utf8");
-const PM_CANDIDATE_PROVISION_142_SHA256 = "a1f233845022ef04ad40977c6db93bd964e8cb5882c62d67b228983a3f26d201";
+const PM_CANDIDATE_PROVISION_143 = readFileSync(join(__dirname, "../migrations/143_pm_candidate_provisioning.sql"), "utf8");
+const PM_CANDIDATE_PROVISION_143_SHA256 = "a1f233845022ef04ad40977c6db93bd964e8cb5882c62d67b228983a3f26d201";
 const FIRST_ADMIN_BOOTSTRAP_140 = readFileSync(join(__dirname, "../migrations/140_uat_first_admin_uses_pke_role_authority.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_141 = readFileSync(join(__dirname, "../migrations/141_uat_bind_first_admin_bootstrap_to_neon_session.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_137 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
@@ -367,13 +367,13 @@ describe("Admin-managed global user lifecycle contract", () => {
 
 
   it("provisions PM candidates with the PM role instead of the generic viewer role", () => {
-    expect(crypto.createHash("sha256").update(PM_CANDIDATE_PROVISION_142).digest("hex")).toBe(PM_CANDIDATE_PROVISION_142_SHA256);
-    expect(PM_CANDIDATE_PROVISION_142).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_provision_pm_candidate");
-    expect(PM_CANDIDATE_PROVISION_142).toContain("VALUES (v_email, v_name, 'pm', NULL, false");
-    expect(PM_CANDIDATE_PROVISION_142).toContain("public.pke_is_platform_admin()");
-    expect(PM_CANDIDATE_PROVISION_142).toContain("REVOKE ALL ON FUNCTION public.pke_admin_provision_pm_candidate(text, text, text) FROM PUBLIC");
-    expect(PM_CANDIDATE_PROVISION_142).toContain("GRANT EXECUTE ON FUNCTION public.pke_admin_provision_pm_candidate(text, text, text) TO app_runtime_secure");
-    expect(PM_CANDIDATE_PROVISION_142).not.toMatch(/CREATE TABLE|DROP TABLE|TRUNCATE/i);
+    expect(crypto.createHash("sha256").update(PM_CANDIDATE_PROVISION_143).digest("hex")).toBe(PM_CANDIDATE_PROVISION_143_SHA256);
+    expect(PM_CANDIDATE_PROVISION_143).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_provision_pm_candidate");
+    expect(PM_CANDIDATE_PROVISION_143).toContain("VALUES (v_email, v_name, 'pm', NULL, false");
+    expect(PM_CANDIDATE_PROVISION_143).toContain("public.pke_is_platform_admin()");
+    expect(PM_CANDIDATE_PROVISION_143).toContain("REVOKE ALL ON FUNCTION public.pke_admin_provision_pm_candidate(text, text, text) FROM PUBLIC");
+    expect(PM_CANDIDATE_PROVISION_143).toContain("GRANT EXECUTE ON FUNCTION public.pke_admin_provision_pm_candidate(text, text, text) TO app_runtime_secure");
+    expect(PM_CANDIDATE_PROVISION_143).not.toMatch(/CREATE TABLE|DROP TABLE|TRUNCATE/i);
     const route = routeBlock('app.post("/api/v1/admin/pm-candidates/provision"', 1900);
     expect(route).toContain("requireAuth, requireAdmin");
     expect(route).toContain("pke_admin_provision_pm_candidate");

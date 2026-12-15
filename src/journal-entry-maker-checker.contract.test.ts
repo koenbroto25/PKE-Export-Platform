@@ -17,7 +17,7 @@ describe("journal posting maker-checker contract", () => {
   });
 
   it("validates draft state, active accounts, and balanced double-entry before posting", () => {
-    expect(postRoute).toContain('requireProjectPermission(req, res, entryRows[0].project_id, "accounting.update")');
+    expect(postRoute).toContain('requireProjectPermission(req, res, entryRows[0].project_id, "accounting.post")');
     expect(postRoute).toContain('entryRows[0].status !== "draft"');
     expect(postRoute).toContain("lines.length === 0");
     expect(postRoute).toContain("invalidAccounts.length > 0");

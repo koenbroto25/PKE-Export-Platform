@@ -19,7 +19,7 @@ describe("P36 tracking-event API idempotency and maker-checker review", () => {
     expect(captureRoute).toContain("SAVEPOINT tracking_event_capture");
     expect(captureRoute).toContain("tracking_events_trip_idempotency_unique");
     expect(captureRoute).toContain("ROLLBACK TO SAVEPOINT tracking_event_capture");
-    expect(captureRoute).toContain("TRACKING_EVENT_READBACK_FAILED");
+    expect(captureRoute).toContain("internalServerErrorPayload()");
     expect(captureRoute).toContain("self-referential SELECT RLS policy to INSERT ... ON CONFLICT");
   });
 

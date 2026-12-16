@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.33 — Manual Trial Buyer/Supplier portal entry and role tests
+# Master Implementation Plan Rev4.34 — Buyer Trial Admin continuity assertion correction
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.33 (16 December 2026 — Buyer/Supplier simulation entry corrected; Finance and Warehouse UX aligned; exact-head regression pending)  
+**Revision:** 4.34 (16 December 2026 — Buyer Trial page and close verified; Admin source-tab assertion corrected; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20610,3 +20610,15 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Commits: `9220e8cc4a4583bdea0ede19e8b67e181d1e548d`, `c1b3a344257552329fc190824992ec9d6841bc2d`, `d335f2d33aff51aedd5bfe5d59694679c860eac5`, `94b8306cd121dfcce88b720d7a69aeb03cc6c6a4`, `943d5ee0837361df7559f4ec66e366f421926d5c`, `14c24cb04aaf39a7ab28ffca2e6e012da7a648c5`.
 - The earlier offline suite failed because the source contract still asserted the previous Buyer guard expression. That assertion was updated in `94b8306`; the exact-head Unit Tests run must confirm the updated test passes.
 - Buyer destination diagnostics are included in the browser harness; the exact-head browser run must still confirm the isolated Buyer page, Buyer banner, project content, close behavior, and Admin session continuity.
+
+
+---
+
+## Rev4.34 — Buyer Trial browser acceptance assertion correction (16 December 2026)
+
+- Diagnostic Browser Acceptance on commit `94b8306` confirmed the separate Buyer tab passed the following steps: popup/context page observed, Buyer Project Overview rendered, Buyer simulation banner appeared, Demo PKE Export Project rendered, and the Buyer tab closed.
+- The remaining failure was the test's post-close assertion: it incorrectly waited for the Buyer heading on `trainerPage`, a different tab that was still on its own workspace. The actual Admin source tab is `platformAdminPage`.
+- Corrected the harness to verify the Admin source tab still shows the Buyer Portal after the separate Buyer tab closes, then navigate that same Admin session back to the dashboard and assert the role dashboard renders before the mobile layout check.
+- Added source contract assertions for the correct source tab and the Admin dashboard return.
+- Commits: `1c970cb02ea59f762be70284908e72f2e1512e4b`, `e6be7f3cbe25cdba5ba8807cf8e3678b7f3e4fe3`.
+- This is a test-harness correction based on observed successful Buyer Trial behavior; the full browser workflow must still pass through PM mobile layout, Admin PM appointment/Project assignment, Buyer flow, and private object storage checksum verification.

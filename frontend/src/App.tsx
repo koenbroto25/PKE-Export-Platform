@@ -2537,7 +2537,7 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
     </div>
     {tasks.loading ? <Loading /> : tasks.error ? <ErrorState message={tasks.error} retry={tasks.refresh} /> : rows.length === 0
       ? <EmptyState title="Belum ada tugas" desc="Tugas yang ditugaskan kepada role atau akun Anda akan muncul di sini." />
-      : <div className="dashboard-grid">{rows.map(task => { const taskReason = actionReasons[task.id] || ""; return <Card key={task.id}>
+      : <div className="dashboard-grid">{rows.map(task => { const taskReason = actionReasons[task.id] || ""; return <Card key={task.id} className="work-queue-task-card">
         <div className="notification-head"><strong>{task.title}</strong><StatusPill value={task.priority} /></div>
         <p>{task.description || "Tidak ada deskripsi tambahan."}</p>
         <div className="service-list">

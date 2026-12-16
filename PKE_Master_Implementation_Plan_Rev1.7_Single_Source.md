@@ -20310,3 +20310,30 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 3. Review Contracts, Finance, Compliance, partner portals, and report workspaces for nested review/input panels.
 4. Inspect the Regulatory assessment review flow for an ordered reviewer experience; do not change reviewer eligibility or decision semantics.
 5. Perform 390px mobile browser acceptance for icon dashboards and nested disclosures.
+
+
+---
+
+## Rev4.20 — Browser acceptance persona correction and navigation audit (16 December 2026)
+
+### Browser acceptance diagnosis
+- Exact-head Unit Tests for Rev4.19 reached the loopback Manual Trial browser acceptance step; backend contracts, migration release checks, backend build/typecheck and frontend dependency install/typecheck/build completed before that step.
+- Browser acceptance failed while locating the Buyer Portal link from the Trainer browser session.
+- Root cause: the harness comment and expected persona were inconsistent. Buyer Portal is intentionally exposed only to an identity with `buyerPortalEnabled` or a Manual Trial Admin/Platform Admin identity; Trainer is not a substitute for that authority.
+- Corrected the harness to open the Buyer Portal from the already-authenticated Platform Admin session, leaving the Trainer session untouched. No permission logic was weakened and no application access rule was changed.
+- Fix commit: `0964ecbae352a9c84d59eddfd62bd9fc8ed10675`.
+
+### Navigation audit
+- Authenticated workspace shell in `frontend/src/App.tsx` provides global icon-only Back and Home controls in the top bar (Back uses browser history; Home routes to the dashboard root).
+- Individual Project detail/edit/roles/members/configuration pages also retain contextual Back actions.
+- Some page components do not render their own Back/Home controls because they are rendered inside the authenticated shell. Avoid duplicating these controls inside each workspace.
+- Remaining validation: verify browser-history fallback on direct-entry routes, mobile topbar visibility/tap target, and keyboard focus/accessible names.
+
+### CI
+- Rev4.19 exact-head Dependency Audit passed (run `49777429432`).
+- Rev4.19 Unit Tests failed only at loopback browser acceptance while attempting to locate Buyer Portal from the wrong persona (run `49777429590`).
+- Exact-head validation for fix commit `0964ecbae352a9c84d59eddfd62bd9fc8ed10675` must be checked after its workflows start and complete. Do not mark browser acceptance or Neon object-storage checksum as passed until the run proves both.
+
+### Guardrails
+- Test harness and documentation only in this correction. No app permissions, role mapping, API contract, database schema, RLS, Neon Production data, or deployment changed.
+- Continue using `main` only. Do not deploy to Vercel without explicit approval.

@@ -8840,12 +8840,12 @@ app.post("/api/v1/admin/pm-appointments", requireAuth, requireAdmin, async (req:
     // req.db is the request-scoped transaction client; FOR UPDATE keeps this
     // eligibility check stable until the SECURITY DEFINER appointment function returns.
     const {rows:eligibleRows}=await req.db.query(
-      "SELECT role::text AS role,is_active,neon_auth_user_id FROM public.users WHERE id=$1::uuid FOR UPDATE",
+      "SELECT is_active,neon_auth_user_id FROM public.users WHERE id=$1::uuid FOR UPDATE",
       [userId],
     );
     const eligible=eligibleRows[0];
-    if(!eligible || eligible.role!=="pm" || eligible.is_active!==true || !eligible.neon_auth_user_id) {
-      return res.status(409).json({error:"PM must have the PM role, an active PKE account, and a linked Neon Auth identity.",code:"PM_USER_NOT_READY"});
+    if(!eligible || eligible.is_active!==true || !eligible.neon_auth_user_id) {
+      return res.status(409).json({error:"A PM appointment requires an active global user account linked to Neon Auth. Project roles are assigned separately.",code:"PM_USER_NOT_READY"});
     }
     const {rows}=await req.db.query("SELECT * FROM public.pke_admin_appoint_pm($1::uuid,$2::text)",[userId,reason]);
     return res.status(201).json({appointment:rows[0]});

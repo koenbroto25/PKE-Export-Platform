@@ -262,7 +262,7 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
     { label: 'Dokumen', to: '/compliance', page: 'compliance', icon: FileCheck2 },
     { label: 'Keuangan', to: '/finance', page: 'finance', icon: Wallet },
     { label: 'Laporan', to: '/reports', page: 'reports', icon: ChartNoAxesCombined },
-  ].filter(item => item.action === 'guide' || hasPageAccess(item.page, activeUser as WorkspaceAccessUser));
+  ].filter(item => item.action === 'guide' || (typeof item.page === 'string' && hasPageAccess(item.page, activeUser as WorkspaceAccessUser)));
   const adminProjects: RecordData[] = Array.isArray((data.adminPortfolio as RecordData | undefined)?.projects)
     ? (data.adminPortfolio as RecordData).projects : [];
   const adminProjectStatus = adminProjects.every(project => typeof project.status === 'string' && project.status.trim())

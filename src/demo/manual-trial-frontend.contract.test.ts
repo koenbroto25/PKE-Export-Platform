@@ -192,7 +192,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(permissions).toContain("user.manualTrialMode === true && (user.role === 'buyer' || user.isAdmin === true || user.platformAdmin === true)");
     expect(permissions).toContain("if (pageKey === 'supplier' && user.manualTrialMode === true && user.role === 'supplier') return true;");
     expect(browser).toContain('await platformAdminPage.locator(".profile-meta").getByText("Platform Admin",{exact:true}).waitFor({state:"visible",timeout:30000});');
-    expect(browser).toContain("navState="+JSON.stringify(navState));
+    expect(browser).toContain('navState="+JSON.stringify(navState)');
 
     expect(permissions).toContain("if (pageKey === 'transporter') return ['dispatch.view','record_truck_trips','verify_checkpoints','warehouse.view','warehouse.receipt.create'].some(permission => permissions.has(permission));");
   });

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './styles.css';
+import './work-oriented-ux.css';
 
 // Vercel SSO-protected persistent-Auth UAT Preview cannot serve the manifest
 // cross-origin. Add it dynamically only on non-UAT targets.

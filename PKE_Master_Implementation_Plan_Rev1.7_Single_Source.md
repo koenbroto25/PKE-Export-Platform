@@ -19981,3 +19981,20 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 2. Validate source/destination project state, PM/admin authority, destination role and assignee eligibility, linked domain records, lifecycle state, idempotency, transactional rollback, notifications, and RLS.
 3. Add acceptance tests for allowed/blocked transfers, replay, duplicate requests, rollback, audit completeness, and visibility in both Projects.
 4. Only then expose a Transfer/Handover action. Do not apply a new Production migration until its exact SQL/checksum is reviewed and separately approved.
+
+
+## Rev4.07 — Work-Oriented UX simplification layer (16 December 2026)
+
+### Scope implemented
+- Added an additive work-oriented-ux.css layer after the existing design system import. No route, role gate, API contract, data model, task lifecycle, or permission behavior is changed.
+- Tightened workspace hierarchy: compact navigation groups, clearer active/focus states, reduced sidebar/topbar/page whitespace, consistent panel and metric density, and stronger form/table readability.
+- Standardized visual rhythm across Admin People & Work, Admin Control Center, PM Project 360, and role dashboards while preserving existing component structures.
+- Improved responsive breakpoints for tablet and mobile, including compact topbar behavior, two-column metric layouts, and single-column workspaces on narrow screens.
+- Added visible keyboard focus treatment and reduced-motion handling.
+- This is a presentation-only UX pass. It does not implement task reassignment or cross-project handover, and does not claim that missing data is zero or verified.
+
+### Validation and release gates
+- Run exact-head Unit Tests and Dependency Audit Evidence workflows.
+- Confirm frontend TypeScript check and production build; browser acceptance remains authoritative for role-specific navigation and responsive layouts.
+- Vercel deployment is attempted only after CI succeeds, using the existing linked pke-export-platform project and the main commit. Deployment target is staging/preview for manual review, not Production promotion.
+- No Neon Production migration or write is part of this UX pass.

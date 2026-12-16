@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowRight, CheckCircle2, Clock3, Database, Info, ShieldAlert } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, ChevronDown, Clock3, Database, Info, ShieldAlert } from 'lucide-react';
 
 export type UXState = 'available' | 'partial' | 'stale' | 'unavailable' | 'blocked' | 'unknown';
 
@@ -47,4 +47,40 @@ export function UXConflict({ title = 'Data berubah', detail = 'Data perlu dimuat
 
 export function UXActionLink({ to, label }: { to: string; label: string }) {
   return <Link className="ux-action-link" to={to}>{label}<ArrowRight size={15}/></Link>;
+}
+
+
+/** Progressive disclosure: keep dense review and input sections closed until requested. */
+export function UXDisclosure({ title, subtitle, badge, icon, defaultOpen = false, children, className = '' }: {
+  title: string;
+  subtitle?: string;
+  badge?: React.ReactNode;
+  icon?: React.ReactNode;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return <details className={`ux-disclosure ${className}`} open={defaultOpen}>
+    <summary className="ux-disclosure__summary">
+      <span className="ux-disclosure__icon">{icon || <Info size={18}/>}</span>
+      <span className="ux-disclosure__copy"><strong>{title}</strong>{subtitle && <small>{subtitle}</small>}</span>
+      {badge && <span className="ux-disclosure__badge">{badge}</span>}
+      <ChevronDown className="ux-disclosure__chevron" size={17}/>
+    </summary>
+    <div className="ux-disclosure__body">{children}</div>
+  </details>;
+}
+
+/** Numbered review/input card for ordered checklists and multi-step workflows. */
+export function UXStepCard({ step, title, description, status = 'pending', children }: {
+  step: number | string;
+  title: string;
+  description?: string;
+  status?: 'pending' | 'active' | 'complete' | 'blocked';
+  children?: React.ReactNode;
+}) {
+  return <article className={`ux-step-card ux-step-card--${status}`}>
+    <div className="ux-step-card__number">{status === 'complete' ? <CheckCircle2 size={17}/> : step}</div>
+    <div className="ux-step-card__content"><strong>{title}</strong>{description && <small>{description}</small>}{children && <div className="ux-step-card__body">{children}</div>}</div>
+  </article>;
 }

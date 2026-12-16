@@ -54,7 +54,7 @@ describe("P66 visual management dashboard contract", () => {
   });
 
   it("keeps CI on main and retires the alternate Neon UAT branch runner", () => {
-    expect(unitWorkflow).toContain("branches:\\n      - main");
+    expect(unitWorkflow).toContain("branches:\n      - main");
     expect(unitWorkflow).not.toContain("br-ancient-sun-b34xn9ko");
     expect(retiredUatRunner).toContain("fail-closed");
     expect(retiredUatRunner).not.toContain("br-ancient-sun-b34xn9ko");

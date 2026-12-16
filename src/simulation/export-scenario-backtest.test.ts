@@ -56,11 +56,11 @@ describe("PKE simulated export backtest catalog",()=>{
  });
  it("Admin Control Center surfaces unique exception records with reason and work-queue action",()=>{
   expect(ADMIN_CONTROL_SOURCE).toContain("uniqueExceptions");
-  expect(ADMIN_CONTROL_SOURCE).toContain("Actionable task exceptions");
-  expect(ADMIN_CONTROL_SOURCE).toContain("Review task");
-  expect(ADMIN_CONTROL_SOURCE).toContain("Overdue");
-  expect(ADMIN_CONTROL_SOURCE).toContain("Blocked");
-  expect(ADMIN_CONTROL_SOURCE).toContain("Unassigned");
+  expect(ADMIN_CONTROL_SOURCE).toContain("Perlu tindakan");
+  expect(ADMIN_CONTROL_SOURCE).toContain("Tinjau →");
+  expect(ADMIN_CONTROL_SOURCE).toContain("Terlambat");
+  expect(ADMIN_CONTROL_SOURCE).toContain("Terhambat");
+  expect(ADMIN_CONTROL_SOURCE).toContain("Belum ada PIC");
  });
  it("catalog outcomes agree with expected outcomes and no non-ready case is reported ready",()=>{
   for(const s of EXPORT_SIMULATION_SCENARIOS){const actual=evaluateScenario(s);expect(actual,s.id+" "+s.title).toBe(s.expectedOutcome);if(s.expectedOutcome!=="ready")expect(actual).not.toBe("ready");}

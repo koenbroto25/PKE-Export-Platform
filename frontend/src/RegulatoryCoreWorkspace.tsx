@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { get, post, patch } from "./api";
 import { hasProjectPermission } from "./role-permissions";
+import { UXDisclosure } from "./UXFoundation";
 
 type AnyRecord=Record<string,any>;
 type Props={projectId:string;activeUser?:AnyRecord;onNotice:(kind:"success"|"error"|"info",text:string)=>void};
@@ -102,8 +103,7 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
   };
   return <section className="regulatory-core-workspace">
     <div className="page-section-heading"><div><span className="eyebrow">P18 · REGULATORY CORE</span><h2>Registri regulasi & kontrol kepatuhan</h2><p>Registri sumber, versi aturan, katalog dokumen, review independen, dan riwayat assessment. RAG dan chatbot tidak termasuk dalam workspace ini.</p></div><button className="secondary-button" onClick={()=>void refresh()} disabled={loading}>{loading?"Memuat…":"Refresh"}</button></div>
-    {canSourceView&&<section className="card">
-      <h3>Regulatory Source Registry</h3><p className="muted">Sumber baru selalu berstatus pending. Verifikasi memerlukan reviewer yang berbeda dari pembuat.</p>
+    {canSourceView&&<UXDisclosure title="Regulatory Source Registry" subtitle="Sumber resmi, status verifikasi, dan review independen."><p className="muted">Sumber baru selalu berstatus pending. Verifikasi memerlukan reviewer yang berbeda dari pembuat.</p>
       {canSourceManage&&<form className="form-grid" onSubmit={submitSource}>
         <label>Source ID<input required value={sourceForm.sourceId} onChange={e=>setSourceForm(v=>({...v,sourceId:e.target.value}))}/></label>
         <label>Judul resmi<input required value={sourceForm.title} onChange={e=>setSourceForm(v=>({...v,title:e.target.value}))}/></label>
@@ -115,9 +115,8 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
         <div className="form-actions"><button className="primary-button" disabled={busy}>Tambah sumber sebagai draft</button></div>
       </form>}
       <div className="activity-list">{sources.map(s=><div className="activity-item" key={s.id}><div className="activity-copy"><strong>{s.title}</strong><span>{s.sourceId} · {s.issuingAuthority} · {s.jurisdiction}</span><small>{s.verificationStatus} · {s.officialUrl||"URL belum tersedia"}</small></div>{canSourceManage&&["pending","reviewed"].includes(s.verificationStatus)&&<button className="secondary-button" disabled={busy||s.createdBy===activeUser?.id} onClick={()=>void reviewSource(s)}>Verify (independent)</button>}</div>)}{!sources.length&&<p className="muted">Belum ada sumber yang dapat ditampilkan.</p>}</div>
-    </section>}
-    {canRuleView&&<section className="card">
-      <h3>Regulatory Rules & Version Lifecycle</h3>{versionTarget&&<p className="muted">Membuat versi baru untuk rule {versionTarget}. Versi efektif saat ini tetap berlaku sampai versi baru diaktifkan.</p>}
+    </UXDisclosure>}
+    {canRuleView&&<UXDisclosure title="Regulatory Rules & Version Lifecycle" subtitle="Aturan kepatuhan, versi efektif, dan persetujuan perubahan.">{versionTarget&&<p className="muted">Membuat versi baru untuk rule {versionTarget}. Versi efektif saat ini tetap berlaku sampai versi baru diaktifkan.</p>}
       {canRuleManage&&<form className="form-grid" onSubmit={submitRule}>
         <label>Rule code<input required value={ruleForm.ruleCode} onChange={e=>setRuleForm(v=>({...v,ruleCode:e.target.value}))}/></label>
         <label>Judul<input required value={ruleForm.title} onChange={e=>setRuleForm(v=>({...v,title:e.target.value}))}/></label>
@@ -132,9 +131,8 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
         <div className="form-actions"><button className="primary-button" disabled={busy}>Create draft rule version</button></div>
       </form>}
       {canRuleManage&&<label>Alasan penolakan versi rule<input value={ruleReviewReason} onChange={e=>setRuleReviewReason(e.target.value)}/></label>}<div className="activity-list">{rules.map(r=><div className="activity-item" key={r.id}><div className="activity-copy"><strong>{r.rule_code} · {r.title}</strong><span>{r.jurisdiction} · {r.subject_type} · {r.status}</span><small>v{r.version_number||"—"} · {r.version_status||"no active version"} · Source: {r.source_id||"—"}</small></div>{canRuleManage&&r.version_id&&<div className="form-actions"><button className="secondary-button" disabled={busy||r.version_status!=="draft"} onClick={()=>void transitionRule(r.version_id,"submit-review")}>Submit review</button><button className="secondary-button" disabled={busy||r.version_status!=="under_review"||r.version_created_by===activeUser?.id} onClick={()=>void transitionRule(r.version_id,"approve")}>Approve</button><button className="secondary-button" disabled={busy||r.version_status!=="under_review"||r.version_created_by===activeUser?.id} onClick={()=>void transitionRule(r.version_id,"reject")}>Reject</button><button className="secondary-button" disabled={busy||r.version_status!=="approved"} onClick={()=>void transitionRule(r.version_id,"activate")}>Activate</button></div>}{canRuleManage&&<button className="secondary-button" disabled={busy} onClick={()=>{setVersionTarget(r.id);setRuleForm(v=>({...v,ruleCode:r.rule_code,title:r.title,jurisdiction:r.jurisdiction,subjectType:r.subject_type,sourceId:"",outcome:r.outcome||"require",summary:r.rule_summary||""}));}}>New version</button>}</div>)}{!rules.length&&<p className="muted">Belum ada rule yang dapat ditampilkan.</p>}</div>
-    </section>}
-    {canDocView&&<section className="card">
-      <h3>Export Document Catalog & Country Requirements</h3>
+    </UXDisclosure>}
+    {canDocView&&<UXDisclosure title="Export Document Catalog & Country Requirements" subtitle="Jenis dokumen dan persyaratan negara tujuan.">
       {canManageDocumentTypes&&<form className="form-grid" onSubmit={submitDocType}>
         <label>Document code<input required value={docForm.documentCode} onChange={e=>setDocForm(v=>({...v,documentCode:e.target.value.toUpperCase()}))}/></label>
         <label>Nama dokumen<input required value={docForm.documentName} onChange={e=>setDocForm(v=>({...v,documentName:e.target.value}))}/></label>
@@ -155,10 +153,10 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
       </form>}
       <div className="activity-list">{countryReqs.map(r=><div className="activity-item" key={r.id}><div className="activity-copy"><strong>{r.country_code} · {r.document_code} · {r.document_name}</strong><span>{r.status} / {r.verification_status} · v{r.version_no}</span><small>Source: {r.source_id||"—"} · berlaku {String(r.effective_from||"").slice(0,10)}</small></div>{canDocManage&&["pending","reviewed"].includes(r.verification_status)&&<button className="secondary-button" disabled={busy||r.created_by===activeUser?.id||!r.regulatory_source_id} onClick={()=>void reviewCountryRequirement(r.id)}>Verify (independent)</button>}{canAddProjectRequirement&&r.status==="active"&&r.verification_status==="verified"&&<button className="secondary-button" disabled={busy} onClick={()=>void addCountryRequirement(r.id)}>Add to active Project</button>}</div>)}{!countryReqs.length&&<p className="muted">Belum ada country requirement.</p>}</div>
       <p className="muted">{docTypes.length} document types · {countryReqs.length} country requirements</p>
-    </section>}
-    {canSourceView&&<section className="card"><h3>Regulatory Audit Trail</h3><div className="activity-list">{auditEvents.map(a=><div className="activity-item" key={a.id}><div className="activity-copy"><strong>{a.action} · {a.target_type}</strong><span>{a.reason}</span><small>{a.actor_user_id} · {new Date(a.occurred_at).toLocaleString()}</small></div></div>)}{!auditEvents.length&&<p className="muted">Belum ada aktivitas Regulatory Core.</p>}</div></section>}
-    {canAssess&&<section className="card"><h3>Riwayat Regulatory Assessment</h3><div className="activity-list">{assessments.map(a=><div className="activity-item" key={a.id}><div className="activity-copy"><strong>{a.destination_country||"—"} · {a.overall_status}</strong><span>Shipment {a.shipment_id} · {String(a.assessment_date).slice(0,10)}</span><small>Failed: {a.failed_count} · Pending: {a.pending_count} · Assessed by: {a.assessed_by}</small></div><button className="secondary-button" onClick={()=>void openAssessment(a.id)}>Detail / review</button></div>)}{!assessments.length&&<p className="muted">Belum ada assessment untuk Project aktif.</p>}</div>
+    </UXDisclosure>}
+    {canSourceView&&<UXDisclosure title="Regulatory Audit Trail" subtitle="Riwayat perubahan dan tindakan yang tercatat."><div className="activity-list">{auditEvents.map(a=><div className="activity-item" key={a.id}><div className="activity-copy"><strong>{a.action} · {a.target_type}</strong><span>{a.reason}</span><small>{a.actor_user_id} · {new Date(a.occurred_at).toLocaleString()}</small></div></div>)}{!auditEvents.length&&<p className="muted">Belum ada aktivitas Regulatory Core.</p>}</div></UXDisclosure>}
+    {canAssess&&<UXDisclosure title="Riwayat Regulatory Assessment" subtitle="Hasil pemeriksaan regulasi untuk Project aktif."><div className="activity-list">{assessments.map(a=><div className="activity-item" key={a.id}><div className="activity-copy"><strong>{a.destination_country||"—"} · {a.overall_status}</strong><span>Shipment {a.shipment_id} · {String(a.assessment_date).slice(0,10)}</span><small>Failed: {a.failed_count} · Pending: {a.pending_count} · Assessed by: {a.assessed_by}</small></div><button className="secondary-button" onClick={()=>void openAssessment(a.id)}>Detail / review</button></div>)}{!assessments.length&&<p className="muted">Belum ada assessment untuk Project aktif.</p>}</div>
       {assessmentDetail?.assessment&&<div className="assessment-review"><h4>Assessment detail · {assessmentDetail.assessment.overall_status}</h4><p className="muted">Assessment maker: {assessmentDetail.assessment.assessed_by}. Maker tidak boleh menjadi reviewer.</p><label>Alasan review<input value={reviewReason} onChange={e=>setReviewReason(e.target.value)} /></label>{(assessmentDetail.results||[]).map((r:AnyRecord)=><div className="activity-item" key={r.id}><div className="activity-copy"><strong>{r.rule_code} · v{r.version_number} · {r.result_status}</strong><span>{r.reason_code}: {r.reason}</span><small>Source: {r.source_id} · {r.source_title} · {r.official_url}</small></div>{["pending","manual_review"].includes(r.result_status)&&<div className="form-actions"><button className="secondary-button" disabled={busy||assessmentDetail.assessment.assessed_by===activeUser?.id} onClick={()=>void reviewAssessment(r.id,"pass")}>Mark pass</button><button className="secondary-button" disabled={busy||assessmentDetail.assessment.assessed_by===activeUser?.id} onClick={()=>void reviewAssessment(r.id,"fail")}>Mark fail</button><button className="secondary-button" disabled={busy||assessmentDetail.assessment.assessed_by===activeUser?.id} onClick={()=>void reviewAssessment(r.id,"not_applicable")}>Not applicable</button></div>}</div>)}</div>}
-    </section>}
+    </UXDisclosure>}
   </section>;
 }

@@ -140,7 +140,7 @@ try{
  await platformAdminPage.getByRole("link",{name:/Buyer Portal/}).click();
  await platformAdminPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
  // The app clears window.opener for isolation; observe the new page at context level.
- const buyerTrialPagePromise=browser.contexts()[0].waitForEvent("page",{timeout:30000});
+ const buyerTrialPagePromise=platformAdminPage.context().waitForEvent("page",{timeout:30000});
  await platformAdminPage.getByRole("button",{name:"Simulasikan sebagai Buyer"}).click();
  const buyerTrialPage=await buyerTrialPagePromise;
  await buyerTrialPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:30000});

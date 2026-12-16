@@ -19517,3 +19517,107 @@ Earlier Unit Tests #5489/#5490 reported TS2352 at `src/index.ts` for the validat
 
 ### Safety
 No Neon Production DDL/DML, migration, fixture, Auth, ACL, role, policy, or object-storage mutation was performed by this Phase B work. No Neon branch/database was created, no Vercel deployment or deployment-setting change was made, and PR #28 remains open/unmerged.
+
+
+## Rev3.96 — Global User Registry, project-scoped role assignment, and PM workspace acceptance (16 December 2026)
+
+### Owner-approved architecture decision
+
+The platform uses one **Global User Registry**. A person is provisioned once by Platform Admin and receives one stable global user identity, independent of project count and project role. Account creation must not be coupled to PM candidacy, a single project, or one role.
+
+- Platform Admin owns global identity lifecycle: create/provision user, reconcile Neon Auth identity, activate/deactivate global account, and manage global PM appointment.
+- A user may participate in zero, one, or many projects using the same global `user_id`.
+- Project membership and role assignments are separate from global identity. PMs may add an existing registry user to a project and assign only project-scoped roles allowed by their effective permissions and role-delegation policy.
+- A global account is not automatically a PM. Global PM appointment is an explicit Platform Admin governance action, separate from project membership.
+- PM cannot create duplicate global identities, edit global identity credentials/status, appoint a global PM, or grant Platform Admin/global privileges.
+- Global account deactivation blocks access platform-wide. Project membership deactivation/revocation affects only that project and must not disable the global account or other project memberships.
+- Every identity, membership, role, delegation, appointment, and revocation mutation must be attributable, reasoned where required, timestamped, and auditable.
+- Backend authorization and Neon RLS are authoritative. Frontend visibility is not an authorization boundary.
+
+### Canonical lifecycle
+
+1. Platform Admin creates a global user once in User Management.
+2. Provisioning creates/reconciles the PKE user record and Neon Auth identity idempotently; the signed Auth webhook links the identities. Account activation occurs only after the link is verified.
+3. Platform Admin may explicitly appoint an eligible active, linked user as a global PM. This grants PM project-creation/portfolio capabilities but does not create a second identity.
+4. PM selects an existing Global User Registry entry when adding a participant to a project, creates project membership, and assigns one or more permitted project roles.
+5. PM monitors assigned projects, work, milestones, shipment/operational progress, documents/compliance, risks/blockers, and outstanding approvals through the PM workspace.
+6. Project role/membership changes remain scoped to the PM's authorized projects; global account changes remain Platform Admin-only.
+
+### Data and API invariants
+
+- Preserve the existing canonical user identity table and stable user primary key; do not create a parallel PM-only account registry.
+- Preserve/normalize separate project membership, project role assignment, and global PM appointment records. Reuse existing canonical tables and migrations after schema inspection; do not create duplicate tables if equivalents already exist.
+- Enforce uniqueness/reconciliation for normalized email and Neon Auth identity; provisioning retries must be idempotent and must not create duplicate user or Auth records.
+- Membership and role assignment writes must verify project scope, actor authority, target user's active global state, role delegability, expiry, and revocation state.
+- PM must never assign platform-admin or other global roles through project role endpoints.
+- Project switching must not leak another project's users, roles, documents, metrics, or work items.
+- Avoid destructive schema changes and do not mutate Neon Production as part of this implementation checkpoint.
+
+### Required UX
+
+**Platform Admin — Global User Management**
+- One global user directory and one account creation/provisioning path for all non-admin user types.
+- Search/filter by name/email, global account state, Neon Auth linkage, and project memberships.
+- View identity/linkage state and project participation without creating duplicate identities.
+- Explicit global PM appointment and appointment history; PM candidacy is a status/eligibility, not a separate account.
+- Clear pending-auth, linked, active, inactive, and provisioning-failed states with safe retry/reconciliation behavior.
+
+**PM — Project Team & Access**
+- Search/select users from the global directory; do not offer a second account-creation path to PM.
+- Add an existing user to an authorized project and assign permitted project roles.
+- View current and historical membership/role assignments, expiry, actor, and audit history.
+- Edit/revoke only assignments within the PM's authorized project scope.
+- Explain when a user is globally inactive, unlinked, already a member, or not eligible for a requested role.
+
+**PM — Project Governance & Monitoring Workspace**
+- Portfolio overview: assigned project count, active/on-hold/completed projects, target vs actual volume, and project health.
+- Per-project progress: milestones, work-item completion/overdue, contract/buyer basis, shipment/trip status, inventory/PKS readiness, and key operational dates.
+- Control tower: open blockers, risks, pending approvals, late actions, and compliance/document gaps with severity, owner, due date, and next action.
+- Commercial/operational visibility: quantities, delivery progress, contract program status, and relevant receivables/cost indicators only where source data and permissions support them.
+- Activity and audit feed: recent changes, role/membership changes, approvals, and operational events with timestamps and actors.
+- Drill-through to the relevant project workspace and filtered task/work queues.
+- Data freshness, loading, empty, partial, and error states must be explicit. Missing/unverified source data must render as unavailable, never as zero or a fabricated healthy status.
+- All metrics and lists must be derived from the PM's authorized portfolio and selected project context, not platform-wide data.
+
+### Audit findings against main source inspected 16 December 2026
+
+- `frontend/src/App.tsx` currently has a generic `DashboardPage` that loads a platform portfolio report only for Platform Admin; non-admin users receive an empty portfolio object. It renders generic metrics from visible project rows and permission-gated project data. This is not yet a dedicated PM portfolio/control-tower dashboard.
+- `ProjectsPage` has a PM portfolio path through `GET /pm/portfolio`, a global appointment check through `GET /pm/appointment/me`, and PM project creation. The Admin page also contains a PM-specific candidate provisioning path (`POST /admin/pm-candidates/provision`) that creates a pending PKE candidate and then requires a separate Admin > Users provisioning step. This is a split onboarding path and must be consolidated into the one global user provisioning flow.
+- The Global PM Appointment dropdown is filtered to ready candidates with PM role and excludes active appointments. This explains why an Admin-created user may not appear unless candidate state, role, Neon Auth linkage, and active state all agree.
+- `AccessPage` has a separate Platform Admin account provisioning flow using `POST /admin/users/provision` followed by Neon Auth admin user creation and webhook-link verification. This is currently the canonical general account-creation surface to consolidate around; inspect backend idempotency and role assignment before changing it.
+- Sidebar navigation exposes generic Ringkasan, Proyek, Tugas Saya, Laporan, and role/access pages, but no clearly dedicated PM Control Tower entry was identified in the inspected navigation list.
+- These source observations are a frontend/source audit only. Do not claim backend/RLS/Neon acceptance until corresponding routes, policies, tests, and runtime evidence have been inspected and exercised.
+
+### Implementation sequence and acceptance gates
+
+**G0 — Document and source baseline**
+- This Rev3.96 decision is the governing specification.
+- Work only on `main` per owner instruction; no auxiliary implementation branches.
+- Inspect current schema, API routes, permissions, RLS policies, and tests before editing. Preserve migration history and verify checksums before any migration operation.
+
+**G1 — Consolidate Global User Registry**
+- Replace PM-only candidate provisioning with a reference to the same global user provisioning lifecycle; no duplicate PKE user/Auth identity.
+- Make provisioning idempotent across retries and partial webhook failures. Expose explicit reconciliation state and safe retry.
+- PM appointment selects eligible active, linked global users and grants no duplicate identity.
+- Acceptance: one user can be appointed PM and later hold project roles across multiple projects without a second account; duplicate email/Auth link attempts fail safely.
+
+**G2 — Project membership and role delegation**
+- PM can find existing global users and add them to authorized projects.
+- Enforce role-delegation allowlist, scope, active global identity, expiry, and audit metadata in backend and RLS.
+- Acceptance: PM A cannot inspect/change Project B; PM cannot grant global/admin privileges; membership revoke does not deactivate global account or other memberships.
+
+**G3 — PM workspace and monitoring**
+- Build a dedicated PM Control Tower / PM Dashboard with portfolio KPIs, per-project health, progress, overdue work, risks/blockers, approvals, compliance/document status, operational/shipment monitoring, activity feed, freshness, and drill-through.
+- Every metric must be sourced, permission-filtered, and explicit about missing data. Do not infer or fabricate health/zero values.
+- Acceptance: PM sees only appointed/assigned portfolio; project switching and drill-through preserve scope; dashboard metrics reconcile with underlying API records and report freshness.
+
+**G4 — Verification**
+- Add backend authorization, provisioning idempotency, cross-project isolation, project-role delegation, and UI/API contract tests.
+- Run exact-head Unit Tests, Dependency Audit, backend/frontend typecheck and production builds, release/migration guards, and applicable browser/API acceptance.
+- Do not claim PASS from earlier commits; report exact commit and exact workflow run.
+- No Production DB mutation, migration, fixture seeding, Auth mutation, storage mutation, or Vercel production deployment without separate explicit approval.
+
+### Status at Rev3.96
+- Specification recorded in the canonical master plan.
+- Frontend source audit identifies the split PM-candidate provisioning flow and absence of a dedicated PM monitoring dashboard.
+- Implementation, backend/RLS audit, PM dashboard acceptance, and exact-head CI are pending; no completion claim is made.

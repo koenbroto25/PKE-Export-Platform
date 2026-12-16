@@ -267,7 +267,7 @@ try{
  await platformAdminPage.goto(frontUrl+"/access");
  await platformAdminPage.waitForURL(url=>url.pathname==="/access",{timeout:15000});
  await platformAdminPage.getByRole("heading",{name:"Pengguna & akses"}).waitFor({timeout:15000});
- await platformAdminPage.getByRole("button",{name:/Akses proyek/}).click();
+ await platformAdminPage.getByRole("button",{name:/Keanggotaan & PM/}).click();
  await platformAdminPage.getByLabel("Pilih proyek").selectOption("DEMO-PROJECT-0001");
  const projectPmSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator(`option[value="${secondaryPmId}"]`)});
  await projectPmSelect.waitFor({state:"visible",timeout:20000});

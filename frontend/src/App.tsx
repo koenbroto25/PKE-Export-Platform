@@ -374,7 +374,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
   const verifyEmailAddress = async () => {
     const normalizedEmail = email.trim().toLowerCase();
     const otp = verificationOtp.trim();
-    if (!normalizedEmail || !/^\\d{6,8}$/.test(otp)) {
+    if (!normalizedEmail || !/^\d{6,8}$/.test(otp)) {
       onNotice('error', 'Masukkan email dan kode OTP 6–8 digit yang valid.');
       return;
     }
@@ -494,7 +494,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
         <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
         <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button>{persistentAuthUatUiEnabled && <Link className="text-button" to="/bootstrap-admin">Pengujian Auth Admin (UAT)</Link>}</div>
         <div className="login-links"><button type="button" className="text-button" onClick={requestEmailVerification} disabled={verificationBusy}>{verificationBusy ? 'Memproses…' : verificationSent ? 'Kirim ulang kode verifikasi email' : 'Belum verifikasi email? Kirim kode OTP'}</button></div>
-        {verificationSent && <div className="field"><span>Kode verifikasi email</span><div className="password-wrap"><input type="text" inputMode="numeric" autoComplete="one-time-code" value={verificationOtp} onChange={e => setVerificationOtp(e.target.value.replace(/\\D/g, '').slice(0, 8))} placeholder="Masukkan kode OTP 6–8 digit" maxLength={8} /><button type="button" className="text-button" onClick={verifyEmailAddress} disabled={verificationBusy || verificationOtp.trim().length < 6}>{verificationBusy ? 'Memverifikasi…' : 'Verifikasi'}</button></div></div>}
+        {verificationSent && <div className="field"><span>Kode verifikasi email</span><div className="password-wrap"><input type="text" inputMode="numeric" autoComplete="one-time-code" value={verificationOtp} onChange={e => setVerificationOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="Masukkan kode OTP 6–8 digit" maxLength={8} /><button type="button" className="text-button" onClick={verifyEmailAddress} disabled={verificationBusy || verificationOtp.trim().length < 6}>{verificationBusy ? 'Memverifikasi…' : 'Verifikasi'}</button></div></div>}
         <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
         <div className="login-bottom">Akses hanya melalui undangan Admin · Self-registration dinonaktifkan</div>
       </>}
@@ -570,7 +570,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
       }
 
       if (!emailVerified) {
-        if (!/^\\d{6,8}$/.test(otp.trim())) throw new Error('Masukkan kode verifikasi 6–8 digit.');
+        if (!/^\d{6,8}$/.test(otp.trim())) throw new Error('Masukkan kode verifikasi 6–8 digit.');
         setStatusMessage('Memverifikasi email dan membuat sesi login…');
         const verified: any = await authClient.emailOtp.verifyEmail({ email, otp: otp.trim() });
         const verifyError = verified?.error?.message || verified?.error;
@@ -637,7 +637,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
     <p>Gunakan Email + Password. Kode verifikasi email hanya untuk memastikan kepemilikan alamat sebelum akun Admin pertama diaktifkan. Google OAuth tidak digunakan.</p>
     <div className="form-grid">
       <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} placeholder={provisionedEmailLoading ? 'Memuat alamat Admin UAT…' : 'Email belum tersedia'} aria-busy={provisionedEmailLoading} /></label>
-      {!otpSent ? <label className="field"><span>Password baru</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} maxLength={128} placeholder="Minimal 8 karakter" /></label> : <label className="field"><span>Kode verifikasi email</span><input type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 8))} required minLength={6} maxLength={8} placeholder="Masukkan kode dari email" /></label>}
+      {!otpSent ? <label className="field"><span>Password baru</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} maxLength={128} placeholder="Minimal 8 karakter" /></label> : <label className="field"><span>Kode verifikasi email</span><input type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} required minLength={6} maxLength={8} placeholder="Masukkan kode dari email" /></label>}
       {provisionedEmailError && <p role="alert" className="muted">{provisionedEmailError}</p>}
       <button type="button" className="primary-button" onClick={startEmailPasswordBootstrap} disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{busy ? 'Memproses…' : otpSent ? 'Verifikasi dan aktifkan Admin' : 'Daftar dengan Email + Password'}</button>
       {otpSent && <button type="button" className="secondary-button" onClick={resendVerificationCode} disabled={busy}>Kirim ulang kode verifikasi</button>}

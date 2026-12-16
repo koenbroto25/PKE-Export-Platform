@@ -54,7 +54,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
           <div className="ux-dashboard-chart-bar">{statusCounts.map(([status, count], index) => <span key={status} className={'ux-dashboard-segment ux-dashboard-segment-' + (index % 5)} style={{ width: (Number(count) / projectRows.length * 100) + '%' }} title={status + ': ' + count}/>)}</div>
           <div className="ux-dashboard-legend">{statusCounts.map(([status, count], index) => <div key={status}><span className={'ux-dashboard-dot ux-dashboard-segment-' + (index % 5)}/><span>{status.replaceAll('_', ' ')}</span><strong>{count}</strong></div>)}</div>
         </div>}
-        <div className="admin-quick-links">{canOpen('access') && <Link to="/access">Kelola pengguna & akses <span>→</span></Link>}{canOpen('projects') && <Link to="/projects">Buka daftar proyek <span>→</span></Link>}{canOpen('reports') && <Link to="/reports">Lihat laporan <span>→</span></Link>}</div>
+        <div className="admin-quick-links">{canOpen('access') && <Link to="/access">Kelola pengguna & akses <span>→</span></Link>}{canOpen('projects') && <Link to="/projects">Buka daftar proyek <span>→</span></Link>}{canOpen('reports') && <Link to="/reports">Lihat laporan <span>→</span></Link>}<Link to="#p17-admin-export-control-tower">Buka Control Tower P17 <span>→</span></Link></div>
       </UXPanel>
     </div>
     <UXPanel title="Progress proyek" subtitle="Progress kuantitas hanya dihitung dari bukti rekonsiliasi yang telah diterima; bukan alokasi atau rencana.">

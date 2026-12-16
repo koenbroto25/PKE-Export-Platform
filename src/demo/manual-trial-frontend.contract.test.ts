@@ -151,6 +151,9 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain("logout sesi terakhir akan mereset seluruh simulasi");
     expect(browser).toContain("const trainerPage=await browser.newPage()");
     expect(browser).toContain('await assertMobileDashboard(pmAppointmentPage,"PM");');
+    expect(browser).toContain("pageState=\"+JSON.stringify(pageState)");
+    expect(browser).toContain("buyerTrialPageDiagnostics");
+
     expect(browser).toContain("await signOut(trainerPage)");
     expect(browser).toContain('getByText("Belum ada training run",{exact:true})');
     expect(browser).toContain('login(trainerPage,"admin",true)');

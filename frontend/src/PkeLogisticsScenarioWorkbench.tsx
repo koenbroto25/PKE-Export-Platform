@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Building2, Route, Anchor, Warehouse, Boxes, PackageCheck, RefreshCw, Plus } from "lucide-react";
 import { get, post, patch } from "./api";
 
 type Row = Record<string, any>;
@@ -7,6 +8,7 @@ const nodeLabels: Record<string,string> = {
  pks_site:"PKS / KCP",road_route:"Rute darat",port:"Pelabuhan",terminal:"Terminal",
  loading_service:"Layanan loading",warehouse:"Gudang"
 };
+const nodeIcons: Record<string, typeof Building2> = { pks_site: Building2, road_route: Route, port: Anchor, terminal: Boxes, loading_service: PackageCheck, warehouse: Warehouse };
 const edgeLabels: Record<string,string> = {
  pks_to_road_route:"PKS menuju rute darat",road_route_to_port:"Rute darat menuju port",
  port_has_terminal:"Port memiliki terminal",terminal_has_loading_service:"Terminal memiliki layanan loading",
@@ -173,7 +175,7 @@ export default function PkeLogisticsScenarioWorkbench({projectId,activeUser}:Pro
   <div className="p17b-workbench__header">
    <div><div className="p17b-eyebrow">P17-B · PROJECT LOGISTICS</div><h2>Rantai Operasional PKE</h2>
     <p>Hubungan PKS → rute darat → pelabuhan → terminal → loading → gudang. Simulasi tidak dianggap sebagai data operasional terverifikasi.</p></div>
-   <span className="p17b-simulation-badge">SIMULATION ONLY</span>
+   <span className="p17b-simulation-badge">SIMULATION ONLY · NON-OPERATIONAL</span>
   </div>
   {error&&<div className="p17b-alert p17b-alert--error" role="alert">{error}</div>}
   {notice&&<div className="p17b-alert" role="status">{notice}</div>}
@@ -182,8 +184,8 @@ export default function PkeLogisticsScenarioWorkbench({projectId,activeUser}:Pro
    <select id="p17b-scenario" value={selected?.id||""} onChange={e=>setSelectedId(e.target.value)}>
     {scenarios.map(s=><option key={s.id} value={s.id}>{s.scenario_code} · {s.scenario_name}</option>)}
    </select>
-   <button type="button" onClick={()=>void refresh()} disabled={busy}>Muat ulang</button>
-   {canManage&&<button type="button" onClick={()=>setNewScenarioOpen(v=>!v)} disabled={busy}>Buat simulasi</button>}
+   <button type="button" className="p17b-icon-action" onClick={()=>void refresh()} disabled={busy}><RefreshCw size={16}/> Muat ulang</button>
+   {canManage&&<button type="button" className="p17b-icon-action" onClick={()=>setNewScenarioOpen(v=>!v)} disabled={busy}><Plus size={16}/> Buat simulasi</button>}
   </div>
   {canManage&&newScenarioOpen&&<form className="p17b-editor" onSubmit={createScenario}>
     <h3>Buat simulasi rantai PKE</h3>
@@ -195,6 +197,7 @@ export default function PkeLogisticsScenarioWorkbench({projectId,activeUser}:Pro
   {!selected?<div className="p17b-empty">Belum ada simulasi logistik untuk Project ini.</div>:<>
    <div className="p17b-chain">
     {nodes.map((node:Row,i:number)=><div className="p17b-node" key={node.id}>
+     <div className="p17b-node__icon">{(() => { const Icon = nodeIcons[node.type] || Boxes; return <Icon size={25}/>; })()}</div>
      <div className="p17b-node__type">{nodeLabels[node.type]||node.type}</div>
      <strong>{node.name}</strong>
      <span className="p17b-unverified">Belum diverifikasi</span>

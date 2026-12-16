@@ -88,7 +88,7 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
   });
 
   if (activeUser?.platformAdmin !== true) {
-    return <main className="pke-pw-shell"><section className="pke-pw-panel"><ShieldCheck/><h2>Akses Platform Admin diperlukan</h2><p>People & Work Center hanya tersedia bagi Platform Admin.</p></section></main>;
+    return <div className="pke-pw-shell"><section className="pke-pw-panel"><ShieldCheck/><h2>Akses Platform Admin diperlukan</h2><p>People & Work Center hanya tersedia bagi Platform Admin.</p></section></div>;
   }
 
   return <main className="pke-pw-shell">
@@ -177,5 +177,5 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
       </div>
       <p className="pke-pw-footnote">Data diperbarui {dateLabel(portfolio?.dataFreshness)}. Daftar berasal dari ringkasan Admin yang dibatasi server. Transfer lintas proyek belum diaktifkan karena validasi relasi dan lifecycle harus diselesaikan terlebih dahulu.</p>
     </section>}
-  </main>;
+  </div>;
 }

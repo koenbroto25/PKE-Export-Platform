@@ -202,6 +202,12 @@ describe("Manual Trial frontend isolation contract",()=>{
 
     expect(permissions).toContain("if (pageKey === 'transporter') return ['dispatch.view','record_truck_trips','verify_checkpoints','warehouse.view','warehouse.receipt.create'].some(permission => permissions.has(permission));");
   });
+  it("auto-opens the Field Capture draft disclosure when recovery is required",()=>{
+    const field=source("frontend/src/FieldCapturePage.tsx");
+    const browser=source("scripts/manual-trial-browser-acceptance.mjs");
+    expect(field).toContain("defaultOpen={drafts.some(d => d.status === 'failed' || d.status === 'conflict')}");
+    expect(browser).toContain('if(!await localDraftDisclosure.evaluate(element=>element.open)) fail("Failed local draft disclosure did not auto-open");');
+  });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");
     expect(routes).toContain("/api/v1/pm/appointment/me");

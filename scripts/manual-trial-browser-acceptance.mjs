@@ -53,6 +53,23 @@ async function signOut(page){
  await page.locator('button[title="Keluar"]').click();
  await page.waitForURL(url=>url.pathname==="/login",{timeout:15000});
 }
+
+async function assertMobileDashboard(page,label){
+ await page.setViewportSize({width:390,height:844});
+ const dashboard=page.locator(".role-dashboard");
+ await dashboard.waitFor({state:"visible",timeout:20000});
+ const shortcuts=page.locator(".ux-priority-grid > a, .ux-priority-grid > div");
+ const count=await shortcuts.count();
+ if(count<3)fail(label+" mobile dashboard has fewer than three primary shortcuts");
+ const bounds=await shortcuts.evaluateAll(elements=>elements.map(element=>{
+  const rect=element.getBoundingClientRect();
+  return {left:rect.left,right:rect.right,width:rect.width};
+ }));
+ const viewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
+ if(bounds.some(box=>box.width<=0||box.left < -1||box.right > viewport.width+1))fail(label+" mobile shortcuts overflow or are not visible: "+JSON.stringify({bounds,viewport}));
+ if(viewport.width!==390)fail(label+" mobile viewport meta/layout width is not 390px: "+JSON.stringify(viewport));
+ await page.setViewportSize({width:1280,height:900});
+}
 let browser;
 try{
  start("npx",["tsx","src/index.ts"],{NODE_ENV:"development",PKE_MANUAL_TRIAL_MODE:"true",HOST:"127.0.0.1",PORT:String(apiPort),DATABASE_URL:"",NEON_AUTH_BASE_URL:"",NEON_AUTH_JWKS_URL:""});
@@ -131,6 +148,7 @@ try{
  // Verify Admin appointment -> PM buyer negotiation -> PM Project creation.
  const platformAdminPage=await browser.newPage();
  await login(platformAdminPage,"platform_admin");
+ await assertMobileDashboard(platformAdminPage,"Platform Admin");
  const adminPortfolioCheck=await demoApi(platformAdminPage,"/api/v1/admin/portfolio-summary");
  if(adminPortfolioCheck.status!==200 || adminPortfolioCheck.payload.projectProgress?.[0]?.target?.status!=="verified") {
    fail("Admin portfolio synthetic progress API did not return verified 50% evidence: "+JSON.stringify(adminPortfolioCheck.payload).slice(0,1200));
@@ -310,6 +328,7 @@ try{
  // The appointment-first acceptance assigns the dynamically resolved pm_secondary persona to this Project; use that same persona for PM task review.
  await login(participantPage,"pm_secondary");
  await selectProject(participantPage);
+ await assertMobileDashboard(participantPage,"Project Manager");
  await participantPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
  renderedRoleDashboards += 1;
  if (renderedRoleDashboards !== personaDirectory.users.length) fail("PM secondary dashboard did not render after Admin appointment and Project assignment");

@@ -8,6 +8,8 @@ type Profile = {
   user?: Row;
   memberships?: Row[];
   pmAppointments?: Row[];
+  pmAppointmentEvents?: Row[];
+  ownershipEvents?: Row[];
   ownedProjects?: Row[];
   assignedWorkItems?: Row[];
   generatedAt?: string;
@@ -150,6 +152,8 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
             {(profile.pmAppointments || []).map(row => <div className="pke-pw-membership" key={row.id}><div><strong>Global PM appointment</strong><small>{dateLabel(row.appointed_at)}{row.status_reason ? " · " + row.status_reason : ""}</small></div><span className={"pke-pw-pill " + (row.status === "active" ? "is-active" : "is-inactive")}>{statusLabel(row.status)}</span></div>)}
             {(profile.ownedProjects || []).map(row => <div className="pke-pw-membership" key={row.project_id}><div><strong>{row.project_name}</strong><small>PM project owner sejak {dateLabel(row.assigned_at)}</small></div><span className="pke-pw-pill is-active">Project owner</span></div>)}
             {!profile.pmAppointments?.length && !profile.ownedProjects?.length && <div className="pke-pw-empty">Tidak ada riwayat PM yang tercatat.</div>}
+            {(profile.pmAppointmentEvents || []).map(row => <div className="pke-pw-membership" key={"appointment-" + row.id}><div><strong>{statusLabel(row.event_code)} · Global PM</strong><small>{dateLabel(row.created_at)} · {row.actor_name || "Admin"} · {row.reason}</small></div><span className="pke-pw-pill">Riwayat</span></div>)}
+            {(profile.ownershipEvents || []).map(row => <div className="pke-pw-membership" key={"ownership-" + row.id}><div><strong>{row.project_name} · Perubahan PM</strong><small>{dateLabel(row.created_at)} · {row.actor_name || "Admin"} · {row.reason}</small></div><span className="pke-pw-pill">Handover</span></div>)}
           </div>
           <div className="pke-pw-subsection"><h3><Activity size={15}/> Pekerjaan yang ditugaskan ({profile.assignedWorkItems?.length || 0})</h3>
             {(profile.assignedWorkItems || []).slice(0,8).map(item => <div className="pke-pw-membership" key={item.id}><div><strong>{item.title}</strong><small>{item.project_name} · {statusLabel(item.status)} · {item.priority}</small></div><span className={"pke-pw-pill " + (item.is_overdue ? "is-inactive" : "is-active")}>{item.is_overdue ? "Terlambat" : "Tercatat"}</span></div>)}

@@ -13,6 +13,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
   const taskKnown = Array.isArray(workItems);
   const projectRows = projects || [];
   const tasks = workItems || [];
+  const progressKnown = Array.isArray(projectProgress);
   const progressRows = projectProgress || [];
   const overdue = tasks.filter(t => t.is_overdue === true);
   const blocked = tasks.filter(t => t.status === 'blocked');
@@ -57,7 +58,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
       </UXPanel>
     </div>
     <UXPanel title="Progress proyek" subtitle="Progress kuantitas hanya dihitung dari bukti rekonsiliasi yang telah diterima; bukan alokasi atau rencana.">
-      {progressRows.length === 0 ? <UXEmpty title="Belum ada progress terverifikasi" description="Progress tampil setelah sumber bukti rekonsiliasi tersedia."/> : <div className="ux-project-progress-list">{progressRows.slice(0, 6).map(item => {
+      {!progressKnown ? <UXStateBadge state="unknown" label="Sumber progress belum dapat diverifikasi"/> : progressRows.length === 0 ? <UXEmpty title="Belum ada progress terverifikasi" description="Progress tampil setelah sumber bukti rekonsiliasi tersedia."/> : <div className="ux-project-progress-list">{progressRows.slice(0, 6).map(item => {
         const target = item.target || {}; const verified = target.status === 'verified' && Number.isFinite(Number(target.progressPercent));
         const pct = verified ? Number(target.progressPercent) : 0; const width = verified ? Math.max(0, Math.min(100, pct)) : 0;
         const label = verified ? (pct >= 100 ? 'Target tercapai' : 'Aktual terverifikasi') : target.status === 'no_accepted_evidence' ? 'Belum ada rekonsiliasi diterima' : target.status === 'unit_mismatch' ? 'Unit bukti tidak cocok' : 'Target atau sumber belum valid';

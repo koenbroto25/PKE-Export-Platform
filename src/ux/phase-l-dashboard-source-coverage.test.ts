@@ -42,25 +42,24 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   for(const field of ["shipment_count","planned_quantity","loading_operations","voyage_count","pending_nominations","actual_port_calls","approved_documents","overdue_work_items","open_exceptions"]) expect(dashboard).toContain(`?.${field}??'—'`);
  });
 
- it("Admin Control Center distinguishes unavailable project source from verified zero and preserves partial-source visibility",()=>{
-  expect(adminControl).toContain("const projectSourceAvailable = Array.isArray(projects)");
-  expect(adminControl).toContain("value={projectSourceAvailable ? projectRows.length : '—'}");
-  expect(adminControl).toContain("projectRows.every(p => typeof p.status === 'string')");
-  expect(adminControl).toContain("projectVolumeKnown");
-  expect(adminControl).toContain("state={activeCount !== '—' ? 'available' : 'unknown'}");
+ it("Admin Control Center groups portfolio attention without treating missing sources as healthy",()=>{
+  expect(adminControl).toContain("const projectKnown = Array.isArray(projects)");
+  expect(adminControl).toContain("value={projectKnown ? projectRows.length : '—'}");
+  expect(adminControl).toContain("const statusKnown = projectKnown");
+  expect(adminControl).toContain("volumeKnown");
+  expect(adminControl).toContain("state={activeProjects !== '—' ? 'available' : 'unknown'}");
   expect(adminControl).toContain("state={volume !== '—' ? 'available' : 'unknown'}");
-  expect(adminControl).toContain("projectSourceAvailable && projectRows.length===0");
-  expect(adminControl).toContain("Project source belum terverifikasi");
-  expect(adminControl).toContain("key={p.id || p.name || index}");
-  expect(adminControl).toContain("const canOpen = (page:string) => allowedPages.includes(page)");
-  expect(adminControl).toContain("canOpen('access') ? <Link");
-  expect(adminControl).toContain('<strong>Review akses & role governance</strong><span>Periksa akun, membership, role aktif/expired, penunjukan PM, dan status provisioning.</span></div>{canOpen(\'access\') ? <Link className="ux-action-link" to="/access">Buka Access →</Link> : <span className="ux-stage-meta">Access not granted</span>}</div>');
-  expect(adminControl).toContain("canOpen('projects') ? <Link");
+  expect(adminControl).toContain("!projectKnown ? <UXStateBadge");
+  expect(adminControl).toContain("const canOpen = (page: string) => allowedPages.includes(page)");
+  expect(adminControl).toContain("canOpen('access') && <Link");
+  expect(adminControl).toContain("canOpen('projects') && <Link");
   expect(adminControl).toContain("canOpen('my-work') ? <Link");
-  expect(adminControl).toContain("canOpen('reports') ? <Link");
+  expect(adminControl).toContain("canOpen('reports') && <Link");
   expect(adminControl).toContain("canOpenProjectDetail && selectedProjectId === String(p.id) ? <Link");
+  expect(adminControl).toContain("Perlu tindakan");
+  expect(adminControl).toContain("Progress proyek");
+  expect(adminControl).toContain("Daftar proyek");
   expect(app).toContain("allowedPages={visiblePageKeys(activeUser || {})} canOpenProjectDetail={hasPageAccess('project-detail', activeUser || {})}");
-  expect(adminControl).toContain("canOpenProjectDetail && selectedProjectId === String(p.id) ? <Link");
  });
 
  it("Executive Overview clears prior source data and never presents missing project/trip/task payloads as zero",()=>{

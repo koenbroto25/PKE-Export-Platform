@@ -88,7 +88,7 @@ function App() {
   const session = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
-  const [collapsedNavGroups, setCollapsedNavGroups] = useState<Record<string, boolean>>({ 'WORKSPACE': false, 'PROJECT OPERATIONS': true, 'CONTROL & INTELLIGENCE': true, 'ADMINISTRATION': false, 'PARTNER PORTALS': true });
+  const [collapsedNavGroups, setCollapsedNavGroups] = useState<Record<string, boolean>>({ 'WORKSPACE': false, 'PROJECT OPERATIONS': true, 'CONTROL & INTELLIGENCE': true, 'ADMINISTRATION': false, 'PARTNER PORTALS': false });
   const [notice, setNotice] = useState<{ kind: 'success' | 'error' | 'info'; text: string } | null>(null);
   const projectStorageKey = manualTrialRequested ? 'pke.manual-trial.projectId' : 'pke.projectId';
   const [projectId, setProjectId] = useState(() => sessionStorage.getItem(projectStorageKey) || '');

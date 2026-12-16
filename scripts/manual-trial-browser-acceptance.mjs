@@ -134,10 +134,22 @@ try{
  // Platform Admin session is created before the Buyer Portal check and reused for later Admin acceptance.
  const platformAdminPage=await browser.newPage();
  await login(platformAdminPage,"platform_admin");
+ await platformAdminPage.locator(".profile-meta").getByText("Platform Admin",{exact:true}).waitFor({state:"visible",timeout:30000});
  // Platform Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.
  const partnerGroupToggle = platformAdminPage.getByRole("button",{name:/MITRA/});
  if (await partnerGroupToggle.getAttribute("aria-expanded") !== "true") await partnerGroupToggle.click();
- await platformAdminPage.getByRole("link",{name:/Buyer Portal/}).click();
+ const buyerPortalLink=platformAdminPage.getByRole("link",{name:/Buyer Portal/});
+ try {
+   await buyerPortalLink.waitFor({state:"visible",timeout:15000});
+ } catch(error) {
+   const navState=await platformAdminPage.evaluate(()=>({
+     profile:document.querySelector(".profile-meta")?.innerText||"",
+     groups:[...document.querySelectorAll(".nav-group")].map(group=>({title:group.querySelector(".nav-group-toggle")?.innerText||"",expanded:group.querySelector(".nav-group-toggle")?.getAttribute("aria-expanded"),links:[...group.querySelectorAll(".nav-link")].map(link=>link.textContent?.trim())})),
+     sessionRole:(()=>{try{return JSON.parse(sessionStorage.getItem("pke.manual-trial.session")||"null")?.user?.role||null;}catch{return null;}})(),
+   }));
+   fail("Platform Admin Buyer Portal navigation did not render; navState="+JSON.stringify(navState)+"; waitError="+String(error));
+ }
+ await buyerPortalLink.click();
  await platformAdminPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
  // Instrument the actual opener before clicking. Playwright emits a page-scoped
  // "popup" event for window.open(); context "page" is retained as a diagnostic

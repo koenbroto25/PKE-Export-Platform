@@ -19621,3 +19621,29 @@ The platform uses one **Global User Registry**. A person is provisioned once by 
 - Specification recorded in the canonical master plan.
 - Frontend source audit identifies the split PM-candidate provisioning flow and absence of a dedicated PM monitoring dashboard.
 - Implementation, backend/RLS audit, PM dashboard acceptance, and exact-head CI are pending; no completion claim is made.
+
+
+## Rev3.97 — Correction: existing PM role dashboard and PMProject360 surfaces (16 December 2026)
+
+A deeper repository-tree/source inspection after Rev3.96 found existing PM-oriented UI components and tests that were not included in the initial limited-file audit. This section supersedes only the inaccurate statement that no dedicated PM dashboard surface exists; it does not mark PM readiness complete.
+
+### Confirmed source surfaces
+- `frontend/src/RoleDashboardPage.tsx` contains a PM role section labelled `UX-03 · PROJECT MANAGER COCKPIT`, with navigation into Task Inbox/Blocker, Contract & Supply, Operations & Transport, Port & Terminal, Shipping & Vessel, Documents & Compliance, Finance & Settlement, and Project Reporting.
+- `frontend/src/PMProject360.tsx` implements a project-scoped lifecycle view with source verification, freshness, quantity/progress, blockers, contract, supply, production/QA, warehouse, transport, port, loading, documents, voyage, and finance sections. It explicitly distinguishes source evidence from stage approval/readiness.
+- `src/ux/phase-l-dashboard-source-coverage.test.ts` and `src/ux/phase-n-role-dashboard-navigation.test.ts` assert endpoint coverage, permission-gated navigation, stale-response handling, truthful unknown states, and PM Project 360 source validation.
+- `src/index.ts` exposes `GET /pm/portfolio` through `public.pke_pm_portfolio()`, `GET /pm/appointment/me`, and project-scoped work-item reads with effective permission checks and assigned-work filtering.
+- `docs/design/PM_CONTROL_TOWER_ROLE_WORKFLOW_MATRIX_20261120.md` is a useful prior design baseline. Its own status language distinguishes implemented surfaces from partial/missing workflows and UAT evidence.
+
+### Revised audit disposition
+- PM dashboard/cockpit and PM Project 360 **exist in source**; do not rebuild them from scratch.
+- The PM cockpit panel is primarily a navigation/workstream entry point, not proof that all monitoring KPIs, escalations, assignments, and data-source workflows are complete.
+- PMProject360 is a project-scoped evidence view, not proof of full portfolio-level control-tower readiness.
+- Source-level contract tests are not runtime UAT. Exact-head CI and real role-scoped runtime acceptance are required.
+- Prior design matrix notes several operational gaps (including production/packing/quality release, PO commitments/GRN, vessel call/loading/laytime, LC discrepancy/presentation, payment execution/bank reconciliation, and role-specific exception roll-up). Reconcile each against current main source before implementing or claiming readiness.
+- Current implementation still contains separate `pke_admin_provision_pm_candidate` and `pke_admin_provision_user` provisioning functions/routes, and PM appointment eligibility checks a global `users.role = 'pm'`. This conflicts with the owner-approved model where account identity is global and non-admin roles are assigned per Project. Inspect function definitions, triggers, constraints, and migrations 132/133/143 before changing; do not bypass their security guards.
+
+### Updated implementation priority
+1. Preserve and extend RoleDashboardPage and PMProject360; do not replace existing tested source surfaces.
+2. Reconcile the global-user provisioning and PM appointment model with project-scoped PM role assignment. Do not perform a schema migration until the existing functions/constraints and migration ledger have been fully inspected and a reviewed migration is prepared.
+3. Audit the PM Control Tower against live API fields and real RLS scope, then add only genuinely missing portfolio monitoring signals.
+4. Validate with existing Phase L/N tests plus new provisioning, role-scope, dashboard source reconciliation, and runtime acceptance tests.

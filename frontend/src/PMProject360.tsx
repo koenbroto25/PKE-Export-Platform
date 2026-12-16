@@ -78,6 +78,7 @@ export default function PMProject360({ project, sources, projectId, freshness, a
         <div className="ux-project-progress-foot"><span>{blockersVerified ? progressSummary.blockers.workItems+" work items · "+progressSummary.blockers.unassigned+" unassigned" : "Work-item summary belum terverifikasi"}</span><span>Schedule health: UNCONFIGURED sampai baseline disetujui</span></div>
       </> : <UXStateBadge state="unknown" label="Progress source belum tersedia"/>}
     </UXPanel>
+    <UXDisclosure title="Lifecycle & dependencies" subtitle="Buka bila ingin menelusuri tahapan proyek dan workspace terkait." icon={<PackageCheck size={18}/>}>
     <UXPanel title="Lifecycle & dependencies" subtitle="Klik tahap untuk membuka workspace terkait. Status disimpulkan hanya dari source yang diketahui; status approval tidak diinferensikan.">
       <div className="ux-stage-grid">{stages.map(stage=>{
         let sourceKey=stage.key;
@@ -94,8 +95,10 @@ export default function PMProject360({ project, sources, projectId, freshness, a
         return <article className="ux-stage" key={stage.key}><span className="ux-stage-icon"><StageIcon size={22}/></span><h3>{stage.name}</h3><UXStateBadge state={state} label={stateLabel}/><p>{stage.description}</p><div className="ux-stage-meta">{source?.loading?'Loading source…':source?.error?'Source error':sourceVerified(sourceKey)?'Records: '+source.rows!.length:'No verified source'}</div>{canOpen(stage.page) ? <Link className="ux-action-link" to={stage.link}>Open workspace →</Link> : <span className="ux-stage-meta">Workspace access not granted</span>}</article>;
       })}</div>
     </UXPanel>
+    </UXDisclosure>
     {manualTrialMode && <CrossProcessDependencyPanel projectId={projectId} allowedPages={allowedPages} />}
     {manualTrialMode && <KnowledgeReviewQueuePanel />}
+    <UXDisclosure title="Evidence snapshot" subtitle="Ringkasan jumlah record per domain; bukan indikator kesiapan." icon={<FileText size={18}/>}>
     <UXPanel title="Evidence snapshot" subtitle="Counts are source records only; no quality, quantity, release, or settlement conclusion is made from counts.">
       <div className="ux-metric-grid">{evidenceSummary.map(x=><UXMetric key={x.key} label={x.label} value={x.count} detail="Records found" state={metricState(x.key)}/>)}</div>
       <div className="pm-evidence-chart"><div className="pm-evidence-chart-heading"><strong>Volume evidence per domain</strong><span>Jumlah record terverifikasi; bukan progress atau readiness</span></div>
@@ -103,6 +106,8 @@ export default function PMProject360({ project, sources, projectId, freshness, a
       </div>
       {evidenceVerifiedEmpty && <UXEmpty title="Evidence belum tersedia" description="Source belum mengembalikan record. Ini tidak berarti tahap gagal atau lulus; status harus diverifikasi dari workspace sumber."/>}
     </UXPanel>
+    </UXDisclosure>
+    <UXDisclosure title="PM next-action checklist" subtitle="Buka daftar tindak lanjut saat akan melakukan review." icon={<Wallet size={18}/>}>
     <UXPanel title="PM next-action checklist" subtitle="Action links membuka source of truth. Keputusan approval dan sign-off tetap pada role/authority yang berwenang.">
       <div className="ux-exception-list">
         <div className="ux-exception"><div className="ux-exception-copy"><strong>Review contract & supply baseline</strong><span>Konfirmasi buyer, contract program, target, PKS, kapasitas, dan delivery commitment.</span></div>{canOpen('contracts') ? <Link className="ux-action-link" to="/contracts">Review →</Link> : <span className="ux-stage-meta">Access not granted</span>}</div>
@@ -111,5 +116,6 @@ export default function PMProject360({ project, sources, projectId, freshness, a
         <div className="ux-exception"><div className="ux-exception-copy"><strong>Document completeness & cross-check</strong><span>Checklist, required documents, versions, source consistency and deadlines.</span></div>{canOpen('compliance') ? <Link className="ux-action-link" to="/compliance">Compliance →</Link> : <span className="ux-stage-meta">Access not granted</span>}</div>
       </div>
     </UXPanel>
+    </UXDisclosure>
   </div>;
 }

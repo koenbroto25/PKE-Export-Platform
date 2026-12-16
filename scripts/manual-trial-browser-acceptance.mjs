@@ -139,10 +139,36 @@ try{
  if (await partnerGroupToggle.getAttribute("aria-expanded") !== "true") await partnerGroupToggle.click();
  await platformAdminPage.getByRole("link",{name:/Buyer Portal/}).click();
  await platformAdminPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
- // The app clears window.opener for isolation; observe the new page at context level.
- const buyerTrialPagePromise=platformAdminPage.context().waitForEvent("page",{timeout:30000});
+ // Instrument the actual opener before clicking. Playwright emits a page-scoped
+ // "popup" event for window.open(); context "page" is retained as a diagnostic
+ // because the destination must remain in the Admin page's isolated context.
+ const buyerTrialDiagnostics=[];
+ platformAdminPage.on("pageerror",error=>buyerTrialDiagnostics.push("opener pageerror: "+error.message));
+ platformAdminPage.on("console",message=>{if(message.type()==="error")buyerTrialDiagnostics.push("opener console: "+message.text());});
+ await platformAdminPage.evaluate(()=>{
+   const nativeOpen=window.open.bind(window);
+   (window).__pkeBuyerTrialOpenResult={called:false,returnedNull:null,url:null};
+   window.open=(...args)=>{
+     const opened=nativeOpen(...args);
+     (window).__pkeBuyerTrialOpenResult={called:true,returnedNull:opened===null,url:String(args[0]||"")};
+     return opened;
+   };
+ });
+ const buyerTrialPopupPromise=platformAdminPage.waitForEvent("popup",{timeout:15000}).catch(error=>({popupTimeout:error.message}));
+ const buyerTrialContextPagePromise=platformAdminPage.context().waitForEvent("page",{timeout:15000}).catch(error=>({pageTimeout:error.message}));
  await platformAdminPage.getByRole("button",{name:"Simulasikan sebagai Buyer"}).click();
- const buyerTrialPage=await buyerTrialPagePromise;
+ const [buyerTrialPopup,buyerTrialContextPage,openResult]=await Promise.all([
+   buyerTrialPopupPromise,buyerTrialContextPagePromise,
+   platformAdminPage.evaluate(()=>(window).__pkeBuyerTrialOpenResult)
+ ]);
+ if ("popupTimeout" in buyerTrialPopup || "pageTimeout" in buyerTrialContextPage) {
+   fail("Buyer Trial popup was not observed; window.open="+JSON.stringify(openResult)
+     +"; popup="+JSON.stringify(buyerTrialPopup)
+     +"; contextPage="+JSON.stringify(buyerTrialContextPage)
+     +"; diagnostics="+JSON.stringify(buyerTrialDiagnostics));
+ }
+ if (buyerTrialPopup !== buyerTrialContextPage) fail("Buyer Trial popup/context page events resolved to different pages");
+ const buyerTrialPage=buyerTrialPopup;
  await buyerTrialPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:30000});
  await buyerTrialPage.getByText("MODE SIMULASI — BUYER",{exact:false}).waitFor({timeout:30000});
  await buyerTrialPage.getByRole("heading",{name:"Demo PKE Export Project"}).waitFor({timeout:30000});

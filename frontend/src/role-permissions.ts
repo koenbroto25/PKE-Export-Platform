@@ -140,6 +140,7 @@ export function hasPageAccess(pageKey: WorkspacePageKey | string, user: Workspac
   if (pageKey === 'p1-workflows') return hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['p1-workflows'], user);
   // Manual Trial Buyer persona may open its own portal before identity mapping finishes; the API remains the source of truth and returns no data until the server confirms the Buyer entity.
   if (pageKey === 'buyer') return user.buyerPortalEnabled === true || (user.manualTrialMode === true && (user.role === 'buyer' || user.isAdmin === true || user.platformAdmin === true));
+  if (pageKey === 'supplier' && user.manualTrialMode === true && user.role === 'supplier') return true;
   if (!user.selectedProjectId || user.projectPermissionsLoading || user.projectPermissionsError) {
     return pageKey === 'dashboard' && hasActiveProjectMembership(user);
   }

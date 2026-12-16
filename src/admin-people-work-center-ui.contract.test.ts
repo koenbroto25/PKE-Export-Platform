@@ -30,6 +30,12 @@ describe("People & Work Center UI contract", () => {
     expect(api).toContain('app.get("/api/v1/admin/portfolio-summary", requireAuth, requireAdmin');
   });
 
+  it("labels project access accurately as membership and PM governance, not task assignment", () => {
+    expect(app).toContain("Keanggotaan & PM");
+    expect(app).toContain("Role Project · penunjukan PM");
+    expect(app).not.toContain("Membership & penugasan");
+  });
+
   it("does not expose unimplemented cross-project transfer or bypass project task authorization", () => {
     expect(ui).toContain("Transfer lintas proyek belum diaktifkan");
     expect(ui).not.toContain('action: "transfer"');

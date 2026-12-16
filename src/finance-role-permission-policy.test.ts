@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getCanonicalRoleTemplate } from "./role-catalogue.js";
+import { readFileSync } from "node:fs";
 
 describe("Finance role permission boundary", () => {
   it("keeps Project Admin read-only for Finance", () => {
@@ -28,5 +29,15 @@ describe("Finance role permission boundary", () => {
     expect(checker?.permissionCodes).not.toContain("accounting.delete");
     expect(checker?.restrictions.join(" ")).toContain("different user");
   });
+  it("keeps Finance UI writes aligned with project finance.create and Admin FX reference authority", () => {
+    const ui = readFileSync("frontend/src/App.tsx", "utf8");
+    const financeStart = ui.indexOf("function FinancePage(");
+    const financeEnd = ui.indexOf("\nfunction FinanceSubledgerPanel(", financeStart);
+    const finance = ui.slice(financeStart, financeEnd);
+    expect(finance).toContain("const canCreateFinance = projectPermissions.includes('finance.create');");
+    expect(finance).not.toContain("const canCreateFinance = activeUser?.platformAdmin === true");
+    expect(finance).toContain("const canManageGlobalReference = activeUser?.platformAdmin === true;");
+  });
+
 
 });

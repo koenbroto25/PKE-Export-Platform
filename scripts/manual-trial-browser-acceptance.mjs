@@ -68,6 +68,20 @@ async function assertMobileDashboard(page,label){
  const viewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
  if(bounds.some(box=>box.width<=0||box.left < -1||box.right > viewport.width+1))fail(label+" mobile shortcuts overflow or are not visible: "+JSON.stringify({bounds,viewport}));
  if(viewport.width!==390)fail(label+" mobile viewport meta/layout width is not 390px: "+JSON.stringify(viewport));
+ const navControls=page.locator(".workspace-nav-button");
+ const navBounds=await navControls.evaluateAll(elements=>elements.map(element=>{const rect=element.getBoundingClientRect();return {label:element.getAttribute("aria-label"),width:rect.width,height:rect.height,right:rect.right};}));
+ if(navBounds.length!==2||navBounds.some(box=>box.width<44||box.height<44||box.right>390))fail(label+" mobile Back/Home controls must be visible 44px touch targets: "+JSON.stringify(navBounds));
+ await page.locator("body").click({position:{x:1,y:1}});
+ let keyboardReachedBack=false;
+ for(let i=0;i<100;i++){
+  await page.keyboard.press("Tab");
+  const focus=await page.evaluate(()=>({label:document.activeElement?.getAttribute("aria-label"),visible:document.activeElement?.matches(":focus-visible")===true,outline:getComputedStyle(document.activeElement).outlineWidth}));
+  if(focus.label==="Kembali ke halaman sebelumnya"){
+   keyboardReachedBack=focus.visible&&focus.outline!=="0px";
+   break;
+  }
+ }
+ if(!keyboardReachedBack)fail(label+" Back control is not reachable with visible keyboard focus");
  await page.setViewportSize({width:1280,height:900});
 }
 let browser;
@@ -204,6 +218,12 @@ try{
  await platformAdminPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});
  // The Admin source tab must retain its own session after the separate Buyer tab closes.
  await platformAdminPage.goto(frontUrl+"/");
+ await platformAdminPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+ // A full-page direct entry must keep Back inside the authenticated workspace.
+ await platformAdminPage.goto(frontUrl+"/contracts");
+ await platformAdminPage.locator(".manual-trial-banner").waitFor({state:"visible",timeout:20000});
+ await platformAdminPage.locator(".workspace-nav-button").first().click();
+ await platformAdminPage.waitForURL(url=>url.pathname==="/",{timeout:15000});
  await platformAdminPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
  // Verify Admin appointment -> PM buyer negotiation -> PM Project creation.
  await assertMobileDashboard(platformAdminPage,"Platform Admin");

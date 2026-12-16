@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.16 — UX audit continuation: disclosure cards, icon-centered workflows and validation repair
+# Master Implementation Plan Rev4.27 — UX audit continuation: Buyer Trial popup acceptance repair and cross-workspace visual review
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.10 (16 December 2026 — Admin/PM mobile dashboard acceptance added and passed; exact-head Unit Tests and Dependency Audit passed)  
+**Revision:** 4.27 (16 December 2026 — Buyer Trial context-event retry diagnosis; exact-head Browser Acceptance remains blocked)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20457,9 +20457,30 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 
 - The first browser harness correction listened on `browser.contexts()[0]`; exact-head Unit Tests showed that the page created through `browser.newPage()` owns its own isolated BrowserContext, so the event listener was attached to the wrong context.
 - Corrected the harness to listen on `platformAdminPage.context()`, the exact context in which the Admin page calls `window.open()`.
-- This is test-only; application tab isolation and `opener` clearing remain unchanged.
+- This is test-only; application tab isolation and opener clearing remain unchanged.
 - Commit: `c72e032d0fb02b8a27dd8fc5c321c460681a5e15`.
-- Prior Unit Tests:
-  - `49779115133` failed because the wrong BrowserContext did not observe the new page.
-  - `49779154269` failed for the same reason.
-- New exact-head Unit Tests and Dependency Audit must finish. Do not infer Buyer Trial or object-storage acceptance from build success alone.
+- Exact-head Unit Tests run `49779718550` still failed at the `page` event wait (30-second timeout). Dependency Audit `49779718452` passed.
+
+## Rev4.27 — Buyer Trial launch instrumentation and browser acceptance repair (16 December 2026)
+
+### Evidence-based diagnosis
+- Exact-head Unit Tests for commit `0dff073f48582f324464c71fb64e8b1b09838b83` passed all offline security/unit tests, backtests, migration release checks, backend build/typecheck, Docker build, frontend typecheck, and frontend build.
+- Browser acceptance then failed at `scripts/manual-trial-browser-acceptance.mjs` while waiting for `platformAdminPage.context().waitForEvent("page")`; no new page event was observed within 30 seconds after the click.
+- Source inspection of `frontend/src/App.tsx` confirms the action first calls `window.open(url, "_blank")`, then clears `tab.opener`. The destination tab subsequently executes an effect that calls `authClient.signIn.manualTrial("buyer")`, fetches a bearer token, and navigates to `/buyer`.
+- Therefore the current failing assertion is before the destination authentication flow; the available log does not establish whether popup creation was blocked, whether the click handler threw, or whether a page event was missed. The next harness revision must instrument popup creation, the click outcome, page/context events, console/page errors, and the opened tab's URL, without loosening opener/session isolation.
+
+### Acceptance status
+- Unit Tests run `49779718550`: FAIL at Browser Acceptance; prior job steps through frontend build passed.
+- Dependency Audit run `49779718452`: PASS.
+- Neon private object-storage round-trip: SKIPPED because the job stopped at Browser Acceptance; do not claim PASS.
+- No Vercel deployment and no Neon Production database change.
+
+### Next actions
+1. Add deterministic popup observability to the Manual Trial browser harness and ensure the click is awaited/checked before waiting on popup outcome.
+2. Preserve Admin/Trainer session isolation, `noopener` behavior and Buyer Trial close behavior; do not weaken application authorization.
+3. Re-run Unit Tests and Dependency Audit on the new exact `main` head.
+4. Only after Browser Acceptance passes, record object-storage checksum round-trip independently (or explicitly mark skipped when storage credentials are unavailable).
+5. Continue UX review of Contracts, Finance, Compliance and partner portals, keeping summary-first hierarchy and detail disclosures while preserving all authorization, validation, maker-checker and audit semantics.
+
+### Guardrails
+- Work on `main` only. No branches, Vercel deploys, Neon Production schema/migration/data changes without explicit approval.

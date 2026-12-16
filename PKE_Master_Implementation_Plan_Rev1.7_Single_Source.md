@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.95 — exact-head Unit Tests #5492 and Dependency Audit #3836 PASS; business rollback acceptance remains blocked
+# Master Implementation Plan Rev4.09 — visual-first dashboard acceptance alignment; exact-head browser acceptance pending
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.95 (15 December 2026 — exact-head Unit Tests #5492 and Dependency Audit #3836 PASS; business-handler rollback acceptance remains blocked)  
+**Revision:** 4.09 (16 December 2026 — Rev4.08 dashboard home retained; optional shortcut type guard fixed; browser acceptance updated for collapsed detail drawer; exact-head CI pending)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -20018,3 +20018,25 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Run frontend typecheck, production build, full Unit Tests, and Dependency Audit Evidence against the exact main commit.
 - Browser acceptance remains required for Admin, PM, Project Admin, and at least one operational role at desktop and mobile widths.
 - No Neon migration, production data write, or Vercel deployment is included in this UX-only change.
+
+
+## Rev4.09 — Dashboard UX acceptance alignment (16 December 2026)
+
+### Verified findings
+- Rev4.08 visual-first dashboard is present on `main`: icon-led shortcuts, role-aware navigation, visual KPI/status summaries, PM portfolio progress, and the collapsed `Detail dashboard` disclosure.
+- The dashboard shortcut filter includes the Panduan action, whose `page` key is intentionally optional. Exact-head CI exposed a TypeScript narrowing error at `RoleDashboardPage.tsx`; guarded the optional key with a `typeof item.page === 'string'` check. This preserves the existing permission gate and does not widen access.
+- The next exact-head Unit Tests run passed frontend typecheck and production build, then failed at browser acceptance because the legacy test expected `.admin-control-center` to be visible while its parent Detail Dashboard disclosure was collapsed by the new UX.
+- Updated `scripts/manual-trial-browser-acceptance.mjs` to open the Detail Dashboard disclosure before asserting Admin Control Center visibility. This aligns the test with the intended interaction instead of weakening or reverting the UX.
+
+### Commits and CI evidence
+- TypeScript guard: `82b89cc33478d125de503d87cd7431328e2fd184`.
+- Browser acceptance alignment: `f4c1f8dd84cf35ba935006cc88b55919c580efe5`.
+- Previous exact-head Unit Tests run `49758494539`: **FAIL** at `Run loopback Manual Trial browser acceptance`; failure was a 20-second wait for hidden `.admin-control-center`. Frontend typecheck/build completed before this step.
+- Previous Dependency Audit Evidence run `49758494280`: **SUCCESS**.
+- The new exact-head CI result after the acceptance-script correction is pending; do not mark Rev4.09 accepted until Unit Tests and Dependency Audit both pass.
+
+### Boundaries retained
+- Only `main` is used. No side branch created.
+- No Neon migration, Production data write, or Vercel deployment.
+- No permission, API, RLS, database schema, or business workflow changes.
+- Desktop/mobile visual acceptance for Platform Admin and PM remains required after the browser acceptance suite passes.

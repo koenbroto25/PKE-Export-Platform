@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.49 — Work-item event history scope contract
+# Master Implementation Plan Rev4.50 — Per-task work action draft isolation
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.49 (16 December 2026 — Admin access label and task-history RLS contract tightened; exact-head CI pending)  
+**Revision:** 4.50 (16 December 2026 — Per-task reason/comment drafts isolated; exact-head CI pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20877,3 +20877,25 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Unit Tests and Dependency Audit for the terminology change and work-item event-history contract are pending exact-head verification.
 - No Vercel deployment. No Neon Production schema, migration, business data, Auth policy, or user account changes.
 - Hosted PM email OTP/UAT remains pending owner test with an authorized invited mailbox.
+
+
+---
+
+## Rev4.50 — Per-task work action draft isolation (16 December 2026)
+
+### My Work UX defect and correction
+- Source review found that the reason/comment input in the Project Work Queue used one shared React state value across every task card. Entering a reason on one task could therefore display the same text on other eligible task cards and risk submitting a reason against the wrong work item.
+- Changed the draft state to a map keyed by work-item ID. Block, reopen, escalation, and comment actions now read only the reason entered for their own task; a successful action clears only that task's draft.
+- Added a contract assertion for per-task state isolation and to prevent the previous shared input binding from returning.
+- Commits: `f72dc3903060964582273a5a7a369ecf4cbbec4a` (UI) and `34700ad40c9273b5dc62d86f4d217d9024867e20` (contract).
+
+### Scope preserved
+- No API permission, role assignment, work-item status transition, notification, database schema, RLS, or audit event behavior was changed.
+- The reason length and server-side validation requirements remain unchanged.
+- This does not enable cross-Project transfer. Admin Work Overview remains monitoring-only; operational changes remain Project-scoped.
+
+### Exact-head status and guardrails
+- Only branch: `main`.
+- Unit Tests and Dependency Audit for the latest code commit are pending exact-head verification.
+- No Vercel deployment. No Neon Production schema, migration, business data, Auth policy, or user account changes.
+- Hosted PM email OTP/UAT remains pending owner test.

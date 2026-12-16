@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.37 — Buyer Trial navigation and contract test hardening
+# Master Implementation Plan Rev4.38 — Idempotent partner navigation acceptance
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.37 (16 December 2026 — Admin identity hydration wait and nav diagnostics added; contract test binding corrected; exact-head regression pending)  
+**Revision:** 4.38 (16 December 2026 — Partner navigation acceptance corrected to preserve expanded state; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20653,3 +20653,14 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - The corresponding source-contract test now declares the browser harness source in the correct test scope and checks the diagnostic string literally.
 - Commits: `b7a77ea1fc55bf600a5d946c47677f9c8405eb0f`, `1a3fce1be2404855552a04b16ba4cb04a2e5497f`, `d2c3703610421e203e9273c11f4accaab0f6bc34`, `8deadc83f1b4a842bc15ec92d72f628006b87855`.
 - The exact-head Unit Tests run must pass the corrected contract test, and Browser Acceptance must confirm the Admin navigation, isolated Buyer tab, Admin return to dashboard, PM mobile layout, and downstream object-storage verification.
+
+
+---
+
+## Rev4.38 — Idempotent Partner Portal navigation acceptance (16 December 2026)
+
+- Browser Acceptance on commit `b7a77ea` confirmed the Admin profile identity wait completed and Platform Admin reached the Partner Portal navigation. The subsequent failure was in the shared partner-role loop: it always clicked the `MITRA` group toggle even when `aria-expanded=true`, collapsing an already-open group before trying to click Buyer Portal.
+- Corrected the test harness to inspect `aria-expanded` and expand only when collapsed. This makes the navigation step idempotent and preserves the intended UI state.
+- Added a contract assertion for the conditional toggle.
+- Commits: `126eb79d9ed18fbecdd4d49106b6d707a5acebc5`, `df0ca16a404a96c81976ec6a251347b0304e05df`.
+- The next exact-head Browser Acceptance must continue through Buyer, Supplier, Funder, PM mobile checks, and the private-storage PUT/HEAD/GET checksum step.

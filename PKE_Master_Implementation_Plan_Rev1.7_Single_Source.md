@@ -1,6 +1,6 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.10 — visual-first dashboard; Admin/PM mobile acceptance passed
+# Master Implementation Plan Rev4.11 — universal back/home navigation and icon-centered module navigation
 
 
 
@@ -20061,3 +20061,26 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - No Neon migration, Production data write, or Vercel deployment.
 - No API, RLS, permission, database schema, or business workflow changes.
 - GitHub still lists rescue/p20-p27-consolidation-20261216. Its PR #29 is closed and it is eight commits behind main with zero unique commits ahead. The connected GitHub actions available in this session do not expose branch deletion, so the stale ref remains to be deleted by a repository administrator; it is not used for development.
+
+
+---
+
+## Rev4.11 — UX-05: navigasi konsisten, icon-first module entry (16 December 2026)
+
+### Implemented on main
+- Added persistent Back and Home icon controls to the global workspace topbar so every authenticated route has a predictable way back or to the dashboard home.
+- Added accessible labels, tooltips, visible keyboard focus, and compact responsive styling for the global navigation controls.
+- Reworked Port & Warehouse area selection into centered icon tiles for Pelabuhan & Terminal and Gudang & Kapabilitas; the tiles show concise counts and selected state.
+- Converted the provenance/safety notice into a compact icon-led status row. The underlying verification and navigational disclaimers remain visible and unchanged in meaning.
+- Converted Platform Admin's Tambah Pelabuhan and Tambah Gudang actions into compact centered icon tiles.
+- Scope is presentation/navigation only. No API, role permissions, workflow rules, database schema, Neon data, or production records were changed.
+
+### Commits
+- `73ecfab6ca1ef401968e765a900a350acd5b8d7c` — global Back/Home controls.
+- `8031816b7769e26b67cc204be493b317801b692d` — centered Port & Warehouse module navigation and compact provenance notice.
+- `653d8f921dafa1bfcddeedf96954ace6bdb4f97c` — responsive styling and focus states.
+
+### Validation boundary
+- Changes are committed to `main`.
+- Automated CI for this exact UX-05 head has not yet been confirmed in this revision note. Do not treat this entry as a passed CI or production deployment claim.
+- No Vercel deployment was initiated for UX-05. No Neon migration or Production data mutation was performed.

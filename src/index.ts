@@ -8419,6 +8419,27 @@ app.get("/api/v1/admin/users/:userId/profile", requireAuth, requireAdmin, async 
       "SELECT id,status,appointed_at,status_changed_at,status_reason FROM public.pm_appointments WHERE user_id=$1::uuid ORDER BY appointed_at DESC",
       [userId],
     );
+    const { rows: pmAppointmentEvents } = await req.db.query(
+      `SELECT e.id,e.appointment_id,e.event_code,e.reason,e.created_at,
+              e.actor_user_id,actor.name AS actor_name
+         FROM public.pm_appointment_events e
+         LEFT JOIN public.users actor ON actor.id=e.actor_user_id
+        WHERE e.user_id=$1::uuid
+        ORDER BY e.created_at DESC
+        LIMIT 100`,
+      [userId],
+    );
+    const { rows: ownershipEvents } = await req.db.query(
+      `SELECT e.id,e.project_id,p.name AS project_name,e.from_pm_user_id,e.to_pm_user_id,
+              e.actor_user_id,actor.name AS actor_name,e.reason,e.created_at
+         FROM public.project_pm_ownership_events e
+         JOIN public.projects p ON p.id=e.project_id
+         LEFT JOIN public.users actor ON actor.id=e.actor_user_id
+        WHERE e.from_pm_user_id=$1::uuid OR e.to_pm_user_id=$1::uuid
+        ORDER BY e.created_at DESC
+        LIMIT 100`,
+      [userId],
+    );
     const { rows: ownedProjects } = await req.db.query(
       `SELECT p.id AS project_id,p.name AS project_name,o.assigned_at,o.updated_at
          FROM public.project_pm_ownership o
@@ -8440,7 +8461,7 @@ app.get("/api/v1/admin/users/:userId/profile", requireAuth, requireAdmin, async 
       [userId],
     );
     return res.set("Cache-Control","no-store").json({
-      user:userRows[0],memberships,pmAppointments,ownedProjects,assignedWorkItems,
+      user:userRows[0],memberships,pmAppointments,pmAppointmentEvents,ownershipEvents,ownedProjects,assignedWorkItems,
       generatedAt:new Date().toISOString(),scope:"platform_admin",
     });
   } catch (error: any) {

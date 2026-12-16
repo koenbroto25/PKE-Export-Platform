@@ -6,3 +6,15 @@
 .pm-project-360 .pm-evidence-track>span{display:block;height:100%;min-width:0;border-radius:999px;background:#2457a7}
 .pm-project-360 .pm-evidence-chart-row strong{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:640px){.pm-project-360 .pm-evidence-chart-heading{flex-direction:column}.pm-project-360 .pm-evidence-chart-row{grid-template-columns:1fr 42px}.pm-project-360 .pm-evidence-chart-row>span{grid-column:1/-1}}
+
+
+/* PM Project 360 — icon-centered lifecycle navigation */
+.pm-project-360 .ux-stage-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px}
+.pm-project-360 .ux-stage{align-items:center;text-align:center;min-height:190px;padding:16px 13px;gap:8px}
+.pm-project-360 .ux-stage-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#edf4f7;color:#3d6b83}
+.pm-project-360 .ux-stage h3{font-size:12px;line-height:1.35;min-height:30px;display:flex;align-items:center;justify-content:center}
+.pm-project-360 .ux-stage .ux-state-badge{justify-content:center;font-size:10px}
+.pm-project-360 .ux-stage p{font-size:10px;line-height:1.45;max-width:260px}
+.pm-project-360 .ux-stage .ux-action-link{margin-top:auto}
+@media(max-width:640px){.pm-project-360 .ux-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pm-project-360 .ux-stage{min-height:178px;padding:12px 8px}.pm-project-360 .ux-stage-icon{width:42px;height:42px}}
+@media(max-width:380px){.pm-project-360 .ux-stage-grid{grid-template-columns:1fr}}

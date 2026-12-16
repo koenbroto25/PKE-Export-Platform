@@ -1,6 +1,6 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.51 — Admin tab browser acceptance alignment
+# Master Implementation Plan Rev4.52 — PM Work Queue browser acceptance
 
 
 
@@ -20911,3 +20911,32 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Commit: `b4b07f07132d96575079b37babc883ed73e95301`.
 - Exact-head Unit Tests and Dependency Audit are pending for this correction and the preceding per-task reason-state change.
 - Guardrails unchanged: `main` only; no Vercel deployment; no Neon Production schema, migration, data, Auth policy, or account changes.
+
+---
+
+## Rev4.52 — PM Work Queue browser acceptance and Admin Work Overview boundary (16 December 2026)
+
+### Implementation completed on `main`
+- Extended `scripts/manual-trial-browser-acceptance.mjs` with a two-work-item PM scenario. The browser creates two separate PM-owned tasks, enters distinct per-card reasons, escalates/comments on one task, and confirms the other task's draft is neither overwritten nor cleared.
+- The same browser scenario exercises the second task's operational lifecycle: acknowledge → start → block (with task-specific reason) → start → submit → PM resolve → close → reopen (with task-specific reason).
+- Browser acceptance reads both event histories from the Manual Trial API and asserts that each history contains only its own task's reasons/comments. A mismatched Project path must fail closed with 404.
+- Extended `src/project-work-items.contract.test.ts` to pin Manual Trial parent-item + Project filtering, task-level event scoping, per-task UI input binding, lifecycle action gates, and the Admin People & Work Center read-only boundary.
+- Admin People & Work remains a cross-Project monitoring surface. It routes users to the authorized Project Work Queue; no cross-Project assignment or transfer action was added.
+
+### Commits and validation
+- Browser acceptance extension: `60d32fef48464f286e9b20a5246f9d8eeec092a0`.
+- Work-item scope/read-only contracts: `e1c4f973d16662ee4d96707b39250c4c8450f90e`.
+- Exact-head CI is pending; do not mark the new PM browser scenario PASS until the `main` run completes and its Playwright log is inspected.
+
+### Scope and safety boundary
+- Only `main` is used. No feature branch was created.
+- No Vercel deployment was triggered or requested.
+- No Neon Production database, schema, migration, business data, Auth policy, or user account was changed. The new browser scenario uses Manual Trial's deterministic in-memory data only.
+- Cross-Project transfer remains locked. A Manual Trial 404 check and source contracts are not a substitute for a real multi-Project `app_runtime_secure` RLS integration test.
+- Work Assignment Center remains intentionally read-only at the Admin level. Operational assignment/reassignment stays in the existing Project Work Queue until a separately reviewed cross-Project transactional contract is authorized.
+
+### Next gates
+1. Inspect exact-head Unit Tests and Dependency Audit on the new `main` HEAD.
+2. Fix any Playwright selector/runtime failures and rerun exact-head CI.
+3. Audit mobile and keyboard UX for Work Queue cards, reason inputs, event-history disclosure, and assignment forms.
+4. Keep cross-Project transfer disabled until database-level RLS and transactional audit/rollback tests are available.

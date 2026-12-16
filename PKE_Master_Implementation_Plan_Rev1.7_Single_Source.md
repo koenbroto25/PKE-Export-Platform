@@ -20484,3 +20484,24 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 
 ### Guardrails
 - Work on `main` only. No branches, Vercel deploys, Neon Production schema/migration/data changes without explicit approval.
+
+
+---
+
+## Rev4.28 — Buyer Trial popup instrumentation (16 December 2026)
+
+- Updated `scripts/manual-trial-browser-acceptance.mjs` to instrument the actual Admin opener's `window.open()` call before clicking the Buyer Trial action.
+- Browser acceptance now listens to both the opener-scoped Playwright `popup` event and the owning BrowserContext `page` event, then verifies both resolve to the same page.
+- On timeout, the harness reports whether `window.open` was called, whether it returned null, the requested URL, popup/context event outcomes, and opener console/page errors. This distinguishes popup blocking, click-handler failure, and event-observation failure without increasing the timeout or weakening session isolation.
+- Commit: `e4c6bc0f0c16d4ec2ca898bc45f8074de02b38ba`.
+- Exact-head workflows triggered:
+  - Unit Tests `49780590087` (run 5657): in progress at last check.
+  - Dependency Audit `49780590137` (run 3998): in progress at last check.
+- Previous Unit Tests run `49779718550` failed at the original 30-second context page-event wait. Do not mark Buyer Trial accepted until the new exact-head browser test completes.
+- No Vercel deployment and no Neon Production database change.
+
+### Next actions
+1. Inspect the exact-head Browser Acceptance output. Use the new `window.open` diagnostics to isolate the failure layer.
+2. Apply only the smallest evidence-backed correction; keep Buyer session isolation and opener clearing intact.
+3. Re-run exact-head Unit Tests and Dependency Audit after any code change.
+4. Continue Contracts, Finance, Compliance and partner portal UX review only after the Buyer Trial harness is stable enough to provide reliable regression evidence.

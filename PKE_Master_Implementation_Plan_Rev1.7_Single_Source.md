@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.29 — Buyer Trial Platform Admin access and Finance permission-aligned UX
+# Master Implementation Plan Rev4.30 — Warehouse evidence workspace and Admin/PM mobile acceptance
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.29 (16 December 2026 — Buyer Trial root cause corrected; Finance UI permission boundary aligned; exact-head regression pending)  
+**Revision:** 4.30 (16 December 2026 — Warehouse evidence view and PM mobile acceptance added; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20540,3 +20540,35 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Earlier Unit Tests run `49780754376` on `64c4bab` failed at the missing Buyer Trial action button; this is the failure addressed by the role guard correction.
 - No Vercel deployment. No Neon Production schema, migration, or data changes.
 - Do not accept Browser Acceptance or private object storage until each has an explicit successful result.
+
+
+---
+
+## Rev4.30 — Warehouse evidence workspace and Admin/PM mobile acceptance (16 December 2026)
+
+### Partner Portal — Warehouse workspace
+- Replaced permanent placeholder counters in `WarehouseWorkspacePage` with Project-scoped reads for `/warehouse-receipts`, `/inventory-lots`, and `/inventory-movements`.
+- Added compact metrics for receipt count, receipts requiring review, and inventory lots; receipt, lot, and movement records now render as readable evidence rows with refresh and source error states.
+- Manual Trial explicitly marks inventory lots and movements as unavailable rather than inferring stock from a trip or receipt. It reads only synthetic receipts visible through the assigned-trip scope.
+- No warehouse receipt verification, inventory adjustment, stock movement, or permission authority was added by this UI change.
+- Commit: `8e36d66bbdc1f53be6dc1504ce68a37f5984aa93`; UI contract test: `b94ddf00639cbd9f92309182f458022f6b52dc3a`; test boundary correction: `a7e2c35031dd4983375d8b5bad29ac318bc7a4de`.
+
+### Admin / PM responsive acceptance
+- Extended the Manual Trial browser acceptance to run the same 390px mobile dashboard overflow/visibility assertions for the globally appointed and Project-assigned PM persona, in addition to Platform Admin.
+- The PM check selects the explicitly assigned demo Project before checking the role dashboard; it does not bypass appointment or Project assignment.
+- Commits: `008ac38f92e35627ade9a139951e1c5a257dedbf`, `e9561f5a39e5fb9faa62bfd8810e4b327d151a0c`.
+
+### Seven-stream progress
+1. **Buyer Trial Browser Acceptance:** root cause identified and Platform Admin UI guard corrected. Latest browser run must still prove popup creation, isolated Buyer session, close behavior, and Admin continuity.
+2. **Private object storage:** remains gated behind successful Browser Acceptance. PUT/HEAD/GET checksum round-trip is not yet claimed.
+3. **Admin and PM UX:** icon-led dashboard is in place; mobile browser coverage now includes both Admin and PM. Final exact-head browser result pending.
+4. **Contracts UX:** Manual Trial now clearly labels program/cycle data as temporary in-memory simulation, not Production. Program/cycle forms remain permission-gated.
+5. **Finance UX:** project RAB and FX-exposure write controls now require Project `finance.create`; Platform Admin global FX reference remains separate and matches the authenticated Admin API route. Regression test added.
+6. **Compliance UX:** source review confirms expandable per-requirement document review, checksum-derived metadata, private upload gating, status controls, and explicit regulatory assessment disclaimer. No permission or evidence semantics changed.
+7. **Partner portals and regression:** Warehouse now reads actual Project-scoped receipt/lot/movement APIs. Buyer, Supplier, Transporter, and Funder retain their explicit identity/scope and unavailable-data labels; full cross-role/browser regression remains pending.
+
+### Exact-head status and guardrails
+- Main-only repository state. No branch creation.
+- Latest code changes: `008ac38f92e35627ade9a139951e1c5a257dedbf` and `e9561f5a39e5fb9faa62bfd8810e4b327d151a0c`; Unit Tests and Dependency Audit are still running for successive commits at the time of this revision.
+- Do not mark Buyer Browser Acceptance or private object-storage round-trip as PASS until explicit successful job output exists.
+- No Vercel deployment. No Neon Production schema, migration, or data changes.

@@ -139,9 +139,10 @@ try{
  if (await partnerGroupToggle.getAttribute("aria-expanded") !== "true") await partnerGroupToggle.click();
  await platformAdminPage.getByRole("link",{name:/Buyer Portal/}).click();
  await platformAdminPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
- const buyerTrialPopupPromise=platformAdminPage.waitForEvent("popup");
+ // The app clears window.opener for isolation; observe the new page at context level.
+ const buyerTrialPagePromise=browser.contexts()[0].waitForEvent("page",{timeout:30000});
  await platformAdminPage.getByRole("button",{name:"Simulasikan sebagai Buyer"}).click();
- const buyerTrialPage=await buyerTrialPopupPromise;
+ const buyerTrialPage=await buyerTrialPagePromise;
  await buyerTrialPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:30000});
  await buyerTrialPage.getByText("MODE SIMULASI — BUYER",{exact:false}).waitFor({timeout:30000});
  await buyerTrialPage.getByRole("heading",{name:"Demo PKE Export Project"}).waitFor({timeout:30000});

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, AlertCircle, ArrowRight, Boxes, BriefcaseBusiness, ClipboardList, Clock3, FileCheck2, RefreshCw, ShieldCheck, Ship, Truck, Wallet } from 'lucide-react';
+import { Activity, AlertCircle, ArrowRight, BookOpen, Boxes, BriefcaseBusiness, ChartNoAxesCombined, ClipboardList, Clock3, FileCheck2, RefreshCw, ShieldCheck, Ship, Truck, Users, Wallet } from 'lucide-react';
 import { get, post, patch } from './api';
 import './RoleDashboardPage.css';
 import AdminControlCenter from './AdminControlCenter';
@@ -119,6 +119,7 @@ function BuyerAccessControlPanel({projectId,platformAdmin,canManage}:{projectId:
 export default function RoleDashboardPage({ projectId, activeUser }: { projectId: string; activeUser?: RecordData }) {
   const [state, setState] = useState<LoadState>({ data: {}, loading: true, errors: [] });
   const [revision, setRevision] = useState(0);
+  const [showGuide, setShowGuide] = useState(false);
   const [pmPortfolioProgress, setPmPortfolioProgress] = useState<RecordData>({});
   const [pmPortfolioProgressLoading, setPmPortfolioProgressLoading] = useState(false);
   const loadGeneration = useRef(0);
@@ -251,10 +252,84 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
     { label: 'Finance & Accounting', status: (hasPageAccess('finance', activeUser as WorkspaceAccessUser) || hasPageAccess('journal-entries', activeUser as WorkspaceAccessUser)) ? 'available' : 'permission', count: sourceFailed('apInvoices') || sourceFailed('arInvoices') || sourceFailed('journalEntries') || !Array.isArray((data.apInvoices as RecordData)?.apInvoices) || !Array.isArray((data.arInvoices as RecordData)?.arInvoices) || !Array.isArray((data.journalEntries as RecordData)?.journalEntries) ? '—' : fmt((data.apInvoices as RecordData).apInvoices.length + (data.arInvoices as RecordData).arInvoices.length + (data.journalEntries as RecordData).journalEntries.length), note: 'Invoice/jurnal; bank transfer execution di luar scope Finance PKE', href: hasPageAccess('finance', activeUser as WorkspaceAccessUser) ? '/finance' : '/journal-entries' },
   ];
 
-  return <div className="role-dashboard">
-    <div className="page-heading"><div><div className="eyebrow">ROLE WORKSPACE · PROJECT SCOPED</div><h1>Dashboard Kerja</h1><p>Ringkasan, antrean dan hand-off mengikuti role aktif serta permission pada Project terpilih.</p></div><button className="secondary-button" onClick={() => setRevision(v => v + 1)}><RefreshCw size={16} /> Segarkan</button></div>
-    <GeneralAppGuide />
-    <RoleDashboardGuide roles={roles} />
+  const dashboardShortcuts = [
+    { label: 'Project', to: '/projects', page: 'projects', icon: BriefcaseBusiness },
+    { label: 'Panduan', action: 'guide', icon: BookOpen },
+    { label: 'Role & Akses', to: '/access', page: 'access', icon: ShieldCheck },
+    { label: 'People', to: '/people-work', page: 'access', icon: Users },
+    { label: 'Tugas & Workflow', to: '/my-work', page: 'my-work', icon: ClipboardList },
+    { label: 'Operasional', to: '/operations', page: 'operations', icon: Truck },
+    { label: 'Dokumen', to: '/compliance', page: 'compliance', icon: FileCheck2 },
+    { label: 'Keuangan', to: '/finance', page: 'finance', icon: Wallet },
+    { label: 'Laporan', to: '/reports', page: 'reports', icon: ChartNoAxesCombined },
+  ].filter(item => item.action === 'guide' || hasPageAccess(item.page, activeUser as WorkspaceAccessUser));
+  const adminProjects: RecordData[] = Array.isArray((data.adminPortfolio as RecordData | undefined)?.projects)
+    ? (data.adminPortfolio as RecordData).projects : [];
+  const adminProjectStatus = adminProjects.every(project => typeof project.status === 'string' && project.status.trim())
+    ? Object.entries(adminProjects.reduce((counts: Record<string, number>, project) => {
+        const key = String(project.status).trim().toLowerCase();
+        counts[key] = (counts[key] || 0) + 1;
+        return counts;
+      }, {})).sort((a, b) => b[1] - a[1]) : [];
+  const adminProjectStatusKnown = Array.isArray((data.adminPortfolio as RecordData | undefined)?.projects)
+    && !sourceFailed('adminPortfolio') && !state.loading
+    && adminProjects.every(project => typeof project.status === 'string' && project.status.trim());
+
+  return <div className="role-dashboard role-dashboard-home">
+    <div className="dashboard-welcome">
+      <div><div className="eyebrow">PKE WORKSPACE</div><h1>Dashboard</h1><p>Semua pekerjaan lebih sederhana. Pilih kebutuhan Anda, lalu lanjutkan dari satu tempat.</p></div>
+      <button className="secondary-button" onClick={() => setRevision(v => v + 1)}><RefreshCw size={16} /> Segarkan</button>
+    </div>
+    <section className="dashboard-launcher" aria-label="Navigasi cepat">
+      <div className="dashboard-section-heading"><div><h2>Akses cepat</h2><p>Menu penting sesuai role dan kewenangan Anda.</p></div></div>
+      <div className="dashboard-icon-grid">
+        {dashboardShortcuts.map(item => {
+          const Icon = item.icon;
+          return item.action === 'guide'
+            ? <button type="button" className={showGuide ? 'dashboard-icon-tile is-selected' : 'dashboard-icon-tile'} key={item.label} onClick={() => setShowGuide(value => !value} aria-expanded={showGuide}><span className="dashboard-icon-art"><Icon size={23}/></span><strong>{item.label}</strong></button>
+            : <Link className="dashboard-icon-tile" to={item.to!} key={item.label}><span className="dashboard-icon-art"><Icon size={23}/></span><strong>{item.label}</strong></Link>;
+        })}
+      </div>
+    </section>
+    {showGuide && <section className="dashboard-guide-panel" id="dashboard-guide"><GeneralAppGuide /><RoleDashboardGuide roles={roles} /></section>}
+    <section className="dashboard-insights" aria-label="Visual ringkasan pekerjaan">
+      <div className="dashboard-section-heading"><div><h2>Kondisi workspace</h2><p>Ringkasan visual dari data yang berhasil dimuat dan dapat Anda akses.</p></div><span className="dashboard-data-state">{state.loading ? 'Memuat data…' : state.errors.length ? 'Sebagian sumber perlu diperiksa' : 'Data terbaru tersedia'}</span></div>
+      <div className="dashboard-kpi-grid">
+        {metrics.slice(0, 4).map(metric => {
+          const Icon = metric.icon;
+          return <Link className="dashboard-kpi" to={metric.href} key={metric.label}><span className="dashboard-kpi-icon"><Icon size={18}/></span><span className="dashboard-kpi-label">{metric.label}</span><strong>{state.loading ? '…' : metric.value}</strong></Link>;
+        })}
+      </div>
+      <div className="dashboard-visual-grid">
+        {canViewWork && <article className="dashboard-visual-card">
+          <div className="dashboard-visual-heading"><div><h3>Komposisi pekerjaan</h3><p>Status antrean yang dapat Anda akses</p></div><ClipboardList size={19}/></div>
+          {workStatusKnown && workItemRows!.length > 0 ? <>
+            <div className="dashboard-visual-bar" role="img" aria-label={workStatusBreakdown.map(([status, total]) => status + ': ' + total).join(', ')}>{workStatusBreakdown.map(([status, total], index) => <span key={status} className={'role-dashboard-chart-segment role-dashboard-chart-segment-' + (index % 5)} style={{width: (Number(total) / workItemRows!.length * 100) + '%'}} title={status + ': ' + total}/>)}</div>
+            <div className="dashboard-visual-legend">{workStatusBreakdown.map(([status, total], index) => <div key={status}><span className={'role-dashboard-chart-dot role-dashboard-chart-segment-' + (index % 5)}/><span>{status.replace(/_/g, ' ')}</span><strong>{total}</strong></div>)}</div>
+          </> : <p className="dashboard-visual-empty">{state.loading ? 'Memuat antrean…' : workStatusKnown ? 'Belum ada pekerjaan pada antrean ini.' : 'Data antrean belum dapat diverifikasi.'}</p>}
+        </article>}
+        {activeUser?.platformAdmin === true && <article className="dashboard-visual-card">
+          <div className="dashboard-visual-heading"><div><h3>Portofolio proyek</h3><p>Distribusi status proyek yang terverifikasi</p></div><BriefcaseBusiness size={19}/></div>
+          {adminProjectStatusKnown && adminProjects.length > 0 ? <>
+            <div className="dashboard-visual-bar" role="img" aria-label={adminProjectStatus.map(([status, total]) => status + ': ' + total).join(', ')}>{adminProjectStatus.map(([status, total], index) => <span key={status} className={'role-dashboard-chart-segment role-dashboard-chart-segment-' + (index % 5)} style={{width: (Number(total) / adminProjects.length * 100) + '%'}} title={status + ': ' + total}/>)}</div>
+            <div className="dashboard-visual-legend">{adminProjectStatus.map(([status, total], index) => <div key={status}><span className={'role-dashboard-chart-dot role-dashboard-chart-segment-' + (index % 5)}/><span>{status.replace(/_/g, ' ')}</span><strong>{total}</strong></div>)}</div>
+          </> : <p className="dashboard-visual-empty">{state.loading ? 'Memuat portofolio…' : adminProjectStatusKnown ? 'Belum ada proyek pada cakupan akun.' : 'Ringkasan portofolio belum dapat diverifikasi.'}</p>}
+        </article>}
+        {pmAppointmentActive && <article className="dashboard-visual-card dashboard-visual-card-wide">
+          <div className="dashboard-visual-heading"><div><h3>Progres portfolio PM</h3><p>Aktual kuantitas hanya ditampilkan jika rekonsiliasi diterima dan terverifikasi.</p></div><ChartNoAxesCombined size={19}/></div>
+          {pmPortfolioProgressLoading ? <p className="dashboard-visual-empty">Memuat progres proyek…</p> : pmPortfolioRows.length === 0 ? <p className="dashboard-visual-empty">Belum ada proyek pada portfolio PM aktif.</p> : <div className="dashboard-progress-list">{pmPortfolioRows.slice(0, 5).map(project => {
+            const progress = pmPortfolioProgress[project.project_id];
+            const verified = progress && !progress.error && progress.target?.status === 'verified' && Number.isFinite(Number(progress.target.progressPercent));
+            const percent = verified ? Math.max(0, Math.min(100, Number(progress.target.progressPercent))) : 0;
+            return <div className="dashboard-progress-row" key={project.project_id}><div><strong>{project.project_name || project.project_id}</strong><span>{verified ? percent.toLocaleString('id-ID') + '% terverifikasi' : 'Progres belum terverifikasi'}</span></div><div className="dashboard-progress-track"><span style={{width: percent + '%'}}/></div></div>;
+          })}</div>}
+        </article>}
+      </div>
+      {state.errors.length > 0 && <p className="dashboard-source-note"><AlertCircle size={14}/> Sebagian data belum termuat. Nilai yang tidak terverifikasi tidak dihitung sebagai nol.</p>}
+    </section>
+    <details className="dashboard-detail-drawer">
+      <summary><span><strong>Detail dashboard</strong><small>Informasi lanjutan, pengelolaan, antrean dan kesiapan proses</small></span><span className="dashboard-detail-action">Buka detail <ArrowRight size={15}/></span></summary>
+      <div className="dashboard-detail-content">
     {activeUser?.platformAdmin === true && <AdminControlCenter portfolio={(data.adminPortfolio as RecordData | undefined)?.portfolio} projects={Array.isArray((data.adminPortfolio as RecordData | undefined)?.projects) ? (data.adminPortfolio as RecordData).projects : undefined} projectProgress={Array.isArray((data.adminPortfolio as RecordData | undefined)?.projectProgress) ? (data.adminPortfolio as RecordData).projectProgress : undefined} workItems={Array.isArray((data.adminPortfolio as RecordData | undefined)?.workItems) ? (data.adminPortfolio as RecordData).workItems : undefined} selectedProjectId={projectId} loading={state.loading} errors={sourceFailed('adminPortfolio') ? state.errors.filter(error => error.startsWith('adminPortfolio:')) : []} freshness={(data.adminPortfolio as RecordData | undefined)?.dataFreshness || null} refresh={() => setRevision(v => v + 1)} allowedPages={Object.values(ROLE_LINK_PAGE_KEYS).filter(page => hasPageAccess(page, activeUser as WorkspaceAccessUser))} canOpenProjectDetail={hasPageAccess('project-detail', activeUser as WorkspaceAccessUser)} />}
     <section className="panel role-identity"><div><div className="eyebrow">PROJECT / ROLE AKTIF</div><h2>{projectId ? 'Project terpilih' : activeUser?.platformAdmin ? 'Platform workspace' : 'Project belum dipilih'}</h2><p>{projectId || 'Pilih Project dari bagian atas untuk membuka data kerja.'}</p></div><div className="role-chip-list">{roles.map((r: string) => <span className="role-chip" key={r}>{ROLE_META[r]?.label || labelRole(r)}</span>)}</div></section>
 
@@ -287,5 +362,7 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
     {!state.loading && canViewWork && <section className="panel"><div className="section-heading"><div><h2>{canViewTasks ? 'Antrean instruksi Project' : 'Antrean tugas saya'}</h2><p>{canViewTasks ? 'Task engine menjadi satu sumber antrean Project untuk PM.' : 'Task engine menampilkan tugas sesuai role aktif dan explicit assignee; tidak membuka antrean role lain.'} Notifikasi dibedakan dari acknowledgement dan penyelesaian tugas.</p></div><Link to="/my-work">Buka antrean <ArrowRight size={14} /></Link></div><div className="role-task-stats">{(['open', 'acknowledged', 'in_progress', 'blocked', 'submitted'] as const).map(status => <div key={status}><strong>{sourceFailed('workItems') || !workItemRows ? '—' : fmt(workItemRows.filter((item: RecordData) => item.status === status).length)}</strong><span>{status.replace(/_/g, ' ')}</span></div>)}</div><div className="role-dashboard-chart-block"><div className="role-dashboard-chart-heading"><strong>Komposisi status pekerjaan</strong><span>{workStatusKnown ? workItemRows!.length+' task · scope terotorisasi' : 'Data belum terverifikasi'}</span></div>{workStatusKnown && workItemRows!.length>0 ? <><div className="role-dashboard-chart-bar" role="img" aria-label={workStatusBreakdown.map(([status,n])=>status+': '+n).join(', ')}>{workStatusBreakdown.map(([status,n],i)=><span key={status} className={'role-dashboard-chart-segment role-dashboard-chart-segment-'+(i%5)} style={{width:(Number(n)/workItemRows!.length*100)+'%'}} title={status+': '+n}/>)}</div><div className="role-dashboard-chart-legend">{workStatusBreakdown.map(([status,n],i)=><div key={status}><span className={'role-dashboard-chart-dot role-dashboard-chart-segment-'+(i%5)}/><span>{status.replace(/_/g,' ')}</span><strong>{n} ({(Number(n)/workItemRows!.length*100).toFixed(0)}%)</strong></div>)}</div></> : <p className="role-empty">{workStatusKnown ? 'No Data: belum ada task.' : 'No Data / source belum lengkap. Tidak disimpulkan sebagai 0%.'}</p>}<div className="role-dashboard-schedule-note"><strong>Target vs aktual jadwal: belum terverifikasi</strong><span>Belum ada baseline bertanggal dan bobot milestone/task yang terverifikasi untuk menghitung On Track, At Risk, atau Behind Schedule. Persentase status task bukan persentase penyelesaian Project.</span></div></div>{(workItemRows || []).slice(0, 6).map((task: RecordData) => <div className="role-task-row" key={task.id}><div><strong>{task.title}</strong><small>{task.owner_role_code || 'Role'} · {task.priority || 'normal'} · tenggat {task.due_at ? new Date(task.due_at).toLocaleString('id-ID') : '—'}</small></div><span className={task.is_overdue ? 'role-status overdue' : 'role-status'}>{task.is_overdue ? 'overdue' : task.status}</span></div>)}{workItemRows?.length === 0 && <p className="role-empty">Belum ada task pada cakupan antrean yang dapat diakses.</p>}{workItemRows === null && !state.loading && <p className="role-empty">Antrean belum tersedia karena payload sumber belum terverifikasi.</p>}</section>}
     <section className="panel"><div className="section-heading"><div><h2>Export Process · Cross-check & Source Coverage</h2><p>Stage visibility lintas proses ekspor. Status record tidak berarti bukti independen sudah cocok; cross-check otomatis dan konfirmasi otoritas eksternal masih terpisah.</p></div><span className="muted">{state.loading ? 'Memuat…' : 'Data terkini dari API'}</span></div>{readiness.map(item => <div className={'role-readiness-row ' + (item.status === 'not_integrated' ? 'unavailable' : item.status === 'permission' ? 'permission-hidden' : '')} key={item.label}><div><strong>{item.status === 'permission' || !hasPageAccess(ROLE_LINK_PAGE_KEYS[item.href], activeUser as WorkspaceAccessUser) ? item.label : <Link to={item.href}>{item.label}</Link>}</strong><small>{item.status === 'permission' || !hasPageAccess(ROLE_LINK_PAGE_KEYS[item.href], activeUser as WorkspaceAccessUser) ? 'Workspace tidak termasuk permission aktif pada Project ini' : item.note}</small></div><span>{item.status === 'permission' ? 'Tidak diakses' : item.count + (item.status === 'available' ? ' record' : '')}</span></div>)}</section>
     <section className="panel role-boundary"><ShieldCheck size={18} /><div><strong>Batas kewenangan tetap diterapkan oleh API dan database</strong><p>Dashboard hanya menampilkan navigasi dan ringkasan. Akses data, perubahan transaksi, approval Finance, posting Accounting, QA release, serta sign-off operasional tetap wajib diverifikasi oleh server dan RLS.</p></div></section>
+      </div>
+    </details>
   </div>;
 }

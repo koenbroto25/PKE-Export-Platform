@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.45 — Exact main and code-acceptance head alignment
+# Master Implementation Plan Rev4.46 — Role-safe mobile navigation and keyboard accessibility
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.45 (16 December 2026 — Seven-stream acceptance PASS; documentation-only main head aligned with verified code head)  
+**Revision:** 4.46 (16 December 2026 — 44px navigation targets, keyboard focus, direct-entry Back fallback; exact-head CI PASS)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20759,3 +20759,36 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Confirmed `main` now points to documentation-only commit `5ccd0eba23b533ff2995a77c69df43f4b8beb86f`.
 - The application code immediately beneath that documentation-only commit is `7d48266cba6c52fe02220c83f036283f6b227411`, which has Unit Tests run `5714` SUCCESS and Dependency Audit run `4055` SUCCESS.
 - No application code changed after the passing code-acceptance commit. The latest commit only records the verified seven-stream outcome in this Master Plan.
+
+
+---
+
+## Rev4.46 — Role-safe mobile navigation and keyboard accessibility (16 December 2026)
+
+### Main-branch implementation
+- Workspace Back now checks React Router's history index. When the user entered a deep route directly and no in-app history entry exists, Back returns to the role-appropriate dashboard instead of leaving the PKE workspace.
+- Back/Home controls are grouped with an accessible label and retain their explicit accessible names.
+- Added visible keyboard focus styling for interactive controls, minimum 44px mobile Back/Home and menu touch targets, and 44px navigation group/link heights.
+- Browser acceptance now checks:
+  - direct-entry to `/contracts` followed by Back returns to the authenticated dashboard;
+  - Admin and PM Back/Home controls each render at least 44×44px and remain inside the 390px viewport;
+  - Back can be reached by keyboard Tab and exposes a visible `:focus-visible` outline.
+- Initial browser check found the older `work-oriented-ux.css` media rule overriding the new 44px style with 32px controls. Corrected that more-specific mobile rule and added a source contract so the regression is caught.
+- Commits: `695e59457981d3ceee281d4f00708aaae978d2b1`, `ea39af48ec3a334016c25c62bfeaea43e7af502f`, `f0e8d168ee0659454ac97d4bcebec6d5e7ee2d6e`, `e99e943ad93f78692f5c22e2ca33536a483e8811`, `fec98511065c4eb5bb42d97267c78ea5a9fcaee0`, `3ff87e555f2f1fb95868eaf1ca6aa4fa9754c49a`, `fed02eb63477b57f5224c2faf91f5fd4c6f8b2be`, `a832ca9d024729fa418bccdcd0391bb118fe9479`.
+
+### Exact-head acceptance evidence
+- Main code HEAD: `a832ca9d024729fa418bccdcd0391bb118fe9479`.
+- Unit Tests run `5724` (`49813002349`): **SUCCESS**.
+- Dependency Audit Evidence run `4065` (`49813002980`): **SUCCESS**.
+- Browser acceptance passed with the new Admin/PM 390px touch-target and keyboard-focus checks plus direct-entry Back fallback. The broader Manual Trial suite also passed its 42 role dashboard renders and operational partner workflow checks.
+- Private object storage real provider PUT → HEAD → GET, SHA-256 verification, and test-object cleanup: **PASS**.
+- Production dependency audit: high = 0, critical = 0; audit evidence artifact uploaded.
+- The first attempt on commit `3ff87e5` correctly failed because the older mobile CSS override still set the Back/Home controls to 32px high. The override was fixed and the final exact-head browser run passed.
+
+### Guardrails and next gates
+- Only branch: `main`.
+- No Vercel deployment was performed.
+- No Neon Production schema, migration, business data, Auth policy, or user account was changed.
+- Real PM email OTP + sign-in against the authorized hosted Preview/UAT remains **PENDING OWNER TEST**; source contracts and loopback simulation are not substitutes for a real mailbox/session acceptance.
+- Work Assignment Center and safe cross-Project Work Item Transfer remain unimplemented/design-gated; do not expose a direct `project_id` edit or bypass membership, linked-record, workflow, approval, and audit-history validation.
+- Continue the next source audit on Regulatory assessment reviewer flow, Back/Home and focus behavior in detailed route families, and selective `UXStepCard` rollout where sequential verification genuinely helps.

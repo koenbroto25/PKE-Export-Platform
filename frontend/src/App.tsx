@@ -1351,7 +1351,7 @@ function ContractsPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNot
         <div className="form-actions"><ActionButton variant="secondary" onClick={() => setShowForm(false)}>Batal</ActionButton><button className="primary-button" disabled={busy || (mode === 'cycle' && !programs.data?.contractPrograms?.length)}>{busy ? 'Menyimpan…' : 'Simpan'}</button></div>
       </form>
     </Card>}
-    <Card><PanelHeading title={mode === 'program' ? 'Program kontrak terdaftar' : 'Kebijakan siklus'} description="Data tersimpan pada database production." action={<button className="icon-button" onClick={() => { programs.refresh(); cycles.refresh(); }}><RefreshCw size={16} /></button>} />
+    <Card><PanelHeading title={mode === 'program' ? 'Program kontrak terdaftar' : 'Kebijakan siklus'} description={activeUser?.manualTrialMode === true ? "Data simulasi tersimpan sementara pada memori Manual Trial; tidak ditulis ke Neon Production." : "Data tersimpan pada database production."} action={<button className="icon-button" onClick={() => { programs.refresh(); cycles.refresh(); }}><RefreshCw size={16} /></button>} />
       {mode === 'program' ? programs.loading ? <Loading /> : programs.error ? <ErrorState message={programs.error} retry={programs.refresh} /> : <DataTable rows={programs.data?.contractPrograms || []} columns={[
         { key: 'name', label: 'Nama program', render: r => <div className="primary-cell"><strong>{r.name}</strong><small>{shortId(r.id)}</small></div> },
         { key: 'settlement_unit', label: 'Settlement' }, { key: 'target_quantity', label: 'Target', render: r => number(r.target_quantity) },
@@ -1597,7 +1597,7 @@ function OperationsPage({ projectId, activeUser, onNotice }: { projectId: string
 function FinancePage({ projectId, activeUser, onNotice }: { projectId: string; activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
   const projectAccess = useLoad<{ permissions?: string[] }>(() => projectId ? get(`/projects/${encodeURIComponent(projectId)}/my-permissions`) : Promise.resolve({ permissions: [] }), [projectId]);
   const projectPermissions = projectAccess.data?.permissions || [];
-  const canCreateFinance = activeUser?.platformAdmin === true || projectPermissions.includes('finance.create');
+  const canCreateFinance = projectPermissions.includes('finance.create');
   const canManageGlobalReference = activeUser?.platformAdmin === true;
   const rab = useLoad<{ rab?: AnyRecord[] }>(() => projectId ? get(`/rab?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ rab: [] }), [projectId]);
   const fxRates = useLoad<{ fxRates?: AnyRecord[] }>(() => get('/fx-rates'), []);

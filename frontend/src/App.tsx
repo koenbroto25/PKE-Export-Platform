@@ -2605,9 +2605,20 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       });
       if (authResult?.error) throw new Error(authResult.error.message || 'Neon Auth menolak pembuatan identitas.');
 
-      // Wait for the signed provider webhook to link the Auth identity to the pre-provisioned PKE user.
+      // The UAT webhook first persists a durable provider receipt; it deliberately
+      // does not link the identity inline. Reconcile that receipt through the
+      // Admin-only API before checking the global directory. Other environments
+      // use the immediate signed-webhook linker and must not call the UAT-only SQL path.
       let linkedUser: AnyRecord | undefined;
-      for (let attempt = 0; attempt < 15; attempt += 1) {
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        if (persistentAuthUatUiEnabled) {
+          try {
+            await post('/admin/provisioning/reconcile', {});
+          } catch {
+            // Provider delivery and receipt visibility can race. Retry within the
+            // bounded polling window; never activate without observing the Auth link.
+          }
+        }
         const directory: any = await get('/users');
         linkedUser = (directory?.users || []).find((user: AnyRecord) =>
           String(user.id) === pkeUserId && Boolean(user.neon_auth_user_id)

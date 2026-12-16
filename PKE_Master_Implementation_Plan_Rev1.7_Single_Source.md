@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.09 — visual-first dashboard acceptance alignment; exact-head browser acceptance pending
+# Master Implementation Plan Rev4.10 — visual-first dashboard; Admin/PM mobile acceptance passed
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.09 (16 December 2026 — Rev4.08 dashboard home retained; optional shortcut type guard fixed; browser acceptance updated for collapsed detail drawer; exact-head CI pending)  
+**Revision:** 4.10 (16 December 2026 — Admin/PM mobile dashboard acceptance added and passed; exact-head Unit Tests and Dependency Audit passed)  
 
-**Tanggal dokumen:** 15 December 2026  
+**Tanggal dokumen:** 16 December 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -20040,3 +20040,24 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - No Neon migration, Production data write, or Vercel deployment.
 - No permission, API, RLS, database schema, or business workflow changes.
 - Desktop/mobile visual acceptance for Platform Admin and PM remains required after the browser acceptance suite passes.
+
+
+## Rev4.10 — Admin/PM mobile dashboard acceptance (16 December 2026)
+
+### Verified findings
+- Added explicit responsive browser assertions for the actual icon-first home launcher (.dashboard-icon-grid > .dashboard-icon-tile) at a 390 × 844 viewport.
+- The test checks that at least three role-authorized shortcut tiles are visible and that each tile remains within the viewport; it runs for Platform Admin and the appointed/assigned PM persona.
+- The PM acceptance assertion sequence remains compatible with the existing Manual Trial frontend contract test.
+- Browser acceptance passed, including the Admin PM appointment flow, PM dashboard, task hand-off, and existing multi-persona operational acceptance.
+
+### Exact-head CI evidence
+- Main commit: 251766bc7a86898ec507832f5821c50b94c01a99.
+- Unit Tests run 49761619309: SUCCESS. Backend build/typecheck, frontend typecheck/build, browser acceptance (including Admin/PM mobile viewport checks), and Neon private object storage PUT/HEAD/GET checksum round-trip all passed.
+- Dependency Audit Evidence run 49761619278: SUCCESS.
+- Earlier intermediate mobile-test commit a795c94949c000a5886c4ec9d85ca3d6ce0a4773 failed a pre-existing exact-string test contract because the PM mobile assertion was inserted between expected statements. The sequence was corrected; the final exact-head run above passed.
+
+### Boundaries retained
+- Application and documentation changes remain on main; no new development branch was created.
+- No Neon migration, Production data write, or Vercel deployment.
+- No API, RLS, permission, database schema, or business workflow changes.
+- GitHub still lists rescue/p20-p27-consolidation-20261216. Its PR #29 is closed and it is eight commits behind main with zero unique commits ahead. The connected GitHub actions available in this session do not expose branch deletion, so the stale ref remains to be deleted by a repository administrator; it is not used for development.

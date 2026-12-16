@@ -115,6 +115,7 @@ try{
  await selectProject(trainerPage);
 
  // Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.
+ await trainerPage.getByRole("button",{name:/MITRA/}).click();
  await trainerPage.getByRole("link",{name:/Buyer Portal/}).click();
  await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
  const buyerTrialPopupPromise=trainerPage.waitForEvent("popup");
@@ -135,12 +136,11 @@ try{
    fail("Admin portfolio synthetic progress API did not return verified 50% evidence: "+JSON.stringify(adminPortfolioCheck.payload).slice(0,1200));
  }
  await platformAdminPage.locator(".admin-control-center").waitFor({state:"visible",timeout:20000});
- await platformAdminPage.getByText("Admin Control Center",{exact:true}).waitFor({timeout:15000});
- await platformAdminPage.getByText("Target volume comparison by Project",{exact:true}).waitFor({timeout:15000});
- await platformAdminPage.getByText("Verified target achievement",{exact:true}).waitFor({timeout:15000});
- await platformAdminPage.getByText("Actual quantity terverifikasi",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByRole("heading",{name:"Ringkasan portofolio"}).waitFor({timeout:15000});
+ await platformAdminPage.getByText("Perlu tindakan",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByText("Komposisi proyek",{exact:true}).waitFor({timeout:15000});
+ await platformAdminPage.getByText("Progress proyek",{exact:true}).waitFor({timeout:15000});
  await platformAdminPage.getByText("50%",{exact:true}).first().waitFor({timeout:15000});
- await platformAdminPage.getByText("Blocker concentration by responsible role",{exact:true}).waitFor({timeout:15000});
  const demoDirectory=await demoApi(platformAdminPage,"/api/v1/demo/users");
  const secondaryPmId=demoDirectory.payload.users?.find(user=>user.personaKey==="pm_secondary")?.id;
  if(!secondaryPmId)fail("secondary synthetic PM persona is missing from the current role directory");
@@ -166,7 +166,8 @@ try{
  // This selection updates only AccessPage state and leaves the route mounted.
  await platformAdminPage.goto(frontUrl+"/access");
  await platformAdminPage.waitForURL(url=>url.pathname==="/access",{timeout:15000});
- await platformAdminPage.getByRole("heading",{name:"Role & permission"}).waitFor({timeout:15000});
+ await platformAdminPage.getByRole("heading",{name:"Pengguna & akses"}).waitFor({timeout:15000});
+ await platformAdminPage.getByRole("button",{name:/Akses proyek/}).click();
  await platformAdminPage.getByLabel("Pilih proyek").selectOption("DEMO-PROJECT-0001");
  const projectPmSelect=platformAdminPage.locator("select").filter({has:platformAdminPage.locator(`option[value="${secondaryPmId}"]`)});
  await projectPmSelect.waitFor({state:"visible",timeout:20000});

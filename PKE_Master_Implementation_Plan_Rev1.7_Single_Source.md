@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.31 — Finance maker-checker authority and simulation boundary
+# Master Implementation Plan Rev4.32 — Manual Trial Buyer portal role entry diagnostics
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.31 (16 December 2026 — Finance checker authority corrected and Manual Trial Finance explicitly unavailable; exact-head regression pending)  
+**Revision:** 4.32 (16 December 2026 — Manual Trial Buyer role entry corrected; destination diagnostics added; exact-head browser regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20584,3 +20584,16 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Added Finance permission regression assertions.
 - Commits: `c415741aa410f4aa0272474aec080da4b1f9be6d`, `5aecdb50a3599264412f6c0e3f6a531031b66b5b`, `8ccf50a5f1b18248d2e3fc66eeb6eca893a838d6`, `413a3e78ff7503c5d4f918a9b10b33d41297a1be`.
 - Finance production API permissions, maker-checker logic, and database schema are unchanged; this is a frontend authority correction only.
+
+
+---
+
+## Rev4.32 — Manual Trial Buyer portal role entry and destination diagnostics (16 December 2026)
+
+- Latest browser failure moved beyond popup creation but timed out waiting for the Buyer destination heading. The failure occurs after the earlier missing-button issue was corrected.
+- Added destination-page diagnostics to the acceptance harness: current URL, document title, visible headings, body text, session role, and page/console errors are now included if Buyer portal rendering times out.
+- Source audit found the Buyer route guard depended on `buyerPortalEnabled` being resolved before allowing the page to mount. In Manual Trial, the selected synthetic `buyer` persona may open its own portal while that identity mapping check is still loading; the Buyer API remains the source of truth and returns no data unless the server confirms the Buyer entity.
+- Updated only the Manual Trial frontend page-entry guard to allow `role === 'buyer'` in Manual Trial. Production Buyer access still requires `buyerPortalEnabled === true`; API-side identity mapping and entity scoping are unchanged.
+- Added tests proving the synthetic Buyer role can enter its portal while mapping loads, while an unmapped production Buyer remains denied.
+- Commits: `a6906cc5df08ef7ec4c91309063b2250e58d939f`, `4889cbeec045bd2d11ac912e6443d97532c7a531`, `9220e8cc4a4583bdea0ede19e8b67e181d1e548d`, `c1b3a344257552329fc190824992ec9d6841bc2d`.
+- Exact-head Browser Acceptance is pending. The diagnostic run must confirm the Buyer destination URL, identity, and visible page before this workflow is marked accepted.

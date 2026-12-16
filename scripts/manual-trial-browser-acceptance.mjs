@@ -132,7 +132,8 @@ try{
  await selectProject(trainerPage);
 
  // Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.
- await trainerPage.getByRole("button",{name:/MITRA/}).click();
+ const partnerGroupToggle = trainerPage.getByRole("button",{name:/MITRA/});
+ if (await partnerGroupToggle.getAttribute("aria-expanded") !== "true") await partnerGroupToggle.click();
  await trainerPage.getByRole("link",{name:/Buyer Portal/}).click();
  await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
  const buyerTrialPopupPromise=trainerPage.waitForEvent("popup");

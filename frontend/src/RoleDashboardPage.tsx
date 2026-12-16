@@ -286,7 +286,7 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
         {dashboardShortcuts.map(item => {
           const Icon = item.icon;
           return item.action === 'guide'
-            ? <button type="button" className={showGuide ? 'dashboard-icon-tile is-selected' : 'dashboard-icon-tile'} key={item.label} onClick={() => setShowGuide(value => !value} aria-expanded={showGuide}><span className="dashboard-icon-art"><Icon size={23}/></span><strong>{item.label}</strong></button>
+            ? <button type="button" className={showGuide ? 'dashboard-icon-tile is-selected' : 'dashboard-icon-tile'} key={item.label} onClick={() => setShowGuide(value => !value)} aria-expanded={showGuide}><span className="dashboard-icon-art"><Icon size={23}/></span><strong>{item.label}</strong></button>
             : <Link className="dashboard-icon-tile" to={item.to!} key={item.label}><span className="dashboard-icon-art"><Icon size={23}/></span><strong>{item.label}</strong></Link>;
         })}
       </div>

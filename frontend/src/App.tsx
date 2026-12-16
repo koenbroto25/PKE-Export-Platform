@@ -796,10 +796,6 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
   const [appointReason,setAppointReason]=useState('');
   const [appointmentBusy,setAppointmentBusy]=useState(false);
   const [transferPmId,setTransferPmId]=useState<Record<string,string>>({});
-  const [candName,setCandName]=useState('');
-  const [candEmail,setCandEmail]=useState('');
-  const [candReason,setCandReason]=useState('');
-  const [candBusy,setCandBusy]=useState(false);
   const save=async(e:FormEvent)=>{
     e.preventDefault();if(!canCreateProject)return;setBusy(true);
     try{
@@ -823,19 +819,7 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
     catch(e){onNotice('error',e instanceof Error?e.message:'Status appointment tidak dapat diubah.');}
   };
   const candidateRows=pmCandidates.data?.candidates||[];
-  const availableUsers=(manualTrialRequested?(users.data?.users||[]).filter((u:AnyRecord)=>(u.isActive??u.is_active)===true&&u.role==='pm').map((u:AnyRecord)=>({...u,id:u.id})):candidateRows.filter((u:AnyRecord)=>u.candidate_state==='ready_for_appointment'&&u.role==='pm').map((u:AnyRecord)=>({...u,id:u.user_id}))).filter((u:AnyRecord)=>!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
-  const pendingCandidates=candidateRows.filter((u:AnyRecord)=>u.candidate_state!=='ready_for_appointment'&&u.candidate_state!=='appointed');
-  const provisionCandidate=async()=>{
-    if(!candEmail.trim()||!candName.trim()||candReason.trim().length<5){onNotice('error','Nama, email, dan alasan minimal 5 karakter wajib diisi.');return;}
-    setCandBusy(true);
-    try{
-      await post('/admin/pm-candidates/provision',{email:candEmail.trim().toLowerCase(),name:candName.trim(),reason:candReason.trim()});
-      onNotice('success','Akun PKE calon PM berhasil dibuat dengan role PM dan status pending Auth. Lanjutkan pembuatan identitas melalui Admin > Users; appointment tetap terkunci sampai identitas Neon Auth terhubung dan akun aktif.');
-      setCandName('');setCandEmail('');setCandReason('');
-      pmCandidates.refresh();
-    }catch(e){onNotice('error',e instanceof Error?e.message:'Provisioning gagal.');}
-    finally{setCandBusy(false);}
-  };
+  const availableUsers=(manualTrialRequested?(users.data?.users||[]).filter((u:AnyRecord)=>(u.isActive??u.is_active)===true).map((u:AnyRecord)=>({...u,id:u.id})):candidateRows.filter((u:AnyRecord)=>u.candidate_state==='ready_for_appointment').map((u:AnyRecord)=>({...u,id:u.user_id}))).filter((u:AnyRecord)=>!(adminAppointments.data?.appointments||[]).some((a:AnyRecord)=>a.user_id===u.id&&a.status==='active'));
   const activeAppointedPms=(adminAppointments.data?.appointments||[]).filter((a:AnyRecord)=>a.status==='active'&&a.is_active!==false);
   const transferPm=async(project:AnyRecord)=>{const target=transferPmId[project.id];if(!target)return;const reason=window.prompt((project.pm_user_id?'Alasan handover PM Project ':'Alasan appointment PM Project ')+project.name+' (minimal 5 karakter):');if(!reason||reason.trim().length<5)return;try{if(project.pm_user_id)await post('/admin/projects/'+project.id+'/pm-transfer',{userId:target,reason});else await post('/admin/projects/'+project.id+'/pm-appointment',{userId:target,reason});onNotice('success',project.pm_user_id?'PM Project berhasil ditransfer; history appointment dipertahankan.':'PM berhasil ditunjuk untuk Project legacy.');projects.refresh();adminAppointments.refresh();}catch(e){onNotice('error',e instanceof Error?e.message:'PM assignment gagal.');}};
   const portfolioRows=isAdmin?projects.data?.projects||[]:pmPortfolio.data?.projects||[];
@@ -861,16 +845,7 @@ function ProjectsPage({ activeUser, onNotice, onSelectProject }: { activeUser?: 
     </Card>}
     {isAdmin&&<Card><PanelHeading title="Global PM Appointment" description="Appoint PM before any Project exists. Appointment is user-level, independent of Project membership."/>
       {adminAppointments.loading||pmCandidates.loading||users.loading?<Loading/>:adminAppointments.error||pmCandidates.error||users.error?<ErrorState message={adminAppointments.error||pmCandidates.error||users.error} retry={()=>{adminAppointments.refresh();pmCandidates.refresh();users.refresh();}}/>:<>
-        <details className="form-panel" style={{marginBottom:'1rem'}}>
-          <summary style={{cursor:'pointer',fontWeight:600,padding:'.5rem 0'}}>Tambah Calon PM</summary>
-          <div className="form-grid" style={{marginTop:'.75rem'}}>
-            <FormField label="Nama lengkap"><input value={candName} onChange={e=>setCandName(e.target.value)} placeholder="Nama calon PM" minLength={2} maxLength={160}/></FormField>
-            <FormField label="Email"><input type="email" value={candEmail} onChange={e=>setCandEmail(e.target.value)} placeholder="email@perusahaan.com"/></FormField>
-            <FormField label="Alasan provisioning"><input value={candReason} onChange={e=>setCandReason(e.target.value)} placeholder="Dasar penambahan calon PM" minLength={5}/></FormField>
-            <div className="form-actions"><button className="secondary-button" disabled={candBusy||!candName.trim()||!candEmail.trim()||candReason.trim().length<5} onClick={provisionCandidate}>{candBusy?'Menyimpan…':'Tambah Calon'}</button></div>
-          </div>
-          {pendingCandidates.length>0&&<div style={{marginTop:'.75rem'}}><p className="muted" style={{fontSize:'.85rem',marginBottom:'.4rem'}}>Calon PM dalam pool ({pendingCandidates.length}):</p><div className="stack-list">{pendingCandidates.map((u:AnyRecord)=><div className="list-row" key={u.user_id}><div><strong>{u.name||u.email}</strong><small>{u.email}</small></div><StatusPill value={u.candidate_state}/></div>)}</div></div>}
-        </details>
+        <p className="muted">Akun dibuat satu kali melalui Administration → Role & Permission → Pembuatan akun oleh Admin. Semua pengguna aktif dan terhubung dapat dipertimbangkan untuk Global PM Appointment; role operasional diberikan per Project setelah PM masuk.</p>
         <div className="form-grid">
           <FormField label={manualTrialRequested ? "Persona PM simulasi" : "User aktif, linked, dan ber-role PM"}><select value={appointUserId} onChange={e=>setAppointUserId(e.target.value)}><option value="">Pilih calon PM…</option>{availableUsers.map((u:AnyRecord)=><option key={u.id} value={u.id}>{u.name||u.email} · {u.email}</option>)}</select></FormField>
           <FormField label="Reason"><input value={appointReason} onChange={e=>setAppointReason(e.target.value)} placeholder="Dasar penunjukan PM"/></FormField>

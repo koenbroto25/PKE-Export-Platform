@@ -143,4 +143,19 @@ describe("Project work item task engine contract", () => {
     expect(runner).toContain("Migration 051 is prepared only.");
   });
 
+  it("keeps task event history bound to the same RLS-visible Project work item", () => {
+    const eventsRoute = api.slice(
+      api.indexOf('app.get("/api/v1/projects/:projectId/work-items/:id/events"'),
+      api.indexOf('app.post("/api/v1/projects/:projectId/work-items"'),
+    );
+    expect(eventsRoute).toContain("requireAuth");
+    expect(eventsRoute).toContain("e.project_id=$1::uuid AND e.work_item_id=$2::uuid");
+    expect(migration).toContain("CREATE POLICY pke_project_work_item_events_select");
+    expect(migration).toContain("SELECT 1 FROM public.project_work_items wi");
+    expect(migration).toContain("wi.id = project_work_item_events.work_item_id");
+    expect(migration).toContain("wi.project_id = project_work_item_events.project_id");
+    expect(migration).toContain("ALTER TABLE public.project_work_item_events FORCE ROW LEVEL SECURITY");
+    expect(migration).toContain("REVOKE UPDATE, DELETE ON public.project_work_item_events FROM app_runtime_secure");
+  });
+
 });

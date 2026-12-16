@@ -19689,3 +19689,13 @@ A deeper repository-tree/source inspection after Rev3.96 found existing PM-orien
 4. Inspect PM progress-summary API contract and harden PMProject360 unknown-state handling for missing nested fields.
 5. Complete PM multi-project dashboard checks: portfolio-only scope, project context switching, KPI/source reconciliation, overdue/blocker/approval queues, operational hand-offs, freshness, and no cross-project leakage.
 6. Exercise the account lifecycle and PM dashboard in isolated UAT only after explicit target confirmation and Migration 144 approval. No Production mutation or deployment.
+
+
+## Rev3.99 — PM Project 360 missing-blocker fail-closed correction (16 December 2026)
+
+- Audited the live source for `GET /projects/:projectId/progress-summary`. The API currently returns a `blockers` object with numeric `workItems`, `blocked`, `overdue`, and `unassigned` fields derived from project-scoped SQL aggregates. Its COALESCE-to-zero values represent verified zero counts when the endpoint succeeds.
+- Hardened `frontend/src/PMProject360.tsx`: the blocker summary now requires all four numeric fields to be present and finite. If an older deployment, partial response, or malformed payload omits any field, Blocked/Overdue and Work Item/Unassigned metrics display unknown/unverified instead of silently rendering zero.
+- Added assertions to `src/ux/phase-l-dashboard-source-coverage.test.ts` for the fail-closed blocker state.
+- Commits: `9ed6623d` (PMProject360 and initial contract assertions), `22b12d12` (type-safe metric state), and `7079d2ca` (source contract assertions; subsequent commit in main history).
+- The latest source commit at the time of this checkpoint is `22b12d12f10790012b6fd4aa4faa852648940bf1` before this documentation update. No workflow run was returned for that exact commit; PMProject360 correction and the preceding identity changes remain **NOT YET CI VERIFIED**.
+- PM dashboard status remains PARTIAL / UAT PENDING. The cockpit, project-level 360, project progress API, and truthful blocker state now have source coverage; portfolio-wide exception roll-up, role-scoped runtime acceptance, multi-project isolation, and source reconciliation remain to be proven.

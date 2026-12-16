@@ -131,13 +131,13 @@ try{
  if (renderedRoleDashboards !== personaDirectory.users.length-1) fail("not all currently assigned role dashboards rendered in browser");
  await selectProject(trainerPage);
 
- // Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.
- const partnerGroupToggle = trainerPage.getByRole("button",{name:/MITRA/});
+ // Platform Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.
+ const partnerGroupToggle = platformAdminPage.getByRole("button",{name:/MITRA/});
  if (await partnerGroupToggle.getAttribute("aria-expanded") !== "true") await partnerGroupToggle.click();
- await trainerPage.getByRole("link",{name:/Buyer Portal/}).click();
- await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
- const buyerTrialPopupPromise=trainerPage.waitForEvent("popup");
- await trainerPage.getByRole("button",{name:"Simulasikan sebagai Buyer"}).click();
+ await platformAdminPage.getByRole("link",{name:/Buyer Portal/}).click();
+ await platformAdminPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
+ const buyerTrialPopupPromise=platformAdminPage.waitForEvent("popup");
+ await platformAdminPage.getByRole("button",{name:"Simulasikan sebagai Buyer"}).click();
  const buyerTrialPage=await buyerTrialPopupPromise;
  await buyerTrialPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:30000});
  await buyerTrialPage.getByText("MODE SIMULASI — BUYER",{exact:false}).waitFor({timeout:30000});

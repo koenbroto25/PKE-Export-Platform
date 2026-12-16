@@ -5,6 +5,7 @@ import MaritimeIdentityReview from "./MaritimeIdentityReview";
 import P17WorkflowActions from "./P17WorkflowActions";
 import P17AisAdminPanel from "./P17AisAdminPanel";
 import P17BuyerVisibilityPanel from "./P17BuyerVisibilityPanel";
+import { UXDisclosure } from "./UXFoundation";
 type Row=Record<string,any>; type Props={projectId:string;activeUser?:{projectPermissions?:string[];platformAdmin?:boolean}};
 type State={rows:Row[];loading:boolean;error:string}; const blank:State={rows:[],loading:false,error:""};
 const show=(r:Row,...keys:string[])=>{for(const k of keys)if(r[k]!==null&&r[k]!==undefined&&r[k]!=="")return String(r[k]);return "—";};

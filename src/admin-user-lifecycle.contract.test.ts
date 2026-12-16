@@ -10,10 +10,13 @@ const BACKEND_AUTH = readFileSync(join(__dirname, "./auth.ts"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
 const PM_APPOINTMENT_ROLE_GUARD_133 = readFileSync(join(__dirname, "../migrations/133_pm_appointment_role_guard.sql"), "utf8");
 const PM_APPOINTMENT_ROLE_GUARD_133_SHA256 = "e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2";
+const PM_CANDIDATE_REGISTRY_132 = readFileSync(join(__dirname, "../migrations/132_pm_candidate_registry.sql"), "utf8");
+const PM_CANDIDATE_REGISTRY_132_SHA256 = "556f83b211df62e93f14bdc7b0ee3a6bd87bb4e72612114c1c9894d71528cabf";
 const PM_CANDIDATE_PROVISION_143 = readFileSync(join(__dirname, "../migrations/143_pm_candidate_provisioning.sql"), "utf8");
 const PM_ACCEPTANCE_TEST = readFileSync(join(__dirname, "integration/acceptance-api-smoke.test.ts"), "utf8");
 const PM_ACCEPTANCE_WORKFLOW = readFileSync(join(__dirname, "../.github/workflows/pke-acceptance-database.yml"), "utf8");
 const PM_ACCEPTANCE_RUNNER = readFileSync(join(__dirname, "../scripts/test-db/apply-acceptance-migration-143.mjs"), "utf8");
+const PACKAGE_JSON = readFileSync(join(__dirname, "../package.json"), "utf8");
 const PM_CANDIDATE_PROVISION_143_SHA256 = "87d10a5c9abf9d0685e4f873c2bc5a206b9567b327d92ce8e1ad285075031e70";
 const FIRST_ADMIN_BOOTSTRAP_140 = readFileSync(join(__dirname, "../migrations/140_uat_first_admin_uses_pke_role_authority.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_141 = readFileSync(join(__dirname, "../migrations/141_uat_bind_first_admin_bootstrap_to_neon_session.sql"), "utf8");
@@ -359,10 +362,12 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(APP).toContain("Tambah Calon PM");
     expect(APP).toContain("/admin/users/provision");
     expect(APP).toContain("manualTrialRequested?(users.data?.users||[])");
-    const migration = readFileSync(join(__dirname, "../migrations/132_pm_candidate_registry.sql"), "utf8");
+    const migration = PM_CANDIDATE_REGISTRY_132;
+    expect(crypto.createHash("sha256").update(migration).digest("hex")).toBe(PM_CANDIDATE_REGISTRY_132_SHA256);
     expect(migration).toContain("CREATE INDEX IF NOT EXISTS idx_approval_events_pm_provisioned_user");
     expect(migration).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_list_pm_candidates");
     expect(migration).toContain("SECURITY DEFINER");
+    expect(migration).toContain("SET search_path TO 'pg_catalog', 'public'");
     expect(migration).toContain("REVOKE ALL ON FUNCTION");
     expect(migration).toContain("GRANT EXECUTE ON FUNCTION");
     expect(migration).not.toMatch(/CREATE TABLE/i);
@@ -401,6 +406,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(PM_ACCEPTANCE_RUNNER).toContain("pke_acceptance");
     expect(PM_ACCEPTANCE_RUNNER).toContain("87d10a5c9abf9d0685e4f873c2bc5a206b9567b327d92ce8e1ad285075031e70");
     expect(PM_ACCEPTANCE_RUNNER).toContain("migrations/143_pm_candidate_provisioning.sql");
+    expect(PACKAGE_JSON).toContain("node --check scripts/test-db/apply-acceptance-migration-143.mjs");
   });
 
 

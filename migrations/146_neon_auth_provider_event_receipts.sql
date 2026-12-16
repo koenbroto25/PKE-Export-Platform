@@ -1,4 +1,5 @@
--- Migration 132: durable Neon Auth webhook receipts, opaque provider event IDs,
+-- Migration 146: durable Neon Auth webhook receipts, opaque provider event IDs,
+-- UAT-only; do not apply to Production.
 -- bounded reconciliation, and one-time first-Admin UAT bootstrap.
 -- Additive only. Apply to the isolated persistent-Auth UAT branch first.
 

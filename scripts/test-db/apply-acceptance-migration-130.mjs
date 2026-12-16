@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import pg from "pg";
 
 const { Pool } = pg;
-const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
+const EXPECTED_HOST = "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech";
 const EXPECTED_SHA256 = "b04d2b3f386c4db43aef51033932c08292cc56f240c48ffc1dfa2d25203dd30c";
 
 function validateAcceptanceUrl(raw) {

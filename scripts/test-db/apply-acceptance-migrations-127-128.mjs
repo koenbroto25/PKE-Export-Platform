@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import pg from "pg";
 
 const { Pool } = pg;
-const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
+const EXPECTED_HOST = "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech";
 const MIGRATIONS = [
   { number: 127, file: "127_canonical_permission_catalog_completion.sql", sha256: "1bfc74c0517f9ed4ee4930aafc16e40bc1d4017593d86d4f5ff00a06e839e361" },
   { number: 128, file: "128_canonical_role_permission_allowlist_alignment.sql", sha256: "b9f2b2f91a97aa6488210cc958888368f9194340fd2dec3469242b672cba834f" },

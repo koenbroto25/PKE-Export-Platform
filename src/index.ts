@@ -9,7 +9,8 @@ import { requireAuth, requireAdmin, verifyNeonAuthSessionToken } from "./auth.js
 import { verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
 import { internalServerErrorPayload, requestRejectedPayload } from "./http-errors.js";
 import { normalizePostgresSslMode, roleFromDatabaseUrl, validateRuntimeRoleState } from "./runtime-security.js";
-import { privateStorage } from "./storage.js";
+import { privateStorage as productionPrivateStorage, type PrivateStorageAdapter } from "./storage.js";
+import { validateAcceptanceDependencies } from "./acceptance-dependency-injection.js";
 import { processReportRun, ReportWorkerError } from "./report-worker.js";
 import { createHash, randomUUID } from "node:crypto";
 import { validateFieldCaptureInput, normalizeFieldCapturePayload, type FieldCaptureInput } from "./field-capture-rules.js";
@@ -145,7 +146,29 @@ app.use((req, res, next) => {
 const isProduction = process.env.NODE_ENV === "production";
 let configuredDatabaseRole = "";
 let pool!: Pool;
+let privateStorage: PrivateStorageAdapter = productionPrivateStorage;
 let runtimeStartupFailure: RuntimeStartupFailure | null = null;
+
+/**
+ * Replace external dependencies only for NODE_ENV=test acceptance runs.
+ * Production startup, Pool construction, auth validation and storage config
+ * remain unchanged; this hook is deliberately unavailable in every other mode.
+ */
+export function configureAcceptanceDependencies(dependencies: {
+  pool: unknown;
+  storage: unknown;
+}): void {
+  const validated = validateAcceptanceDependencies({
+    nodeEnv: process.env.NODE_ENV,
+    manualTrialEnabled: manualTrialMode.enabled,
+    pool: dependencies?.pool,
+    storage: dependencies?.storage,
+  });
+  pool = validated.pool as Pool;
+  privateStorage = validated.storage as unknown as PrivateStorageAdapter;
+  // Runtime readiness bypass is confined to this explicit NODE_ENV=test seam.
+  runtimeStartupFailure = null;
+}
 
 function recordRuntimeStartupFailure(code: string, message: string, missingEnvironmentVariables: string[] = []): void {
   logger.error(message);

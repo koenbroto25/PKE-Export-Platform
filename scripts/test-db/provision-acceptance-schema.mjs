@@ -6,7 +6,7 @@ import { stripPlatformOwnedDefaultPrivileges } from "./pg-dump-filter.mjs";
 import { validateSyntheticNamespace } from "./synthetic-namespace.mjs";
 
 const { Pool } = pg;
-const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.neon.tech";
+const EXPECTED_HOST = "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech";
 const SOURCE_DATABASE = "neondb";
 const TARGET_DATABASE = "pke_acceptance";
 const OWNER_ROLE = "neondb_owner";
@@ -18,7 +18,7 @@ function parseTarget(raw, expectedDatabase, label) {
   const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
   const username = decodeURIComponent(url.username);
   if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error(label + " must be PostgreSQL.");
-  if (host !== EXPECTED_HOST) throw new Error(label + " must use the approved Production branch endpoint.");
+  if (host !== EXPECTED_HOST) throw new Error(label + " must use the approved existing UAT branch endpoint.");
   if (database !== expectedDatabase) throw new Error(label + " must target " + expectedDatabase + ".");
   if (username !== OWNER_ROLE) throw new Error(label + " must use the controlled schema-owner role.");
   if (!["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode") || "")) {

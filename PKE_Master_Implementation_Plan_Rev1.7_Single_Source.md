@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev3.65 — report API contract added; mandatory suite expanded; isolated acceptance gates remain
+# Master Implementation Plan Rev3.95 — exact-head Unit Tests #5492 and Dependency Audit #3836 PASS; business rollback acceptance remains blocked
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 3.65 (15 December 2026 — report API authorization/download contract added to mandatory tests; latest exact-head CI running)  
+**Revision:** 3.95 (15 December 2026 — exact-head Unit Tests #5492 and Dependency Audit #3836 PASS; business-handler rollback acceptance remains blocked)  
 
 **Tanggal dokumen:** 15 December 2026  
 
@@ -18891,3 +18891,629 @@ Added `migration_history_manifest_001_094.json`, a live ledger snapshot containi
 1. Obtain explicit approval for Migration 143's exact hash, then apply it only to canonical Production and verify function owner, fixed search_path, ACL, negative authorization, and zero unintended data changes.
 2. Design and configure the Production OTP path safely: enable only pre-provisioned signup, add signed `user.before_create` plus `user.created` webhook events, verify fail-closed behavior, then test with a real owner-supplied candidate mailbox. Keep the deployment disabled until explicitly authorized.
 3. Continue P1, P3, and P6 only through existing approved test harnesses that do not create Neon branches or synthetic Production records. Keep P5 blocked until authentic original migration bytes are recovered; keep P7/P8 unchanged.
+
+---
+
+### Rev3.72 — Marathon audit execution checkpoint (15 December 2026)
+
+**Source baseline**
+- Audited main at exact SHA `56504bad8b3b2a48810875cd726e9b2814e98af4`; the latest prior checkpoint was Rev3.71.
+- Canonical Neon target remains project `purple-base-63944903`, default Production branch `br-damp-shape-b3xlh4nr`, database `neondb`. The branch inventory confirms this is the sole/default branch; no additional Neon branch was created.
+- Production branch is not protected at the Neon branch layer. This is a governance observation, not permission to alter branch protection or production schema.
+
+**P0 source remediation — prepared on an isolated Git branch**
+- Branch: `audit/marathon-p0-p8-20261215`.
+- Added `node --check scripts/test-db/apply-acceptance-migration-143.mjs` to `verify:acceptance-scripts`; this closes the discovered omission where the manually dispatched acceptance workflow invoked the runner but the shared syntax preflight did not validate it.
+- Extended `src/admin-user-lifecycle.contract.test.ts` to assert that the Migration 143 runner is included in the package syntax preflight.
+- These changes are source-only. They do not apply Migration 143, create users, write Production records, dispatch the isolated acceptance workflow, or trigger Vercel.
+
+**Remaining gates — explicitly not represented as PASS**
+- Migration 143: prepared; isolated acceptance workflow still requires its explicit `confirm_acceptance_database=true` dispatch and cannot be treated as executed merely because the runner is wired.
+- PM OTP/Auth: interactive/configuration blocker. Production sign-up remains disabled until signed `user.before_create` and `user.created` behavior can be configured and tested with an authorized mailbox. Do not bypass provider verification or use temporary passwords as OTP evidence.
+- P1 shipment, P3 Finance, P5 original Migration 029–035 provenance, P6 report worker, P7 current-SHA Preview, and P8 Production release remain open pending their own evidence. Historical source files must not be reconstructed or relabelled as originals without authoritative bytes/checksums.
+- Vercel deployment/promotion remains untouched under the existing owner constraint.
+
+**Validation status**
+- Awaiting exact-branch Unit Tests and Dependency Audit outcomes for this checkpoint. No CI PASS is claimed until terminal runs are observed.
+---
+
+### Rev3.73 — P0 CI PASS; P1/P3/P6 implementation re-audit and P5 recovery correction (15 December 2026)
+
+**P0 — exact branch CI PASS**
+- Branch: `audit/marathon-p0-p8-20261215`.
+- Commit: `a0ecfce2c98e247dca5c3a0f2bdaf7e503fa13d0`.
+- Unit Tests #5428, run `49536851787`: SUCCESS. The acceptance harness syntax preflight, backend artifact, full unit suite, P22/P23/P19, migration checks, backend/API build and typecheck, Docker build, frontend typecheck/build, loopback browser Manual Trial, and private object-storage checksum round-trip all passed.
+- Dependency Audit #3775, run `49536851828`: SUCCESS.
+- Source remediation in this branch adds Migration 143 runner syntax checking to `verify:acceptance-scripts` and a regression assertion that the package script retains this check.
+- PR #28 is clean/mergeable and remains open; do not merge to main without reviewing the Vercel automatic-deployment boundary and release constraints.
+
+**P5 — authoritative recovery manifest correction**
+- `docs/recovery/migration-reconstruction/migration_029_035_recovery_manifest.json` records migrations 029, 030, 031, 032, and 033 as `source_recovered=true`, with the recorded raw-source SHA-256 matching the applied Production ledger. These five sources are recovered; they must never be replayed.
+- Migration 034 remains `source_recovered=false`; only a reconstructed review-only ACL candidate exists.
+- Migration 035 remains `source_recovered=false`; the unsupported inferred candidate is withdrawn and the current file is a non-executable blocked notice.
+- P5 is therefore narrowed to authentic source recovery for 034 and 035, plus retaining immutable checksum/ledger reconciliation. The prior blanket statement that 029–033 were all unrecovered is superseded by this manifest evidence.
+
+**P3 — implementation re-audit correction**
+- The active SPA Finance route is implemented in `frontend/src/App.tsx` (`FinancePage`, `FinanceReadinessPanel`, `FinanceSubledgerPanel`, and `JournalEntriesPage`). It consumes cost-obligation and project-profitability APIs and exposes maker-checker review/posting UI.
+- `src/components/finance/workspace.tsx` is a minimal legacy placeholder and is not the Finance route used by the active frontend SPA. Do not report the active Finance module as a placeholder based on that orphan file.
+- Finance source/contracts exist and are included in `npm test`. P3 remains acceptance-pending for real isolated API/RLS lifecycle, role separation, journal balance/posting and audit evidence; do not create synthetic Production finance rows.
+
+**P6 — implementation re-audit correction**
+- `src/report-worker.ts` implements queued/failed/stale-lease claim, project-scoped CSV rendering, private object upload with SHA-256, completion metadata, idempotent replay, and failure/retry state transitions.
+- `src/index.ts` exposes authenticated project-scoped process/download routes and enforces reports.view + reports.create, requester ownership, and additional finance/shipping permissions for sensitive templates.
+- `src/report-worker.test.ts` is included in `npm test`; frontend `ReportsPage` exposes process/retry/download actions. P6 is not a missing-worker implementation; it remains pending isolated real API/storage acceptance and runtime evidence.
+
+**Production read-only evidence**
+- Canonical branch: `production` / `br-damp-shape-b3xlh4nr`, the sole/default branch in the current Neon project inventory. No Neon branch was created.
+- Read-only checks: Migration 133 has one applied ledger row; Migration 143 has zero ledger rows and its provisioning function is absent from `neondb`.
+- Active PM accounts: 5; linked active PM identities: 0; PM appointments: 0. Neon Auth still has email/password enabled with OTP verification, `allow_sign_up=false`, and webhook events limited to `user.created` (not `user.before_create`). Do not open signup until the deployed signed before-create path and real mailbox acceptance are ready.
+- Runtime role `app_runtime_secure` has `rolbypassrls=false`; it is not superuser and has no role/database creation privileges. Relevant shipment, finance, report, and PM tables have RLS policies; FORCE ROW LEVEL SECURITY is not uniformly enabled, so continue to validate execution under the actual runtime role rather than owner-only inspection.
+
+**Remaining pending gates / execution constraints**
+- Migration 143: isolated acceptance workflow is still manual-only (`workflow_dispatch`, explicit `confirm_acceptance_database=true`). The available GitHub integration can inspect runs but does not expose a workflow-dispatch action in this session; do not bypass this gate by changing its trigger or inserting acceptance fixtures directly.
+- P1: run the isolated API/database acceptance for shipment create, persistence, identical replay, conflicting replay, project isolation, permission denial and nomination handoff.
+- P2: signed before-create webhook configuration plus real mailbox OTP, identity link, activation, login/logout and role authorization; user mailbox/interactive acceptance remains external.
+- P3: run isolated Finance obligation maker-checker, journal double-entry/posting, project isolation and audit assertions.
+- P5: recover authoritative 034/035 original bytes or point-in-time provenance; do not execute reconstructed candidates.
+- P6: run isolated report lifecycle, private artifact checksum, retry/recovery and authorized download acceptance.
+- P7/P8: Preview deployment and Production release remain HOLD under the no-deploy constraint. No Vercel deployment or configuration was changed.
+
+**Disposition**
+- P0 source/preflight: PASS on the audit branch, exact-head CI verified.
+- P1/P2/P3/P5/P6/P7/P8: not all closed; status remains acceptance-pending, interactive-blocked, provenance-blocked, or release-HOLD as specified above. No status is upgraded based solely on static contracts.
+
+---
+
+### Rev3.74 — CI #5438 verified; PM migration ACL and release-gate correction (15 December 2026)
+
+**CI evidence at the previous stable checkpoint**
+- Unit Tests #5438, run `49550156946`, commit `8a1884a21340e80f484f470e4b157c9c4513431e`: SUCCESS.
+- Dependency Audit #3784, run `49550157069`, same commit: SUCCESS.
+- The earlier failure in Unit Tests #5437 was caused by stale contract-test references to the former PM migration filenames (132/133). The references were corrected to the new PM migration filenames 144/145.
+
+**Additional source review findings and corrections after #5438**
+- Static review found that the prepared Migration 144 post-condition block referenced an undefined relation alias `acl_base`; this would fail when the SQL is executed even though source-level TypeScript/unit tests can pass.
+- Replaced that invalid reference with PostgreSQL `aclexplode(COALESCE(proacl, acldefault(...)))` checks scoped to the exact function signature. The post-condition now explicitly rejects EXECUTE for PUBLIC and requires EXECUTE for `app_runtime_secure`.
+- Added an explicit review-only / owner-approval header to Migration 144. Updated the migration-header-guard contract to require both Migration 144 and 145 to be recognized as Production-restricted.
+- Extended the PM Candidate Registry contract to assert the ACL verification and release-gate markers and to reject the former undefined `acl_base` reference.
+- Removed the one-off `scripts/test-file-rename-update.patch` after applying its intended source changes; no patch artifact remains in the branch.
+- Latest source branch head after these changes: `4d2f7d05c953f7ee55bc89e7e533beb92c2bd3fb`. Unit Tests #5441 and Dependency Audit #3787 were triggered for this head; Dependency Audit completed SUCCESS, Unit Tests was still running through the frontend/Playwright validation at the time of this checkpoint. Do not claim exact-head CI PASS until the terminal run result is observed.
+
+**Migration and Production safety**
+- Migrations 144 and 145 are prepared/review-only and remain owner-gated. They have not been applied to Production.
+- No Production schema/data writes, Neon branch creation, Auth configuration changes, merge to `main`, or Vercel deployment were performed.
+- Migration 143 remains absent from the Production ledger and its provisioning function remains absent; its explicit isolated acceptance dispatch has not been performed.
+
+**Outstanding phase acceptance and release gates**
+- P0: source/preflight remediation is implemented. Exact-head CI after the latest ACL/guard changes is pending final Unit Tests result.
+- P1: shipment API/database lifecycle acceptance remains pending; no synthetic Production fixtures were inserted.
+- P2: Neon Auth signed before-create webhook and real mailbox OTP/identity-link/activation acceptance remain blocked on provider configuration and interactive mailbox validation. Signup remains disabled.
+- P3: Finance UI/API and maker-checker implementation exist; isolated obligation and journal-posting API/RLS acceptance remains pending.
+- P5: migrations 029–033 are recovered with matching historical hashes; authentic 034/035 source recovery remains blocked.
+- P6: report worker and UI implementation exist; isolated report lifecycle/private artifact checksum/retry/download acceptance remains pending.
+- P7/P8: Preview and Production release remain HOLD under the no-deploy/no-merge constraint.
+
+**Disposition**
+- CI #5438 is a verified green checkpoint, but it predates the subsequent Migration 144 ACL correction and owner-gate contract additions. The latest branch must be judged on its own exact-head CI run.
+- Do not upgrade P1/P2/P3/P5/P6/P7/P8 to PASS without their corresponding acceptance/provenance/release evidence.
+
+
+---
+
+### Rev3.75 — Corrected Production migration identity; remove duplicate PM migrations (15 December 2026)
+
+**Critical correction to Rev3.74 and the temporary 144/145 renumbering**
+- A fresh read-only query against canonical Neon Production project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr`, database `neondb`, returned Migration 132 PM Candidate Registry as applied (ledger id 95) and Migration 133 PM Appointment Role Guard as applied (ledger id 96).
+- Exact recorded SHA-256 values: Migration 132 `556f83b211df62e93f14bdc7b0ee3a6bd87bb4e72612114c1c9894d71528cabf`; Migration 133 `e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2`.
+- Read-only catalog inspection confirmed both corresponding functions already exist in Production as SECURITY DEFINER with fixed `search_path = pg_catalog, public`. The Migration 133 appointment function includes the PM-role, active-account and Neon Auth identity checks. No DDL or data write was performed.
+- Therefore the prior branch files `144_pm_candidate_registry.sql` and `145_pm_appointment_role_guard.sql` were duplicate copies of already-applied PM migrations, not new pending migrations. They have been removed from the branch. The earlier Rev3.74 claim that 144/145 were prepared pending migrations is superseded by this correction.
+
+**Migration source reconciliation on the audit branch**
+- Restored exact historical PM source files to `migrations/132_pm_candidate_registry.sql` and `migrations/133_pm_appointment_role_guard.sql` from their original Git commits. The PM lifecycle contract now pins Migration 132 to the Production ledger SHA-256 and points the appointment role guard contract back to Migration 133's applied source and checksum.
+- The colliding, unapplied Neon Auth UAT-only files were moved to unique future filenames: `migrations/146_neon_auth_provider_event_receipts.sql` and `migrations/147_fix_neon_auth_receipt_function_ambiguity.sql`; their leading migration-number comments were updated consistently. The old conflicting UAT paths were removed.
+- Updated the migration-header-guard contract to identify 146/147 as UAT-only, retain the owner-gated header test for historical Migration 133, and explicitly verify that applied Migration 132 is not marked restricted.
+- Migration 143 PM candidate provisioning remains a separate prepared migration; Production ledger query still shows no applied row for 143 and `pke_admin_provision_pm_candidate(text,text,text)` remains absent.
+
+**Current branch state and validation**
+- Branch: `audit/marathon-p0-p8-20261215`; current source changes restore the canonical historical numbering and eliminate duplicate migration files.
+- Unit Tests #5438 and Dependency Audit #3784 were SUCCESS on the earlier checkpoint before the later ACL/migration reconciliation changes. Those earlier results are not evidence for the current branch head.
+- The exact-head CI pair for the final migration reconciliation and this roadmap checkpoint must complete before merge consideration. Record terminal Unit Tests and Dependency Audit results against the exact final SHA; do not infer PASS from an earlier commit.
+- PR #28 remains open and unmerged. No merge to `main`, Production migration, Production data write, Neon branch creation, Neon Auth configuration change, or Vercel deployment was performed.
+
+**Outstanding phase gates**
+- P0: migration identity/source reconciliation and test updates implemented; exact-head CI pending.
+- P1: isolated shipment API/database acceptance remains pending.
+- P2: real Neon Auth before-create webhook and mailbox OTP/session/identity-link/activation acceptance remain interactive-blocked; signup remains disabled.
+- P3: Finance implementation exists; isolated obligation and journal maker-checker API/RLS acceptance remains pending.
+- P5: original Migration 034/035 byte recovery remains blocked; recovered 029–033 sources must remain immutable and must not be replayed.
+- P6: report worker implementation exists; isolated lifecycle/private storage checksum/retry/download acceptance remains pending.
+- P7/P8: Preview and Production release remain HOLD under the existing no-deploy/no-merge constraint.
+
+**Disposition:** canonical Production migration ledger takes precedence over filename assumptions. Migrations 132/133 are applied historical sources; 146/147 are the renumbered UAT-only sources; 143 remains un-applied. Do not create a second PM registry/appointment migration under 144/145.
+
+
+---
+
+### Rev3.76 — Exact-head CI PASS after PM migration ledger reconciliation (15 December 2026)
+
+**Final exact-head validation for the migration identity/guard correction**
+- Exact source head: `294c8d8e130cd7a180d299ee9ecc3a5c318db3c7` on `audit/marathon-p0-p8-20261215`.
+- Unit Tests **#5451**, run ID `49552422760`: **SUCCESS**. All 43 workflow steps completed successfully, including acceptance-script syntax preflight, offline security/unit suite, P22/P23/P19 assurance, migration release checks/dry-run, backend build/API typecheck, Docker build, frontend typecheck/build, Playwright/Chromium installation, loopback Manual Trial browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence **#3797**, run ID `49552422757`: **SUCCESS** on the same exact SHA.
+- The preceding Unit Tests #5450 failure (two migration-header-guard assertions) was caused by the newly renumbered UAT Migration 147 lacking an explicit UAT-only header marker. Both UAT migrations 146/147 now explicitly state UAT-only / do not apply to Production; the exact-head #5451 suite passes. Keep #5450 as historical failed evidence, not as current status.
+
+**Production ledger and function verification remains read-only**
+- Migration 132 PM Candidate Registry: ledger id 95, filename `132_pm_candidate_registry.sql`, SHA-256 `556f83b211df62e93f14bdc7b0ee3a6bd87bb4e72612114c1c9894d71528cabf`, status `applied`.
+- Migration 133 PM Appointment Role Guard: ledger id 96, filename `133_pm_appointment_role_guard.sql`, SHA-256 `e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2`, status `applied`.
+- Both functions remain SECURITY DEFINER, owned by `neondb_owner`, fixed search_path `pg_catalog, public`, no PUBLIC EXECUTE, and EXECUTE granted to `app_runtime_secure`.
+- Migration 143 PM provisioning remains not applied; its function is absent. No rows for 143/144/145 were found in the Production ledger.
+- The repository now restores canonical PM source paths 132/133, removes duplicate PM migration artifacts 144/145, and places the unapplied Neon Auth UAT files at 146/147 with explicit UAT-only headers.
+
+**Disposition and remaining acceptance**
+- P0 source reconciliation + exact-head CI: **PASS** at `294c8d8`.
+- PM Candidate Registry / appointment DB invariants from applied migrations 132/133: **APPLIED + ledger/hash/function/ACL verified**. This does not mean a real new PM account lifecycle has been completed; active linked PM identities remain 0 and no PM appointment was created.
+- P1 shipment API/database lifecycle acceptance: pending.
+- P2 Neon Auth before-create webhook, real mailbox OTP, identity link, activation and session acceptance: interactive-blocked; signup remains disabled.
+- P3 Finance obligation and journal maker-checker API/RLS acceptance: pending.
+- P5 original Migration 034/035 byte recovery: blocked; 029–033 remain recovered and immutable.
+- P6 report worker lifecycle/private artifact acceptance: pending.
+- P7/P8 Preview/Production release: HOLD under the no-deploy/no-merge constraint.
+- PR #28 remains open/unmerged. No Production writes/migrations, Neon branch creation, Auth configuration change, merge to `main`, or Vercel deployment occurred.
+
+**Next step:** retain the branch as a validated source proposal; proceed only with compliant isolated acceptance evidence for P1/P3/P6 and owner-interactive P2 validation. Do not mark all phases PASS based on CI alone.
+
+
+---
+
+### Rev3.77 — Exact latest-head CI confirmation and acceptance boundary (15 December 2026)
+
+**Latest branch-head validation**
+- Latest PR head at this checkpoint: `c1dbb058e58da8591c70254bfd97257ab09cc30b`.
+- Unit Tests **#5452**, run ID `49553030460`: **SUCCESS** on the exact latest head.
+- Dependency Audit **#3798**, run ID `49553030628`: **SUCCESS** on the exact same head.
+- This closes the exact-head CI requirement previously left pending in Rev3.76. It does not promote any database/API lifecycle phase to PASS by implication.
+- PR #28 remains open and unmerged; the PR description now records both exact-head workflow results.
+
+**Acceptance execution boundary**
+- The repository's real API acceptance runner is explicitly scoped to the existing `pke_acceptance` database and validates the Neon host, database, runtime/owner roles, TLS mode, and least-privilege identity before launching the API acceptance suite.
+- The suite creates uniquely named SD-prefixed synthetic actors, buyers, projects, and audit-linked records in that acceptance database. It is not a read-only test. Do not execute it without explicit owner authorization for those fixture writes and confirmation that the approved `pke_acceptance` target is available on the existing Production branch; do not create another Neon branch or target Production `neondb`.
+- The Migration 143 acceptance runner likewise performs DDL on the acceptance database. Its syntax preflight passing is not evidence that Migration 143 has been applied or that its database postflight passed.
+- CI #5452 verifies the current source/contract/test pipeline. It does not execute the stateful `test:acceptance` database lifecycle.
+
+**Current disposition**
+- P0 source migration reconciliation and exact latest-head CI: **PASS**.
+- P1 shipment lifecycle, P3 Finance obligation/journal API-RLS, and P6 report lifecycle/private artifact acceptance: **pending stateful acceptance evidence**.
+- P2 real Neon Auth provider webhook and mailbox OTP/session lifecycle: **interactive-blocked; signup remains disabled**.
+- P5 authentic original Migration 034/035 source recovery: **blocked**.
+- P7/P8 release: **HOLD**; no merge, Production migration/write, new Neon branch, Auth provider change, or Vercel deployment.
+
+
+---
+
+### Rev3.78 — Neon Production database inventory blocks stateful acceptance target (15 December 2026)
+
+**Read-only Neon inventory**
+- Queried canonical Neon project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr` (`production`), via branch description. The database tree lists only `neondb`.
+- A direct read-only `run_sql` attempt specifying database `pke_acceptance` was rejected by the Neon API: that database is not listed on this branch; Neon instructed that the available database name is `neondb`.
+- This contradicts the acceptance runners' hard-coded expectation of database `pke_acceptance` on the Production branch/host. Therefore `scripts/test-db/run-acceptance.mjs` and `scripts/test-db/apply-acceptance-migration-143.mjs` cannot currently connect to their declared target on the canonical Production branch.
+- The failure is a target-availability blocker, not evidence of a test assertion failure. The runners correctly fail closed; do not weaken their host/database/role/TLS checks or silently redirect them to Production `neondb`.
+
+**Safety decision**
+- No database was created, no schema/fixture was written, no Neon branch was created, and no Production migration was run.
+- Do not create a new database or branch to satisfy the runner without explicit owner approval. Preserve the existing no-additional-Neon-branch requirement.
+- Before stateful acceptance can proceed, the owner must explicitly authorize a safe target strategy compatible with the single-branch constraint, or provide/confirm an already-existing isolated acceptance database and its exact identity. Production `neondb` must not be used for synthetic acceptance writes.
+
+**Latest CI**
+- Unit Tests #5453, run ID `49554008597`, on prior PR head `1dc55d92f043358190237d7c8d9f15353c0363c2`, was still in progress at this checkpoint (frontend build).
+- Dependency Audit #3799 completed SUCCESS on that same head.
+- Do not claim exact-head Unit Tests PASS until #5453 completes. This inventory finding is not yet represented in a new code or test commit.
+
+**Phase impact**
+- P0 remains PASS for source reconciliation and exact-head CI at the prior validated SHA; new documentation commits require their own exact-head CI.
+- P1/P3/P6 stateful acceptance remains blocked until a verified isolated database target exists.
+- P2 remains interactive-blocked; P5 remains blocked on authentic Migration 034/035 recovery; P7/P8 remain HOLD.
+
+
+---
+
+### Rev3.79 — exact-head CI PASS; acceptance boundary reaffirmed (15 December 2026)
+
+**Exact latest-head validation**
+- PR #28 head `eecce298d9a7848083f2f3219e7b4c62074bfb4c`.
+- Unit Tests #5454, run `49554360503`: **SUCCESS**.
+- Dependency Audit Evidence #3800, run `49554360453`: **SUCCESS**.
+- Both workflows completed successfully against the same exact commit. This supersedes the Rev3.78 note that Unit Tests #5453 was still running on the preceding head.
+- PR #28 body was updated to record these exact-head results. PR remains open and unmerged.
+
+**Static acceptance review**
+- Re-inspected shipment create/idempotency contract tests, Finance obligation maker-checker tests, journal posting maker-checker tests, report API authorization/download tests, and report worker lifecycle tests.
+- Static contracts and mocked worker tests cover input validation, Project scoping, permission gates, idempotent shipment replay/conflict, independent Finance/Accounting checker, report worker claim/retry/finalize behavior, and private artifact upload metadata.
+- These tests are not evidence of real database RLS/API lifecycle acceptance. P1/P3/P6 remain pending until their stateful acceptance suite runs against a verified isolated target.
+- Report worker source review confirms a compare-and-set claim for queued/failed or stale-processing runs, Project-scoped report queries, checksum-bearing private upload, and guarded completion. Actual storage/provider and DB acceptance remains outstanding.
+
+**Unresolved target mismatch — unchanged**
+- The canonical Production branch inventory exposes only database `neondb`; the acceptance scripts require `pke_acceptance` on the same host/branch.
+- The scripts fail closed and must not be weakened or redirected to Production `neondb`.
+- The provisioner is stateful and requires owner-role DDL/configuration/fixture operations; it must not be invoked against Production `neondb`.
+- No approved isolated database target is currently available under the standing single-project/single-branch/single-database constraint. Do not create a database or branch, apply Migration 143, or insert synthetic records without explicit owner authorization and an approved target strategy.
+
+**Phase disposition**
+- P0 source reconciliation and exact-head CI: **PASS**.
+- P1 shipment lifecycle DB/API acceptance: **BLOCKED — isolated acceptance target unavailable**.
+- P2 real Neon Auth webhook, OTP, identity link, activation and session lifecycle: **INTERACTIVE-BLOCKED; signup remains disabled**.
+- P3 Finance obligation/journal maker-checker DB/RLS acceptance: **BLOCKED — isolated acceptance target unavailable**.
+- P5 authentic Migration 034/035 provenance recovery: **BLOCKED**.
+- P6 report lifecycle/private artifact DB acceptance: **BLOCKED — isolated acceptance target unavailable**.
+- P7/P8 release: **HOLD**; no merge or Vercel deployment.
+
+**Safety record**
+- No Production schema/data writes, migrations, database creation, Neon branch creation, Auth provider/configuration changes, PR merge, or Vercel deployment were performed during this checkpoint.
+
+
+---
+
+### Rev3.80 — exact-head CI #5455/#3801 verified; acceptance blockers retained (15 December 2026)
+
+**Exact-head CI — independently rechecked**
+- PR #28 head: `f33e0f22c53237833e4a19acd65cbd1c727bbfea`.
+- Unit Tests #5455, run ID `49555392617`: **SUCCESS** on the exact head.
+- Dependency Audit Evidence #3801, run ID `49555392637`: **SUCCESS** on the exact same head.
+- These results supersede the Rev3.79 checkpoint (head `eecce298d9a7848083f2f3219e7b4c62074bfb4c`, runs #5454/#3800). P0 source reconciliation and exact-head CI remain **PASS**.
+- No stateful acceptance suite was run by these workflows; no database/API lifecycle gate is promoted by CI alone.
+
+**Unchanged acceptance and release blockers**
+- P1 Shipment DB/API lifecycle: **BLOCKED** — the canonical Production branch inventory lists only `neondb`; the runner requires `pke_acceptance`. Do not redirect synthetic fixtures to Production `neondb`.
+- P2 Neon Auth OTP lifecycle: **INTERACTIVE-BLOCKED** — signup remains disabled pending signed `user.before_create` and `user.created` webhook configuration plus authorized real-mailbox acceptance.
+- P3 Finance maker-checker/API/RLS acceptance: **BLOCKED** — no approved isolated acceptance target.
+- P5 migration provenance: **BLOCKED** — authentic original bytes for Migration 034 and 035 remain unrecovered; 029–033 are recovered and immutable.
+- P6 report lifecycle/private artifact DB acceptance: **BLOCKED** — no approved isolated acceptance target.
+- Migration 143: **PREPARED / NOT APPLIED**. It requires explicit owner approval of its exact SHA-256 and an approved safe target; no Production DDL was performed.
+- P7/P8: **HOLD**. No merge to `main`, Production migration/write, Neon database/branch creation, Auth provider change, or Vercel deployment is authorized by this checkpoint.
+
+**Single-database acceptance design decision required**
+The standing owner policy requires one Neon project, one branch, and one database (`neondb`), while stateful acceptance runners currently require a separate `pke_acceptance` database. These constraints conflict. Do not silently relax runner identity checks or write synthetic fixtures into business Production. A compliant acceptance design and explicit owner decision are required before P1/P3/P6 can execute.
+
+**Next actions**
+1. Keep source-only remediation and CI work on this PR branch.
+2. Obtain an owner-approved acceptance strategy compatible with the permanent Neon topology.
+3. Complete P2 provider configuration with an authorized mailbox and recover authoritative Migration 034/035 source provenance.
+4. Re-run stateful acceptance only after the target and authorization are verified.
+5. Keep release HOLD until all gates have independent evidence and deployment boundary is explicitly reviewed.
+
+
+---
+
+### Rev3.81 — live Neon read-only reconciliation; Auth and storage state verified (15 December 2026)
+
+**Live canonical Production inspection — read-only**
+- Target: project `purple-base-63944903`, sole/default branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`. The branch inventory exposes only `neondb`; no Neon branch or database was created.
+- Branch protection: Neon branch metadata currently reports `protected=false`. This is a governance risk; no branch-protection change was made.
+- Public schema inventory: **184 tables**, **182 with RLS enabled**, **91 with FORCE ROW LEVEL SECURITY**. The remaining RLS/FORCE coverage must be assessed table-by-table; do not infer that RLS is uniformly enforced.
+- Runtime identity check used `app_runtime_secure`. A context-free read of `public.users` returned zero rows under its row policies; this is not a zero-account assertion. Owner-level read-only aggregate inspection found **24 active PKE user accounts**, including **5 PM accounts**, with **1 linked PKE identity** (the Admin). No individual identifiers or addresses are recorded here.
+- Owner-level read-only count of `neon_auth.user`: **1**.
+- Migration ledger `public.migration_history`: latest applied rows are Migration 132 (ledger id 95) and Migration 133 (ledger id 96), with the exact checksums recorded above. No ledger rows matching migrations 134–147 were returned. Migration 143 remains **NOT APPLIED**.
+- Neon Auth is provisioned and its base URL/JWKS are present. Email/password is enabled; email verification is required and uses OTP; `allow_sign_up=false`. Trusted origin includes `https://pke-export-platform.vercel.app`. The configured webhook is enabled but its event list contains only `user.created`; **`user.before_create` is absent**. Therefore the signed pre-provisioning gate/OTP lifecycle is not ready for PM onboarding. Do not enable signup or change provider settings without the required owner-approved configuration and mailbox acceptance.
+- Neon Object Storage is enabled in `ap-southeast-1`; bucket `pke-private-documents` exists with access level `private`. This verifies infrastructure presence, not application-level upload/download authorization or round-trip acceptance.
+
+**Exact-head CI after Rev3.80 documentation update**
+- Documentation commit: `b59cdce300a74d59f4504a32690d17dbe0a7ccb4`.
+- Unit Tests run `49557272166` and Dependency Audit Evidence run `49557272165` were observed **IN_PROGRESS** at the time of this checkpoint. Do not claim exact-head PASS until both complete successfully.
+- Previous exact-head checkpoint `f33e0f22c53237833e4a19acd65cbd1c727bbfea` remains independently verified PASS: Unit Tests #5455 / run `49555392617`, Dependency Audit #3801 / run `49555392637`.
+
+**Disposition**
+- Source/contract gate P0: PASS on the preceding exact head; latest documentation-only commit CI pending.
+- P2 remains interactive-blocked specifically by the missing `user.before_create` webhook event and authorized mailbox acceptance.
+- Storage infrastructure is present; P5/P1/P3/P6 and release gates remain as previously recorded.
+- No SQL writes, DDL, migrations, fixture inserts, Neon Auth configuration changes, storage writes, database/branch creation, PR merge, or Vercel deployment were performed in this checkpoint.
+
+
+---
+
+### Rev3.82 — RLS exception tables classified by grants; no blanket FORCE RLS change (15 December 2026)
+
+**Read-only table-by-table security follow-up**
+- Catalog query on canonical Production found 184 public base tables: 182 have RLS enabled; 2 do not. Only 91 have FORCE RLS; the other 93 are RLS-enabled but not FORCE. No blanket ALTER TABLE was performed.
+- The two RLS-disabled tables are `pke_project_role_permission_allowlist` and `pke_project_role_policy`.
+- `pke_project_role_permission_allowlist`: columns are role_code, permission_code, created_at; primary key is (role_code, permission_code); FK to `pke_project_role_policy(role_code)`. Runtime role `app_runtime_secure` has **SELECT only**. Owner retains maintenance privileges. No runtime write privilege was observed.
+- `pke_project_role_policy`: columns are role_code, canonical_role_code, template_version, created_at; primary key role_code and positive template_version check. The inspected table grants showed owner privileges only; no `app_runtime_secure` grant was returned.
+- These appear to be global role-policy/reference configuration rather than tenant business records, but this is a classification to validate against all code paths and API exposure, not an automatic exemption. Keep them explicitly on the RLS exception register; verify read paths, view/function exposure, and intended global visibility. Do not add RLS or FORCE RLS blindly because that may break permission resolution.
+- The 93 RLS-enabled/non-FORCE tables require a prioritized ownership/role audit, especially tenant/business tables and tables accessed by SECURITY DEFINER functions. RLS enabled alone is not proof of correct policy semantics.
+
+**Security disposition**
+- No evidence from this query authorizes a blanket RLS migration. No schema, grants, policies, or Production data were changed.
+- Treat the two no-RLS tables as **REVIEW REQUIRED**, not as a confirmed exploit and not as a silently accepted exception, until application access paths and intended global scope are verified.
+
+
+## Rev3.83 — 2026-12-15 — Acceptance authorization and Production safety gate
+
+### Owner decision
+The owner explicitly approved proceeding with synthetic-data acceptance testing on the understanding that the current Production database contains no real business data and that test writes would be rolled back. This approval is recorded as acceptance-test authorization only; it is not approval for Migration 143/146/147, Neon Auth configuration changes, PR merge, or Vercel deployment.
+
+### Code-level safety finding
+A source review of `src/integration/acceptance-api-smoke.test.ts` and `scripts/test-db/run-acceptance.mjs` shows that the current end-to-end suite is NOT rollback-safe and is NOT designed to target the current Production database:
+
+- The suite requires `PKE_ACCEPTANCE_OWNER_DATABASE_URL` and `PKE_ACCEPTANCE_RUNTIME_DATABASE_URL`, with database name `pke_acceptance`, a hard-coded Neon endpoint host, and separate `neondb_owner` / `app_runtime_secure` connections.
+- The suite explicitly states in `afterAll` that SD fixtures and append-only `audit_events` are retained as auditable history rather than deleted.
+- It creates multiple synthetic users, a Buyer, PM candidate, appointment, Project, Shipment, Finance/Accounting actors, obligations, journal entries and report runs. The report test also processes a report through private object storage, which is an external side effect that a PostgreSQL rollback cannot undo.
+- The API server creates its own PostgreSQL Pool in `src/index.ts`; the fixture owner uses a separate Pool. A transaction opened by the test harness on a third connection cannot roll back API writes made through those independent connections.
+- The repository's current test-db policy explicitly rejects local PostgreSQL/Docker and alternate Neon branch/database targets; the existing acceptance runner expects a distinct `pke_acceptance` database and endpoint, which are not the current canonical `purple-base-63944903` / `br-damp-shape-b3xlh4nr` / `neondb` target.
+
+### Execution decision
+**No Production acceptance fixture was inserted.** The owner's approval is respected, but the stated rollback condition cannot be met by the current harness. Running it against `neondb` would knowingly leave persistent synthetic records and storage objects. This is a hard safety stop, not a test failure.
+
+### Safe next path
+1. Keep current Production `neondb` read-only while the harness is redesigned to support a genuinely isolated, reversible transaction context, including API pool connection pinning and a stubbed/non-persistent object-storage adapter; alternatively obtain separate explicit authorization for a dedicated acceptance target that does not violate the single-Production-database policy.
+2. Before any future write test, verify all DB writes share the rollback transaction and disable/replace all external side effects; add post-run assertions for fixture rows, audit rows, object keys, and sequence/other non-transactional effects.
+3. Continue source-only and offline CI verification. Do not apply Migration 143, 146 or 147, change Neon Auth, merge PR #28, or deploy to Vercel under this acceptance authorization.
+
+### CI snapshot
+On exact PR head `9caf8e891da801bcce7415cc457311154a135785`, Dependency Audit run #3804 (`49557894524`) completed SUCCESS. Unit Tests run #5458 (`49557894566`) was still IN_PROGRESS at the time this revision was recorded; its latest observed steps through loopback Manual Trial acceptance had passed, while the real Neon private-storage PUT/HEAD/GET checksum round-trip step was still running. This is not a full exact-head CI pass until the workflow completes.
+
+
+---
+
+## Rev3.84 — Independent Neon Production security re-audit and exact-head CI confirmation (15 December 2026)
+
+### Scope and safety
+- Auditor rechecked the canonical Production target using read-only Neon catalog/configuration queries: project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr` (`production`), database `neondb`.
+- No DDL/DML, fixture writes, migration, grant/policy/function changes, Auth configuration change, storage object mutation, branch creation, merge, or Vercel deployment was performed.
+- This entry supersedes the earlier approximate non-FORCE table count where it conflicts with the exact 15 December catalog result. Historical entries are retained as historical records.
+
+### Corrected live RLS inventory
+- Public schema: 184 base tables; 182 have RLS enabled; 91 have FORCE RLS; **91 have RLS enabled but not FORCE**; exactly 2 have RLS disabled.
+- RLS-disabled tables:
+  - `pke_project_role_permission_allowlist`: runtime role `app_runtime_secure` has SELECT only.
+  - `pke_project_role_policy`: no table privilege for `app_runtime_secure`.
+  - Neither table has an RLS policy. These facts require code-path/global-scope review; they do not alone prove an exploitable access path.
+- Of the 91 RLS-enabled/non-FORCE tables, 89 have one or more policies and 2 have none: `migration_history` and `notification_deliveries`.
+- No reviewed policy on the non-FORCE inventory targets PostgreSQL role `public`; policy role targeting is `app_runtime_secure`.
+- Column inventory across the 91 non-FORCE tables: 47 have a `project_id` column, 7 have child-resource foreign-key columns (e.g. shipment/journal/workflow/truck-trip/tracking-event IDs), and 21 have user/actor/recipient scope columns. These groups overlap.
+- A lexical policy-expression heuristic found explicit project-context tokens in 50/91 tables. Ten additional tables have scope-bearing columns but rely on policy/helper structure without those literal tokens; 29 appear to be global/catalog/system candidates; two have no policies. These are prioritization categories, not security verdicts.
+- Selected helper-based policies were inspected. `pke_has_journal_entry_permission`, `pke_has_shipment_permission`, `pke_has_tracking_event_permission`, `pke_has_truck_trip_permission`, and `pke_has_workflow_permission` are SECURITY DEFINER functions with fixed `search_path=pg_catalog, public`; each resolves the parent row's `project_id` before calling `pke_has_project_permission`. `pke_current_user_id` reads transaction-local `app.current_user_id`. `app_runtime_secure` is neither SUPERUSER nor BYPASSRLS.
+- `notification_deliveries` has RLS enabled, no policy, and runtime CRUD grants. Runtime access is therefore subject to default-deny RLS. Trace the worker identity and recipient/project authorization before proposing a narrow policy; do not add an unrestricted worker policy.
+- Branch record reports `protected=false`. This is a governance hardening item; no branch setting was changed.
+
+### Neon Auth, storage and migration ledger
+- Neon Auth email/password is enabled; OTP verification is required; public signup is disabled. Live counts: 1 Auth user, 5 sessions, 0 verification records.
+- Auth webhook is enabled for `user.created` only; `user.before_create` is absent. Configuration inspection does not prove OTP/email/webhook lifecycle.
+- Neon Object Storage is enabled in `ap-southeast-1`; private bucket `pke-private-documents` exists. Exact-head CI includes a successful PUT/HEAD/GET checksum round-trip, but that does not prove full P6 report-worker lifecycle/project isolation.
+- Migration ledger: 96 rows total; 80 applied and 16 baselined. Latest applied migration is 133. Migration 132 SHA-256: `556f83b211df62e93f14bdc7b0ee3a6bd87bb4e72612114c1c9894d71528cabf`. Migration 133 SHA-256: `e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2`.
+- No Migration 143 row exists; Migration 143 remains NOT APPLIED. Migrations 034 and 035 are recorded as applied in Production with their historical hashes, but this does not establish byte-identical recovery of the original source files in Git.
+
+### Exact-head CI confirmation
+- Commit: `fb604fa14fcc0a33e5c537189f3e1dca73f50d67`.
+- Unit Tests #5459, run `49558584102`: SUCCESS.
+- Dependency Audit #3805, run `49558584193`: SUCCESS.
+- Unit job completed the acceptance-harness syntax guard (without DB connection), backend artifact, offline security/unit tests, P22 export lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, migration/release guards, backend build/typecheck, Docker build, frontend typecheck/build, loopback browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency audit job completed root and frontend production dependency audit steps.
+- CI success is exact-head source/build/test evidence; it does not close P1/P3/P6 stateful business acceptance or P2 OTP/webhook lifecycle.
+
+### Phase disposition — independent audit
+- P0: exact-head CI PASS.
+- P1 Shipment stateful DB/API/RLS acceptance: BLOCKED pending safe transaction-bound harness and real DB acceptance.
+- P2 Neon Auth OTP/webhook lifecycle: INTERACTIVE-BLOCKED; signup remains disabled.
+- P3 Finance maker-checker stateful DB/API/RLS acceptance: BLOCKED pending safe harness.
+- P5 Migration 034/035 original source byte provenance: unresolved at repository level; Production ledger records applied hashes.
+- P6 report-worker lifecycle/project authorization: BLOCKED pending full acceptance; storage checksum round-trip is only partial evidence.
+- Migration 143: PREPARED / NOT APPLIED; exact source/checksum review and separate explicit Production approval required.
+- Migrations 146/147: UAT-only; not approved/applied to Production.
+- P7/P8: RELEASE HOLD.
+
+### Next independent audit work
+1. Complete the semantic table-by-table review of all 91 non-FORCE tables, prioritizing scope-bearing tables whose predicates delegate to SECURITY DEFINER helpers, then global catalog/system tables.
+2. Trace `notification_deliveries` worker access end-to-end and document the intended runtime principal, recipient/project boundary, and safe policy requirement.
+3. Inspect all relevant function ACLs and call paths before proposing least-privilege changes; no autonomous GRANT/REVOKE or function replacement.
+4. Continue P1/P3/P6 only after the acceptance harness proves every API query shares the same rollback-bound connection and all external side effects are stubbed.
+5. Keep Auth, migration 143, Production branch protection, merge, and deployment unchanged until their specific approval gates are satisfied.
+
+**Status:** Production remained read-only. This is an independent audit/documentation correction, not a claim that the blocked phases are complete.
+
+
+## Rev3.85 — Current routine ACL verification supersedes historical PUBLIC EXECUTE finding (15 December 2026)
+
+A fresh read-only catalog query on canonical Production evaluated effective EXECUTE privileges for every public-schema function (`pg_proc.prokind='f'`). This is a current-state check and supersedes older historical statements in Sections 48/52 that reported broad PUBLIC EXECUTE on SECURITY DEFINER functions at that earlier time.
+
+- Public-schema functions with SECURITY DEFINER: 121.
+- SECURITY DEFINER functions effectively executable by PUBLIC: **0**.
+- SECURITY DEFINER functions effectively executable by `app_runtime_secure`: 60.
+- SECURITY INVOKER functions effectively executable by PUBLIC: 40.
+- Focused policy helper review (19 functions referenced by the inspected non-FORCE RLS policy set) found all selected SECURITY DEFINER helpers executable by `app_runtime_secure` and not by PUBLIC. They have fixed `search_path` settings; `pke_current_user_id()` is SECURITY INVOKER, executable by PUBLIC, and reads only transaction-local `app.current_user_id`.
+- The remaining 40 PUBLIC-executable SECURITY INVOKER functions still need classification by signature, returned data, side effects, and call surface. PUBLIC EXECUTE on an invoker function is not by itself proof of an exposure; do not revoke indiscriminately.
+- This current result indicates the previously reported PUBLIC EXECUTE on SECURITY DEFINER functions is no longer present in the live Production catalog. No ACL was changed during this audit.
+
+**Audit disposition:** SECURITY DEFINER PUBLIC EXECUTE risk is currently not observed by effective privilege check. Continue reviewing PUBLIC-executable SECURITY INVOKER functions and all runtime helper call paths. Production remained read-only.
+
+
+## Rev3.86 — RLS context setter ACL drift requiring narrow remediation review (15 December 2026)
+
+A focused read-only inspection of the RLS context functions found a discrepancy requiring a separate security work item:
+
+- Applied Production migration ledger contains `029_restrict_set_rls_context_public_execute.sql`, SHA-256 `d7b9376495a36e5bf5e90539403b674eb39f1df01308744a262eb6519f4ea5d1`.
+- Current `public.set_rls_context(uuid)` is SECURITY INVOKER with fixed `search_path=pg_catalog`, but its live ACL is `{=X/neondb_owner,neondb_owner=X/neondb_owner,app_runtime_secure=X/neondb_owner,authenticated=X/neondb_owner}`: effective EXECUTE is granted to PUBLIC and `authenticated`, as well as `app_runtime_secure`.
+- Current `public.clear_rls_context()` is also SECURITY INVOKER with fixed `search_path=pg_catalog`; its ACL includes PUBLIC and `authenticated`, but not an explicit `app_runtime_secure` ACL entry (runtime can execute it via PUBLIC).
+- Current `public.pke_current_user_id()` is SECURITY INVOKER with fixed `search_path=pg_catalog`; PUBLIC EXECUTE is present. It only reads transaction-local `app.current_user_id`.
+- Current global default function ACL for `neondb_owner` contains EXECUTE only for `neondb_owner`; no PUBLIC or authenticated function default grant was found. Therefore the observed context-function ACL is an existing-object ACL discrepancy, not explained by the current global function default.
+- Role `authenticated` is NOLOGIN, has public schema USAGE, and is neither SUPERUSER nor BYPASSRLS. Its table grants were previously revoked by Migration 037. No direct unauthenticated HTTP exploit or application Data API call path is established by these catalog facts.
+- The repository path `migrations/029_restrict_set_rls_context_public_execute.sql` could not be fetched from the current work branch through the GitHub contents API. Do not reconstruct its historical bytes or claim source parity from the ledger hash alone.
+- Migration 037 source is present and specifically hardens SECURITY DEFINER functions and future function defaults; it does not repair the existing SECURITY INVOKER context setter ACL. Its Production ledger row is applied (SHA-256 `c74f472812aca4e5eb6d7c2e9096b883ddfb232bc011f5096eec745e02b90b85`).
+
+**Risk / recommendation:** Public EXECUTE on `set_rls_context(uuid)` allows a caller with SQL execution rights to set transaction-local identity context to an arbitrary UUID. This does not itself prove an externally reachable exploit, because the authenticated role has no public table privileges/policies and the application is expected to use the backend runtime connection. However, it violates the intended least-privilege boundary and should be treated as a high-priority ACL drift finding. Prepare a narrow forward-only remediation that explicitly revokes PUBLIC and `authenticated` EXECUTE on `set_rls_context(uuid)` and `clear_rls_context()`, preserves/grants only `app_runtime_secure` as required, and verifies request middleware behavior. **Do not apply it without presenting exact SQL/checksum and obtaining separate explicit Production approval.**
+
+Production remained read-only. This finding is not marked remediated.
+
+
+## Rev3.87 — Acceptance adapter lifecycle hardening and ACL remediation candidate (15 December 2026)
+
+Work-branch-only changes on `audit/marathon-p0-p8-20261215`:
+
+- Hardened `src/test/acceptance-pool-adapter.ts`: the adapter still routes all `query()` and `connect()` calls through one supplied PostgreSQL client, but now refuses COMMIT/ROLLBACK while a borrowed client remains unreleased; borrowed clients are invalidated after release or transaction end; release is idempotent; and `end()` refuses to silently abandon an active transaction.
+- Added `src/test/acceptance-pool-adapter.safety.test.ts` with tests for transaction pinning, borrowed-client lifecycle, refusal to finish with outstanding clients, invalidation, and adapter shutdown. Added the new test to the explicit root `npm test` command.
+- This is infrastructure hardening only. The live API acceptance test `src/integration/acceptance-api-smoke.test.ts` still uses an independently initialized API Pool and a separate fixture-owner Pool; the adapter has **not** yet been wired into the API. Therefore P1/P3/P6 remain BLOCKED, and no claim is made that their API writes are rollback-safe.
+- Added `security/reviews/2026-12-15-rls-context-acl-remediation.candidate.sql` as a review-only candidate. It narrowly revokes PUBLIC and `authenticated` EXECUTE on the two inspected context setters and explicitly grants the required functions to `app_runtime_secure`, with post-change assertions. This is not a numbered migration and was not executed against any database.
+- No Production SQL, DDL/DML, Auth, storage, role, policy, or ACL change was made. No Neon branch/database was created. No Vercel deployment or automatic-deploy setting was changed. PR #28 remains open/unmerged.
+
+### Verification disposition
+- The GitHub contents API confirms the work-branch commits were created. A push-event workflow lookup for the latest candidate commit returned no workflow runs; therefore CI status for the new head is **NOT YET VERIFIED**. Do not carry forward the earlier `fb604fa...` CI success as proof for these new commits.
+- Next required work: run the focused adapter safety test and full root suite in CI; then refactor the API to accept an injected transaction-bound Pool/DB dependency and inject a mock storage adapter so the existing real-handler acceptance lifecycle can run entirely inside one rollback transaction. Until that wiring and a rollback-proof test pass, the live DB acceptance harness must remain isolated and must never target Production.
+- Before any ACL remediation is proposed for Production execution, verify the function definitions, ownership, exact signature, middleware use of both setters, and the SQL file SHA-256; obtain separate explicit Production approval.
+
+
+## Rev3.88 — Current-head CI checkpoint for Rev3.87 changes (15 December 2026)
+
+Current PR head at this checkpoint: `9240cdc9c5bd852a0ba3b12f23f4c25374cdbc7a`.
+
+- Unit Tests workflow run #5468, run ID `49565568656`, was observed IN PROGRESS on the exact current head.
+- Completed successfully at the time of inspection: dependency install; acceptance harness syntax guard; backend artifact compile; offline security/unit tests (including the newly added acceptance adapter lifecycle test file); P22 lifecycle backtest; P23 operational UX matrix; P19 assurance contracts; migration/release guards; backend build; API typecheck; Docker build.
+- Still running/pending at inspection: frontend dependency install, frontend typecheck/build, loopback Manual Trial browser acceptance, and private object-storage checksum round-trip. Do not label the whole Unit Tests workflow PASS until its run concludes successfully.
+- Dependency Audit workflow #3814, run ID `49565568785`, completed SUCCESS on the exact same head.
+- Workflow links: Unit Tests `https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49565568656`; Dependency Audit `https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49565568785`.
+
+No Production database operation was performed. P1/P3/P6 remain BLOCKED because the API runtime pool and storage adapter are not yet injected into the transaction-bound acceptance harness. PR #28 remains open/unmerged; no Vercel deployment was performed.
+
+
+## Rev3.89 — Independent review of Phase A handover and cleanup fail-closed correction (15 December 2026)
+
+### Phase A source review
+The Phase A modules are present on the work branch:
+- `src/test/acceptance-pool-adapter.ts`
+- `src/test/mock-storage-adapter.ts`
+- `src/test/fixture-factory.ts`
+- `src/test/acceptance-cleanup-verifier.ts`
+- `src/test/acceptance-harness.contract.test.ts`
+
+The Phase A contract suite is included in root `npm test`. The handover reports 29 Phase A contract tests; CI has exercised the suite in earlier workflow runs. Phase A is therefore implemented as offline harness infrastructure and suitable for independent review, subject to the safety correction below.
+
+### Safety correction found during review
+The initial cleanup verifier could report success without a configured storage adapter and could report success when no database query function was supplied. This is unsafe for a cleanup gate because absence of verification was treated as success.
+- Changed `verifyStorageEmpty()` to FAIL when storage is not configured.
+- Changed `verify()` to FAIL when database fixture verification is omitted.
+- Added two contract tests for these fail-closed cases.
+- This makes the verifier's overall success contingent on both storage and database checks being explicitly configured and passing.
+
+### Boundary: offline Phase A versus real API acceptance
+- The real API still initializes its own `new Pool(...)` in `src/index.ts`; the test adapter is not injected into that runtime.
+- `privateStorage` is imported as a module singleton and is still used directly by report and document routes. The mock storage adapter is not yet wired into those handlers.
+- The isolated database API acceptance workflow intentionally creates persistent `SD-` fixtures and preserves append-only audit records; its test `afterAll` explicitly does not delete those records. It is not a rollback-only harness.
+- Therefore Phase A offline infrastructure is implemented, but the stronger objective "all real API/fixture writes are inside one transaction and every external side effect is mocked" remains **NOT IMPLEMENTED**. P1/P3/P6 acceptance evidence may establish behavior on the isolated acceptance database when that workflow is explicitly run, but it does not prove rollback isolation and must not be conflated with the new harness.
+- P1/P3/P6 status labels in handover reports must distinguish contract/unit coverage, isolated database acceptance, and rollback-isolated real-handler acceptance.
+
+### CI and repository state at review
+- PR #28 remains OPEN and UNMERGED; branch `main` unchanged.
+- Latest known Unit Tests run on `619716600cd8a56b4f0c35890cc33c58d102c83e` was still IN PROGRESS at the time of review. Backend and frontend typecheck/build plus offline unit/security stages had passed; loopback Manual Trial browser acceptance was running and storage checksum verification was pending.
+- Dependency Audit on that same commit was SUCCESS.
+- New cleanup-verifier changes are subsequent commits and require their own exact-head CI result; do not carry forward a prior PASS as proof for the updated head.
+- User/owner reports that migration 132/133 collision review was independently resolved. This note records the owner's statement only; no migration 132/133 operation is authorized or performed here. Before changing any ledger status, reconcile with canonical Production catalog/ledger evidence. Historical plan content is retained.
+
+No Neon Production changes, migrations, fixtures, Auth changes, ACL changes, Vercel deployment, or PR merge were performed.
+
+
+## Rev3.90 — Phase B dependency-injection foundation (15 December 2026)
+
+### Implementation added on `audit/marathon-p0-p8-20261215`
+- Added `src/test/acceptance-api-pool-adapter.ts`, a single-connection Pool facade for serialized real-handler acceptance. It permits pre-transaction authentication reads, binds pool/client queries to the same underlying connection, rejects writes outside an active request transaction, rejects concurrent borrowed clients, and exposes a cleanup assertion for leaked transactions.
+- Added `src/test/acceptance-api-pool-adapter.test.ts` covering pre-auth reads, write rejection outside a transaction, same-connection transaction routing, concurrent client rejection, leaked transaction detection, and released-client rejection.
+- Added a test-only `configureAcceptanceDependencies({ pool, storage })` seam in `src/index.ts`. It rejects calls unless `NODE_ENV=test` and Manual Trial mode is off. Production Pool construction, runtime validation, Auth checks, and storage singleton initialization remain the default behavior.
+- Extended `MockStorageAdapter` with the status and metadata validation surface used by actual API routes.
+- Added the new adapter tests to the mandatory root `npm test` command.
+
+### Critical limitations — do not mark Phase B complete
+- The new adapter and test-only injection seam are foundation code. This checkpoint has not yet wired a live API acceptance test to call `configureAcceptanceDependencies` with a real checked-out client and the mock storage adapter.
+- The existing `src/integration/acceptance-api-smoke.test.ts` still uses its separate fixture-owner Pool and persistent synthetic acceptance records. It is not rollback-isolated and is not evidence for the new adapter.
+- No real-handler rollback proof has yet demonstrated that all API/fixture writes are rolled back and that no external object, email, or worker side effect remains.
+- The acceptance pool facade is intentionally single-request/serial. It is test-only and must never be used by production runtime or concurrent production traffic.
+- SQL write detection is fail-closed for statements outside transactions. Extend and test it if application SQL introduces additional statement forms or query wrappers.
+
+### Required continuation
+1. Add a dedicated integration acceptance runner that injects the adapter before requests, uses one explicitly authorized test connection, and never falls back to Production synthetic fixtures.
+2. Move fixture setup into the same transaction/client, exercise actual handlers, and prove rollback plus database fixture absence.
+3. Verify all storage paths use the injected mock, including report, field-capture, maritime, survey, and evidence routes; add assertions for zero external calls/artifacts.
+4. Isolate worker/email/background dispatch and assert no side effects are emitted.
+5. Run exact-head Unit Tests, dependency audit, backend/frontend typecheck/build, and all release guards. Only then reassess P1/P3/P6 acceptance status.
+
+### Safety and CI state
+- No Neon Production DDL/DML, migration, fixture, Auth, ACL, role, policy, or storage operation was performed.
+- No Neon branch/database was created. No Vercel deployment or deployment-setting change was performed. PR #28 remains unmerged.
+- Migration 143 and the Migration 034/035 provenance gate remain unchanged.
+- The new commits require exact-head CI evidence. Previous CI PASS results do not automatically cover these changes.
+
+
+## Rev3.91 — Acceptance adapter fail-closed hardening and CI trigger disposition (15 December 2026)
+
+- Hardened `AcceptanceApiPoolAdapter`: after a borrowed client is released with an open transaction, the adapter is permanently poisoned and refuses further pool/query reuse. The contract test now verifies this fail-closed behavior.
+- Hardened `configureAcceptanceDependencies`: it now verifies every storage method used by real API handlers is present before accepting the test adapter.
+- Marked `PrivateStorageAdapter` as a type-only import to preserve TypeScript module semantics.
+- Re-verified that the mandatory root `npm test` command includes `src/test/acceptance-api-pool-adapter.test.ts`.
+- Exact-head workflow lookup for the latest branch commit returned no Unit Tests or Dependency Audit run. Do not claim CI PASS. The available GitHub integration in this session does not expose a workflow-dispatch action; no workflow run has been fabricated or inferred from prior commits.
+- The Unit Tests workflow is configured for `push: main`, `pull_request: opened/synchronize/reopened/ready_for_review`, and `workflow_dispatch`; Dependency Audit supports `push: main`, `pull_request`, and `workflow_dispatch`. The branch's latest changes are present when fetching files by branch name, but the workflow-run API returned no runs for their exact commit.
+- Phase B remains PARTIAL. The real API acceptance runner still needs to invoke the injection seam and prove rollback, fixture absence, storage mock usage, and suppression of background/external side effects.
+- No Production database operations, Neon branch creation, Vercel deployment, or PR merge occurred.
+
+
+## Rev3.92 — Dependency injection guard extracted and contract-tested (15 December 2026)
+
+- Extracted the test-only dependency validation into `src/acceptance-dependency-injection.ts` so its security boundary can be tested independently of importing the full API runtime.
+- Added `src/test/acceptance-dependency-injection.contract.test.ts` covering rejection of non-test environments, Manual Trial mode, incomplete pools, incomplete storage adapters, and acceptance of a complete dependency pair.
+- Updated `src/index.ts` to call the shared fail-closed validator before replacing the API Pool/storage dependencies.
+- Added the new contract test to root `npm test`.
+- These additions strengthen validation coverage but do not constitute real-handler rollback acceptance. The dedicated injected API integration runner, transactional fixture setup, storage side-effect assertions, and worker/email suppression are still pending.
+- CI run #5480 / Dependency Audit #3826 was triggered on earlier head `b79c69a...`; subsequent helper/test commits require a fresh exact-head run. Earlier CI success must not be attributed to the later commits.
+- Production/Neon/Vercel safety boundaries remain unchanged.
+
+
+## Rev3.93 — Real API dependency injection smoke (15 December 2026)
+
+- Added `src/test/acceptance-api-dependency-injection.smoke.test.ts` to import the actual Express API in test/serverless mode, inject `AcceptanceApiPoolAdapter` and `MockStorageAdapter`, and call the real `/api/v1/health` handler over loopback HTTP.
+- The test uses a fake in-memory query client only; it does not connect to Neon, create fixtures, or write database records.
+- The test-only injection seam now clears a prior runtime-startup failure only after the validated test dependency pair is installed. This is guarded by `NODE_ENV=test` and Manual Trial mode exclusion; production startup logic is unchanged.
+- Added the smoke test to the mandatory root `npm test` command.
+- This proves the real Express health handler uses the injected pool, not the default production pool. It does not yet prove transactional rollback of authenticated business handlers, RLS behavior, fixture rollback, or storage side-effect suppression across document/report/field-capture/maritime routes.
+- The new smoke and guard contracts require a fresh exact-head CI run. No CI status is inferred from earlier runs.
+- No Neon/Production operation, fixture, migration, branch creation, Vercel deployment, or PR merge occurred.
+
+
+## Rev3.94 — TypeScript correction from exact CI evidence (15 December 2026)
+
+- Unit Tests #5489 and #5490 on head `e253a883...` both stopped at the backend acceptance syntax/typecheck preflight.
+- The exact diagnostic was TS2352 at `src/index.ts`: TypeScript rejected direct conversion from the structural storage contract to the class type `PrivateStorageAdapter`, because the class has private members.
+- Corrected the explicit test-only assignment to cast through `unknown` after the shared validator has verified the required runtime methods: `validated.storage as unknown as PrivateStorageAdapter`.
+- Dependency Audit #3834 on head `e253a883...` completed SUCCESS.
+- The type correction is committed as `457e2774412c1f20ff24c189dd98abb48b490e40`. It requires a new exact-head Unit Tests run; no PASS is claimed yet.
+- The real API loopback smoke test and dependency guard contracts are now part of the mandatory root test list. Their execution remains unverified until the corrected exact-head workflow passes.
+- No Production/Neon data or configuration was changed; no Vercel deployment or PR merge occurred.
+
+
+## Rev3.95 — Exact-head CI confirmation after Phase B injection foundation (15 December 2026)
+
+Exact tested source/document head: `5e890e215b492d57e3ea45b3d158bc1180b9c285`.
+
+### Unit Tests #5492 — SUCCESS
+Workflow run ID `49569492452` completed with all 43 steps successful:
+- acceptance harness syntax and safety guards;
+- backend artifact compilation;
+- full mandatory root unit/contract suite, including the new acceptance Pool adapter tests, dependency-injection guard contracts, and real Express health-handler injection smoke;
+- P22/P23/P19 assurance and operational contracts;
+- migration/release guards and dry-run;
+- backend build and API typecheck;
+- Docker image build;
+- frontend dependency install, typecheck and production build;
+- loopback Manual Trial browser acceptance;
+- Neon private object storage real PUT/HEAD/GET checksum round-trip.
+
+### Dependency Audit #3836 — SUCCESS
+Workflow run ID `49569492872` completed all steps successfully:
+- locked dependency installation;
+- root production dependency audit;
+- frontend production dependency audit;
+- root and frontend dependency-tree audit evidence upload.
+
+### Corrected CI finding
+Earlier Unit Tests #5489/#5490 reported TS2352 at `src/index.ts` for the validated mock storage adapter assignment. Commit `457e2774412c1f20ff24c189dd98abb48b490e40` corrected the class-type assertion through `unknown`; the corrected exact-head run #5492 passed.
+
+### Acceptance boundary — still not complete
+- The actual Express health handler has been exercised with injected fake Pool and mock storage, without Neon/database access.
+- The real business-handler path has not yet been exercised under a single rollback transaction. The existing database smoke test continues to use separate fixture-owner connection and persistent synthetic records; it is not rollback evidence.
+- RLS behavior, all handler writes, fixture absence after rollback, and zero storage/email/worker side effects remain unproven.
+- Do not seed synthetic business records into canonical Production. Do not create a Neon branch. The owner must explicitly authorize a safe test method/target before any stateful business-handler acceptance requiring database writes.
+
+### Safety
+No Neon Production DDL/DML, migration, fixture, Auth, ACL, role, policy, or object-storage mutation was performed by this Phase B work. No Neon branch/database was created, no Vercel deployment or deployment-setting change was made, and PR #28 remains open/unmerged.

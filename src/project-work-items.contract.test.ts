@@ -14,6 +14,9 @@ const schema = fs.readFileSync(path.join(root, "src/schema.ts"), "utf8");
 const runner = fs.readFileSync(path.join(root, "scripts/migrate.mjs"), "utf8");
 const demoRoutes = fs.readFileSync(path.join(root, "src/demo/routes.ts"), "utf8");
 const adminWorkCenter = fs.readFileSync(path.join(root, "frontend/src/AdminPeopleWorkCenter.tsx"), "utf8");
+const workQueueStyles = fs.readFileSync(path.join(root, "frontend/src/styles.css"), "utf8");
+const adminWorkStyles = fs.readFileSync(path.join(root, "frontend/src/AdminPeopleWorkCenter.css"), "utf8");
+const browserAcceptance = fs.readFileSync(path.join(root, "scripts/manual-trial-browser-acceptance.mjs"), "utf8");
 
 describe("Project work item task engine contract", () => {
   it("creates Project-scoped work items and append-only events under forced RLS", () => {
@@ -195,6 +198,12 @@ describe("Project work item task engine contract", () => {
     for (const action of ['"block"', '"reopen"', '"escalate"', '"comment"']) expect(workPage).toContain(action);
     expect(workPage).toContain('task.status === "submitted" && canResolve');
     expect(workPage).toContain('task.status === "resolved" && canResolve');
+    expect(workPage).toContain('className="work-queue-task-card"');
+    expect(workQueueStyles).toContain(".work-queue-task-card .form-actions button{min-height:44px");
+    expect(workQueueStyles).toContain(".work-queue-task-card .form-field input{min-height:44px");
+    expect(adminWorkStyles).toContain(".pke-pw-work-meta button{min-height:44px");
+    expect(browserAcceptance).toContain("mobileQueueViewport");
+    expect(browserAcceptance).toContain("adminWorkLayout");
   });
 
 });

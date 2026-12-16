@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.27 — UX audit continuation: Buyer Trial popup acceptance repair and cross-workspace visual review
+# Master Implementation Plan Rev4.28 — Buyer Trial popup instrumentation and cross-workspace visual review
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.27 (16 December 2026 — Buyer Trial context-event retry diagnosis; exact-head Browser Acceptance remains blocked)  
+**Revision:** 4.28 (16 December 2026 — Buyer Trial popup instrumentation committed; exact-head Browser Acceptance pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 

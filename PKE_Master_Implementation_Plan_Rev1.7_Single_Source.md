@@ -19926,3 +19926,14 @@ A person profile should be the central navigation point: one global identity wit
 - Neon Production: **NO WRITE / NO MIGRATION**.
 - Vercel: **NO DEPLOYMENT**.
 - Repository branch: **main only; no new branch created**.
+
+
+## Rev4.05 — Person 360 governance history refinement (16 December 2026)
+
+- Extended the Admin-only Person 360 projection with append-only `pm_appointment_events` and `project_pm_ownership_events`, including actor, reason, project and timestamp context.
+- Person 360 now distinguishes current PM appointment/ownership facts from the recorded appointment and ownership event history.
+- Added contract assertions for both event sources. Removed unused frontend imports before final CI verification.
+- No schema or migration change was required: the event tables and columns are defined by the existing PM appointment/ownership model.
+- Repository branch search still returns only `main`; no side branch was created.
+- Latest observed commit before this documentation update: `a49122759b74dcff4ab26533acb34075d97109ab`. Unit Tests and Dependency Audit Evidence were still running; final PASS is not yet asserted.
+- Cross-project task transfer remains disabled. Person 360 and Work Overview are read-only projections; the existing Project-scoped task lifecycle remains the only mutation path.

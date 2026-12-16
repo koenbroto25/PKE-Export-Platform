@@ -8404,9 +8404,8 @@ app.get("/api/v1/admin/pm-candidates", requireAuth, requireAdmin, async (req: ex
   }
 });
 
-// Admin provisioning creates a PKE pending account first. The browser then uses the Neon SDK Admin
-// createUser operation; only the signed user.created webhook may link the provider identity.
-// PM candidate provisioning is distinct from generic viewer provisioning.
+// Backward-compatible route alias only: all account provisioning now uses the single
+// Global User Registry function. PM appointment and project-scoped role assignment are separate.
 app.post("/api/v1/admin/pm-candidates/provision", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
   if (process.env.NEON_AUTH_ADMIN_PROVISIONING_READY !== "true" || process.env.NEON_AUTH_WEBHOOK_ENABLED !== "true") {
     return res.status(503).json({ error: "PM candidate provisioning is not enabled for this environment.", code: "PROVISIONING_NOT_READY" });
@@ -8419,7 +8418,7 @@ app.post("/api/v1/admin/pm-candidates/provision", requireAuth, requireAdmin, asy
   }
   try {
     const { rows } = await req.db.query(
-      "SELECT * FROM public.pke_admin_provision_pm_candidate($1::text, $2::text, $3::text)",
+      "SELECT * FROM public.pke_admin_provision_user($1::text, $2::text, $3::text)",
       [email, name, reason],
     );
     return res.status(201).json({ user: rows[0] });

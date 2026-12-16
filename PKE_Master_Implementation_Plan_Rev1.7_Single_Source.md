@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.47 — Regulatory Assessment scope-safe review UX
+# Master Implementation Plan Rev4.48 — Admin Project Access terminology alignment
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.47 (16 December 2026 — Regulatory Assessment stale-scope protection and independent review UX; exact-head CI PASS)  
+**Revision:** 4.48 (16 December 2026 — Admin Project Access tab accurately scoped; exact-head CI pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20825,3 +20825,27 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - P18 migrations 111/112 remain release-gated. CI verified their hashes and package contracts only; this work did not apply either migration.
 - Real PM email OTP + sign-in remains **PENDING OWNER TEST** on the authorized hosted Preview/UAT with a real invited mailbox.
 - Work Assignment Center and safe cross-Project Work Item Transfer remain unimplemented/design-gated. Continue selective `UXStepCard` adoption and route-family accessibility review without bypassing canonical permission, RLS, reviewer separation, or audit controls.
+
+
+---
+
+## Rev4.48 — Admin Project Access terminology alignment (16 December 2026)
+
+### Implemented on main
+- Renamed the Admin People & Access tab from **Akses proyek / Membership & penugasan** to **Keanggotaan & PM / Role Project · penunjukan PM**.
+- This reflects the actual capability: project membership and project-role governance, plus Admin-controlled PM appointment. It does not imply operational task assignment or cross-project work transfer.
+- The separate Admin **People & Work Center** remains the monitoring surface for Person 360 and cross-project Work Overview. Work Overview is read-only; operational task changes continue through authorized Project Work Queue routes.
+- Added a source-contract test to prevent the misleading former label from returning.
+- Commits: `f676a516defb37275bd62fb23547fefe4de2d961` (UI) and `883a8d7be726d4cc7cec4a0c3406910814628b67` (contract test).
+
+### Scope and next implementation gates
+- Do not conflate project membership/role with a task assignment.
+- Work Assignment Center and safe cross-Project Work Item Transfer remain design-gated. Before implementation, inventory existing task/work-item tables, APIs, permission checks, RLS, linked records, workflow/approval state, and append-only audit history. Reuse canonical records; do not create a duplicate task model.
+- Cross-Project transfer must remain unavailable until a dedicated server transaction validates destination membership and permissions, record compatibility, dependencies, evidence/attachments, workflow state, rollback, and source/destination audit history.
+- Continue route-family keyboard/mobile checks and selective UXStepCard adoption only where ordered verification materially improves the workflow; do not force numbered cards onto short forms.
+
+### Exact-head status and guardrails
+- Only branch: `main`.
+- Unit Tests and Dependency Audit Evidence are running for the two code commits above; update this section with exact-head results after completion.
+- No Vercel deployment. No Neon Production schema, migration, business data, Auth policy, or user account changes.
+- Real PM email OTP + hosted Preview/UAT remains pending owner test with an authorized invited mailbox.

@@ -114,3 +114,30 @@ tbody tr:hover{background:#f6f9fa}
 .p16-page .p16-icon-menu button small{font-size:10px;color:#758493}
 .p16-page .p16-icon-menu button:focus-visible{outline:3px solid #78a9b8;outline-offset:3px}
 @media(max-width:650px){.workspace-nav-button{width:32px;height:32px}.p16-page .p16-icon-menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.p16-page .p16-icon-menu button{min-width:0;min-height:104px}.p16-page .p16-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.p16-page .p16-action-tile{min-width:0}}
+
+
+/* UX-05 — icon-centered logistics chain and calmer workbench controls */
+.p17b-workbench{padding:clamp(15px,2vw,22px);gap:14px}
+.p17b-workbench__header{align-items:center}
+.p17b-workbench__header h2{font-size:clamp(19px,2vw,24px);letter-spacing:-.025em}
+.p17b-workbench__header p{max-width:780px;font-size:12px;line-height:1.5}
+.p17b-scenario-picker{display:grid;grid-template-columns:minmax(130px,auto) minmax(220px,1fr) auto auto;align-items:center;padding:12px;border:1px solid var(--border,#e1e7ed);border-radius:13px;background:#f9fbfc}
+.p17b-scenario-picker label{font-size:12px;font-weight:700;color:#526b7d}
+.p17b-scenario-picker select{min-width:0;min-height:40px;border:1px solid var(--border,#dce1e8);border-radius:9px;background:#fff;padding:8px 10px;color:#183047}
+.p17b-icon-action{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border,#dce1e8);border-radius:9px;background:#fff;padding:8px 12px;color:#36566e;font-size:11px;font-weight:700}
+.p17b-chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.p17b-node{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:14px 10px;text-align:center;border:1px solid var(--border,#dce1e8);border-radius:13px;background:#fff}
+.p17b-node__icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#edf3f7;color:#426b83}
+.p17b-node__type{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#718394}
+.p17b-node>strong{font-size:12px;line-height:1.35}
+.p17b-node .p17b-unverified{font-size:10px}
+.p17b-edge-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;padding:12px;border:1px solid var(--border,#e1e7ed);border-radius:12px;background:#f9fbfc}
+.p17b-edge-list>strong{grid-column:1/-1;font-size:11px;color:#526b7d}
+.p17b-edge-list>div{display:grid;gap:3px;padding:9px;border-radius:9px;background:#fff;border:1px solid var(--border,#e7edf1)}
+.p17b-edge-list>div span{font-size:10px;font-weight:700}
+.p17b-edge-list>div small{font-size:9px;color:#83919d;overflow-wrap:anywhere}
+.p17b-evidence{padding:13px;border:1px solid var(--border,#e1e7ed);border-radius:12px;background:#fff}
+.p17b-evidence h3{font-size:12px}
+.p17b-evidence>p{font-size:11px;line-height:1.45}
+@media(max-width:760px){.p17b-scenario-picker{grid-template-columns:1fr 1fr}.p17b-scenario-picker label{grid-column:1/-1}.p17b-scenario-picker select{grid-column:1/-1}.p17b-chain{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.p17b-scenario-picker{grid-template-columns:1fr}.p17b-scenario-picker label,.p17b-scenario-picker select{grid-column:auto}.p17b-icon-action{width:100%}.p17b-node{min-height:132px;padding:10px 7px}.p17b-node__icon{width:42px;height:42px}}

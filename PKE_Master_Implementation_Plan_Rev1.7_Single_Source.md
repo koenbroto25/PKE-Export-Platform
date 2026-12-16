@@ -19819,3 +19819,12 @@ A deeper repository-tree/source inspection after Rev3.96 found existing PM-orien
 - Manual acceptance: create user, appoint PM, add same user to a second project, assign a second role where policy permits, deactivate one project membership without changing another, and verify audit history.
 - Work Assignment Center and cross-project transfer remain a separate scoped implementation after endpoint/schema coverage is verified.
 
+
+
+### Follow-up UX implementation and CI reconciliation — 16 December 2026
+- Admin sidebar navigation now uses collapsible, Indonesian-labelled groups; the active route's group opens automatically, while search results remain visible.
+- Admin dashboard component was consolidated. Contract tests were updated to validate the new hierarchy and retain evidence/source-truth checks rather than requiring the retired multi-panel layout.
+- First UX commit `71a36ba60ba50e436ef274930b8bc34a8dcad6ee` triggered Unit Tests #5556, which failed because two source-contract tests still asserted the retired dashboard panel labels and exact old implementation variables. Dependency Audit #3898 passed.
+- Follow-up commit `2f0fd0047a143d147b21dc84636640ce6b8c8c1a` updates those tests to the new Admin dashboard contract. Unit Tests #5557 and Dependency Audit #3899 were queued at the time of this note; results must be checked before declaring this UX slice accepted.
+- No Neon Production writes, migrations, user provisioning, or Vercel deployment were performed as part of this UX refactor.
+

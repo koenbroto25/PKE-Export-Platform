@@ -86,6 +86,7 @@ function App() {
   const session = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
+  const [collapsedNavGroups, setCollapsedNavGroups] = useState<Record<string, boolean>>({ 'WORKSPACE': false, 'PROJECT OPERATIONS': true, 'CONTROL & INTELLIGENCE': true, 'ADMINISTRATION': false, 'PARTNER PORTALS': true });
   const [notice, setNotice] = useState<{ kind: 'success' | 'error' | 'info'; text: string } | null>(null);
   const projectStorageKey = manualTrialRequested ? 'pke.manual-trial.projectId' : 'pke.projectId';
   const [projectId, setProjectId] = useState(() => sessionStorage.getItem(projectStorageKey) || '');
@@ -150,6 +151,8 @@ function App() {
     })();
   }, [buyerTrialLaunchRequested, user?.id, navigate, notify]);
 
+  const activeNavGroup = navItems.find(item => item.to === location.pathname)?.group;
+  useEffect(() => { if (activeNavGroup) setCollapsedNavGroups(current => ({ ...current, [activeNavGroup]: false })); }, [activeNavGroup]);
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
   useEffect(() => { if (projectId) sessionStorage.setItem(projectStorageKey, projectId); else sessionStorage.removeItem(projectStorageKey); }, [projectStorageKey, projectId]);
   useEffect(() => { const active = document.querySelector('.nav-active'); if (active && typeof (active as any).scrollIntoView === 'function') (active as any).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [location.pathname]);
@@ -222,8 +225,11 @@ function App() {
           if (!groupItems.length) return null;
           return (
             <div className="nav-group" key={group}>
-              <div className="nav-group-title">{group}</div>
-              {groupItems.map(item => {
+              <button type="button" className="nav-group-toggle" aria-expanded={!collapsedNavGroups[group]} onClick={() => setCollapsedNavGroups(current => ({ ...current, [group]: !current[group] }))}>
+                <span>{({ 'WORKSPACE': 'IKHTISAR', 'PROJECT OPERATIONS': 'OPERASIONAL PROYEK', 'CONTROL & INTELLIGENCE': 'KONTROL & ANALISIS', 'ADMINISTRATION': 'ADMINISTRASI', 'PARTNER PORTALS': 'MITRA' } as Record<string, string>)[group] || group}</span>
+                <ChevronDown size={14} className={collapsedNavGroups[group] ? 'is-collapsed' : ''}/>
+              </button>
+              {(!collapsedNavGroups[group] || navSearch.trim()) && groupItems.map(item => {
                   const Icon = item.icon;
                   return <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'nav-active' : ''}`}>
                     <Icon size={18} /><span>{item.label}</span>{item.key === 'notifications' ? <span className="nav-dot" /> : null}

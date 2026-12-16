@@ -20391,3 +20391,26 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 ### Guardrails
 - No production API, role permission, identity, PM governance, RLS, Neon schema/data, or Vercel deployment changes.
 - Repository remains on `main` only.
+
+
+---
+
+## Rev4.23 — Compliance document lifecycle progressive disclosure (16 December 2026)
+
+### Implemented on main
+- Export Compliance > Project document requirements now presents a compact summary row first: document code/name, current status, destination country, and required/optional indicator.
+- Evidence metadata (category, official source, filename, version, SHA-256 prefix, upload timestamp) and authorized status-edit/upload actions are revealed only when a requirement card is expanded.
+- This reduces the initial scan burden when a project has many destination-document requirements while preserving the evidence details and action controls.
+- Native `details/summary` disclosure is keyboard-operable; visible focus treatment and mobile stacked actions are included.
+- Commits:
+  - `d2bd55690f4a416637c38eefdaeacbd49387321f`
+  - `9db8fe5c3610ee295e67022757b5bba41114d3bc`
+
+### CI and acceptance
+- The preceding exact-head run for `314a897ca438d7142e085fa1a9417b52c4b8a2d4` had Dependency Audit success (run `49778590920`); Unit Tests were still running through loopback Manual Trial browser acceptance when this update was made.
+- The earlier run for `b6a9ac4a647575e31d3d1c7ed3e961cf898fd20b` also reached loopback browser acceptance after frontend typecheck/build; final result must be read from its run, not inferred.
+- The new Compliance UI commits require fresh exact-head Unit Tests and Dependency Audit. Do not claim browser acceptance or Neon object-storage checksum success until those exact steps complete successfully.
+
+### Guardrails
+- Presentation-only changes. No regulatory rules, document lifecycle state machine, permission checks, evidence metadata, checksum generation, storage, API contracts, RLS, Neon Production data/schema, or Vercel deployment changed.
+- Continue on `main` only.

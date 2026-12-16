@@ -30,10 +30,10 @@ export default function PMProject360({ project, sources, projectId, freshness, a
   const taskCount=safeSourceCount('tasks',tasks);
   const blockersVerified = Boolean(progressSummary?.blockers) &&
     ['workItems','blocked','overdue','unassigned'].every(key =>
-      typeof progressSummary.blockers[key] === 'number' && Number.isFinite(progressSummary.blockers[key])
+      typeof progressSummary?.blockers?.[key] === 'number' && Number.isFinite(progressSummary?.blockers?.[key])
     );
   const blockedOverdueCount = blockersVerified
-    ? progressSummary.blockers.blocked + progressSummary.blockers.overdue
+    ? Number(progressSummary?.blockers?.blocked) + Number(progressSummary?.blockers?.overdue)
     : '—';
   const blockerMetricState = !blockersVerified ? 'unknown' : blockedOverdueCount !== '—' && blockedOverdueCount > 0 ? 'partial' : 'available';
   const documentCount=sources.documents && sources.requirements && sourceVerified('documents') && sourceVerified('requirements') ? docs.length+' / '+requirements.length : '—';

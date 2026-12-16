@@ -19893,3 +19893,36 @@ A person profile should be the central navigation point: one global identity wit
 - Person 360 profile and Work Assignment Center: **NOT IMPLEMENTED**.
 - Safe cross-project Work Item Transfer: **NOT IMPLEMENTED / DESIGN GATES REQUIRED**.
 - Claude external review: **NOT RUN**; no Claude review or endorsement is claimed.
+
+
+## Rev4.04 — People 360 and Admin Work Center implementation (16 December 2026)
+
+### Main-branch implementation
+- Added read-only Platform Admin endpoint `GET /api/v1/admin/users/:userId/profile` in `src/index.ts`.
+- Endpoint requires `requireAuth` and `requireAdmin`, validates UUID input, returns no-store data, and reads the canonical `users`, `project_members`, `project_role_assignments`, `project_roles`, `pm_appointments`, `project_pm_ownership`, and `project_work_items` records.
+- The Person 360 payload includes global identity, all project memberships and role assignments, PM appointment history, current PM-owned projects, and work items directly assigned to the person. It is a read-only projection; it does not mutate identity, memberships, roles, appointments, or work items.
+- Added `frontend/src/AdminPeopleWorkCenter.tsx` and responsive stylesheet. The new Admin page has People Directory + Person 360 and Work Overview tabs.
+- Added navigation at `/people-work`; existing `/access` remains available as “Akses & Role” for provisioning, membership governance and catalogue configuration.
+- Work Overview uses the existing Admin-only `/admin/portfolio-summary` aggregate and the existing global user directory to label assignees. It does not create a parallel work-item table or bypass project-scoped task APIs.
+- Work Overview is intentionally monitoring-only in this slice. Opening a Project routes to its existing My Work workspace. Cross-project reassignment/transfer is not exposed.
+
+### Contract coverage
+- Added `src/admin-person-360.contract.test.ts` for the read-only endpoint, UUID validation, canonical membership/role/PM/ownership/task sources, and no-write behavior.
+- Added `src/admin-people-work-center-ui.contract.test.ts` for Admin navigation, Person 360, Work Overview, and the explicit absence of a transfer bypass.
+- Included both contracts in the root `npm test` script.
+- CI was triggered on the resulting `main` head `ee8dfc9f765436fc1b681688fb6c02d0e0b5f352`; Unit Tests and Dependency Audit Evidence were observed in progress at the time this revision was recorded. Do not interpret this as a PASS until final workflow conclusions are confirmed.
+
+### Transfer and assignment safety boundary
+- Existing canonical task lifecycle is `project_work_items` plus append-only `project_work_item_events`, with Project-scoped permissions and RLS. Reassignment is currently an action on the existing Project-scoped task endpoint and requires `project.tasks.assign`, an active destination Project role, a matching active assignee (if selected), and an audit reason.
+- A task's `project_id` must not be edited directly to simulate cross-project transfer. A future transfer service must validate source and destination scope, active membership/role, source-linked entity references, workflow/approval dependencies, attachments/evidence, notifications, and task lifecycle state; it must execute transactionally and append immutable source/destination events.
+- Until that service and its integration/RLS/rollback tests exist, Admin Work Overview is read-only and navigation returns the user to the source Project queue. No cross-project transfer API or database migration was added.
+- Person 360 currently presents current ownership and recorded assignment facts. It does not infer workload for unassigned role-owned work items as an individual assignment.
+
+### Current disposition
+- Person 360 read API + UI: **IMPLEMENTED; CI PENDING**.
+- Admin Work Overview (cross-project read/monitor): **IMPLEMENTED; CI PENDING**.
+- Existing Project-scoped task creation/reassignment lifecycle: **REUSED, NOT MODIFIED**.
+- Cross-project task transfer: **BLOCKED BY REQUIRED DOMAIN/AUTHORIZATION DESIGN AND TESTS**.
+- Neon Production: **NO WRITE / NO MIGRATION**.
+- Vercel: **NO DEPLOYMENT**.
+- Repository branch: **main only; no new branch created**.

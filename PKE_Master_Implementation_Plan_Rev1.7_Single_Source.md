@@ -1,6 +1,6 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.11 — universal back/home navigation and icon-centered module navigation
+# Master Implementation Plan Rev4.12 — icon-first navigation across workspace, logistics and release-gate states
 
 
 
@@ -20084,3 +20084,30 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Changes are committed to `main`.
 - Automated CI for this exact UX-05 head has not yet been confirmed in this revision note. Do not treat this entry as a passed CI or production deployment claim.
 - No Vercel deployment was initiated for UX-05. No Neon migration or Production data mutation was performed.
+
+
+---
+
+## Rev4.12 — UX-05 completion: consistent icon-first navigation (16 December 2026)
+
+### Additional implementation on main
+- PKE global workspace header now exposes persistent Back and Home icon controls on every authenticated route, with accessible labels, tooltips and keyboard focus.
+- Port & Warehouse entry points use centered icon tiles; Platform Admin create actions use compact icon-led tiles.
+- Provenance notice is compact and icon-led without removing the verification, source-evidence, or maritime safety limitations.
+- P17-B logistics chain now presents its six entity types as centered icon cards and its relationships as a compact responsive grid. Scenario controls use concise icon-led actions.
+- P1 blocked state now uses a centered lock/release-gate presentation. The explanation is explicit: P1 remains unavailable until its schema/security package has passed UAT and release approval. No create/update operation is exposed while blocked.
+- These are UX/navigation changes only. API, permission, RLS, schema, release-gate logic, and operational data semantics are unchanged.
+
+### Commits
+- `73ecfab6ca1ef401968e765a900a350acd5b8d7c` — global Back/Home.
+- `8031816b7769e26b67cc204be493b317801b692d` — Port & Warehouse icon navigation and compact provenance notice.
+- `653d8f921dafa1bfcddeedf96954ace6bdb4f97c` — responsive navigation styling.
+- `d47273bd9248a8f6f157bc3b496be5d562db98a0` — centered P17-B chain node icons.
+- `52a7a23f213bfbbb85f0d836ba73e5e433b3ff71` — logistics workbench hierarchy and responsive layout.
+- `14e02428067b648cbc79688b50ad50121d876f80` — centered P1 release-gate state.
+- `c68578c34111d185c0af130421599ce1033dc3b9` — release-gate styling.
+
+### Validation boundary
+- All changes are committed on `main`; branch listing was checked and `main` is the only branch.
+- CI for the UX-05 sequence is running/has not yet been confirmed for the final exact head at the time of this entry. Record a pass only after exact-head workflow completion.
+- No Vercel deployment, Neon migration, Production data mutation, or permission/schema change was performed for UX-05.

@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   signed-webhook-acceptance:
+    if: github.ref == 'refs/heads/main'
     name: Real negative user.before_create callback against isolated UAT
     runs-on: ubuntu-24.04
     timeout-minutes: 5

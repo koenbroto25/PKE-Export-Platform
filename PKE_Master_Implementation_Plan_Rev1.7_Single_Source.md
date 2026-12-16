@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.40 — Failed Field Capture drafts surfaced for action
+# Master Implementation Plan Rev4.41 — Offline recovery auto-open contract alignment
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.40 (16 December 2026 — Failed/conflicted offline drafts now auto-open for recovery; exact-head regression pending)  
+**Revision:** 4.41 (16 December 2026 — Failed/conflicted drafts auto-open; obsolete test click assertion removed; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20687,3 +20687,13 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - No sync protocol, server idempotency, local data retention, or evidence handling changed.
 - Commits: `ae97647ced6e27defe306b7f5419864462825ad6`, `e1986d8f27d047eb981489bbe8f489c1aa0e37d0`, `1723ead3c2815ce5ed09241b8f7a304c2f91f48d`.
 - Exact-head Unit Tests, Browser Acceptance, and private object-storage round-trip remain pending.
+
+
+---
+
+## Rev4.41 — Offline recovery test contract alignment (16 December 2026)
+
+- The Field Capture product now auto-opens the local draft disclosure when a failed/conflicted draft exists. The browser acceptance was updated to assert this behavior rather than manually opening the disclosure.
+- The first source-contract run after this UX change still contained an obsolete assertion requiring a manual summary click. Removed that stale assertion; the dedicated auto-open test now asserts both the component prop and browser-visible open state.
+- Commit: `21d0a9db7c827fb8fd7715da773dd5a178f2c8b8`.
+- No additional application behavior or backend change.

@@ -19742,3 +19742,31 @@ A deeper repository-tree/source inspection after Rev3.96 found existing PM-orien
 - Migration 144 remains prepared only; no Neon UAT or Production database was modified.
 - No business data, Auth identity, storage object, role assignment, or migration ledger was mutated.
 - No Vercel deployment was triggered.
+
+
+## Rev4.01 — PM account provisioning reconciliation and login-readiness hardening (16 December 2026)
+
+### Admin-created PM account lifecycle
+
+- Audited the Global User Registry account creation path from Admin UI through `POST /api/v1/admin/users/provision`, `pke_admin_provision_user`, Neon Auth Admin `createUser`, signed `user.created` webhook, PKE identity linking, and post-link account activation.
+- Found a UAT-specific integration gap: when `PKE_PERSISTENT_AUTH_UAT_BRANCH=true`, the signed `user.created` webhook intentionally records a durable receipt and returns `pending_reconciliation`; the Admin UI previously only polled `/users` and never invoked the Admin-only receipt reconciliation endpoint. Consequently, the account could remain pending even though the Auth identity had been created successfully.
+- Fixed `frontend/src/App.tsx`: during bounded provisioning verification, the Admin UI now invokes `POST /admin/provisioning/reconcile` in the isolated persistent-Auth UAT mode before checking the Global User Registry for the linked Auth identity. Non-UAT environments continue to use their immediate signed-webhook linking path and do not call the UAT receipt SQL path.
+- PKE activation remains fail-closed: `PATCH /admin/users/:id/status` is called only after the UI observes the expected PKE user row with a non-null `neon_auth_user_id`. If the webhook/receipt/link is not confirmed, the account is not activated.
+- Added contract assertions in `src/admin-user-lifecycle.contract.test.ts` for the UAT reconciliation call, bounded retry window, and activation-after-link ordering.
+- Commits: `17d5deae9b6be2c3b89f82d92a538a3bb5e58901` (UI reconciliation) and `669e0a5260dab49fb1fc527f74b2e69426fc97c0` (contract test).
+- Exact-head Unit Tests #5552 and Dependency Audit #3894 were queued at the time of this update; final status must be taken from GitHub Actions, not inferred from local or source checks.
+
+### Admin-to-PM onboarding sequence and limits
+
+1. Platform Admin creates the global account through Global User Registry. The endpoint remains Admin-authenticated and is fail-closed unless `NEON_AUTH_ADMIN_PROVISIONING_READY=true` and `NEON_AUTH_WEBHOOK_ENABLED=true`.
+2. Neon Auth identity is created through the configured Neon Auth Admin SDK.
+3. Signed provider webhook links the Auth identity to the pre-provisioned PKE user. In isolated persistent-Auth UAT, the Admin reconciliation endpoint processes the durable receipt.
+4. PKE account is activated only after the identity link is observed.
+5. Admin separately creates the global PM appointment for that active, Auth-linked user. This is intentionally separate from account creation: not every global user is a PM, and PM appointment is governance authority rather than a global account role.
+6. Project-scoped PM membership/role assignments remain a separate project governance step. Once authenticated, the PM dashboard/portfolio is driven by the active appointment and project ownership.
+
+### UAT / Production acceptance boundary
+
+- Source contracts do not prove a real email/password login. A successful end-to-end PM onboarding acceptance still requires the configured Neon Auth provider, signed webhook delivery, receipt reconciliation where enabled, active PKE identity, PM appointment, and a real PM sign-in/session test on the authorized isolated Preview/UAT environment.
+- No NeonDB database was modified, no Auth identity was created, no account was provisioned, no PM appointment was written, and no Vercel deployment was triggered by this code change.
+- PM onboarding remains **IMPLEMENTED / CI VERIFICATION PENDING / REAL-AUTH UAT REQUIRED** until exact-head workflows and interactive PM login are evidenced.

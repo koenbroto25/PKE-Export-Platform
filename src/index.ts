@@ -8835,9 +8835,9 @@ app.post("/api/v1/admin/pm-appointments", requireAuth, requireAdmin, async (req:
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)||reason.length<5)
     return res.status(400).json({error:"User ID and appointment reason (at least five characters) are required.",code:"INVALID_PM_APPOINTMENT_INPUT"});
   try {
-    // Enforce PM role at the API boundary as well as active/Auth-linked state.
-    // req.db is the request-scoped transaction client; FOR UPDATE keeps this
-    // eligibility check stable until the SECURITY DEFINER appointment function returns.
+    // PM appointment is a global governance appointment, not a global account role.
+    // req.db is the request-scoped transaction client; FOR UPDATE keeps the
+    // active/Auth-linked global-user eligibility check stable until the function returns.
     const {rows:eligibleRows}=await req.db.query(
       "SELECT is_active,neon_auth_user_id FROM public.users WHERE id=$1::uuid FOR UPDATE",
       [userId],

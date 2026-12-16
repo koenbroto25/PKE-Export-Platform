@@ -1,6 +1,6 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.14 — icon-centered PM lifecycle and progressive disclosure UX
+# Master Implementation Plan Rev4.15 — progressive disclosure across regulatory review and data-entry workflows
 
 
 
@@ -20175,3 +20175,16 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - The newest exact-head Unit Tests and Dependency Audit are pending/running; no pass claim until both finish successfully.
 - Branch list remains main only.
 - No Vercel deployment, Neon migration, Production data mutation, API permission change, RLS change, or database schema change.
+
+
+---
+
+## Rev4.15 — UX-06 regulatory review rollout (16 December 2026)
+
+- Regulatory Core's five dense areas are now separate tap-open disclosure cards: Source Registry, Rules & Version Lifecycle, Export Document Catalog & Country Requirements, Audit Trail, and Assessment History.
+- Each card retains its existing form fields, reviewer separation, audit content, assessment detail, and server permission checks. The change only reduces initial visual density.
+- UXDisclosure and UXStepCard remain shared primitives. UXStepCard is ready for adoption in ordered field-by-field verification flows; rollout to all such flows remains part of the audit.
+- Latest code commits: `afcb506bd0437b1248569c647e9ed699926c00c9` (Regulatory Core disclosures); prior UX increments are recorded in Rev4.14.
+- Validation: exact-head Unit Tests and Dependency Audit must be checked after this commit. Earlier Unit Tests run `49766984119` failed at the Buyer partner navigation group; latest run(s) must confirm the expanded Partner Portals group resolves the browser acceptance. No test result is inferred from an in-progress run.
+- Remaining page-family audit includes Contracts, Finance, Compliance, Reporting, Projects, Partner Portals, and the detailed maritime/warehouse review forms.
+- No database, Neon, RLS, permission, or Production data changes; no Vercel deployment.

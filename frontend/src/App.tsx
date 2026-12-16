@@ -1599,9 +1599,9 @@ function FinancePage({ projectId, activeUser, onNotice }: { projectId: string; a
   const projectPermissions = projectAccess.data?.permissions || [];
   const canCreateFinance = projectPermissions.includes('finance.create');
   const canManageGlobalReference = activeUser?.platformAdmin === true;
-  const rab = useLoad<{ rab?: AnyRecord[] }>(() => projectId ? get(`/rab?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ rab: [] }), [projectId]);
-  const fxRates = useLoad<{ fxRates?: AnyRecord[] }>(() => get('/fx-rates'), []);
-  const exposure = useLoad<{ fxExposure?: AnyRecord[] }>(() => projectId ? get(`/fx-exposure?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ fxExposure: [] }), [projectId]);
+  const rab = useLoad<{ rab?: AnyRecord[] }>(() => projectId && !manualTrialRequested ? get(`/rab?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ rab: [] }), [projectId]);
+  const fxRates = useLoad<{ fxRates?: AnyRecord[] }>(() => !manualTrialRequested ? get('/fx-rates') : Promise.resolve({ fxRates: [] }), []);
+  const exposure = useLoad<{ fxExposure?: AnyRecord[] }>(() => projectId && !manualTrialRequested ? get(`/fx-exposure?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ fxExposure: [] }), [projectId]);
   const [form, setForm] = useState<'rab' | 'rate' | 'exposure' | null>(null); const [busy, setBusy] = useState(false);
   const [rabForm, setRabForm] = useState({ projectId: projectId || '', description: '', amount: '', category: 'fixed' });
   const [rateForm, setRateForm] = useState({ fromCurrency: 'USD', toCurrency: 'IDR', rate: '', rateType: 'reference', source: '', effectiveDate: new Date().toISOString().slice(0, 10) });
@@ -1614,6 +1614,10 @@ function FinancePage({ projectId, activeUser, onNotice }: { projectId: string; a
     onNotice('success', 'Data keuangan berhasil dicatat.'); setForm(null); rab.refresh(); fxRates.refresh(); exposure.refresh();
   } catch (e) { onNotice('error', e instanceof Error ? e.message : 'Data keuangan tidak dapat disimpan.'); } finally { setBusy(false); } };
   const budget = (rab.data?.rab || []).filter(r => !projectId || r.project_id === projectId).reduce((s, r) => s + Number(r.amount || 0), 0);
+  if (manualTrialRequested) return <>
+    <PageTitle eyebrow="FINANCE CONTROL · SIMULATION ONLY" title="Keuangan & eksposur FX" subtitle="Workspace Finance Production tidak dijalankan dalam Manual Trial." />
+    <Card><PanelHeading title="Belum tersedia pada simulasi" description="RAB, kurs FX, eksposur, AP/AR, cost obligations, dan profitability hanya dibaca atau ditulis melalui layanan Finance terotorisasi." /><div className="empty-state"><CircleAlert size={24}/><div className="empty-title">Finance Production tidak disimulasikan</div><div className="empty-desc">Manual Trial tidak memuat data Finance palsu dan tidak mengirim perubahan ke Neon Production. Gunakan akun dan Project yang berwenang pada workspace resmi untuk mengakses modul Finance.</div></div></Card>
+  </>;
   return <>
     <PageTitle eyebrow="FINANCE CONTROL" title="Keuangan & eksposur FX" subtitle="RAB proyek, referensi kurs, dan eksposur mata uang asing." actions={<>{canManageGlobalReference && <ActionButton variant="secondary" onClick={() => setForm('rate')}><Plus size={15} /> Kurs FX</ActionButton>}{canCreateFinance && <><ActionButton onClick={() => setForm('rab')}><Plus size={15} /> Catat RAB</ActionButton><ActionButton variant="secondary" onClick={() => setForm('exposure')}><Plus size={15} /> Eksposur FX</ActionButton></>}</>} />
     <div className="metric-grid three"><Metric label="Total anggaran RAB" value={idr(budget)} foot="Sesuai filter proyek" icon={Wallet} tone="amber" /><Metric label="Data kurs aktif" value={number(fxRates.data?.fxRates?.length || 0, 0)} icon={Globe2} tone="blue" /><Metric label="Eksposur FX" value={number(exposure.data?.fxExposure?.length || 0, 0)} foot="Posisi tercatat" icon={TrendingUp} tone="green" /></div>

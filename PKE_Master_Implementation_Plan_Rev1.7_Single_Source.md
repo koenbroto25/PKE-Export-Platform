@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.52 — PM Work Queue browser acceptance
+# Master Implementation Plan Rev4.53 — PM Work Queue and Admin Work Overview UX acceptance
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.51 (16 December 2026 — Browser acceptance aligned with renamed Admin tab; exact-head CI pending)  
+**Revision:** 4.53 (16 December 2026 — PM Work Queue isolation and responsive Admin Work Overview acceptance; exact-head CI pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20940,3 +20940,32 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 2. Fix any Playwright selector/runtime failures and rerun exact-head CI.
 3. Audit mobile and keyboard UX for Work Queue cards, reason inputs, event-history disclosure, and assignment forms.
 4. Keep cross-Project transfer disabled until database-level RLS and transactional audit/rollback tests are available.
+
+---
+
+## Rev4.53 — Responsive PM Work Queue and Admin Work Overview acceptance (16 December 2026)
+
+### UX refinements
+- PM Work Queue task cards now have a dedicated `work-queue-task-card` class. On mobile widths, each card's action controls and reason input receive 44px minimum touch targets while desktop density remains unchanged.
+- Admin People & Work / Work Overview now gives its refresh control, section tabs, filters and Project navigation action 44px minimum touch targets. At narrow widths, the Project action occupies a full row.
+- Admin Work Overview remains monitoring-only. It continues to route into the authorized Project Work Queue and exposes no cross-Project assignment or transfer mutation.
+
+### Browser and contract acceptance
+- Playwright now checks the PM Work Queue at 390px: task cards remain inside the viewport, no horizontal page overflow occurs, and the per-task reason input remains usable.
+- Playwright checks Admin Work Overview at 390px: work rows stay within the viewport, Project navigation buttons meet the 44px target, and no transfer action appears.
+- The PM dual-task scenario remains in place: separate reason drafts, escalation/comment isolation, block/reopen reasons, lifecycle transitions, per-item event history and mismatched-Project fail-closed response.
+- Added source contracts for mobile control sizing and the new browser acceptance assertions.
+
+### Commits
+- `2c84992983aea56d7e9a1f69f4a55780dfcbd653` — PM task card mobile styling hook.
+- `92c7b57dc3331d8b3e5f250712266534da67a1cd` — PM Work Queue mobile touch targets.
+- `39a5dd7d94af8dcd92b3901be37fc0664bd841ef` — Admin Work Overview touch targets.
+- `c5698c4139118252fb0a036c726b21019c4159a8` — mobile browser acceptance.
+- `fc6eef3fd04a993bd385543cd5a1c8c87c7b978c` — mobile UX contracts.
+- `fb92346d2912eb9cf67cd736ef6541eb8df0fd78` corrected a case-sensitive source assertion after the first contract run exposed the capitalization difference. The correction is recorded; the earlier failure is not treated as a product regression.
+
+### Exact-head validation and boundaries
+- Final exact-head CI is pending. A PASS claim requires the final `main` Unit Tests workflow to finish, including the new Playwright mobile and dual-task scenario.
+- Only `main` is used. No Vercel deployment.
+- No Neon Production schema, migration, business data, Auth policy or account was changed. Browser acceptance remains in-memory Manual Trial only.
+- Cross-Project transfer remains disabled pending real database-level multi-Project RLS, transactional validation, rollback and immutable source/destination audit evidence.

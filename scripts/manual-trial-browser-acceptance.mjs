@@ -169,7 +169,21 @@ try{
  }
  if (buyerTrialPopup !== buyerTrialContextPage) fail("Buyer Trial popup/context page events resolved to different pages");
  const buyerTrialPage=buyerTrialPopup;
- await buyerTrialPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:30000});
+ const buyerTrialPageDiagnostics=[];
+ buyerTrialPage.on("pageerror",error=>buyerTrialPageDiagnostics.push("pageerror: "+error.message));
+ buyerTrialPage.on("console",message=>{if(message.type()==="error")buyerTrialPageDiagnostics.push("console: "+message.text());});
+ try {
+   await buyerTrialPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:30000});
+ } catch(error) {
+   const pageState=await buyerTrialPage.evaluate(()=>({
+     url:location.href,
+     title:document.title,
+     headings:[...document.querySelectorAll("h1,h2,h3")].map(node=>node.textContent?.trim()).filter(Boolean).slice(0,20),
+     body:(document.body?.innerText||"").slice(0,1800),
+     sessionRole:(()=>{try{return JSON.parse(sessionStorage.getItem("pke.manual-trial.session")||"null")?.user?.role||null;}catch{return null;}})(),
+   })).catch(e=>({diagnosticError:String(e)}));
+   fail("Buyer Trial destination did not render Buyer Project Overview; pageState="+JSON.stringify(pageState)+"; browserErrors="+JSON.stringify(buyerTrialPageDiagnostics)+"; waitError="+String(error));
+ }
  await buyerTrialPage.getByText("MODE SIMULASI — BUYER",{exact:false}).waitFor({timeout:30000});
  await buyerTrialPage.getByRole("heading",{name:"Demo PKE Export Project"}).waitFor({timeout:30000});
  const buyerTrialClosed=buyerTrialPage.waitForEvent("close");

@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { get, post, patch } from "./api";
 import { hasProjectPermission } from "./role-permissions";
 import { UXDisclosure } from "./UXFoundation";
@@ -28,6 +28,9 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
   const [auditEvents,setAuditEvents]=useState<AnyRecord[]>([]);
   const [selectedAssessment,setSelectedAssessment]=useState<string>("");
   const [assessmentDetail,setAssessmentDetail]=useState<AnyRecord|null>(null);
+  const [assessmentDetailLoading,setAssessmentDetailLoading]=useState(false);
+  const refreshGeneration=useRef(0);
+  const assessmentDetailGeneration=useRef(0);
   const [reviewReason,setReviewReason]=useState("Reviewed against verified source and attached Project evidence.");
   const [ruleReviewReason,setRuleReviewReason]=useState("Rule source or interpretation requires revision before approval.");
   const [versionTarget,setVersionTarget]=useState<string>("");
@@ -38,21 +41,27 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
   const [docForm,setDocForm]=useState({documentCode:"",documentName:"",documentCategory:"export",description:""});
   const [countryForm,setCountryForm]=useState({countryCode:"CN",documentCode:"",regulatorySourceId:"",effectiveFrom:today,mandatory:true,importingAuthority:"",officialSourceUrl:"",notes:""});
   const refresh=useCallback(async()=>{
+    const generation=++refreshGeneration.current;
+    assessmentDetailGeneration.current+=1;
     setLoading(true);
+    setAssessments([]);
+    setSelectedAssessment("");
+    setAssessmentDetail(null);
+    setAssessmentDetailLoading(false);
     try{
       const jobs:Promise<any>[]=[];
-      if(canSourceView){jobs.push(get<{sources?:AnyRecord[]}>("/regulatory-sources").then(r=>setSources(r.sources||[])));jobs.push(get<{events?:AnyRecord[]}>("/regulatory-audit-events").then(r=>setAuditEvents(r.events||[])));}
-      if(canRuleView) jobs.push(get<{rules?:AnyRecord[]}>("/regulatory-rules").then(r=>setRules(r.rules||[])));
+      if(canSourceView){jobs.push(get<{sources?:AnyRecord[]}>("/regulatory-sources").then(r=>{if(generation===refreshGeneration.current)setSources(r.sources||[]);}));jobs.push(get<{events?:AnyRecord[]}>("/regulatory-audit-events").then(r=>{if(generation===refreshGeneration.current)setAuditEvents(r.events||[]);}));}
+      if(canRuleView) jobs.push(get<{rules?:AnyRecord[]}>("/regulatory-rules").then(r=>{if(generation===refreshGeneration.current)setRules(r.rules||[]);}));
       if(canDocView){
-        jobs.push(get<{documentTypes?:AnyRecord[]}>("/export-document-types").then(r=>setDocTypes(r.documentTypes||[])));
-        jobs.push(get<{requirements?:AnyRecord[]}>("/country-document-requirements").then(r=>setCountryReqs(r.requirements||[])));
+        jobs.push(get<{documentTypes?:AnyRecord[]}>("/export-document-types").then(r=>{if(generation===refreshGeneration.current)setDocTypes(r.documentTypes||[]);}));
+        jobs.push(get<{requirements?:AnyRecord[]}>("/country-document-requirements").then(r=>{if(generation===refreshGeneration.current)setCountryReqs(r.requirements||[]);}));
       }
-      if(projectId&&can("compliance.view")) jobs.push(get<{assessments?:AnyRecord[]}>(`/projects/${encodeURIComponent(projectId)}/regulatory-assessments`).then(r=>setAssessments(r.assessments||[])));
+      if(projectId&&can("compliance.view")) jobs.push(get<{assessments?:AnyRecord[]}>(`/projects/${encodeURIComponent(projectId)}/regulatory-assessments`).then(r=>{if(generation===refreshGeneration.current)setAssessments(r.assessments||[]);}));
       await Promise.all(jobs);
-    }catch(e){onNotice("error",e instanceof Error?e.message:"Regulatory workspace gagal dimuat.");}
-    finally{setLoading(false);}
+    }catch(e){if(generation===refreshGeneration.current)onNotice("error",e instanceof Error?e.message:"Regulatory workspace gagal dimuat.");}
+    finally{if(generation===refreshGeneration.current)setLoading(false);}
   },[projectId,activeUser?.id,canSourceView,canRuleView,canDocView]);
-  useEffect(()=>{void refresh();},[refresh]);
+  useEffect(()=>{void refresh();return()=>{refreshGeneration.current+=1;assessmentDetailGeneration.current+=1;};},[refresh]);
   const submitSource=async(e:FormEvent)=>{
     e.preventDefault();if(!canSourceManage)return;setBusy(true);
     try{await post("/regulatory-sources",sourceForm);onNotice("success","Sumber regulasi disimpan sebagai pending verification.");setSourceForm({sourceId:"",title:"",issuingAuthority:"",jurisdiction:"ID",effectiveDate:today,officialUrl:"",sha256Checksum:""});await refresh();}
@@ -89,9 +98,10 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
     try{await post("/country-document-requirements",countryForm);onNotice("success","Persyaratan negara disimpan sebagai pending verification.");await refresh();}
     catch(e){onNotice("error",e instanceof Error?e.message:"Persyaratan negara gagal disimpan.");}finally{setBusy(false);}
   };
-  const openAssessment=async(id:string)=>{setSelectedAssessment(id);setAssessmentDetail(null);try{const d=await get<AnyRecord>(`/projects/${encodeURIComponent(projectId)}/regulatory-assessments/${encodeURIComponent(id)}`);setAssessmentDetail(d);}catch(e){onNotice("error",e instanceof Error?e.message:"Assessment detail gagal dimuat.");}};
+  const openAssessment=async(id:string)=>{const generation=++assessmentDetailGeneration.current;setSelectedAssessment(id);setAssessmentDetail(null);setAssessmentDetailLoading(true);try{const d=await get<AnyRecord>(`/projects/${encodeURIComponent(projectId)}/regulatory-assessments/${encodeURIComponent(id)}`);if(generation===assessmentDetailGeneration.current)setAssessmentDetail(d);}catch(e){if(generation===assessmentDetailGeneration.current)onNotice("error",e instanceof Error?e.message:"Assessment detail gagal dimuat.");}finally{if(generation===assessmentDetailGeneration.current)setAssessmentDetailLoading(false);}};
   const reviewAssessment=async(resultId:string,decision:"pass"|"fail"|"not_applicable")=>{
-    if(!selectedAssessment||!reviewReason.trim())return;setBusy(true);
+    const selectedResult=(assessmentDetail?.results||[]).find((result:AnyRecord)=>result.id===resultId);
+    if(!selectedAssessment||reviewReason.trim().length<5||assessmentDetail?.assessment?.assessed_by===activeUser?.id||!selectedResult||!["pending","manual_review"].includes(selectedResult.result_status))return;setBusy(true);
     try{await patch(`/projects/${encodeURIComponent(projectId)}/regulatory-assessments/${encodeURIComponent(selectedAssessment)}/review`,{decisions:[{resultId,decision,reason:reviewReason.trim()}]});onNotice("success","Review assessment tersimpan.");await refresh();await openAssessment(selectedAssessment);}
     catch(e){onNotice("error",e instanceof Error?e.message:"Review assessment gagal.");}finally{setBusy(false);}
   };
@@ -156,7 +166,8 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
     </UXDisclosure>}
     {canSourceView&&<UXDisclosure title="Regulatory Audit Trail" subtitle="Riwayat perubahan dan tindakan yang tercatat."><div className="activity-list">{auditEvents.map(a=><div className="activity-item" key={a.id}><div className="activity-copy"><strong>{a.action} · {a.target_type}</strong><span>{a.reason}</span><small>{a.actor_user_id} · {new Date(a.occurred_at).toLocaleString()}</small></div></div>)}{!auditEvents.length&&<p className="muted">Belum ada aktivitas Regulatory Core.</p>}</div></UXDisclosure>}
     {canAssess&&<UXDisclosure title="Riwayat Regulatory Assessment" subtitle="Hasil pemeriksaan regulasi untuk Project aktif."><div className="activity-list">{assessments.map(a=><div className="activity-item" key={a.id}><div className="activity-copy"><strong>{a.destination_country||"—"} · {a.overall_status}</strong><span>Shipment {a.shipment_id} · {String(a.assessment_date).slice(0,10)}</span><small>Failed: {a.failed_count} · Pending: {a.pending_count} · Assessed by: {a.assessed_by}</small></div><button className="secondary-button" onClick={()=>void openAssessment(a.id)}>Detail / review</button></div>)}{!assessments.length&&<p className="muted">Belum ada assessment untuk Project aktif.</p>}</div>
-      {assessmentDetail?.assessment&&<div className="assessment-review"><h4>Assessment detail · {assessmentDetail.assessment.overall_status}</h4><p className="muted">Assessment maker: {assessmentDetail.assessment.assessed_by}. Maker tidak boleh menjadi reviewer.</p><label>Alasan review<input value={reviewReason} onChange={e=>setReviewReason(e.target.value)} /></label>{(assessmentDetail.results||[]).map((r:AnyRecord)=><div className="activity-item" key={r.id}><div className="activity-copy"><strong>{r.rule_code} · v{r.version_number} · {r.result_status}</strong><span>{r.reason_code}: {r.reason}</span><small>Source: {r.source_id} · {r.source_title} · {r.official_url}</small></div>{["pending","manual_review"].includes(r.result_status)&&<div className="form-actions"><button className="secondary-button" disabled={busy||assessmentDetail.assessment.assessed_by===activeUser?.id} onClick={()=>void reviewAssessment(r.id,"pass")}>Mark pass</button><button className="secondary-button" disabled={busy||assessmentDetail.assessment.assessed_by===activeUser?.id} onClick={()=>void reviewAssessment(r.id,"fail")}>Mark fail</button><button className="secondary-button" disabled={busy||assessmentDetail.assessment.assessed_by===activeUser?.id} onClick={()=>void reviewAssessment(r.id,"not_applicable")}>Not applicable</button></div>}</div>)}</div>}
+      {assessmentDetailLoading&&selectedAssessment&&<p className="muted" role="status">Memuat detail assessment…</p>}
+      {assessmentDetail?.assessment&&<div className="assessment-review"><h4>Assessment detail · {assessmentDetail.assessment.overall_status}</h4><p className="muted">Assessment maker: {assessmentDetail.assessment.assessed_by}. Maker tidak boleh menjadi reviewer.</p><label>Alasan review (minimal 5 karakter)<input required minLength={5} value={reviewReason} onChange={e=>setReviewReason(e.target.value)} /></label>{(assessmentDetail.results||[]).map((r:AnyRecord)=><UXDisclosure key={r.id} title={`${r.rule_code} · v${r.version_number}`} subtitle={`${r.result_status} · ${r.reason_code||"No reason code"}`} badge={r.source_id||"Sumber belum terverifikasi"}><p>{r.reason||"Alasan assessment belum tersedia."}</p><small>Source: {r.source_id} · {r.source_title} · {r.official_url}</small>{["pending","manual_review"].includes(r.result_status)&&<div className="form-actions"><button className="secondary-button" disabled={busy||assessmentDetail.assessment.assessed_by===activeUser?.id||reviewReason.trim().length<5} onClick={()=>void reviewAssessment(r.id,"pass")}>Mark pass</button><button className="secondary-button" disabled={busy||assessmentDetail.assessment.assessed_by===activeUser?.id||reviewReason.trim().length<5} onClick={()=>void reviewAssessment(r.id,"fail")}>Mark fail</button><button className="secondary-button" disabled={busy||assessmentDetail.assessment.assessed_by===activeUser?.id||reviewReason.trim().length<5} onClick={()=>void reviewAssessment(r.id,"not_applicable")}>Not applicable</button></div>}</UXDisclosure>)}</div>}
     </UXDisclosure>}
   </section>;
 }

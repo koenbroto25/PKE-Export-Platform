@@ -30,6 +30,9 @@ describe("Platform Admin Person 360 contract", () => {
 
   it("includes global PM governance and current Project ownership using the canonical schema", () => {
     expect(route).toContain("FROM public.pm_appointments WHERE user_id=$1::uuid");
+    expect(route).toContain("FROM public.pm_appointment_events e");
+    expect(route).toContain("FROM public.project_pm_ownership_events e");
+    expect(route).toContain("pmAppointmentEvents,ownershipEvents");
     expect(route).toContain("FROM public.project_pm_ownership o");
     expect(route).toContain("o.assigned_at");
     expect(ownershipMigration).toContain("assigned_at timestamptz NOT NULL DEFAULT now()");

@@ -208,6 +208,8 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(field).toContain("defaultOpen={drafts.some(d => d.status === 'failed' || d.status === 'conflict')}");
     expect(browser).toContain('if(!await localDraftDisclosure.evaluate(element=>element.open)) fail("Failed local draft disclosure did not auto-open");');
     expect(browser).toContain('await recoveredDraft.waitFor({state:"visible",timeout:15000});');
+    expect(browser).toContain('if(!await localDraftDisclosure.evaluate(element=>element.open)) await localDraftDisclosure.locator("summary").click();');
+
 
   });
   it("provides manual-trial identity and permission adapters",()=>{

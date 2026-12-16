@@ -20,6 +20,7 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
   const canManageDocumentTypes=activeUser?.platformAdmin===true;
   const canAddProjectRequirement=can("documents.create")&&Boolean(projectId);
   const canAssess=can("compliance.assess")&&Boolean(projectId);
+  const canAssessmentView=can("compliance.view");
   const [sources,setSources]=useState<AnyRecord[]>([]);
   const [rules,setRules]=useState<AnyRecord[]>([]);
   const [docTypes,setDocTypes]=useState<AnyRecord[]>([]);
@@ -51,7 +52,7 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
     if(!canSourceView){setSources([]);setAuditEvents([]);}
     if(!canRuleView)setRules([]);
     if(!canDocView){setDocTypes([]);setCountryReqs([]);}
-    if(!projectId||!can("compliance.view"))setAssessments([]);
+    if(!projectId||!canAssessmentView)setAssessments([]);
     try{
       const jobs:Promise<any>[]=[];
       if(canSourceView){jobs.push(get<{sources?:AnyRecord[]}>("/regulatory-sources").then(r=>{if(generation===refreshGeneration.current)setSources(r.sources||[]);}));jobs.push(get<{events?:AnyRecord[]}>("/regulatory-audit-events").then(r=>{if(generation===refreshGeneration.current)setAuditEvents(r.events||[]);}));}
@@ -60,11 +61,11 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
         jobs.push(get<{documentTypes?:AnyRecord[]}>("/export-document-types").then(r=>{if(generation===refreshGeneration.current)setDocTypes(r.documentTypes||[]);}));
         jobs.push(get<{requirements?:AnyRecord[]}>("/country-document-requirements").then(r=>{if(generation===refreshGeneration.current)setCountryReqs(r.requirements||[]);}));
       }
-      if(projectId&&can("compliance.view")) jobs.push(get<{assessments?:AnyRecord[]}>(`/projects/${encodeURIComponent(projectId)}/regulatory-assessments`).then(r=>{if(generation===refreshGeneration.current)setAssessments(r.assessments||[]);}));
+      if(projectId&&canAssessmentView) jobs.push(get<{assessments?:AnyRecord[]}>(`/projects/${encodeURIComponent(projectId)}/regulatory-assessments`).then(r=>{if(generation===refreshGeneration.current)setAssessments(r.assessments||[]);}));
       await Promise.all(jobs);
     }catch(e){if(generation===refreshGeneration.current)onNotice("error",e instanceof Error?e.message:"Regulatory workspace gagal dimuat.");}
     finally{if(generation===refreshGeneration.current)setLoading(false);}
-  },[projectId,activeUser?.id,canSourceView,canRuleView,canDocView]);
+  },[projectId,activeUser?.id,canSourceView,canRuleView,canDocView,canAssessmentView]);
   useEffect(()=>{void refresh();return()=>{refreshGeneration.current+=1;assessmentDetailGeneration.current+=1;};},[refresh]);
   const submitSource=async(e:FormEvent)=>{
     e.preventDefault();if(!canSourceManage)return;setBusy(true);

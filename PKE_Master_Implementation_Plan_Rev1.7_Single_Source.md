@@ -20449,3 +20449,17 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 ### Guardrails
 - Presentation-only. No PM assignment/authority, project scope, role permissions, APIs, data aggregation, RLS, audit events, or Neon Production data/schema changed.
 - Exact-head Unit Tests and Dependency Audit must complete before this UX refinement is accepted. No Vercel deployment.
+
+
+---
+
+## Rev4.26 — Buyer Trial context-scoped popup detection correction (16 December 2026)
+
+- The first browser harness correction listened on `browser.contexts()[0]`; exact-head Unit Tests showed that the page created through `browser.newPage()` owns its own isolated BrowserContext, so the event listener was attached to the wrong context.
+- Corrected the harness to listen on `platformAdminPage.context()`, the exact context in which the Admin page calls `window.open()`.
+- This is test-only; application tab isolation and `opener` clearing remain unchanged.
+- Commit: `c72e032d0fb02b8a27dd8fc5c321c460681a5e15`.
+- Prior Unit Tests:
+  - `49779115133` failed because the wrong BrowserContext did not observe the new page.
+  - `49779154269` failed for the same reason.
+- New exact-head Unit Tests and Dependency Audit must finish. Do not infer Buyer Trial or object-storage acceptance from build success alone.

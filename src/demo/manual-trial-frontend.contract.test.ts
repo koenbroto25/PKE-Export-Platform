@@ -228,6 +228,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     const browser=source("scripts/manual-trial-browser-acceptance.mjs");
     expect(app).toContain('if (typeof window.history.state?.idx === "number" && window.history.state.idx > 0) navigate(-1); else navigate("/");');
     expect(app).toContain('aria-label="Kembali ke halaman sebelumnya"');
+    expect(app).toContain('role="group" aria-label="Navigasi halaman"');
     expect(app).toContain('aria-label="Kembali ke beranda dashboard"');
     expect(css).toContain(".workspace-nav-button{width:40px;height:40px;min-width:40px");
     expect(css).toContain(".workspace-nav-button,.mobile-menu{width:44px;height:44px;min-width:44px}");

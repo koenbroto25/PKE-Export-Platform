@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.46 — Role-safe mobile navigation and keyboard accessibility
+# Master Implementation Plan Rev4.47 — Regulatory Assessment scope-safe review UX
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.46 (16 December 2026 — 44px navigation targets, keyboard focus, direct-entry Back fallback; exact-head CI PASS)  
+**Revision:** 4.47 (16 December 2026 — Regulatory Assessment stale-scope protection and independent review UX; exact-head CI PASS)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20792,3 +20792,36 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Real PM email OTP + sign-in against the authorized hosted Preview/UAT remains **PENDING OWNER TEST**; source contracts and loopback simulation are not substitutes for a real mailbox/session acceptance.
 - Work Assignment Center and safe cross-Project Work Item Transfer remain unimplemented/design-gated; do not expose a direct `project_id` edit or bypass membership, linked-record, workflow, approval, and audit-history validation.
 - Continue the next source audit on Regulatory assessment reviewer flow, Back/Home and focus behavior in detailed route families, and selective `UXStepCard` rollout where sequential verification genuinely helps.
+
+
+---
+
+## Rev4.47 — Regulatory Assessment scope-safe review UX (16 December 2026)
+
+### Implemented on main
+- `RegulatoryCoreWorkspace` now uses request-generation guards for registry refresh and assessment-detail reads. An older response cannot overwrite a newer Project/role context.
+- Project-scoped assessment rows and selected assessment detail are cleared at the start of refresh. Registry state is also cleared when the current role no longer has the corresponding source, rule, document, or assessment read permission.
+- The assessment-list loader now explicitly tracks `compliance.view` as a dependency; changes to that permission trigger a fresh, correctly scoped read.
+- Assessment detail loading is visible to the user instead of appearing as an unexplained empty panel.
+- Each rule result inside an assessment is now an independent progressive-disclosure card. Source reference, rule version, result state, reason code, and reason remain available when the reviewer opens the card.
+- Review actions fail closed in the UI unless the selected result is still `pending` or `manual_review`, the reviewer is not the assessment maker, and the review reason has at least five characters. Server-side Project permission, reviewer independence, result-state transition, and audit behavior remain authoritative and unchanged.
+- Added P18 source-contract coverage for stale-response isolation, permission-based state clearing, independent review, reason validation, and per-result progressive disclosure.
+- Commits: `0b63975fc9f1c916eac75dd00ff70e31f0a3ff22`, `5d43a28e78752b45781978c0994d5a50566da436`, `ce1940e20fc75efe981d9149a2ce985022fcdbfb`, `177e9207d14e44096be0be91ee9d461469aa70b3`, `a1923eafb5d74e75274854a13318def898b4de0a`, `c82118c06db58bc10543246cb52dfa0be3d8f035`.
+
+### Exact-head acceptance evidence
+- Main code HEAD: `c82118c06db58bc10543246cb52dfa0be3d8f035`.
+- Unit Tests run `5731` (`49813946540`): **SUCCESS**.
+- Dependency Audit Evidence run `4072` (`49813946466`): **SUCCESS**.
+- Offline test suite: **142/142 test files passed**, including **14 P18 Regulatory Core contract tests**.
+- Backend build/typecheck, Docker build, frontend typecheck/build: **PASS**.
+- Loopback Manual Trial browser acceptance: **PASS**.
+- Private object storage provider PUT → HEAD → GET, SHA-256 verification, and cleanup: **PASS**.
+- Production dependency audit: high = 0, critical = 0.
+- An intermediate test run exposed an obsolete source assertion after the permission dependency was extracted into `canAssessmentView`; the assertion was corrected before the final exact-head run. No application permission was weakened.
+
+### Guardrails and next gates
+- Only branch: `main`.
+- No Vercel deployment. No Neon Production schema, migration, business data, Auth policy, or account mutation.
+- P18 migrations 111/112 remain release-gated. CI verified their hashes and package contracts only; this work did not apply either migration.
+- Real PM email OTP + sign-in remains **PENDING OWNER TEST** on the authorized hosted Preview/UAT with a real invited mailbox.
+- Work Assignment Center and safe cross-Project Work Item Transfer remain unimplemented/design-gated. Continue selective `UXStepCard` adoption and route-family accessibility review without bypassing canonical permission, RLS, reviewer separation, or audit controls.

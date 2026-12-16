@@ -189,7 +189,10 @@ try{
  const buyerTrialClosed=buyerTrialPage.waitForEvent("close");
  await buyerTrialPage.getByRole("button",{name:"Tutup Buyer Trial"}).click();
  await buyerTrialClosed;
- await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
+ await platformAdminPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});
+ // The Admin source tab must retain its own session after the separate Buyer tab closes.
+ await platformAdminPage.goto(frontUrl+"/");
+ await platformAdminPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
  // Verify Admin appointment -> PM buyer negotiation -> PM Project creation.
  await assertMobileDashboard(platformAdminPage,"Platform Admin");
  const adminPortfolioCheck=await demoApi(platformAdminPage,"/api/v1/admin/portfolio-summary");

@@ -34,7 +34,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
         <UXMetric label="Semua proyek" value={projectKnown ? projectRows.length : '—'} detail="Dalam cakupan akses Admin" state={projectKnown ? 'available' : 'unknown'}/>
         <UXMetric label="Proyek aktif" value={activeProjects ?? '—'} detail="Status proyek" state={activeProjects !== '—' ? 'available' : 'unknown'}/>
         <UXMetric label="Target kontrak" value={Number.isFinite(Number(volume)) ? Number(volume).toLocaleString('id-ID') + ' ' + unit : '—'} detail="Agregat hanya untuk unit yang sama" state={volume !== '—' ? 'available' : 'unknown'}/>
-        <UXMetric label="Perlu perhatian" value={taskKnown ? uniqueExceptions.length : '—'} detail={taskKnown ? overdue.length + ' terlambat · ' + blocked.length + ' terhambat · ' + unassigned.length + ' tanpa PIC' : 'Data pekerjaan belum tersedia'} state={taskKnown ? (exceptions.length ? 'partial' : 'available') : 'unknown'}/>
+        <UXMetric label="Perlu perhatian" value={taskKnown ? uniqueExceptions.length : '—'} detail={taskKnown ? overdue.length + ' terlambat · ' + blocked.length + ' terhambat · ' + unassigned.length + ' tanpa PIC' : 'Data pekerjaan belum tersedia'} state={taskKnown ? (uniqueExceptions.length ? 'partial' : 'available') : 'unknown'}/>
       </div>
       <UXFreshness source="Data proyek" value={freshness}/>
     </UXPanel>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
-import { Anchor, Warehouse, Plus, ShieldAlert } from "lucide-react";
+import { Anchor, Warehouse, Plus, ShieldAlert, ClipboardList, FileCheck2, Route, Waves, Ship, Settings2 } from "lucide-react";
+import { UXDisclosure } from "./UXFoundation";
 import { get, post, patch, del } from "./api";
 import PkeLogisticsScenarioWorkbench from "./PkeLogisticsScenarioWorkbench";
 import MaritimeSourceRegistry from "./MaritimeSourceRegistry";
@@ -437,11 +438,11 @@ export default function PortNetworkPage({ projectId, activeUser }: Props) {
 
       <div className="p16-notice p16-notice--compact" role="status"><ShieldAlert size={18}/><div><strong>Status data & keselamatan</strong><span>Data tanpa sumber, datum, tanggal pengukuran, checksum atau reviewer tetap berstatus belum diverifikasi. Penilaian kapal bersifat awal dan bukan izin navigasi.</span></div></div>
 
-      <PkeLogisticsScenarioWorkbench projectId={projectId} activeUser={activeUser} />
-      {platformAdmin && <MaritimeSourceRegistry platformAdmin={platformAdmin} />}
-      {platformAdmin && <MaritimeIdentityReview platformAdmin={platformAdmin} />}
+      <UXDisclosure title="Perencanaan skenario logistik" subtitle="Buka saat ingin membandingkan skenario jaringan dan transportasi." icon={<Route size={18}/>}><PkeLogisticsScenarioWorkbench projectId={projectId} activeUser={activeUser} /></UXDisclosure>
+      {platformAdmin && <UXDisclosure title="Registry sumber maritim" subtitle="Pengelolaan sumber dan kualitas referensi maritim." icon={<FileCheck2 size={18}/>}><MaritimeSourceRegistry platformAdmin={platformAdmin} /></UXDisclosure>}
+      {platformAdmin && <UXDisclosure title="Review identitas maritim" subtitle="Pemeriksaan data identitas dengan jejak verifikasi." icon={<ClipboardList size={18}/>}><MaritimeIdentityReview platformAdmin={platformAdmin} /></UXDisclosure>}
 
-      {masterResource && platformAdmin && masterDraft && <form className="p16-editor" onSubmit={saveMaster}>
+      {masterResource && platformAdmin && masterDraft && <UXDisclosure title={masterId ? "Edit master data" : "Tambah master data"} subtitle="Formulir terstruktur · data diajukan untuk review independen" badge={masterResource === "ports" ? "Pelabuhan" : masterResource === "warehouses" ? "Gudang" : "Master"} icon={<Settings2 size={18}/>}><form className="p16-editor" onSubmit={saveMaster}>
         <div className="p16-editor__heading"><strong>{masterId ? "Edit master P16" : "Tambah master P16"}</strong><button type="button" onClick={() => { setMasterDraft(""); setMasterId(null); }}>Tutup</button></div>
         <label>Jenis master
           <select value={masterResource} disabled={!!masterId} onChange={e => setMasterResource(e.target.value)}>
@@ -458,7 +459,7 @@ export default function PortNetworkPage({ projectId, activeUser }: Props) {
           <textarea rows={7} value={masterDraft} onChange={e => setMasterDraft(e.target.value)} spellCheck={false} />
         </label>}
         <div className="p16-editor__actions"><button type="submit" disabled={actionBusy}>{actionBusy ? "Menyimpan…" : "Simpan sebagai diajukan"}</button>{masterId && <button type="button" disabled={actionBusy || reviewNote.trim().length<5} onClick={async () => { setActionBusy(true); try { await patch(`/p16/master/${masterResource}/${encodeURIComponent(masterId)}/review`, {status:"verified",reviewNote}); setMasterMessage("Verifikasi independen tersimpan."); } catch (e:any) { setMasterMessage(e?.message || "Verifikasi gagal: reviewer harus berbeda dari pengaju."); } finally { setActionBusy(false); } }}>Verifikasi independen</button>}{masterId && <button type="button" className="p16-danger" disabled={actionBusy} onClick={deleteMaster}>Hapus master</button>}{masterMessage && <span role="status">{masterMessage}</span>}</div>
-      </form>}
+      </form></UXDisclosure>}
       {error && <div className="p16-error" role="alert">{error}</div>}
 
       <div className="p16-tabs p16-icon-menu" role="tablist" aria-label="Pilih area jaringan">
@@ -492,7 +493,7 @@ export default function PortNetworkPage({ projectId, activeUser }: Props) {
         </div>
       )}
       {masterMessage && <div className="p16-notice" role="status">{masterMessage}</div>}
-      {projectId && canManageDocuments && <section className="p16-workflows">
+      {projectId && canManageDocuments && <UXDisclosure title="Dokumen evidence Project" subtitle="Unggah, periksa checksum, dan review dokumen satu per satu." badge={`${projectDocuments.length} dokumen`} icon={<FileCheck2 size={18}/>}><section className="p16-workflows">
         <h3>Dokumen evidence Project</h3>
         {canUploadDocuments && <form className="p16-workflow-form" onSubmit={uploadProjectEvidence}>
           <p className="p16-muted">Unggah bukti resmi ke bucket privat. Sistem menghitung SHA-256, memeriksa ulang ukuran dan isi object dari storage, lalu mencatat dokumen pada Project aktif.</p>
@@ -512,8 +513,8 @@ export default function PortNetworkPage({ projectId, activeUser }: Props) {
           {canReviewDocuments && d.status==="uploaded" && <button type="button" disabled={actionBusy} onClick={()=>reviewProjectDocument(String(d.id),"under_review")}>Mulai review</button>}
           {canReviewDocuments && d.status==="under_review" && <><button type="button" disabled={actionBusy||String(d.uploadedBy||"")===String(activeUser?.id||"")} onClick={()=>reviewProjectDocument(String(d.id),"approved")}>Setujui</button><button type="button" disabled={actionBusy||reviewNote.trim().length<5} onClick={()=>reviewProjectDocument(String(d.id),"rejected")}>Tolak</button></>}
         </div>) : <p className="p16-muted">Belum ada dokumen terdaftar pada Project ini.</p>}
-      </section>}
-      {tab === "ports" && selectedPort && portDetail?.port && <section className="p16-workflows">
+      </section></UXDisclosure>}
+      {tab === "ports" && selectedPort && portDetail?.port && <UXDisclosure title={`Alur kerja pelabuhan · ${portDetail.port.name}`} subtitle="Review observasi, input kedalaman/pasang-surut, dan screening kapal." icon={<Waves size={18}/>}><section className="p16-workflows">
         <h3>Alur kerja pelabuhan · {portDetail.port.name}</h3>
         {platformAdmin && <div className="p16-workflow-row"><button type="button" onClick={() => { setMasterResource("ports"); setMasterId(String(portDetail.port.id)); setMasterDraft(JSON.stringify(portDetail.port,null,2)); }}>Edit master pelabuhan</button><input aria-label="Catatan verifikasi" placeholder="Catatan review independen (min. 5 karakter)" value={reviewNote} onChange={e => setReviewNote(e.target.value)} /><button type="button" disabled={actionBusy || reviewNote.trim().length<5} onClick={reviewPort}>Verifikasi pelabuhan</button></div>}
         {platformAdmin && <div className="p16-workflow-form"><h4>Review observasi yang diajukan</h4><label>Catatan review independen<input value={reviewNote} onChange={e=>setReviewNote(e.target.value)} placeholder="Min. 5 karakter; reviewer tidak boleh sama dengan pengaju"/></label>
@@ -541,8 +542,8 @@ export default function PortNetworkPage({ projectId, activeUser }: Props) {
           <button type="submit" disabled={actionBusy||!selectedVesselId||!selectedTerminalId}>Jalankan advisory P17-C</button>
           {p17Advisory&&<div className="p16-assessment"><strong>Hasil advisory: {p17Advisory.advisoryStatus}</strong><p>Operational clearance: {String(p17Advisory.operationalClearance===true)}</p>{(p17Advisory.checks||[]).map((x:Row)=><p key={x.code}>{x.code}: {x.status}</p>)}<small>{p17Advisory.disclaimer}</small></div>}
         </form>
-      </section>}
-      {tab === "warehouses" && selectedWarehouse && warehouseDetail?.warehouse && platformAdmin && <section className="p16-workflows">
+      </section></UXDisclosure>}
+      {tab === "warehouses" && selectedWarehouse && warehouseDetail?.warehouse && platformAdmin && <UXDisclosure title={`Pengelolaan gudang · ${warehouseDetail.warehouse.name}`} subtitle="Edit master dan review independen." icon={<Warehouse size={18}/>}><section className="p16-workflows">
         <h3>Pengelolaan master gudang · {warehouseDetail.warehouse.name}</h3>
         <div className="p16-workflow-row"><button type="button" onClick={() => { setMasterResource("warehouses"); setMasterId(String(warehouseDetail.warehouse.id)); setMasterDraft(JSON.stringify(warehouseDetail.warehouse,null,2)); }}>Edit master gudang</button><input aria-label="Catatan verifikasi gudang" placeholder="Catatan review independen (min. 5 karakter)" value={reviewNote} onChange={e => setReviewNote(e.target.value)} /><button type="button" disabled={actionBusy || reviewNote.trim().length<5} onClick={reviewWarehouse}>Verifikasi gudang</button></div>
       </section>}

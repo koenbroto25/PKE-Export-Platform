@@ -8420,7 +8420,7 @@ app.get("/api/v1/admin/users/:userId/profile", requireAuth, requireAdmin, async 
       [userId],
     );
     const { rows: ownedProjects } = await req.db.query(
-      `SELECT p.id AS project_id,p.name AS project_name,o.appointed_at,o.updated_at
+      `SELECT p.id AS project_id,p.name AS project_name,o.assigned_at,o.updated_at
          FROM public.project_pm_ownership o
          JOIN public.projects p ON p.id=o.project_id
         WHERE o.pm_user_id=$1::uuid

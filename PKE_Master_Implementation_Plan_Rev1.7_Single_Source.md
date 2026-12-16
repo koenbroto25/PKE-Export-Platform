@@ -19647,3 +19647,45 @@ A deeper repository-tree/source inspection after Rev3.96 found existing PM-orien
 2. Reconcile the global-user provisioning and PM appointment model with project-scoped PM role assignment. Do not perform a schema migration until the existing functions/constraints and migration ledger have been fully inspected and a reviewed migration is prepared.
 3. Audit the PM Control Tower against live API fields and real RLS scope, then add only genuinely missing portfolio monitoring signals.
 4. Validate with existing Phase L/N tests plus new provisioning, role-scope, dashboard source reconciliation, and runtime acceptance tests.
+
+
+## Rev3.98 — Global identity provisioning consolidation and PM dashboard audit implementation checkpoint (16 December 2026)
+
+### Implementation committed on main
+
+- Commit `2ef8ae5e`: prepared additive Migration 144, `migrations/144_global_user_registry_pm_appointment.sql`. It replaces the PM appointment SECURITY DEFINER function so eligibility requires an active PKE user and linked Neon Auth identity, but no longer requires `users.role = 'pm'`. The function retains Platform Admin authorization, row locking, reason validation, idempotent active-appointment handling, and append-only appointment event recording. ACL verification asserts `app_runtime_secure` retains EXECUTE and PUBLIC does not.
+- Commit `b4cbc0b6`: API appointment eligibility no longer reads or checks a global PM role. It locks the target user row and requires active state plus Neon Auth linkage.
+- Commit `50506780`: removed the PM-only candidate creation form from Project Portfolio. Admin is directed to the single Global User Registry account creation path; the appointment picker accepts all ready, active, Auth-linked provisioned users instead of filtering to global role `pm`.
+- Commit `68770a7d`: the backward-compatible PM candidate provisioning API alias now calls the same `pke_admin_provision_user` function as global account provisioning. It no longer invokes the PM-only database provisioning function. The historical Migration 143 function remains in migration history but is no longer used by this API path.
+- Commits `0285c920`, `0a7f2dc8`, `4e4aa58e`, `54961514`, `19fce977`, and `1e6c0e97`: added/updated Global User Registry and PM appointment contract coverage, included the new contract test in the mandatory root suite, and updated Manual Trial expectations for the new global-user picker.
+
+### PM dashboard source audit — revised status
+
+- The application root route renders `RoleDashboardPage`; PM role users receive the existing `UX-03 · PROJECT MANAGER COCKPIT` with permission-gated entry points into task/blocker, contract/supply, operations/transport, port/terminal, shipping/vessel, documents/compliance, finance/settlement, and reporting workspaces.
+- The Project detail route renders `PMProject360`, with source/freshness-aware lifecycle panels and project progress summary.
+- The Projects route loads `GET /pm/portfolio` for non-admin PM users, while project work items are returned by the project-scoped work-item API. The existing Phase L/N tests cover source truthfulness, stale-response rejection, permission-gated links, and Project 360 source validation.
+- Therefore a PM dashboard is implemented in source; the remaining gap is not the absence of a dashboard component. The remaining work is portfolio-level KPI completeness, operational exception/action roll-up, exact reconciliation of every displayed indicator to its API payload, PM multi-project runtime isolation, and real UAT under a linked PM account. Dashboard readiness remains **PARTIAL / UAT PENDING**, not PASS.
+- PMProject360's displayed blocker/progress values must be checked against the progress-summary response contract. Missing nested blocker fields must remain unknown rather than silently becoming zero; extend source contracts if that condition is not already guaranteed by the API.
+
+### Exact-head CI disposition
+
+- Unit Tests #5520 on commit `54961514d9f2a27cf7c78a2e19ae507269efabb3` failed at the offline test stage: two contract assertions still expected the former global `pm` role filter in the appointment route and Manual Trial picker.
+- Those two stale assertions were corrected in commits `19fce977` and `1e6c0e97`. The latest `main` head at this checkpoint is `1e6c0e97639446afd12c9c11fa2e6107cbd42b97`. No workflow run was returned for that exact head at the time of this update; the corrected source is therefore **NOT YET CI VERIFIED**.
+- Dependency Audit #3862 was still running on the earlier head when inspected; it is not evidence for the latest head.
+- Do not claim tests pass until exact-head Unit Tests and Dependency Audit complete successfully.
+
+### Database and deployment boundary
+
+- Migration 144 is prepared in GitHub only. It has not been applied to Neon UAT or Production.
+- No Neon database, migration ledger, user account, Auth identity, role, RLS policy, storage object, or business record was modified.
+- No Vercel deployment was triggered or changed. Preview must not be considered compatible with the new appointment eligibility until Migration 144 is applied to the approved isolated UAT target and the app is tested against that schema.
+- The PM-only migration 143 remains as historical schema/function definition. Its function is no longer called by the updated PM candidate provisioning API alias; confirm no other live callers before proposing its eventual retirement.
+
+### Next required implementation and acceptance work
+
+1. Run exact-head CI on latest `main`; repair every failure and repeat until Unit Tests and Dependency Audit pass.
+2. Inspect Migration 144 checksum, migration runner/manifest conventions, function ownership and grants; add a prepared release manifest and isolated UAT acceptance runner. Do not apply Production.
+3. Update PM acceptance integration fixtures to use generic global provisioning and viewer/global identity, then appoint that same active Auth-linked user without a global PM role. Prove the project PM role is assigned only inside each Project.
+4. Inspect PM progress-summary API contract and harden PMProject360 unknown-state handling for missing nested fields.
+5. Complete PM multi-project dashboard checks: portfolio-only scope, project context switching, KPI/source reconciliation, overdue/blocker/approval queues, operational hand-offs, freshness, and no cross-project leakage.
+6. Exercise the account lifecycle and PM dashboard in isolated UAT only after explicit target confirmation and Migration 144 approval. No Production mutation or deployment.

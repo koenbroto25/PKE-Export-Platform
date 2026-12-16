@@ -207,6 +207,8 @@ describe("Manual Trial frontend isolation contract",()=>{
     const browser=source("scripts/manual-trial-browser-acceptance.mjs");
     expect(field).toContain("defaultOpen={drafts.some(d => d.status === 'failed' || d.status === 'conflict')}");
     expect(browser).toContain('if(!await localDraftDisclosure.evaluate(element=>element.open)) fail("Failed local draft disclosure did not auto-open");');
+    expect(browser).toContain('await recoveredDraft.waitFor({state:"visible",timeout:15000});');
+
   });
   it("provides manual-trial identity and permission adapters",()=>{
     const routes=source("src/demo/routes.ts");

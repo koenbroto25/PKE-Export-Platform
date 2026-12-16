@@ -115,6 +115,8 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(dashboard).toContain("const pmAppointmentActive =");
   expect(dashboard).toContain("data-testid=\"pm-portfolio-control-tower\"");
   expect(dashboard).toContain("Portfolio Project Saya");
+  expect(dashboard).toContain("typeof x.target?.status === 'string'");
+  expect(dashboard).toContain("['workItems','blocked','overdue','unassigned'].every");
   expect(dashboard).toContain("pmPortfolioRows.every");
   expect(dashboard).toContain("Blocker summary belum terverifikasi");
   expect(dashboard).toContain("Schedule health tetap tidak dinilai tanpa baseline bertanggal");

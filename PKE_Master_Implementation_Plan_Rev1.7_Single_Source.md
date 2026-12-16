@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.32 — Manual Trial Buyer portal role entry diagnostics
+# Master Implementation Plan Rev4.33 — Manual Trial Buyer/Supplier portal entry and role tests
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.32 (16 December 2026 — Manual Trial Buyer role entry corrected; destination diagnostics added; exact-head browser regression pending)  
+**Revision:** 4.33 (16 December 2026 — Buyer/Supplier simulation entry corrected; Finance and Warehouse UX aligned; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20597,3 +20597,16 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Added tests proving the synthetic Buyer role can enter its portal while mapping loads, while an unmapped production Buyer remains denied.
 - Commits: `a6906cc5df08ef7ec4c91309063b2250e58d939f`, `4889cbeec045bd2d11ac912e6443d97532c7a531`, `9220e8cc4a4583bdea0ede19e8b67e181d1e548d`, `c1b3a344257552329fc190824992ec9d6841bc2d`.
 - Exact-head Browser Acceptance is pending. The diagnostic run must confirm the Buyer destination URL, identity, and visible page before this workflow is marked accepted.
+
+
+---
+
+## Rev4.33 — Manual Trial partner portal entry and role contract coverage (16 December 2026)
+
+- Manual Trial Buyer role can enter its own Buyer Portal while the app-level identity mapping request resolves. Production Buyer access still requires a verified server-derived Buyer mapping; the API continues to scope shipment/document data by the authenticated Buyer entity.
+- Manual Trial Supplier role can enter its own Supplier Portal without a Project selection. The demo Supplier API returns only explicitly linked Project-Supplier records; the current synthetic dataset intentionally returns an empty project list until such a link exists. Production Supplier access remains Project-permission scoped.
+- Added unit tests for both Manual Trial role entry cases and denial for unmapped production accounts.
+- Added `role?: string` to the shared workspace access type so these role-specific checks are type-safe.
+- Commits: `9220e8cc4a4583bdea0ede19e8b67e181d1e548d`, `c1b3a344257552329fc190824992ec9d6841bc2d`, `d335f2d33aff51aedd5bfe5d59694679c860eac5`, `94b8306cd121dfcce88b720d7a69aeb03cc6c6a4`, `943d5ee0837361df7559f4ec66e366f421926d5c`, `14c24cb04aaf39a7ab28ffca2e6e012da7a648c5`.
+- The earlier offline suite failed because the source contract still asserted the previous Buyer guard expression. That assertion was updated in `94b8306`; the exact-head Unit Tests run must confirm the updated test passes.
+- Buyer destination diagnostics are included in the browser harness; the exact-head browser run must still confirm the isolated Buyer page, Buyer banner, project content, close behavior, and Admin session continuity.

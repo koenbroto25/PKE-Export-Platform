@@ -20433,3 +20433,19 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 
 ### Guardrails
 - Test harness only. Buyer Trial continues to open an isolated tab with opener cleared; no auth/session isolation, portal permission, production API, RLS, Neon schema/data, or Vercel deployment behavior changed.
+
+
+---
+
+## Rev4.25 — PM Project 360 progressive disclosure (16 December 2026)
+
+### Implemented on main
+- PM Project 360 retains the project identity, key metrics, verified quantity/progress and blocker summary in the primary view.
+- Detailed lifecycle stage navigation, evidence snapshot/chart, and PM next-action checklist are now grouped in three independent collapsed disclosures.
+- The change reduces initial page length while keeping all source-of-truth navigation, source status labels, and evidence qualification visible after expansion.
+- Uses the existing keyboard-operable UXDisclosure primitive; no new interaction framework or data model was introduced.
+- Commits: `e4f69f67f48018687473b0f56904a33c4dcbc579`, `9652a3c5c694086f221aa31e7032a5ee8bb7eef5`.
+
+### Guardrails
+- Presentation-only. No PM assignment/authority, project scope, role permissions, APIs, data aggregation, RLS, audit events, or Neon Production data/schema changed.
+- Exact-head Unit Tests and Dependency Audit must complete before this UX refinement is accepted. No Vercel deployment.

@@ -2085,12 +2085,43 @@ function TransporterWorkspacePage({ projectId, activeUser, onNotice }: { project
 }
 
 function WarehouseWorkspacePage({ projectId, onNotice }: { projectId: string; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+  const receipts = useLoad<{ warehouseReceipts?: AnyRecord[] }>(
+    () => projectId ? get(`/warehouse-receipts?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ warehouseReceipts: [] }),
+    [projectId],
+  );
+  const lots = useLoad<{ inventoryLots?: AnyRecord[]; unavailable?: boolean }>(
+    () => projectId && !manualTrialRequested ? get(`/inventory-lots?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ inventoryLots: [], unavailable: manualTrialRequested }),
+    [projectId],
+  );
+  const movements = useLoad<{ inventoryMovements?: AnyRecord[]; unavailable?: boolean }>(
+    () => projectId && !manualTrialRequested ? get(`/inventory-movements?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ inventoryMovements: [], unavailable: manualTrialRequested }),
+    [projectId],
+  );
+  const receiptRows = receipts.data?.warehouseReceipts || [];
+  const lotRows = lots.data?.inventoryLots || [];
+  const movementRows = movements.data?.inventoryMovements || [];
+  const needsReview = receiptRows.filter(row => ['pending', 'requires_review', 'exception'].includes(String(row.status || '').toLowerCase())).length;
+  const refresh = () => { receipts.refresh(); lots.refresh(); movements.refresh(); };
   return <>
-    <PageTitle eyebrow="WAREHOUSE PORTAL" title="Workspace Gudang" subtitle="Lihat penerimaan, inspeksi, lot inventori, dan gerakan stok." />
-    <div className="metric-grid three"><Metric label="Penerimaan" value="—" foot="Tidak ada data dummy" icon={PackageCheck} tone="navy" /><Metric label="Lot inventori" value="—" foot="Menunggu data nyata" icon={Boxes} tone="blue" /><Metric label="Gerakan stok" value="—" foot="Tidak ada dummy" icon={Activity} tone="green" /></div>
-    <Card><PanelHeading title="Penerimaan Gudang" description="Barang yang diterima dari perjalanan truk." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada penerimaan</div><div className="empty-desc">Penerimaan hanya ditampilkan setelah warehouse receipt dibuat dan diverifikasi.</div></div></Card>
-    <Card><PanelHeading title="Lot Inventori" description="Lot stok yang tersedia di gudang." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada lot</div><div className="empty-desc">Lot inventori hanya ditampilkan setelah dibuat dari penerimaan yang sah.</div></div></Card>
-    <Card><PanelHeading title="Gerakan Stok" description="Pencatan pergerakan stok antar lot." /><div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Tidak ada gerakan</div><div className="empty-desc">Gerakan stok hanya ditampilkan setelah dicatat dengan validasi yang sah.</div></div></Card>
+    <PageTitle eyebrow={manualTrialRequested ? 'WAREHOUSE PORTAL · SIMULATION ONLY' : 'WAREHOUSE PORTAL'} title="Workspace Gudang" subtitle="Pantau penerimaan, lot inventori, dan pergerakan stok dalam Project yang dipilih." actions={<ActionButton variant="secondary" onClick={refresh}><RefreshCw size={16}/> Segarkan</ActionButton>} />
+    {manualTrialRequested && <div className="inline-warning"><CircleAlert size={17}/> SIMULATION ONLY — penerimaan dapat terlihat dari trip sintetis yang ditugaskan. Lot inventori dan pergerakan stok belum disimulasikan; tidak ada data Neon Production yang diubah.</div>}
+    <div className="metric-grid three">
+      <Metric label="Penerimaan tercatat" value={receipts.loading ? '…' : number(receiptRows.length, 0)} foot="Receipt dalam cakupan akun / Project" icon={PackageCheck} tone="navy" />
+      <Metric label="Perlu review" value={receipts.loading ? '…' : number(needsReview, 0)} foot="Status pending atau exception" icon={ClipboardCheck} tone="amber" />
+      <Metric label="Lot inventori" value={lots.loading ? '…' : lots.data?.unavailable ? '—' : number(lotRows.length, 0)} foot={lots.data?.unavailable ? 'Belum tersedia pada Manual Trial' : 'Lot pada Project terpilih'} icon={Boxes} tone="blue" />
+    </div>
+    <Card>
+      <PanelHeading title="Penerimaan Gudang" description="Penerimaan ditampilkan setelah server mencatat receipt; status review tetap dibedakan dari status diterima." action={<button className="icon-button" onClick={receipts.refresh}><RefreshCw size={16}/></button>} />
+      {receipts.loading ? <Loading/> : receipts.error ? <ErrorState message={receipts.error} retry={receipts.refresh}/> : receiptRows.length ? <div className="stack-list">{receiptRows.map(row => <div className="list-row" key={row.id}><strong>{row.receipt_code || shortId(row.id)}</strong><span>{number(row.received_quantity ?? row.quantity)} {row.unit || 'MT'} · Trip {shortId(row.trip_id || row.truck_trip_id)}</span><small>{row.received_at || row.created_at ? dateTime(row.received_at || row.created_at) + ' · ' : ''}<StatusPill value={row.status || 'pending'}/></small>{row.exception_reason && <small>Catatan: {row.exception_reason}</small>}</div>)}</div> : <EmptyState title="Belum ada penerimaan" desc="Receipt akan muncul setelah penerimaan dicatat oleh persona Gudang yang berwenang dan masuk ke cakupan Project ini."/>}
+    </Card>
+    <Card>
+      <PanelHeading title="Lot Inventori" description="Lot yang berasal dari penerimaan sah atau pembukaan stok yang tercatat." action={!lots.data?.unavailable && <button className="icon-button" onClick={lots.refresh}><RefreshCw size={16}/></button>} />
+      {lots.data?.unavailable ? <div className="empty-state"><CircleAlert size={22}/><div className="empty-title">Belum tersedia pada simulasi</div><div className="empty-desc">Manual Trial belum membuat lot inventori. Tampilan ini tidak menganggap receipt sebagai stok tersedia.</div></div> : lots.loading ? <Loading/> : lots.error ? <ErrorState message={lots.error} retry={lots.refresh}/> : lotRows.length ? <div className="stack-list">{lotRows.map(row => <div className="list-row" key={row.id}><strong>{row.lot_code || row.code || shortId(row.id)}</strong><span>{number(row.quantity)} {row.unit || 'MT'} · {row.location || 'Lokasi belum dicatat'}</span><small><StatusPill value={row.status || 'status unavailable'}/></small></div>)}</div> : <EmptyState title="Belum ada lot" desc="Lot hanya ditampilkan setelah dibuat melalui proses penerimaan atau inventory movement yang sah."/>}
+    </Card>
+    <Card>
+      <PanelHeading title="Gerakan Stok" description="Mutasi stok yang tercatat dan terikat pada Project." action={!movements.data?.unavailable && <button className="icon-button" onClick={movements.refresh}><RefreshCw size={16}/></button>} />
+      {movements.data?.unavailable ? <div className="empty-state"><CircleAlert size={22}/><div className="empty-title">Belum tersedia pada simulasi</div><div className="empty-desc">Manual Trial belum mensimulasikan inventory movement. Tidak ada saldo stok yang diinferensikan dari trip atau receipt.</div></div> : movements.loading ? <Loading/> : movements.error ? <ErrorState message={movements.error} retry={movements.refresh}/> : movementRows.length ? <div className="stack-list">{movementRows.map(row => <div className="list-row" key={row.id}><strong>{String(row.movement_type || 'movement').replaceAll('_', ' ')}</strong><span>{number(row.quantity)} {row.unit || 'MT'} · {row.source_location || '—'} → {row.destination_location || '—'}</span><small>{row.created_at ? dateTime(row.created_at) + ' · ' : ''}<StatusPill value={row.status || 'status unavailable'}/></small></div>)}</div> : <EmptyState title="Belum ada gerakan stok" desc="Gerakan stok hanya muncul setelah transaksi tercatat dan lolos validasi server."/>}
+    </Card>
   </>;
 }
 

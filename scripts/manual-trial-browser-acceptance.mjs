@@ -232,6 +232,8 @@ try{
  await platformAdminPage.close();
  const pmAppointmentPage=await browser.newPage();
  await login(pmAppointmentPage,"pm_secondary");
+ await selectProject(pmAppointmentPage);
+ await assertMobileDashboard(pmAppointmentPage,"PM");
  const appointmentState=await demoApi(pmAppointmentPage,"/api/v1/pm/appointment/me");
  if(appointmentState.status!==200||appointmentState.payload.canCreateProject!==true)fail("PM appointment did not unlock project creation");
  const buyerCatalog=await demoApi(pmAppointmentPage,"/api/v1/pm/buyers");

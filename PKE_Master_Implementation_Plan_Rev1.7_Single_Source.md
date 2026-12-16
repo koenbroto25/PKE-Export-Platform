@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.50 — Per-task work action draft isolation
+# Master Implementation Plan Rev4.51 — Admin tab browser acceptance alignment
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.50 (16 December 2026 — Per-task reason/comment drafts isolated; exact-head CI pending)  
+**Revision:** 4.51 (16 December 2026 — Browser acceptance aligned with renamed Admin tab; exact-head CI pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20899,3 +20899,15 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Unit Tests and Dependency Audit for the latest code commit are pending exact-head verification.
 - No Vercel deployment. No Neon Production schema, migration, business data, Auth policy, or user account changes.
 - Hosted PM email OTP/UAT remains pending owner test.
+
+
+---
+
+## Rev4.51 — Admin tab browser acceptance alignment (16 December 2026)
+
+- The first Browser Acceptance run after the Admin tab rename correctly failed because the Playwright locator still expected the former label `Akses proyek`.
+- Updated the acceptance harness to select the new user-facing label `Keanggotaan & PM`. This is a test locator update only; no application permission or behavior was changed.
+- The failure was a stale test locator, not a runtime navigation or authorization regression.
+- Commit: `b4b07f07132d96575079b37babc883ed73e95301`.
+- Exact-head Unit Tests and Dependency Audit are pending for this correction and the preceding per-task reason-state change.
+- Guardrails unchanged: `main` only; no Vercel deployment; no Neon Production schema, migration, data, Auth policy, or account changes.

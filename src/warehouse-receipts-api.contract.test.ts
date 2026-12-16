@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 const api = readFileSync(join(process.cwd(), "src/index.ts"), "utf8");
 const schema = readFileSync(join(process.cwd(), "src/schema.ts"), "utf8");
+const app = readFileSync(join(process.cwd(), "frontend/src/App.tsx"), "utf8");
 const createStart = api.indexOf('app.post("/api/v1/warehouse-receipts"');
 const reviewStart = api.indexOf('app.patch("/api/v1/warehouse-receipts/:id"');
 const nextRoute = api.indexOf('app.get("/api/v1/inventory-lots"', reviewStart);
@@ -79,4 +80,19 @@ describe("PKE warehouse receipt API follows Production evidence guards", () => {
     expect(createRoute).toContain("warehouse.receipt.create");
     expect(reviewRoute).toContain("warehouse.update");
   });
+  it("renders Project-scoped Warehouse receipt and inventory evidence instead of permanent placeholder metrics", () => {
+    const start = app.indexOf("function WarehouseWorkspacePage(");
+    const end = app.indexOf("\\nfunction FunderWorkspacePage(", start);
+    const page = app.slice(start, end);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(page).toContain("get(`/warehouse-receipts?projectId=${encodeURIComponent(projectId)}`)");
+    expect(page).toContain("get(`/inventory-lots?projectId=${encodeURIComponent(projectId)}`)");
+    expect(page).toContain("get(`/inventory-movements?projectId=${encodeURIComponent(projectId)}`)");
+    expect(page).toContain("Belum tersedia pada simulasi");
+    expect(page).toContain("receiptRows.map");
+    expect(page).toContain("lotRows.map");
+    expect(page).toContain("movementRows.map");
+    expect(page).not.toContain('value="—" foot="Tidak ada data dummy"');
+  });
+
 });

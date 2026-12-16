@@ -1,6 +1,6 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.15 — progressive disclosure across regulatory review and data-entry workflows
+# Master Implementation Plan Rev4.16 — UX audit continuation: disclosure cards, icon-centered workflows and validation repair
 
 
 
@@ -20188,3 +20188,14 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Validation: exact-head Unit Tests and Dependency Audit must be checked after this commit. Earlier Unit Tests run `49766984119` failed at the Buyer partner navigation group; latest run(s) must confirm the expanded Partner Portals group resolves the browser acceptance. No test result is inferred from an in-progress run.
 - Remaining page-family audit includes Contracts, Finance, Compliance, Reporting, Projects, Partner Portals, and the detailed maritime/warehouse review forms.
 - No database, Neon, RLS, permission, or Production data changes; no Vercel deployment.
+
+
+---
+
+## Rev4.16 — UX-06 validation repair and current state (16 December 2026)
+
+- A TypeScript check on the prior UX sequence identified malformed JSX around the Field Capture Draft Lokal disclosure wrapper. The wrapper has been corrected on main; action controls are now contained in a dedicated responsive action row.
+- The failing exact-head run was `49767328144`; failure was TypeScript parsing in `FieldCapturePage.tsx`, not an application/API/security test failure. Do not cite it as a pass.
+- Regulatory Core progressive disclosure was added in `afcb506bd0437b1248569c647e9ed699926c00c9`; Field Capture disclosure markup repair is `12f5693b48468b2090949cb3ee1d86d1715810bc`; disclosure action styling is `8d5e59c863d0ef944caa61e7f5411b356b2b6bbc`.
+- New exact-head CI is required after these fixes. Verify frontend typecheck, production build, and full browser acceptance before claiming readiness.
+- All changes remain UI-only. No Production data, Neon schema, migrations, API, RLS, or permission policies were changed. No Vercel deployment.

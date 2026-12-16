@@ -275,6 +275,24 @@ try{
  await platformAdminPage.getByLabel("Alasan penunjukan").fill("P55 UI project PM assignment acceptance");
  await platformAdminPage.getByRole("button",{name:"Tunjuk Project Manager"}).click();
  await platformAdminPage.getByText("Project Manager berhasil ditunjuk oleh Admin. Riwayat penunjukan tercatat.",{exact:true}).waitFor({timeout:15000});
+
+ // Audit the Admin Work Overview at mobile width; it is a read-only monitoring surface.
+ await platformAdminPage.goto(frontUrl+"/people-work");
+ await platformAdminPage.getByRole("heading",{name:"People & Work"}).waitFor({timeout:20000});
+ await platformAdminPage.getByRole("button",{name:/Work Overview/}).click();
+ await platformAdminPage.getByRole("heading",{name:"Work Overview"}).waitFor({timeout:15000});
+ await platformAdminPage.setViewportSize({width:390,height:844});
+ const adminWorkLayout=await platformAdminPage.evaluate(()=>({
+  width:document.documentElement.clientWidth,
+  scrollWidth:document.documentElement.scrollWidth,
+  rows:[...document.querySelectorAll(".pke-pw-work-row")].map(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};}),
+  actions:[...document.querySelectorAll(".pke-pw-work-meta button")].map(element=>{const r=element.getBoundingClientRect();return {right:r.right,height:r.height,text:element.textContent?.trim()};})
+ }));
+ if(adminWorkLayout.width!==390||adminWorkLayout.scrollWidth>390||adminWorkLayout.rows.some(row=>row.left<0||row.right>390||row.width<250)) fail("Admin Work Overview overflows at 390px: "+JSON.stringify(adminWorkLayout));
+ if(adminWorkLayout.actions.some(action=>action.height<44||action.right>390)) fail("Admin Work Overview Project action is not a 44px mobile touch target: "+JSON.stringify(adminWorkLayout.actions));
+ if(adminWorkLayout.actions.some(action=>/transfer|alih tugas/i.test(action.text||""))) fail("Admin Work Overview unexpectedly exposes a transfer action");
+ await platformAdminPage.setViewportSize({width:1280,height:900});
+
  const projectGovernance=await demoApi(platformAdminPage,"/api/v1/admin/projects/DEMO-PROJECT-0001/pm-governance");
  if(projectGovernance.status!==200||!projectGovernance.payload.members?.some(m=>m.user_id===secondaryPmId&&(m.role_assignments||[]).some(a=>a.roleCode==="pm"&&a.isActive===true)))fail("Admin UI did not assign the globally appointed synthetic PM to the selected Project");
  await signOut(platformAdminPage);
@@ -438,6 +456,13 @@ try{
  await createPmTask(taskBTitle);
  const taskA=participantPage.locator(".panel").filter({hasText:taskATitle}).first();
  const taskB=participantPage.locator(".panel").filter({hasText:taskBTitle}).first();
+ await participantPage.setViewportSize({width:390,height:844});
+ const mobileQueueLayout=await Promise.all([taskA,taskB].map(card=>card.evaluate(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};})));
+ const mobileQueueViewport=await participantPage.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
+ if(mobileQueueViewport.width!==390||mobileQueueViewport.scrollWidth>390||mobileQueueLayout.some(box=>box.left<0||box.right>390||box.width<250)) fail("PM Work Queue cards overflow or collapse at 390px: "+JSON.stringify({mobileQueueViewport,mobileQueueLayout}));
+ const mobileReasonInput=await taskA.locator("input").evaluate(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height};});
+ if(mobileReasonInput.width<180||mobileReasonInput.right>390||mobileReasonInput.height<40) fail("PM Work Queue reason input is not usable at mobile width: "+JSON.stringify(mobileReasonInput));
+ await participantPage.setViewportSize({width:1280,height:900});
  const reasonLabel="Catatan / alasan blokir / eskalasi / buka kembali";
  await taskA.getByLabel(reasonLabel).fill("Task A draft must stay on A");
  await taskB.getByLabel(reasonLabel).fill("Task B escalation reason");

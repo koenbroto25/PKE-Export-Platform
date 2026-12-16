@@ -20414,3 +20414,22 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 ### Guardrails
 - Presentation-only changes. No regulatory rules, document lifecycle state machine, permission checks, evidence metadata, checksum generation, storage, API contracts, RLS, Neon Production data/schema, or Vercel deployment changed.
 - Continue on `main` only.
+
+
+---
+
+## Rev4.24 — Isolated Buyer Trial browser-event detection (16 December 2026)
+
+### Acceptance diagnosis
+- Browser acceptance for commit `b6a9ac4a647575e31d3d1c7ed3e961cf898fd20b` passed frontend build/typecheck and reached the Buyer Trial launch.
+- The run then timed out waiting for the opener page's Playwright `popup` event after the UI invoked `window.open()` and deliberately cleared `tab.opener` to isolate the Buyer Trial tab.
+- The app's isolation behavior is intentional; the acceptance harness was observing the wrong event surface. It now waits for a new `page` event on the shared BrowserContext, which detects the isolated page without changing application behavior or weakening opener isolation.
+- Fix commit: `32ab38938a5182582f8914a445a64caaa7c146b9`.
+
+### CI
+- Dependency Audit for commit `b6a9ac4...` passed (run `49778540930`).
+- Unit Tests for commit `b6a9ac4...` failed at the Buyer Trial popup-event wait (run `49778540816`); no Neon object-storage checksum result is claimed.
+- Exact-head Unit Tests and Dependency Audit for the event-detection fix and Compliance UI refinement must complete before acceptance is declared.
+
+### Guardrails
+- Test harness only. Buyer Trial continues to open an isolated tab with opener cleared; no auth/session isolation, portal permission, production API, RLS, Neon schema/data, or Vercel deployment behavior changed.

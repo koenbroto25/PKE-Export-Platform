@@ -2460,7 +2460,7 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
   const [showCreate, setShowCreate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState("");
-  const [actionReason, setActionReason] = useState("");
+  const [actionReasons, setActionReasons] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState({ title: "", description: "", ownerRoleCode: "", assigneeUserId: "", priority: "normal", dueAt: "" });
   const [assignDraft, setAssignDraft] = useState({ ownerRoleCode: "", assigneeUserId: "", dueAt: "", priority: "normal", reason: "" });
   const [assignTaskId, setAssignTaskId] = useState("");
@@ -2500,7 +2500,7 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
       onNotice("success", "Status tugas diperbarui.");
       tasks.refresh();
       if (selectedTaskId === task.id) events.refresh();
-      setActionReason("");
+      setActionReasons(previous => ({ ...previous, [task.id]: "" }));
       if (assignTaskId === task.id) setAssignTaskId("");
     } catch (error) { onNotice("error", error instanceof Error ? error.message : "Tindakan tugas gagal."); }
     finally { setBusy(false); }
@@ -2537,7 +2537,7 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
     </div>
     {tasks.loading ? <Loading /> : tasks.error ? <ErrorState message={tasks.error} retry={tasks.refresh} /> : rows.length === 0
       ? <EmptyState title="Belum ada tugas" desc="Tugas yang ditugaskan kepada role atau akun Anda akan muncul di sini." />
-      : <div className="dashboard-grid">{rows.map(task => <Card key={task.id}>
+      : <div className="dashboard-grid">{rows.map(task => { const taskReason = actionReasons[task.id] || ""; return <Card key={task.id}>
         <div className="notification-head"><strong>{task.title}</strong><StatusPill value={task.priority} /></div>
         <p>{task.description || "Tidak ada deskripsi tambahan."}</p>
         <div className="service-list">
@@ -2551,16 +2551,16 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
           {task.status === "open" && isTaskOwner(task) && <ActionButton onClick={() => act(task, "acknowledge")} disabled={busy}>Akui tugas</ActionButton>}
           {["acknowledged","blocked"].includes(task.status) && isTaskOwner(task) && <ActionButton onClick={() => act(task, "start")} disabled={busy}>Mulai</ActionButton>}
           {["acknowledged","in_progress"].includes(task.status) && isTaskOwner(task) && <ActionButton variant="secondary" onClick={() => act(task, "submit")} disabled={busy}>Kirim selesai</ActionButton>}
-          {["acknowledged","in_progress"].includes(task.status) && isTaskOwner(task) && <ActionButton variant="ghost" onClick={() => act(task, "block", { reason: actionReason })} disabled={busy || actionReason.trim().length < 5}>Blokir</ActionButton>}
+          {["acknowledged","in_progress"].includes(task.status) && isTaskOwner(task) && <ActionButton variant="ghost" onClick={() => act(task, "block", { reason: taskReason })} disabled={busy || taskReason.trim().length < 5}>Blokir</ActionButton>}
           {task.status === "submitted" && canResolve && <ActionButton onClick={() => act(task, "resolve")} disabled={busy}>Setujui penyelesaian</ActionButton>}
           {task.status === "resolved" && canResolve && <ActionButton onClick={() => act(task, "close")} disabled={busy}>Tutup tugas</ActionButton>}
-          {["resolved","closed"].includes(task.status) && canResolve && <ActionButton variant="ghost" onClick={() => act(task, "reopen", { reason: actionReason })} disabled={busy || actionReason.trim().length < 5}>Buka kembali</ActionButton>}
-          {!["resolved","closed","cancelled"].includes(task.status) && (isTaskOwner(task) || canEscalate) && <ActionButton variant="ghost" onClick={() => act(task, "escalate", { reason: actionReason })} disabled={busy || actionReason.trim().length < 5}>Eskalasi ke PM</ActionButton>}
-          {actionReason.trim().length >= 2 && (isTaskOwner(task) || hasProjectPermission("project.tasks.update", activeUser)) && <ActionButton variant="ghost" onClick={() => act(task, "comment", { comment: actionReason })} disabled={busy}>Catat komentar</ActionButton>}
+          {["resolved","closed"].includes(task.status) && canResolve && <ActionButton variant="ghost" onClick={() => act(task, "reopen", { reason: taskReason })} disabled={busy || taskReason.trim().length < 5}>Buka kembali</ActionButton>}
+          {!["resolved","closed","cancelled"].includes(task.status) && (isTaskOwner(task) || canEscalate) && <ActionButton variant="ghost" onClick={() => act(task, "escalate", { reason: taskReason })} disabled={busy || taskReason.trim().length < 5}>Eskalasi ke PM</ActionButton>}
+          {taskReason.trim().length >= 2 && (isTaskOwner(task) || hasProjectPermission("project.tasks.update", activeUser)) && <ActionButton variant="ghost" onClick={() => act(task, "comment", { comment: taskReason })} disabled={busy}>Catat komentar</ActionButton>}
           {canAssign && !["closed","cancelled"].includes(task.status) && <ActionButton variant="secondary" onClick={() => { setAssignTaskId(task.id); setAssignDraft({ ownerRoleCode: task.owner_role_code, assigneeUserId: task.assignee_user_id || "", dueAt: task.due_at ? new Date(task.due_at).toISOString().slice(0,16) : "", priority: task.priority, reason: "" }); }}>Alihkan</ActionButton>}
           <ActionButton variant="ghost" onClick={() => setSelectedTaskId(task.id)}>Riwayat</ActionButton>
         </div>
-        {(isTaskOwner(task) || canResolve || canEscalate) && <FormField label="Catatan / alasan blokir / eskalasi / buka kembali"><input value={actionReason} onChange={e => setActionReason(e.target.value)} placeholder="Minimal 5 karakter" /></FormField>}
+        {(isTaskOwner(task) || canResolve || canEscalate) && <FormField label="Catatan / alasan blokir / eskalasi / buka kembali"><input value={taskReason} onChange={e => setActionReasons(previous => ({ ...previous, [task.id]: e.target.value }))} placeholder="Minimal 5 karakter" /></FormField>}
         {assignTaskId === task.id && canAssign && <form className="form-grid" onSubmit={e => { e.preventDefault(); assign(task); }}>
           <FormField label="Role baru"><select value={assignDraft.ownerRoleCode} onChange={e => setAssignDraft(v => ({ ...v, ownerRoleCode: e.target.value, assigneeUserId: "" }))}>{activeRoles.map(role => <option key={role.id} value={role.role_code}>{role.name}</option>)}</select></FormField>
           <FormField label="User tertentu"><select value={assignDraft.assigneeUserId} onChange={e => setAssignDraft(v => ({ ...v, assigneeUserId: e.target.value }))}><option value="">Seluruh role</option>{eligibleMembers(assignDraft.ownerRoleCode).map(member => <option key={member.user_id} value={member.user_id}>{member.name || member.email}</option>)}</select></FormField>
@@ -2568,7 +2568,7 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
           <FormField label="Alasan pengalihan"><input value={assignDraft.reason} onChange={e => setAssignDraft(v => ({ ...v, reason: e.target.value }))} minLength={5} required /></FormField>
           <div className="form-actions"><ActionButton variant="secondary" onClick={() => setAssignTaskId("")}>Batal</ActionButton><button className="primary-button" disabled={busy || assignDraft.reason.trim().length < 5}>Simpan penugasan</button></div>
         </form>}
-      </Card>)}</div>}
+      </Card>; })}</div>}
     {selectedTaskId && <Card><PanelHeading title="Riwayat tugas" description="Event append-only untuk penugasan, acknowledgment dan penyelesaian." action={<button className="icon-button" onClick={() => setSelectedTaskId("")}><X size={16} /></button>} />
       {events.loading ? <Loading /> : events.error ? <ErrorState message={events.error} retry={events.refresh} /> : <div className="activity-list">{(events.data?.events || []).map(event => <div className="activity-item" key={event.id}><div className="activity-icon"><Clock3 size={16} /></div><div className="activity-copy"><strong>{event.event_type}</strong><span>{event.reason || (event.payload?.comment ? String(event.payload.comment) : "")}</span><small>{dateTime(event.occurred_at)} · {shortId(event.actor_user_id)}</small></div></div>)}</div>}
     </Card>}

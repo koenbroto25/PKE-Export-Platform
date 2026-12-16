@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.35 — Buyer Trial continuity and partner portal contracts
+# Master Implementation Plan Rev4.36 — Platform Admin navigation readiness in Manual Trial
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.35 (16 December 2026 — Buyer Trial Admin continuity harness corrected; Buyer/Supplier portal role tests aligned; exact-head regression pending)  
+**Revision:** 4.36 (16 December 2026 — Buyer Trial source-tab continuity fixed; Admin identity/nav wait added; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20632,3 +20632,14 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - The first contract-test run after adding the Supplier Manual Trial assertion failed because the assertion was inserted into a different test block where the local `permissions` variable was not declared. The assertion has been moved into the Buyer/Supplier role-permission contract block.
 - Commit: `e2be730dfdb9892572a92e3f6601abe4f1ae8a8d`.
 - Exact-head offline tests and Browser Acceptance must still pass; private object-storage checksum round-trip remains gated behind Browser Acceptance.
+
+
+---
+
+## Rev4.36 — Platform Admin identity readiness before partner navigation (16 December 2026)
+
+- Browser Acceptance on commit `1c970cb` passed the Buyer destination checks and Admin source-tab continuity assertion correction was needed; a subsequent run exposed a timing-sensitive wait for the Buyer Portal navigation link after Platform Admin login.
+- The harness now waits for the rendered `Platform Admin` role identity in the profile before opening the Partner navigation group. If Buyer Portal still does not appear, it records the visible profile, partner navigation groups/links, expanded state, and synthetic session role.
+- This distinguishes delayed identity hydration from a genuine navigation/permission defect without weakening the production page guard.
+- Commits: `b7a77ea1fc55bf600a5d946c47677f9c8405eb0f`, `1a3fce1be2404855552a04b16ba4cb04a2e5497f`.
+- Exact-head Browser Acceptance and private object storage round-trip remain pending.

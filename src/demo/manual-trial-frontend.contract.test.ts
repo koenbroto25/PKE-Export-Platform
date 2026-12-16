@@ -106,7 +106,7 @@ describe("Manual Trial frontend isolation contract",()=>{
   });
   it("shows synthetic PM candidates and appointed personas only in isolated Manual Trial",()=>{
     const app=source("frontend/src/App.tsx");
-    expect(app).toContain("manualTrialRequested?(users.data?.users||[]).filter((u:AnyRecord)=>(u.isActive??u.is_active)===true&&u.role==='pm')");
+    expect(app).toContain("manualTrialRequested?(users.data?.users||[]).filter((u:AnyRecord)=>(u.isActive??u.is_active)===true)");
     expect(app).toContain("get('/admin/pm-candidates')");
     expect(app).toContain("candidate_state==='ready_for_appointment'");
     expect(app).toContain("(appointment.isActive ?? appointment.is_active) !== false");

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.43 — Offline recovery and routine draft disclosure behavior
+# Master Implementation Plan Rev4.44 — Seven-stream UX and Browser Acceptance completion
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.43 (16 December 2026 — Failed drafts auto-open; routine queued drafts remain user-opened; exact-head regression pending)  
+**Revision:** 4.44 (16 December 2026 — Seven-stream review accepted on main; Browser Acceptance and private-storage checksum round-trip PASS)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20719,3 +20719,34 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - After saving the routine queued draft, the harness now opens the disclosure only if it is still collapsed, then verifies Sync and server receipt. This preserves the app's progressive-disclosure design rather than forcing every draft list open.
 - Added a source-contract assertion for the conditional user-open action.
 - Commits: `9d419bc9216f2fc68d84acfcee319f8bca1b3b06`, `7ed042064b6ec30f04e5f733d5495d7019095f34`.
+
+
+---
+
+## Rev4.44 — Seven-stream UX and Browser Acceptance completion (16 December 2026)
+
+### Exact-head acceptance evidence
+- Main HEAD at this revision: `7d48266cba6c52fe02220c83f036283f6b227411`.
+- Unit Tests run `5714` (`49807460028`): **SUCCESS**.
+- Dependency Audit Evidence run `4055` (`49807460020`): **SUCCESS**.
+- Offline test suite: **142/142 test files passed**; backend/frontend typecheck and production builds passed.
+- Loopback Manual Trial Browser Acceptance: **PASS**. Evidence confirms login directory, 42 role dashboard renders, isolated Buyer Trial tab, Buyer/Supplier/Funder portal scopes, synthetic Field Capture receipt, assigned Transporter departure, Driver arrival, independent Checker verification, Warehouse receipt quantity tolerance, shared multi-role training, QC-to-PM hand-off, and final-logout reset.
+- Admin and PM mobile dashboard assertions ran within Browser Acceptance at 390px and passed.
+- Private object storage: real provider **PUT → HEAD → GET**, SHA-256 verification, and synthetic test-object cleanup all **PASS**. No test object was retained.
+- Dependency audit uploaded evidence artifact successfully; no high-severity production dependency gate failure.
+
+### Seven workstreams — final status
+1. **Buyer Trial Browser Acceptance — PASS.** Platform Admin can launch an isolated Buyer tab; Buyer page, banner, Demo Project, close behavior, and Admin source-session continuity verified.
+2. **Private object storage — PASS.** Real provider round-trip and checksum verified; synthetic object cleaned up.
+3. **Admin and PM UX — PASS for acceptance scope.** Icon-led dashboards retained; responsive checks cover Platform Admin and PM; 42 role dashboards render in Manual Trial.
+4. **Contracts UX — reviewed and corrected.** Manual Trial is clearly labeled as temporary in-memory simulation, not Production. Existing Project/contract program and cycle validation semantics remain unchanged.
+5. **Finance UX — corrected and tested.** Project RAB/FX-exposure writes require `finance.create`; cost-obligation review requires `finance.update`; Platform Admin global FX reference authority remains separate. Finance Production is explicitly unavailable in Manual Trial.
+6. **Compliance UX — reviewed.** Requirement review remains progressively disclosed; private evidence, checksum, reviewer independence, and regulatory assessment boundaries are preserved. No shortcut or permission bypass introduced.
+7. **Partner portals and operational regression — PASS for Manual Trial acceptance scope.** Buyer, Supplier, Funder, Transporter, Driver, Checker, Warehouse, training, and QC-to-PM hand-off flows passed. Warehouse workspace now displays Project-scoped receipt/lot/movement evidence; unsupported Manual Trial inventory is labeled unavailable rather than inferred.
+
+### Guardrails retained
+- Only branch: `main`.
+- No Vercel deployment was performed.
+- No Neon Production schema, migration, or business data was changed.
+- Migration manifest and release guards remain unchanged; CI performed validation and dry-run checks only.
+- Manual UAT against the user-facing Preview remains a separate step and requires explicit deployment approval.

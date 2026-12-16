@@ -363,6 +363,7 @@ try{
  await participantPage.getByLabel("Catatan lapangan").fill("Synthetic field checkpoint for Buyer visibility backtest.");
  await participantPage.context().setOffline(true);
  await participantPage.getByRole("button",{name:"Simpan draft offline"}).click();
+ if(!await localDraftDisclosure.evaluate(element=>element.open)) await localDraftDisclosure.locator("summary").click();
  const fieldDraft=participantPage.locator(".data-list-row").filter({hasText:"Capture dispatch readiness evidence"}).first();
  await fieldDraft.waitFor({state:"visible"});
  await fieldDraft.getByRole("button",{name:"Sync"}).waitFor({state:"visible"});

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.34 — Buyer Trial Admin continuity assertion correction
+# Master Implementation Plan Rev4.35 — Buyer Trial continuity and partner portal contracts
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.34 (16 December 2026 — Buyer Trial page and close verified; Admin source-tab assertion corrected; exact-head regression pending)  
+**Revision:** 4.35 (16 December 2026 — Buyer Trial Admin continuity harness corrected; Buyer/Supplier portal role tests aligned; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20622,3 +20622,13 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Added source contract assertions for the correct source tab and the Admin dashboard return.
 - Commits: `1c970cb02ea59f762be70284908e72f2e1512e4b`, `e6be7f3cbe25cdba5ba8807cf8e3678b7f3e4fe3`.
 - This is a test-harness correction based on observed successful Buyer Trial behavior; the full browser workflow must still pass through PM mobile layout, Admin PM appointment/Project assignment, Buyer flow, and private object storage checksum verification.
+
+
+---
+
+## Rev4.35 — Partner portal source-contract alignment (16 December 2026)
+
+- The Browser Acceptance run on `94b8306` showed Buyer Trial's destination and close sequence passed; the post-close check referenced the wrong page object. Rev4.34 corrects that check to inspect the original Platform Admin tab and return it to the Admin dashboard.
+- The first contract-test run after adding the Supplier Manual Trial assertion failed because the assertion was inserted into a different test block where the local `permissions` variable was not declared. The assertion has been moved into the Buyer/Supplier role-permission contract block.
+- Commit: `e2be730dfdb9892572a92e3f6601abe4f1ae8a8d`.
+- Exact-head offline tests and Browser Acceptance must still pass; private object-storage checksum round-trip remains gated behind Browser Acceptance.

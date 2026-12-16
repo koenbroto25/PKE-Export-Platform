@@ -5,6 +5,7 @@ export type WorkspacePageKey =
   | 'warehouse' | 'warehouse_manager' | 'funder' | 'field' | 'p1-workflows' | 'pks-sites' | 'port-network' | 'maritime-operations' | 'training';
 
 export interface WorkspaceAccessUser {
+  role?: string;
   platformAdmin?: boolean;
   isAdmin?: boolean;
   manualTrialMode?: boolean;

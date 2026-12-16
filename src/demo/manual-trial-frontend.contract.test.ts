@@ -153,6 +153,11 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(browser).toContain('await assertMobileDashboard(pmAppointmentPage,"PM");');
     expect(browser).toContain("pageState=\"+JSON.stringify(pageState)");
     expect(browser).toContain("buyerTrialPageDiagnostics");
+    expect(browser).toContain('await platformAdminPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});');
+    expect(browser).toContain('await platformAdminPage.goto(frontUrl+"/");');
+    expect(browser).toContain('await platformAdminPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});');
+    expect(permissions).toContain("if (pageKey === 'supplier' && user.manualTrialMode === true && user.role === 'supplier') return true;");
+
 
     expect(browser).toContain("await signOut(trainerPage)");
     expect(browser).toContain('getByText("Belum ada training run",{exact:true})');

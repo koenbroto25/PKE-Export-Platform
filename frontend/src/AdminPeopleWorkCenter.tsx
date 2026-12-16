@@ -78,6 +78,7 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
   const activeProjects = projects.filter(project => project.status === "active").length;
   const overdue = workItems.filter(item => item.is_overdue === true).length;
   const blocked = workItems.filter(item => item.status === "blocked").length;
+  const attention = workItems.filter(item => item.is_overdue === true || item.status === "blocked").length;
   const filteredPeople = users.filter(user => {
     const text = [user.name, user.email, user.role].join(" ").toLowerCase();
     return text.includes(query.toLowerCase()) && (statusFilter === "all" || (statusFilter === "active" ? user.is_active === true : user.is_active !== true));
@@ -103,7 +104,7 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
       <article><span><Users size={16}/> Pengguna aktif</span><strong>{loading ? "—" : activePeople}</strong><small>{users.length} identitas terdaftar</small></article>
       <article><span><BriefcaseBusiness size={16}/> Proyek aktif</span><strong>{loading ? "—" : activeProjects}</strong><small>{projects.length} proyek dalam cakupan Admin</small></article>
       <article><span><ClipboardList size={16}/> Pekerjaan</span><strong>{loading ? "—" : workItems.length}</strong><small>Work item dari registry proyek</small></article>
-      <article className={overdue + blocked > 0 ? "is-attention" : ""}><span><CircleAlert size={16}/> Perlu perhatian</span><strong>{loading ? "—" : overdue + blocked}</strong><small>{overdue} terlambat · {blocked} terhambat</small></article>
+      <article className={attention > 0 ? "is-attention" : ""}><span><CircleAlert size={16}/> Perlu perhatian</span><strong>{loading ? "—" : attention}</strong><small>{overdue} terlambat · {blocked} terhambat</small></article>
     </section>
 
     <nav className="pke-pw-tabs" aria-label="People and Work sections">
@@ -143,7 +144,7 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
           <div className="pke-pw-subsection"><h3><BriefcaseBusiness size={15}/> Keanggotaan proyek ({profile.memberships?.length || 0})</h3>
             {(profile.memberships || []).map(member => {
               const active = member.is_active === true && !member.deactivated_at && (!member.expires_at || new Date(member.expires_at).getTime() > Date.now());
-              const roles = (member.role_assignments || []).filter((role: Row) => role.isActive === true && !role.revokedAt && (!role.expiresAt || new Date(role.expiresAt).getTime() > Date.now())).map((role: Row) => role.roleName || role.roleCode);
+              const roles = active ? (member.role_assignments || []).filter((role: Row) => role.isActive === true && !role.revokedAt && (!role.expiresAt || new Date(role.expiresAt).getTime() > Date.now())).map((role: Row) => role.roleName || role.roleCode) : [];
               return <div className="pke-pw-membership" key={member.membership_id}><div><strong>{member.project_name}</strong><small>{roles.length ? roles.join(" · ") : "Tidak ada role aktif"}</small></div><span className={"pke-pw-pill " + (active ? "is-active" : "is-inactive")}>{active ? "Aktif" : "Tidak aktif"}</span></div>;
             })}
             {!profile.memberships?.length && <div className="pke-pw-empty">Belum ada membership proyek.</div>}

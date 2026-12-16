@@ -20367,3 +20367,27 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 ### Guardrails
 - No changes to API, role authorization, identity, PM appointment rules, project scope, RLS, Neon schema/data, or Vercel deployment.
 - `main` remains the only branch.
+
+
+---
+
+## Rev4.22 — Mobile metric density and browser harness initialization order (16 December 2026)
+
+### Implemented on main
+- UX Foundation metric cards now use a two-column grid at mobile widths up to 560px, returning to one column only at very narrow widths (380px and below). Stage cards remain one column on narrow screens to preserve readable labels.
+- Commit: `3cc68aa001943830caaeb83bd52d906e5ebd3008`.
+
+### Browser acceptance follow-up
+- The prior browser acceptance fix correctly changed Buyer Portal navigation to use the Platform Admin persona, but the subsequent run exposed an initialization-order defect: `platformAdminPage` was referenced before its declaration.
+- The harness now creates and logs in the Platform Admin page before the Buyer Portal check, then reuses that same page for subsequent Admin acceptance steps. No permission logic was modified.
+- Fix commit: `b6a9ac4a647575e31d3d1c7ed3e961cf898fd20b`.
+- The prior run `49778005182` failed with a JavaScript temporal-dead-zone ReferenceError at line 135; this was a test harness ordering defect, not an application access failure.
+
+### CI
+- Dependency Audit for Rev4.21 commit `cc5d87af20a1894ddbba40935c60dec1e23738ee` passed (run `49778184583`).
+- Unit Tests for Rev4.21 were still running through browser acceptance at the time of this update; no pass is claimed.
+- Exact-head Unit Tests and Dependency Audit for the new harness correction and mobile metric styling must be confirmed after their workflows complete.
+
+### Guardrails
+- No production API, role permission, identity, PM governance, RLS, Neon schema/data, or Vercel deployment changes.
+- Repository remains on `main` only.

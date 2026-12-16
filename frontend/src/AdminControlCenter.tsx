@@ -18,7 +18,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
   const overdue = tasks.filter(t => t.is_overdue === true);
   const blocked = tasks.filter(t => t.status === 'blocked');
   const unassigned = tasks.filter(t => !t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status));
-  const exceptions = Array.from(new Map(tasks.filter(t => t.is_overdue === true || t.status === 'blocked' || (!t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status))).map(t => [String(t.id || t.title || JSON.stringify(t)), t])).values())
+  const uniqueExceptions = Array.from(new Map(tasks.filter(t => t.is_overdue === true || t.status === 'blocked' || (!t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status))).map(t => [String(t.id || t.title || JSON.stringify(t)), t])).values())
     .sort((a, b) => Number(b.is_overdue === true) - Number(a.is_overdue === true) || Number(b.status === 'blocked') - Number(a.status === 'blocked'));
   const activeProjects = portfolio?.activeProjects ?? (projectKnown && projectRows.every(p => typeof p.status === 'string') ? projectRows.filter(p => p.status === 'active').length : '—');
   const volumeKnown = projectKnown && projectRows.length > 0 && projectRows.every(p => p.target_quantity != null && Number.isFinite(Number(p.target_quantity)) && typeof p.settlement_unit === 'string' && p.settlement_unit.trim()) && new Set(projectRows.map(p => p.settlement_unit.trim())).size === 1;
@@ -26,7 +26,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
   const unit = portfolio?.contractVolumeUnit || (volumeKnown ? projectRows[0].settlement_unit : '');
   const statusKnown = projectKnown && projectRows.every(p => typeof p.status === 'string' && p.status.trim());
   const statusCounts = statusKnown ? Object.entries(projectRows.reduce((out: Record<string, number>, p) => { const key = String(p.status).trim().toLowerCase(); out[key] = (out[key] || 0) + 1; return out; }, {})).sort((a, b) => b[1] - a[1]) : [];
-  return <div className="admin-control-center admin-control-center--refined">
+  return <div className="admin-control-center admin-control-center--refined" aria-label="Admin Control Center">
     <UXPanel title="Ringkasan portofolio" subtitle="Fokus pada kondisi proyek dan pekerjaan yang memerlukan perhatian." action={<button className="secondary-button" onClick={refresh} disabled={loading}>Segarkan</button>}>
       {errors?.length ? <UXError title="Sebagian data belum dapat dimuat" detail={errors.join(' · ')} retry={refresh}/> : null}
       {loading && <div className="muted">Memuat ringkasan…</div>}
@@ -34,13 +34,13 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
         <UXMetric label="Semua proyek" value={projectKnown ? projectRows.length : '—'} detail="Dalam cakupan akses Admin" state={projectKnown ? 'available' : 'unknown'}/>
         <UXMetric label="Proyek aktif" value={activeProjects ?? '—'} detail="Status proyek" state={activeProjects !== '—' ? 'available' : 'unknown'}/>
         <UXMetric label="Target kontrak" value={Number.isFinite(Number(volume)) ? Number(volume).toLocaleString('id-ID') + ' ' + unit : '—'} detail="Agregat hanya untuk unit yang sama" state={volume !== '—' ? 'available' : 'unknown'}/>
-        <UXMetric label="Perlu perhatian" value={taskKnown ? exceptions.length : '—'} detail={taskKnown ? overdue.length + ' terlambat · ' + blocked.length + ' terhambat · ' + unassigned.length + ' tanpa PIC' : 'Data pekerjaan belum tersedia'} state={taskKnown ? (exceptions.length ? 'partial' : 'available') : 'unknown'}/>
+        <UXMetric label="Perlu perhatian" value={taskKnown ? uniqueExceptions.length : '—'} detail={taskKnown ? overdue.length + ' terlambat · ' + blocked.length + ' terhambat · ' + unassigned.length + ' tanpa PIC' : 'Data pekerjaan belum tersedia'} state={taskKnown ? (exceptions.length ? 'partial' : 'available') : 'unknown'}/>
       </div>
       <UXFreshness source="Data proyek" value={freshness}/>
     </UXPanel>
     <div className="admin-overview-grid">
       <UXPanel title="Perlu tindakan" subtitle="Pekerjaan terlambat, terhambat, atau belum memiliki penanggung jawab.">
-        {!taskKnown ? <UXStateBadge state="unknown" label="Data pekerjaan belum dapat diverifikasi"/> : exceptions.length === 0 ? <UXEmpty title="Tidak ada pengecualian" description="Tidak ditemukan pekerjaan yang memerlukan perhatian pada data yang dimuat."/> : <div className="ux-exception-list">{exceptions.slice(0, 7).map(t => {
+        {!taskKnown ? <UXStateBadge state="unknown" label="Data pekerjaan belum dapat diverifikasi"/> : exceptions.length === 0 ? <UXEmpty title="Tidak ada pengecualian" description="Tidak ditemukan pekerjaan yang memerlukan perhatian pada data yang dimuat."/> : <div className="ux-exception-list">{uniqueExceptions.slice(0, 7).map(t => {
           const reasons = [t.is_overdue === true ? 'Terlambat' : null, t.status === 'blocked' ? 'Terhambat' : null, !t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status) ? 'Belum ada PIC' : null].filter(Boolean);
           return <div className={'ux-exception ' + (t.is_overdue === true || t.status === 'blocked' ? 'ux-exception-critical' : '')} key={t.id || t.title}>
             <div className="ux-exception-copy"><strong>{t.title || 'Pekerjaan tanpa judul'}</strong><span>{reasons.join(' · ')} · {t.project_name || 'Proyek tidak diketahui'}</span><small>{t.assignee_name || 'Belum ada penanggung jawab'}{t.due_at ? ' · Tenggat ' + t.due_at : ''}</small></div>
@@ -54,7 +54,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
           <div className="ux-dashboard-chart-bar">{statusCounts.map(([status, count], index) => <span key={status} className={'ux-dashboard-segment ux-dashboard-segment-' + (index % 5)} style={{ width: (Number(count) / projectRows.length * 100) + '%' }} title={status + ': ' + count}/>)}</div>
           <div className="ux-dashboard-legend">{statusCounts.map(([status, count], index) => <div key={status}><span className={'ux-dashboard-dot ux-dashboard-segment-' + (index % 5)}/><span>{status.replaceAll('_', ' ')}</span><strong>{count}</strong></div>)}</div>
         </div>}
-        <div className="admin-quick-links">{canOpen('access') && <Link to="/access">Kelola pengguna & akses <span>→</span></Link>}{canOpen('projects') && <Link to="/projects">Buka daftar proyek <span>→</span></Link>}{canOpen('reports') && <Link to="/reports">Lihat laporan <span>→</span></Link>}<Link to="#p17-admin-export-control-tower">Buka Control Tower P17 <span>→</span></Link></div>
+        <div className="admin-quick-links">{canOpen('access') && <Link to="/access">Kelola pengguna & akses <span>→</span></Link>}{canOpen('projects') && <Link to="/projects">Buka daftar proyek <span>→</span></Link>}{canOpen('reports') && <Link to="/reports">Lihat laporan <span>→</span></Link>}<Link to="#p17-admin-export-control-tower">Admin Export Control Tower · P17 <span>→</span></Link></div>
       </UXPanel>
     </div>
     <UXPanel title="Progress proyek" subtitle="Progress kuantitas hanya dihitung dari bukti rekonsiliasi yang telah diterima; bukan alokasi atau rencana.">

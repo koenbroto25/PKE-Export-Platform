@@ -33,13 +33,16 @@ describe("P66 visual management dashboard contract", () => {
     expect(route).toContain("COUNT(target_quantity)=COUNT(*)");
   });
 
-  it("distinguishes project target volume, task status, blockers and schedule baseline", () => {
-    expect(adminDashboard).toContain("Target volume comparison by Project");
-    expect(adminDashboard).toContain("projectTargetGroups");
-    expect(adminDashboard).toContain("projectVolumeUnits");
-    expect(adminDashboard).toContain("Task status distribution");
-    expect(adminDashboard).toContain("Blocker concentration by responsible role");
-    expect(adminDashboard).toContain("UNCONFIGURED");
+  it("groups Admin portfolio signals into a compact action-oriented hierarchy", () => {
+    expect(adminDashboard).toContain("Admin Control Center");
+    expect(adminDashboard).toContain("Ringkasan portofolio");
+    expect(adminDashboard).toContain("Perlu tindakan");
+    expect(adminDashboard).toContain("Komposisi proyek");
+    expect(adminDashboard).toContain("Progress proyek");
+    expect(adminDashboard).toContain("Daftar proyek");
+    expect(adminDashboard).toContain("uniqueExceptions");
+    expect(adminDashboard).toContain("const statusCounts");
+    expect(adminDashboard).toContain("bukti rekonsiliasi yang telah diterima");
     expect(roleDashboard).toContain("Target vs aktual jadwal: belum terverifikasi");
     expect(roleDashboard).toContain("Persentase status task bukan persentase penyelesaian Project.");
   });
@@ -51,26 +54,25 @@ describe("P66 visual management dashboard contract", () => {
   });
 
   it("keeps CI on main and retires the alternate Neon UAT branch runner", () => {
-    expect(unitWorkflow).toContain("branches:\n      - main");
+    expect(unitWorkflow).toContain("branches:\\n      - main");
     expect(unitWorkflow).not.toContain("br-ancient-sun-b34xn9ko");
     expect(retiredUatRunner).toContain("fail-closed");
     expect(retiredUatRunner).not.toContain("br-ancient-sun-b34xn9ko");
   });
 
-  it("renders verified quantity achievement on Admin and PM workspaces without inferring schedule health",()=>{
-    const admin=read("frontend/src/AdminControlCenter.tsx");
-    expect(admin).toContain("Verified target achievement");
-    expect(admin).toContain("bukti rekonsiliasi yang telah diterima");
-    expect(admin).toContain("Schedule health: UNCONFIGURED");
-    expect(admin).toContain("projectProgress");
+  it("renders evidence-qualified quantity progress on Admin and PM workspaces", () => {
+    expect(adminDashboard).toContain("Progress proyek");
+    expect(adminDashboard).toContain("bukti rekonsiliasi yang telah diterima");
+    expect(adminDashboard).toContain("target.status === 'verified'");
+    expect(adminDashboard).toContain("projectProgress");
     expect(pmProject360).toContain("Verified quantity & delivery blockers");
     expect(pmProject360).toContain("progressSummary.target?.progressPercent");
     expect(pmProject360).toContain("Schedule health: UNCONFIGURED");
     expect(app).toContain("get('/projects/'+encodeURIComponent(id)+'/progress-summary')");
     expect(app).toContain("progressAuthorized={canTasks && canOperations}");
-    const progressStart=api.indexOf('app.get("/api/v1/projects/:projectId/progress-summary"');
-    const progressEnd=api.indexOf("// Project operating profile",progressStart);
-    const progressRoute=api.slice(progressStart,progressEnd);
+    const progressStart = api.indexOf('app.get("/api/v1/projects/:projectId/progress-summary"');
+    const progressEnd = api.indexOf("// Project operating profile", progressStart);
+    const progressRoute = api.slice(progressStart, progressEnd);
     expect(progressRoute).toContain('requireProjectPermission(req, res, projectId, "project.tasks.view")');
     expect(progressRoute).toContain('requireProjectPermission(req, res, projectId, "operations.view")');
   });

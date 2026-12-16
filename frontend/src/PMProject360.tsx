@@ -1,7 +1,7 @@
 import React from 'react';
 import { FileText, Factory, FlaskConical, Warehouse, Truck, Anchor, PackageCheck, Ship, Wallet, Handshake } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { UXPanel, UXMetric, UXStateBadge, UXFreshness, UXEmpty } from './UXFoundation';
+import { UXPanel, UXMetric, UXStateBadge, UXFreshness, UXEmpty, UXDisclosure } from './UXFoundation';
 import './UXFoundation.css';
 import './PMProject360.css';
 import CrossProcessDependencyPanel from './CrossProcessDependencyPanel';

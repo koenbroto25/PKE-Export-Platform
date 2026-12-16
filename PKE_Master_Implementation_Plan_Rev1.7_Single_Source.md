@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.39 — Progressive-disclosure-aware offline recovery acceptance
+# Master Implementation Plan Rev4.40 — Failed Field Capture drafts surfaced for action
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.39 (16 December 2026 — Partner navigation acceptance corrected; Field Capture recovery test opens its disclosure explicitly; exact-head regression pending)  
+**Revision:** 4.40 (16 December 2026 — Failed/conflicted offline drafts now auto-open for recovery; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20676,3 +20676,14 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Commits: `656edb8e0d5182f45f183e0c5fde530878936768`, `ad67f1cea53728173a349f8310ca7559c51f72db`.
 - No change to offline draft sync behavior, idempotency, or storage. The acceptance harness now follows the actual UI disclosure interaction.
 - Exact-head Browser Acceptance and private object-storage round-trip remain pending.
+
+
+---
+
+## Rev4.40 — Failed Field Capture drafts surfaced for action (16 December 2026)
+
+- Rather than only teaching the browser test to open the `Draft lokal` disclosure, the Field Capture UX now automatically opens that disclosure whenever at least one local draft is `failed` or `conflict`.
+- This keeps routine draft lists collapsed, while surfacing the exact recovery work when the app detects an interrupted sync or a conflict. The test now asserts that the disclosure is open and the failed draft exposes Retry sync.
+- No sync protocol, server idempotency, local data retention, or evidence handling changed.
+- Commits: `ae97647ced6e27defe306b7f5419864462825ad6`, `e1986d8f27d047eb981489bbe8f489c1aa0e37d0`, `1723ead3c2815ce5ed09241b8f7a304c2f91f48d`.
+- Exact-head Unit Tests, Browser Acceptance, and private object-storage round-trip remain pending.

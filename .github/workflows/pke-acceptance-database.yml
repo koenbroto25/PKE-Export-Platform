@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   acceptance:
-    if: inputs.confirm_acceptance_database == true
+    if: inputs.confirm_acceptance_database == true && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -31,10 +31,10 @@ jobs:
       PKE_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       PKE_PRIVATE_BUCKET: pke-private-documents
     steps:
-      - name: Checkout selected acceptance source branch
+      - name: Checkout canonical main source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: main
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:

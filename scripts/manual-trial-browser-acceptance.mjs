@@ -135,6 +135,10 @@ try{
  if(adminPortfolioCheck.status!==200 || adminPortfolioCheck.payload.projectProgress?.[0]?.target?.status!=="verified") {
    fail("Admin portfolio synthetic progress API did not return verified 50% evidence: "+JSON.stringify(adminPortfolioCheck.payload).slice(0,1200));
  }
+ // UX-04 places Admin Control Center inside the collapsed Detail Dashboard drawer.
+ // Open the disclosure explicitly before asserting the Admin panel is visible.
+ const adminDetailDrawer = platformAdminPage.locator(".dashboard-detail-drawer");
+ await adminDetailDrawer.locator("summary").click();
  await platformAdminPage.locator(".admin-control-center").waitFor({state:"visible",timeout:20000});
  await platformAdminPage.getByRole("heading",{name:"Ringkasan portofolio"}).waitFor({timeout:15000});
  await platformAdminPage.getByText("Perlu tindakan",{exact:true}).waitFor({timeout:15000});

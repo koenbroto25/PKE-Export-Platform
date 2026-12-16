@@ -20237,3 +20237,38 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Port/warehouse disclosure: https://github.com/koenbroto25/PKE-Export-Platform/commit/75ee58ef2d94d318c340fac85162c31f3b30eff0
 - Maritime disclosure: https://github.com/koenbroto25/PKE-Export-Platform/commit/28b225a737d03b24e847f7fd2245e59afbf2d5f3
 
+
+
+---
+
+## Rev4.18 — Icon-first Admin/PM shortcuts and browser acceptance repair (16 December 2026)
+
+### Implemented on main
+- Admin Project and PM Project 360 shortcut cards now use centered, meaningful Lucide icon artwork with shorter labels and concise supporting text.
+- Shortcut cards retain the existing destinations and `hasPageAccess` checks. Disabled entries remain visibly unavailable; this UI work does not grant access.
+- Responsive layout uses a two-column shortcut grid on narrow mobile viewports, with larger centered touch targets.
+- Changes are limited to dashboard presentation and browser acceptance harness. No API, role, permission, project scope, RLS, database schema, migration, or business workflow changes.
+
+### Browser acceptance finding and repair
+- Exact-head Unit Tests run `49776236336` for commit `2cd34ffa16310a648c92c6a87f30ec12d87e6a0d` completed with failure at browser acceptance.
+- Backend unit/security contracts, backend build/typecheck, frontend typecheck, and frontend production build passed in that run.
+- Browser acceptance timed out at `scripts/manual-trial-browser-acceptance.mjs:136` while looking for the Buyer Portal link. Root cause: the Partner Portals navigation group is already expanded by default, but the test unconditionally clicked its toggle, collapsing the group before looking for the link.
+- Corrected the acceptance harness to inspect `aria-expanded` and click the MITRA group only when it is not already expanded. Commit: `136cd3592e281c10191044cda06e2519b8e0cc07`.
+- The run failed before the Neon private object storage checksum step; that step was skipped. No conclusion about storage checksum can be drawn from this run.
+
+### Commits
+- `bba8041802d255522942b4bb50d3565a6d0637c2` — compact Admin/PM shortcut card styling.
+- `136cd3592e281c10191044cda06e2519b8e0cc07` — make partner navigation acceptance respect its initial expanded state.
+- `9e290cc40b92ae4e61ec81da61e71c4d391f70cf` — add centered icons and concise labels to Admin/PM shortcut cards.
+- `a89fb9434b4321f42d5941a558560be8bb998754` — align shortcut icon cards on mobile.
+
+### Validation and boundaries
+- Exact-head CI for the final commit `a89fb9434b4321f42d5941a558560be8bb998754` has not yet been confirmed. Do not mark browser acceptance or the full CI suite as passed until fresh Unit Tests and Dependency Audit results are successful on the latest main head.
+- Repository branch listing confirms `main` is the only branch.
+- No Vercel deployment, Neon migration, Production data mutation, or schema/API/RLS/permission change was performed.
+
+### Remaining UX audit
+1. Confirm fresh exact-head Unit Tests and Dependency Audit after the browser harness and dashboard icon updates.
+2. Continue visual route inventory for Admin, PM, Projects, Contracts, Finance, Compliance, Reporting, Partner Portals, notifications, and training.
+3. Apply `UXStepCard` to suitable ordered review/data-entry flows only after inspecting their validation, draft, evidence, audit, and maker-checker behavior.
+4. Add/verify mobile and keyboard acceptance for the revised icon shortcut cards and global Back/Home controls.

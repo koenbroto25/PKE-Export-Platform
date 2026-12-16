@@ -19828,3 +19828,14 @@ A deeper repository-tree/source inspection after Rev3.96 found existing PM-orien
 - Follow-up commit `2f0fd0047a143d147b21dc84636640ce6b8c8c1a` updates those tests to the new Admin dashboard contract. Unit Tests #5557 and Dependency Audit #3899 were queued at the time of this note; results must be checked before declaring this UX slice accepted.
 - No Neon Production writes, migrations, user provisioning, or Vercel deployment were performed as part of this UX refactor.
 
+
+
+### UX Governance slice acceptance — 16 December 2026
+- Final implementation commit: `8d43795f62fd20bfe696caafac6a05a534636a1f`.
+- CI Unit Tests #5566: PASS. This includes offline security/unit contracts, backend typecheck, frontend typecheck and production build, loopback Manual Trial browser acceptance, and private object-storage checksum round-trip.
+- CI Dependency Audit Evidence #3908: PASS.
+- Browser acceptance was updated to interact with collapsible navigation and the new Admin dashboard / People & Access tabs. The final browser run passed; earlier failures were stale selectors for collapsed Partner navigation and retired dashboard labels, not runtime API or permission failures.
+- The new People & Access page, collapsible sidebar, and consolidated Admin Control Center are code-complete for this UX slice. No Neon Production changes were made.
+- Remaining product scope: Work Assignment Center and cross-project Work Item Transfer are not implemented by this slice. They require endpoint/schema, permission, linked-record, workflow, approval, and audit-history review before exposing transfer actions.
+- External Claude review was not run; no Claude approval is implied. The connected environment did not expose a Claude review tool.
+

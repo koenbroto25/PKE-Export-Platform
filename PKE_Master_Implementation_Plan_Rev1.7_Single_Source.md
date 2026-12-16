@@ -19699,3 +19699,46 @@ A deeper repository-tree/source inspection after Rev3.96 found existing PM-orien
 - Commits: `9ed6623d` (PMProject360 and initial contract assertions), `22b12d12` (type-safe metric state), and `7079d2ca` (source contract assertions; subsequent commit in main history).
 - The latest source commit at the time of this checkpoint is `22b12d12f10790012b6fd4aa4faa852648940bf1` before this documentation update. No workflow run was returned for that exact commit; PMProject360 correction and the preceding identity changes remain **NOT YET CI VERIFIED**.
 - PM dashboard status remains PARTIAL / UAT PENDING. The cockpit, project-level 360, project progress API, and truthful blocker state now have source coverage; portfolio-wide exception roll-up, role-scoped runtime acceptance, multi-project isolation, and source reconciliation remain to be proven.
+
+
+## Rev4.00 — PM Control Tower portfolio implementation and Migration 144 release hardening (16 December 2026)
+
+### PM Control Tower implementation on main
+
+- `frontend/src/RoleDashboardPage.tsx` now loads `GET /pm/appointment/me` and `GET /pm/portfolio` for authenticated non-admin users. The PM portfolio surface is driven by the active global PM appointment, so it is visible even before a Project is selected and does not depend on a global `users.role='pm'` value.
+- The portfolio panel renders PM-owned active Projects, buyer/commercial basis, target quantity/unit, and source-backed per-Project progress summaries. It requests `GET /projects/:projectId/progress-summary` for each portfolio Project; the API independently enforces project.tasks.view and operations.view. Any inaccessible, failed, or incomplete Project source is displayed as unverified; portfolio blocker totals are withheld unless every Project has a complete numeric blocker payload.
+- PM summary metrics distinguish Project count from verified source coverage. No schedule health is inferred because the current API explicitly returns scheduleBaseline.status=`unconfigured`.
+- The existing UX-03 cockpit remains the navigation/workstream entry point; PM Project 360 remains the detailed Project lifecycle surface. This implementation extends those surfaces rather than creating a duplicate dashboard.
+- `src/ux/phase-l-dashboard-source-coverage.test.ts` now covers appointment-driven portfolio loading, visibility without selected Project context, complete blocker payload requirements, and honest unknown states.
+- `frontend/src/PMProject360.tsx` blocker metrics now fail closed for null/missing progress summary fields. TypeScript optionality errors found in CI were corrected in commit `95bf5e71`.
+
+### Global identity and Migration 144 release hardening
+
+- Root `npm test` now includes `src/global-user-registry-pm-appointment.contract.test.ts`; this was previously authored but not wired into the mandatory test command.
+- The stale global-PM-role assertion in `src/admin-user-lifecycle.contract.test.ts` was corrected. The Manual Trial candidate picker contract is role-neutral.
+- `migration_release_manifest_global_user_registry_pm_appointment_144.json` pins Migration 144 SHA-256 `200f0b091ae9b0b00a75b50d47c4a663bd7f133802f7edd781d2d30ebaa460cd`, explicitly records UAT not applied and Production not authorized.
+- `scripts/verify-global-user-registry-pm-appointment-144.mjs` checks the exact migration hash, SECURITY DEFINER/search_path/admin/active/Auth-linked/row-lock/audit invariants, neutral candidate registry, unified provisioning API path, root test inclusion, and no Production authorization.
+- `scripts/test-db/apply-acceptance-migration-144.mjs` is prepared as an isolated acceptance-only runner. It requires the exact checksum confirmation, a fixed isolated database/role/host, TLS, preflight prerequisites, and postflight function/ACL checks. It was syntax-checked by CI; it has **not** been executed and no database has been changed.
+- `package.json` and `.github/workflows/unit-tests.yml` include Migration 144 release verification and acceptance-runner syntax checks.
+- API comment in `src/index.ts` now explicitly states PM appointment is a global governance appointment, not a global account role.
+
+### CI evidence at Rev4.00
+
+- Dependency Audit #3889 on commit `95bf5e711cccfb4dc904301bc6506cdbf45bef6a`: **SUCCESS**.
+- Unit Tests #5547 on the same commit: offline test stage, migration release verification, migration dry-run, contract suites, backend build/typecheck, Docker build, frontend typecheck/build, and Playwright/Chromium installation all completed successfully. Loopback Manual Trial browser acceptance was still running when inspected; final workflow result remains pending.
+- Earlier Unit Tests #5546 failed at frontend typecheck because PMProject360 accessed an optional progress summary without optional chaining. The source correction is in `95bf5e71`; #5547 passed frontend typecheck and build.
+- No exact-head CI result yet exists for subsequent comment-only commit `5f80abefc81953dc9efb52436c2363531f12a6fb`; a fresh workflow must complete before declaring the current main head green.
+
+### PM readiness disposition
+
+- Portfolio overview and project-scoped progress/blocker roll-up are now implemented in source.
+- Detailed operational monitoring still depends on each module's source completeness and permissions. Production/packing/quality actuals, port/loading and vessel events, customs/permit authority, quantity/document reconciliation, finance settlement execution, approvals/escalations, and audit activity aggregation must not be represented as complete merely because their navigation links exist.
+- Runtime multi-Project isolation, actual member assignment/delegation acceptance, Neon Auth account lifecycle, Migration 144 isolated UAT application, and browser acceptance under a real linked PM account remain pending.
+- PM Dashboard remains **PARTIAL / UAT PENDING**, not READY.
+
+### Safety and release boundary
+
+- Work remains on `main` only.
+- Migration 144 remains prepared only; no Neon UAT or Production database was modified.
+- No business data, Auth identity, storage object, role assignment, or migration ledger was mutated.
+- No Vercel deployment was triggered.

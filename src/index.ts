@@ -8385,6 +8385,70 @@ app.get("/api/v1/users", requireAuth, requireAdmin, async (req: express.Request,
   }
 });
 
+// Platform Admin Person 360: consolidated read-only view over the canonical global identity.
+app.get("/api/v1/admin/users/:userId/profile", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {
+  const userId = typeof req.params.userId === "string" ? req.params.userId : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    return res.status(400).json({ error: "Valid user ID is required.", code: "INVALID_USER_ID" });
+  }
+  try {
+    const { rows: userRows } = await req.db.query(
+      "SELECT id,email,name,role,is_active,neon_auth_user_id,created_at,updated_at FROM public.users WHERE id=$1::uuid",
+      [userId],
+    );
+    if (userRows.length !== 1) return res.status(404).json({ error: "User not found.", code: "USER_NOT_FOUND" });
+    const { rows: memberships } = await req.db.query(
+      `SELECT pm.id AS membership_id,pm.project_id,p.name AS project_name,p.status AS project_status,
+              pm.is_active,pm.joined_at,pm.expires_at,pm.deactivated_at,
+              COALESCE((
+                SELECT jsonb_agg(jsonb_build_object(
+                  'assignmentId',a.id,'roleCode',pr.role_code,'roleName',pr.name,
+                  'isActive',a.is_active,'expiresAt',a.expires_at,'revokedAt',a.revoked_at
+                ) ORDER BY pr.role_code)
+                FROM public.project_role_assignments a
+                JOIN public.project_roles pr ON pr.id=a.project_role_id AND pr.project_id=a.project_id
+                WHERE a.project_member_id=pm.id
+              ),'[]'::jsonb) AS role_assignments
+         FROM public.project_members pm
+         JOIN public.projects p ON p.id=pm.project_id
+        WHERE pm.user_id=$1::uuid
+        ORDER BY pm.joined_at DESC NULLS LAST,p.name`,
+      [userId],
+    );
+    const { rows: pmAppointments } = await req.db.query(
+      "SELECT id,status,appointed_at,status_changed_at,status_reason FROM public.pm_appointments WHERE user_id=$1::uuid ORDER BY appointed_at DESC",
+      [userId],
+    );
+    const { rows: ownedProjects } = await req.db.query(
+      `SELECT p.id AS project_id,p.name AS project_name,o.appointed_at,o.updated_at
+         FROM public.project_pm_ownership o
+         JOIN public.projects p ON p.id=o.project_id
+        WHERE o.pm_user_id=$1::uuid
+        ORDER BY p.name`,
+      [userId],
+    );
+    const { rows: assignedWorkItems } = await req.db.query(
+      `SELECT wi.id,wi.project_id,p.name AS project_name,wi.title,wi.status,wi.priority,
+              wi.owner_role_code,wi.due_at,
+              (wi.due_at IS NOT NULL AND wi.due_at<now() AND wi.status NOT IN ('resolved','closed','cancelled')) AS is_overdue
+         FROM public.project_work_items wi
+         JOIN public.projects p ON p.id=wi.project_id
+        WHERE wi.assignee_user_id=$1::uuid
+        ORDER BY CASE wi.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,
+                 wi.due_at ASC NULLS LAST,wi.created_at DESC
+        LIMIT 250`,
+      [userId],
+    );
+    return res.set("Cache-Control","no-store").json({
+      user:userRows[0],memberships,pmAppointments,ownedProjects,assignedWorkItems,
+      generatedAt:new Date().toISOString(),scope:"platform_admin",
+    });
+  } catch (error: any) {
+    req.logger?.error?.("Platform Admin Person 360 read failed",{code:error?.code||"UNKNOWN"});
+    return res.status(503).json({error:"Person profile is temporarily unavailable.",code:"PERSON_PROFILE_UNAVAILABLE"});
+  }
+});
+
 // PM Candidate Registry: read-only projection over provisioned approval_events.
 // The SQL function enforces Platform Admin context again inside SECURITY DEFINER.
 app.get("/api/v1/admin/pm-candidates", requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {

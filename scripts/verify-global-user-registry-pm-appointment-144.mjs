@@ -28,7 +28,8 @@ for (const token of [
   "v_user.neon_auth_user_id IS NULL",
   "FOR UPDATE",
   "public.pm_appointment_events",
-  "REVOKE ALL ON FUNCTION"
+  "IF has_function_privilege('app_runtime_secure'
+  "IF has_function_privilege('public'
 ]) if (!source.includes(token)) fail("Migration source is missing required safety invariant: " + token);
 if (/^\s*(DROP TABLE|DROP SCHEMA|TRUNCATE)\b/im.test(source)) fail("Destructive schema/data operation detected.");
 if ((source.match(/^BEGIN;$/gm) || []).length !== 1 || (source.match(/^COMMIT;$/gm) || []).length !== 1) fail("Migration must have one explicit transaction boundary.");

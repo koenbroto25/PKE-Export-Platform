@@ -19787,3 +19787,35 @@ A deeper repository-tree/source inspection after Rev3.96 found existing PM-orien
 - Migration 144 was separately applied and verified on Neon Production with checksum 200f0b091ae9b0b00a75b50d47c4a663bd7f133802f7edd781d2d30ebaa460cd; ledger and function ACL checks passed.
 - PM onboarding remains CODE-CORRECTED / CI PENDING / REAL PM EMAIL OTP + LOGIN ACCEPTANCE REQUIRED. The user-facing OTP path must be exercised against the hosted Production/authorized Preview origin with a real mailbox before claiming end-to-end acceptance.
 - Work remains on main only. No Vercel deployment, Auth policy change, new Auth identity, or PM assignment was performed.
+
+
+---
+
+## UX Governance Review — People, Access & Admin Workspace (16 December 2026)
+
+**Status:** DESIGN/IMPLEMENTATION IN PROGRESS — source review and frontend refactor prepared on `main`; runtime acceptance remains pending.
+
+### Verified UX findings
+1. `AccessPage` had six sequential governance panels. Account creation, global user status, project membership, PM appointment, role templates, permissions and legacy roles were presented as one long page without a clear task-oriented information hierarchy.
+2. New-account form required a free-text reason of at least five characters for every user. This made routine onboarding unnecessarily bureaucratic. The UI now treats the note as optional and generates a minimal system context when blank; backend audit logging remains authoritative.
+3. `AdminControlCenter` presented many separate panels for project status, target volume, verified progress, role workload, task status, blocker concentration, schedule status, priority links, exceptions, project attention, security and integrations. Several views repeated the same underlying task/project signals and diluted attention.
+4. Existing product model separates global identity, project membership, project role assignment, and work items. The UI must preserve these boundaries: one person may belong to multiple projects and hold project-scoped roles; task ownership is a separate relationship.
+5. A first-pass UI restructuring groups Platform Admin governance into three work areas: People (account onboarding and directory), Project Access (membership and PM appointment), and Role Catalogue (canonical templates and permissions). Non-Platform Admin users retain access to the project-scoped role area subject to permissions.
+6. Admin overview is consolidated into portfolio summary, actionable exceptions, project composition, verified progress and project list. It removes duplicated analytical panels while retaining evidence-qualified indicators and source-unknown states.
+
+### UX decisions
+- Prefer concise Indonesian labels, action-oriented section names, clear hierarchy, responsive tabs and progressive disclosure.
+- Account creation asks only for identity essentials; optional internal note is not a substitute for audit metadata.
+- Keep global account activation separate from project membership and role changes.
+- Never equate role with task assignment. A Work Assignment Center and safe cross-project transfer require a separate API/schema contract review before UI actions are exposed.
+- Cross-project transfer must validate target-project membership, role/permission, linked records, workflow state, approval state, and preserve immutable source/destination history. Do not implement by changing `project_id` blindly.
+- Do not introduce dummy user/task records or write to Neon Production for UX testing.
+- External Claude review was not available through the connected tools in this session; no review or endorsement from Claude is claimed. The redesign is based on source inspection and existing platform conventions.
+
+### Acceptance gates
+- Frontend typecheck and production build.
+- Relevant unit/contract tests for AccessPage, PM appointment, global identity lifecycle, role assignment and Admin dashboard data contracts.
+- Responsive checks at desktop/tablet/mobile widths; keyboard navigation and visible focus; accessible tab semantics.
+- Manual acceptance: create user, appoint PM, add same user to a second project, assign a second role where policy permits, deactivate one project membership without changing another, and verify audit history.
+- Work Assignment Center and cross-project transfer remain a separate scoped implementation after endpoint/schema coverage is verified.
+

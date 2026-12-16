@@ -2548,6 +2548,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
   );
   const provisioning = useLoad<{ ready?: boolean; reason?: string | null }>(() => canPlatformAdmin && !manualTrialRequested ? get('/admin/provisioning/status') : Promise.resolve({ ready: false, reason: manualTrialRequested ? 'Neon Auth provisioning tidak tersedia dalam Manual Trial Mode.' : null }), [canPlatformAdmin, manualTrialRequested]);
   const [selectedProjectId, setSelectedProjectId] = useState(projectId || '');
+  const [accessSection, setAccessSection] = useState<'people' | 'projects' | 'catalog'>(canPlatformAdmin ? 'people' : 'projects');
   const projectDetail = useLoad<{ members?: AnyRecord[]; roles?: AnyRecord[]; project?: AnyRecord }>(
     () => selectedProjectId
       ? get(canPlatformAdmin
@@ -2631,9 +2632,9 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
     }
     const email = provisionEmail.trim().toLowerCase();
     const name = provisionName.trim();
-    const reason = provisionReason.trim();
-    if (!email || name.length < 2 || reason.length < 5) {
-      onNotice('error', 'Email, nama, dan alasan minimal 5 karakter wajib diisi.');
+    const reason = provisionReason.trim() || `Admin onboarding: ${name}`;
+    if (!email || name.length < 2) {
+      onNotice('error', 'Email dan nama pengguna wajib diisi.');
       return;
     }
     if (!window.confirm(`Buat akun untuk ${email} dengan password awal sementara? Password ditampilkan satu kali kepada Admin untuk disampaikan melalui kanal aman. Neon Production mewajibkan verifikasi email OTP sebelum login; PM dapat meminta kode dari halaman Login.`)) return;
@@ -2866,14 +2867,20 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
 
   return <>
     <PageTitle eyebrow="IDENTITY & GOVERNANCE" title="Role & permission" subtitle="Status akun bersifat global; role dan status keanggotaan ditetapkan terpisah untuk setiap proyek." actions={<ActionButton variant="secondary" onClick={() => { roles.refresh(); roleTemplates.refresh(); permissionCatalogue.refresh(); users.refresh(); projects.refresh(); projectDetail.refresh(); provisioning.refresh(); }}><RefreshCw size={16} /> Segarkan</ActionButton>} />
-    {canPlatformAdmin && <>
+    {canPlatformAdmin && <nav className="access-workspace-tabs" aria-label="Pengelolaan pengguna dan akses">
+      <button type="button" className={accessSection === 'people' ? 'is-active' : ''} onClick={() => setAccessSection('people')}><Users size={16}/> Pengguna <span>Akun & onboarding</span></button>
+      <button type="button" className={accessSection === 'projects' ? 'is-active' : ''} onClick={() => setAccessSection('projects')}><BriefcaseBusiness size={16}/> Akses proyek <span>Membership & penugasan</span></button>
+      <button type="button" className={accessSection === 'catalog' ? 'is-active' : ''} onClick={() => setAccessSection('catalog')}><ShieldCheck size={16}/> Role & permission <span>Katalog sistem</span></button>
+    </nav>}
+
+    {canPlatformAdmin && accessSection === 'people' && <>
     <Card>
       <PanelHeading title="Pembuatan akun oleh Admin" description="Pendaftaran publik dan verifikasi OTP untuk onboarding dinonaktifkan. Admin membuat akun, webhook bertanda tangan menautkan identitas, lalu Admin mengaktifkan akun. Password awal sementara disampaikan langsung melalui kanal aman." />
       {provisioning.loading ? <Loading /> : provisioning.error ? <ErrorState message={provisioning.error} retry={provisioning.refresh} /> : !provisioning.data?.ready ? <div className="muted">{provisioning.data?.reason || 'Provisioning belum diaktifkan pada environment ini.'}</div> : <>
         <form className="form-grid" onSubmit={createAccount}>
           <FormField label="Email pengguna"><input type="email" autoComplete="off" value={provisionEmail} onChange={e => setProvisionEmail(e.target.value)} required placeholder="nama@perusahaan.com" /></FormField>
           <FormField label="Nama pengguna"><input value={provisionName} onChange={e => setProvisionName(e.target.value)} required minLength={2} maxLength={160} placeholder="Nama lengkap" /></FormField>
-          <FormField label="Alasan pembuatan akun"><input value={provisionReason} onChange={e => setProvisionReason(e.target.value)} required minLength={5} maxLength={500} placeholder="Dasar pemberian akses" /></FormField>
+          <FormField label="Catatan internal (opsional)"><input value={provisionReason} onChange={e => setProvisionReason(e.target.value)} maxLength={500} placeholder="Contoh: PM untuk Project Delta" /></FormField>
           <div className="form-actions"><button className="primary-button" disabled={provisionBusy}>{provisionBusy ? 'Membuat akun…' : 'Buat akun baru'}</button></div>
         </form>
         <p className="muted">Tidak ada OTP, tautan verifikasi, atau reset password email pada onboarding ini. Setelah akun aktif, Admin menyampaikan password sementara melalui kanal aman; pengguna login dan segera menggantinya.</p>
@@ -2896,7 +2903,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       { key: 'action', label: 'Pemulihan', render: r => manualTrialRequested ? <span className="muted">Unavailable in simulation</span> : <ActionButton variant="secondary" disabled={!!resettingId || !r.neon_auth_user_id} onClick={() => requestReset(r)}>{resettingId === String(r.id) ? 'Memproses…' : 'Kirim reset password'}</ActionButton> }
     ]} />}</Card>
     </>}
-    <Card>
+    {(accessSection === 'projects' || !canPlatformAdmin) && <Card>
       <PanelHeading title="Role & status per proyek" description="Satu pengguna dapat mempunyai role berbeda dan status aktif/nonaktif yang independen pada setiap proyek." />
       {projects.loading ? <Loading /> : projects.error ? <ErrorState message={projects.error} retry={projects.refresh} /> : !projects.data?.projects?.length ? <EmptyState title="Belum ada proyek" desc="Keanggotaan proyek dapat dikelola setelah proyek tersedia." /> : <>
         <FormField label="Pilih proyek"><select value={selectedProjectId} onChange={e => setSelectedProjectId(e.target.value)}>{(projects.data?.projects || []).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></FormField>
@@ -2941,8 +2948,8 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
           }}>{membershipBusyId === String(r.id) ? 'Memproses…' : r.is_active && !r.deactivated_at && (!r.expires_at || new Date(r.expires_at).getTime() > Date.now()) ? 'Nonaktifkan membership' : 'Aktifkan membership'}</ActionButton> : <span className="muted">{manualTrialRequested && canManageMemberships ? 'Unavailable in simulation' : '—'}</span> }
         ]} emptyTitle="Belum ada anggota" emptyText="Belum ada keanggotaan untuk proyek ini." />}
       </>}
-    </Card>
-    {canPlatformAdmin && <>
+    </Card>}
+    {canPlatformAdmin && accessSection === 'catalog' && <>
     <Card><PanelHeading title="Template role Project (canonical)" description="Template sistem yang menjadi sumber role dan permission Project. Template PM bersifat permanen dan hanya dapat diberikan melalui appointment Admin." />{roleTemplates.loading ? <Loading /> : roleTemplates.error ? <ErrorState message={roleTemplates.error} retry={roleTemplates.refresh} /> : <DataTable rows={roleTemplates.data?.templates || []} columns={[
       { key: 'code', label: 'Kode', render: r => <span className="mono">{r.code}</span> },
       { key: 'label', label: 'Role', render: r => <strong>{r.label}</strong> },

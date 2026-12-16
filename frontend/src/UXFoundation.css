@@ -12,3 +12,21 @@
 
 /* Evidence-backed Project quantity achievement */
 .ux-project-progress-list{display:flex;flex-direction:column;gap:14px}.ux-project-progress{border:1px solid var(--border,#e5e9f0);border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:8px;min-width:0}.ux-project-progress-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.ux-project-progress-head>div{display:flex;flex-direction:column;gap:3px;min-width:0}.ux-project-progress-head strong{font-size:.9rem}.ux-project-progress-head span,.ux-project-progress-foot,.ux-project-progress-note{font-size:.76rem;color:var(--muted,#64748b)}.ux-project-progress-track{height:11px;background:var(--subtle,#eef2f7);border-radius:99px;overflow:hidden}.ux-project-progress-track>span{display:block;height:100%;background:var(--accent,#2563eb);border-radius:inherit;transition:width .2s ease}.ux-project-progress-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ux-project-progress-note{line-height:1.4}@media(max-width:560px){.ux-project-progress{padding:10px}.ux-project-progress-foot{flex-direction:column}}
+
+/* Refined information architecture: compact admin overview and access workspace */
+.access-workspace-tabs{display:flex;gap:8px;padding:6px;margin:0 0 16px;background:#eaf0f4;border:1px solid #e0e8ee;border-radius:14px;overflow-x:auto}
+.access-workspace-tabs button{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 14px;border:1px solid transparent;border-radius:10px;background:transparent;color:#526b7d;font-size:12px;font-weight:750;white-space:nowrap;text-align:left}
+.access-workspace-tabs button span{display:block;margin-left:2px;color:#8495a2;font-size:10px;font-weight:500}
+.access-workspace-tabs button.is-active{background:#fff;border-color:#dce6ec;color:#173c58;box-shadow:0 2px 8px rgba(16,43,67,.06)}
+.access-workspace-tabs button.is-active svg{color:#17877f}
+.admin-overview-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:14px;align-items:start}
+.admin-quick-links{display:flex;flex-direction:column;gap:7px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border,#e5e9f0)}
+.admin-quick-links a{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:9px;background:#f7fafb;color:#31546b;font-size:.82rem;font-weight:700}
+.admin-quick-links a:hover{background:#edf4f6}
+.admin-project-list{display:flex;flex-direction:column}
+.admin-project-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 2px;border-bottom:1px solid var(--border,#e5e9f0)}
+.admin-project-row:last-child{border-bottom:0}
+.admin-project-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.admin-project-row strong{font-size:.88rem;color:var(--text,#1f2937)}
+.admin-project-row small{font-size:.76rem;color:var(--muted,#64748b)}
+@media(max-width:760px){.admin-overview-grid{grid-template-columns:1fr}.access-workspace-tabs button{flex-direction:column;align-items:flex-start;gap:4px}.access-workspace-tabs button span{margin-left:0}.admin-project-row{align-items:flex-start;flex-direction:column}}

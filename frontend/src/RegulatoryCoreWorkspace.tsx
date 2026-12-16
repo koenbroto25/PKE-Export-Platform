@@ -104,7 +104,7 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
   return <section className="regulatory-core-workspace">
     <div className="page-section-heading"><div><span className="eyebrow">P18 · REGULATORY CORE</span><h2>Registri regulasi & kontrol kepatuhan</h2><p>Registri sumber, versi aturan, katalog dokumen, review independen, dan riwayat assessment. RAG dan chatbot tidak termasuk dalam workspace ini.</p></div><button className="secondary-button" onClick={()=>void refresh()} disabled={loading}>{loading?"Memuat…":"Refresh"}</button></div>
     {canSourceView&&<UXDisclosure title="Regulatory Source Registry" subtitle="Sumber resmi, status verifikasi, dan review independen."><p className="muted">Sumber baru selalu berstatus pending. Verifikasi memerlukan reviewer yang berbeda dari pembuat.</p>
-      {canSourceManage&&<form className="form-grid" onSubmit={submitSource}>
+      {canSourceManage&&<UXDisclosure title="Tambah sumber regulasi" subtitle="Form draft; verifikasi dilakukan reviewer independen."><form className="form-grid" onSubmit={submitSource}>
         <label>Source ID<input required value={sourceForm.sourceId} onChange={e=>setSourceForm(v=>({...v,sourceId:e.target.value}))}/></label>
         <label>Judul resmi<input required value={sourceForm.title} onChange={e=>setSourceForm(v=>({...v,title:e.target.value}))}/></label>
         <label>Otoritas penerbit<input required value={sourceForm.issuingAuthority} onChange={e=>setSourceForm(v=>({...v,issuingAuthority:e.target.value}))}/></label>
@@ -113,11 +113,11 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
         <label>URL resmi HTTPS<input type="url" required value={sourceForm.officialUrl} onChange={e=>setSourceForm(v=>({...v,officialUrl:e.target.value}))}/></label>
         <label>SHA-256 sumber<input required minLength={64} maxLength={64} pattern="[A-Fa-f0-9]{64}" value={sourceForm.sha256Checksum} onChange={e=>setSourceForm(v=>({...v,sha256Checksum:e.target.value}))} placeholder="64 karakter hex"/></label>
         <div className="form-actions"><button className="primary-button" disabled={busy}>Tambah sumber sebagai draft</button></div>
-      </form>}
+      </form></UXDisclosure>}
       <div className="activity-list">{sources.map(s=><div className="activity-item" key={s.id}><div className="activity-copy"><strong>{s.title}</strong><span>{s.sourceId} · {s.issuingAuthority} · {s.jurisdiction}</span><small>{s.verificationStatus} · {s.officialUrl||"URL belum tersedia"}</small></div>{canSourceManage&&["pending","reviewed"].includes(s.verificationStatus)&&<button className="secondary-button" disabled={busy||s.createdBy===activeUser?.id} onClick={()=>void reviewSource(s)}>Verify (independent)</button>}</div>)}{!sources.length&&<p className="muted">Belum ada sumber yang dapat ditampilkan.</p>}</div>
     </UXDisclosure>}
     {canRuleView&&<UXDisclosure title="Regulatory Rules & Version Lifecycle" subtitle="Aturan kepatuhan, versi efektif, dan persetujuan perubahan.">{versionTarget&&<p className="muted">Membuat versi baru untuk rule {versionTarget}. Versi efektif saat ini tetap berlaku sampai versi baru diaktifkan.</p>}
-      {canRuleManage&&<form className="form-grid" onSubmit={submitRule}>
+      {canRuleManage&&<UXDisclosure title="Buat rule / versi baru" subtitle="Draft baru tidak menggantikan versi efektif sebelum disetujui."><form className="form-grid" onSubmit={submitRule}>
         <label>Rule code<input required value={ruleForm.ruleCode} onChange={e=>setRuleForm(v=>({...v,ruleCode:e.target.value}))}/></label>
         <label>Judul<input required value={ruleForm.title} onChange={e=>setRuleForm(v=>({...v,title:e.target.value}))}/></label>
         <label>Jurisdiksi<select value={ruleForm.jurisdiction} onChange={e=>setRuleForm(v=>({...v,jurisdiction:e.target.value}))}><option value="CN">China</option><option value="PK">Pakistan</option><option value="ID">Indonesia</option><option value="GLOBAL">Global</option></select></label>
@@ -129,18 +129,18 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
         <label>Conditions JSON<textarea rows={4} value={ruleForm.conditions} onChange={e=>setRuleForm(v=>({...v,conditions:e.target.value}))}/></label>
         <label>Required documents JSON<textarea rows={4} value={ruleForm.documents} onChange={e=>setRuleForm(v=>({...v,documents:e.target.value}))}/></label>
         <div className="form-actions"><button className="primary-button" disabled={busy}>Create draft rule version</button></div>
-      </form>}
+      </form></UXDisclosure>}
       {canRuleManage&&<label>Alasan penolakan versi rule<input value={ruleReviewReason} onChange={e=>setRuleReviewReason(e.target.value)}/></label>}<div className="activity-list">{rules.map(r=><div className="activity-item" key={r.id}><div className="activity-copy"><strong>{r.rule_code} · {r.title}</strong><span>{r.jurisdiction} · {r.subject_type} · {r.status}</span><small>v{r.version_number||"—"} · {r.version_status||"no active version"} · Source: {r.source_id||"—"}</small></div>{canRuleManage&&r.version_id&&<div className="form-actions"><button className="secondary-button" disabled={busy||r.version_status!=="draft"} onClick={()=>void transitionRule(r.version_id,"submit-review")}>Submit review</button><button className="secondary-button" disabled={busy||r.version_status!=="under_review"||r.version_created_by===activeUser?.id} onClick={()=>void transitionRule(r.version_id,"approve")}>Approve</button><button className="secondary-button" disabled={busy||r.version_status!=="under_review"||r.version_created_by===activeUser?.id} onClick={()=>void transitionRule(r.version_id,"reject")}>Reject</button><button className="secondary-button" disabled={busy||r.version_status!=="approved"} onClick={()=>void transitionRule(r.version_id,"activate")}>Activate</button></div>}{canRuleManage&&<button className="secondary-button" disabled={busy} onClick={()=>{setVersionTarget(r.id);setRuleForm(v=>({...v,ruleCode:r.rule_code,title:r.title,jurisdiction:r.jurisdiction,subjectType:r.subject_type,sourceId:"",outcome:r.outcome||"require",summary:r.rule_summary||""}));}}>New version</button>}</div>)}{!rules.length&&<p className="muted">Belum ada rule yang dapat ditampilkan.</p>}</div>
     </UXDisclosure>}
     {canDocView&&<UXDisclosure title="Export Document Catalog & Country Requirements" subtitle="Jenis dokumen dan persyaratan negara tujuan.">
-      {canManageDocumentTypes&&<form className="form-grid" onSubmit={submitDocType}>
+      {canManageDocumentTypes&&<UXDisclosure title="Tambah jenis dokumen" subtitle="Buat katalog dokumen sebagai draft."><form className="form-grid" onSubmit={submitDocType}>
         <label>Document code<input required value={docForm.documentCode} onChange={e=>setDocForm(v=>({...v,documentCode:e.target.value.toUpperCase()}))}/></label>
         <label>Nama dokumen<input required value={docForm.documentName} onChange={e=>setDocForm(v=>({...v,documentName:e.target.value}))}/></label>
         <label>Kategori<input required value={docForm.documentCategory} onChange={e=>setDocForm(v=>({...v,documentCategory:e.target.value}))}/></label>
         <label>Deskripsi<input value={docForm.description} onChange={e=>setDocForm(v=>({...v,description:e.target.value}))}/></label>
         <div className="form-actions"><button className="primary-button" disabled={busy}>Tambah document type</button></div>
-      </form>}
-      {canDocManage&&<form className="form-grid" onSubmit={submitCountryRequirement}>
+      </form></UXDisclosure>}
+      {canDocManage&&<UXDisclosure title="Tambah persyaratan negara" subtitle="Pilih dokumen dan sumber regulasi yang telah diverifikasi."><form className="form-grid" onSubmit={submitCountryRequirement}>
         <label>Negara tujuan<select value={countryForm.countryCode} onChange={e=>setCountryForm(v=>({...v,countryCode:e.target.value}))}><option value="CN">China</option><option value="PK">Pakistan</option><option value="ID">Indonesia</option></select></label>
         <label>Document code<select required value={countryForm.documentCode} onChange={e=>setCountryForm(v=>({...v,documentCode:e.target.value}))}><option value="">Pilih dokumen</option>{docTypes.filter(d=>d.is_active).map(d=><option key={d.id} value={d.document_code}>{d.document_code} · {d.document_name}</option>)}</select></label>
         <label>Verified source<select required value={countryForm.regulatorySourceId} onChange={e=>setCountryForm(v=>({...v,regulatorySourceId:e.target.value}))}><option value="">Pilih sumber terverifikasi</option>{sources.filter(s=>s.verificationStatus==="verified").map(s=><option key={s.id} value={s.id}>{s.sourceId} · {s.title}</option>)}</select></label>
@@ -150,7 +150,7 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
         <label><input type="checkbox" checked={countryForm.mandatory} onChange={e=>setCountryForm(v=>({...v,mandatory:e.target.checked}))}/> Mandatory</label>
         <label>Notes<input value={countryForm.notes} onChange={e=>setCountryForm(v=>({...v,notes:e.target.value}))}/></label>
         <div className="form-actions"><button className="primary-button" disabled={busy}>Tambah country requirement draft</button></div>
-      </form>}
+      </form></UXDisclosure>}
       <div className="activity-list">{countryReqs.map(r=><div className="activity-item" key={r.id}><div className="activity-copy"><strong>{r.country_code} · {r.document_code} · {r.document_name}</strong><span>{r.status} / {r.verification_status} · v{r.version_no}</span><small>Source: {r.source_id||"—"} · berlaku {String(r.effective_from||"").slice(0,10)}</small></div>{canDocManage&&["pending","reviewed"].includes(r.verification_status)&&<button className="secondary-button" disabled={busy||r.created_by===activeUser?.id||!r.regulatory_source_id} onClick={()=>void reviewCountryRequirement(r.id)}>Verify (independent)</button>}{canAddProjectRequirement&&r.status==="active"&&r.verification_status==="verified"&&<button className="secondary-button" disabled={busy} onClick={()=>void addCountryRequirement(r.id)}>Add to active Project</button>}</div>)}{!countryReqs.length&&<p className="muted">Belum ada country requirement.</p>}</div>
       <p className="muted">{docTypes.length} document types · {countryReqs.length} country requirements</p>
     </UXDisclosure>}

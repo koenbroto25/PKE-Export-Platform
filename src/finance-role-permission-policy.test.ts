@@ -37,6 +37,8 @@ describe("Finance role permission boundary", () => {
     expect(finance).toContain("const canCreateFinance = projectPermissions.includes('finance.create');");
     expect(finance).not.toContain("const canCreateFinance = activeUser?.platformAdmin === true");
     expect(finance).toContain("const canManageGlobalReference = activeUser?.platformAdmin === true;");
+    expect(finance).toContain("canUpdateFinance={projectPermissions.includes('finance.update')}");
+    expect(finance).not.toContain("canUpdateFinance={canManageGlobalReference");
   });
 
 

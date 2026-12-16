@@ -393,7 +393,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(appointmentRoute).toContain("eligible.neon_auth_user_id");
   });
 
-  it("provisions PM candidates with the PM role instead of the generic viewer role", () => {
+  it("keeps migration 143 historical while routing all new PM candidates through global user provisioning", () => {
     expect(crypto.createHash("sha256").update(PM_CANDIDATE_PROVISION_143).digest("hex")).toBe(PM_CANDIDATE_PROVISION_143_SHA256);
     expect(PM_CANDIDATE_PROVISION_143).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_provision_pm_candidate");
     expect(PM_CANDIDATE_PROVISION_143).toContain("VALUES (v_email, v_name, 'pm', NULL, false");
@@ -403,13 +403,12 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(PM_CANDIDATE_PROVISION_143).not.toMatch(/CREATE TABLE|DROP TABLE|TRUNCATE/i);
     const route = routeBlock('app.post("/api/v1/admin/pm-candidates/provision"', 1900);
     expect(route).toContain("requireAuth, requireAdmin");
-    expect(route).toContain("pke_admin_provision_pm_candidate");
+    expect(route).toContain("pke_admin_provision_user");
     expect(route).toContain("NEON_AUTH_ADMIN_PROVISIONING_READY");
     expect(route).toContain("NEON_AUTH_WEBHOOK_ENABLED");
-    const provisionStart = APP.indexOf("const provisionCandidate=async");
-    const provisionBlock = APP.slice(provisionStart, provisionStart + 1600);
-    expect(provisionBlock).toContain("post('/admin/pm-candidates/provision'");
-    expect(provisionBlock).not.toContain("post('/admin/users/provision'");
+    expect(APP).not.toContain("const provisionCandidate=async");
+    expect(APP).not.toContain("Tambah Calon PM");
+    expect(APP).toContain("post('/admin/users/provision'");
   });
 
 

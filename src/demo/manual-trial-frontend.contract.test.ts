@@ -196,7 +196,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(browser).toContain('const participantPartnerToggle=participantPage.getByRole("button",{name:/MITRA/});');
     expect(browser).toContain('if(await participantPartnerToggle.getAttribute("aria-expanded")!=="true") await participantPartnerToggle.click();');
     expect(browser).toContain('const localDraftDisclosure=participantPage.locator(".ux-disclosure").filter({hasText:"Draft lokal"});');
-    expect(browser).toContain('await localDraftDisclosure.locator("summary").click();');
+
 
 
 

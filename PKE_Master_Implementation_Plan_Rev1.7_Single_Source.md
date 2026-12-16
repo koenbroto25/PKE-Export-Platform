@@ -1,6 +1,6 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.12 — icon-first navigation across workspace, logistics and release-gate states
+# Master Implementation Plan Rev4.13 — application-wide progressive disclosure and card-based data entry
 
 
 
@@ -20111,3 +20111,39 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - All changes are committed on `main`; branch listing was checked and `main` is the only branch.
 - CI for the UX-05 sequence is running/has not yet been confirmed for the final exact head at the time of this entry. Record a pass only after exact-head workflow completion.
 - No Vercel deployment, Neon migration, Production data mutation, or permission/schema change was performed for UX-05.
+
+
+---
+
+## Rev4.13 — UX-06: visual simplification audit and progressive disclosure (16 December 2026)
+
+### Design direction
+- Global principle: visual-first, text only where reading evidence, business data, instructions, or decisions is genuinely necessary.
+- Dashboard and module entry should prioritize centered icon tiles, short labels, clear state/count indicators, and a restrained number of visible choices.
+- Dense workflows should use progressive disclosure: a concise card/summary first, with tap-to-open details, evidence, history, or edit controls.
+- Forms should be grouped into individual input cards with consistent spacing, readable labels, adequate touch targets, and clear validation feedback.
+- Review/check workflows should use ordered step cards and explicit status markers. Do not hide required checks or silently skip validation.
+- Every authenticated page retains global Back and Home controls.
+- Text-heavy source/evidence data remains readable; reduce clutter through hierarchy and collapsible detail rather than deleting provenance, disclaimers, or audit context.
+
+### Implemented on main
+- Added reusable `UXDisclosure` and `UXStepCard` primitives in `frontend/src/UXFoundation.tsx`.
+- Added application-wide card, form-field, data-row, disclosure, keyboard-focus and mobile responsive styling in `frontend/src/work-oriented-ux.css`.
+- Field Capture now places Server Submissions and Local Draft queues in tap-open disclosure cards; the capture form remains the primary visible task.
+- Maritime Operations Project Export Control Tower can be collapsed after the initial summary.
+- Partner Portals navigation group is expanded by default to make Buyer/Supplier/Transporter/Warehouse/Funder destinations easier to discover; permission filtering remains authoritative.
+- Prior Rev4.11/4.12 global Back/Home, Port & Warehouse icon menu, P17-B icon chain and P1 release-gate presentation remain in place.
+
+### CI finding requiring closure
+- Exact-head Unit Tests run `49765313464` failed at browser acceptance, not at build/typecheck or the earlier unit/security contracts.
+- Failure: Playwright timed out waiting for the `MITRA` navigation group button in `scripts/manual-trial-browser-acceptance.mjs` at line 243 during partner portal persona testing.
+- Dependency Audit run `49765313442` passed.
+- Partner navigation default expansion has been adjusted on main; this is a potential correction but must be confirmed by a fresh browser acceptance run. Do not mark the failure closed until the latest exact-head workflow succeeds.
+- Later commits in this UX audit sequence trigger fresh Unit Tests and Dependency Audit workflows; validate the newest main SHA, not only an earlier commit.
+
+### UX audit scope still to complete
+- Continue page-by-page audit across all route families: Admin/PM, project setup, contracts, task/work queues, field capture, port/warehouse, maritime/voyage, finance, compliance, regulatory, reporting, partner portals, notifications, and training.
+- Standardize high-density data entry/review pages into a repeatable sequence: overview card → section selector/step rail → one focused input/review panel → evidence and audit history in expandable sections.
+- For long records, use card-per-record and accordion/slider navigation; retain sortable/filterable tables where comparing many rows is more efficient.
+- Add browser acceptance for the progressive disclosure states, keyboard access, 390px mobile viewport, and role-specific navigation visibility.
+- No Neon migration, Production data write, API permission change, RLS change, or Vercel deployment is authorized by this UX revision.

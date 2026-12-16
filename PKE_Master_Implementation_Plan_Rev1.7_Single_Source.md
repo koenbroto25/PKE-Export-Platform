@@ -20337,3 +20337,33 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 ### Guardrails
 - Test harness and documentation only in this correction. No app permissions, role mapping, API contract, database schema, RLS, Neon Production data, or deployment changed.
 - Continue using `main` only. Do not deploy to Vercel without explicit approval.
+
+
+---
+
+## Rev4.21 — Admin Person 360 progressive disclosure (16 December 2026)
+
+### Implemented on main
+- Admin People & Work Center Person 360 now groups the three long detail areas into independently collapsible sections:
+  - Project memberships and active role assignments.
+  - PM governance, appointments, ownership, and handover history.
+  - Assigned work items.
+- The identity summary (name, account status, global role, Neon Auth link state, join date, PM appointment status) remains visible at the top.
+- Disclosure summaries have clear plus/minus affordances, pointer cursor, and keyboard-visible focus styling.
+- This is a presentation-only change. User selection, profile loading, server-derived data, and Admin-only authorization are unchanged.
+- Commits:
+  - `191ab69919cf8fe2d878a5c22a0dd07c9ad798ed`
+  - `1f339f163fb961568637943e29ab3d6fd8fe1557`
+
+### Browser acceptance and navigation
+- Buyer Portal browser acceptance was corrected in `0964ecbae352a9c84d59eddfd62bd9fc8ed10675` to use the Platform Admin session rather than Trainer.
+- Navigation audit confirmed global Back and Home controls in the authenticated App shell; do not duplicate them inside nested workspaces.
+- Direct-entry history fallback and mobile/keyboard navigation still require browser validation.
+
+### CI
+- Dependency Audit for browser-persona fix commit `0964ecb...` passed (run `49778005376`).
+- Unit Tests for `0964ecb...` were still running when this section was drafted. Latest Person 360 UI commits will trigger a new exact-head validation; do not infer pass before completion.
+
+### Guardrails
+- No changes to API, role authorization, identity, PM appointment rules, project scope, RLS, Neon schema/data, or Vercel deployment.
+- `main` remains the only branch.

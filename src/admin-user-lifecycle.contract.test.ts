@@ -298,7 +298,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).not.toContain("isActive: false");
   });
 
-  it("issues a one-time temporary password after signed webhook identity linking without email OTP or reset tokens", () => {
+  it("issues a one-time temporary password after signed webhook identity linking and requires email OTP before PM login", () => {
     const factoryStart = APP.indexOf("const makeTemporaryPassword");
     const start = APP.indexOf("const createAccount");
     const end = APP.indexOf("const updateGlobalStatus", start);
@@ -316,7 +316,11 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).not.toContain("/password-reset");
     expect(block).toContain("setInviteSentEmail(email)");
     expect(block).toContain("setIssuedCredential({ email, password: temporaryPassword })");
-    expect(block).toContain("Tidak ada OTP atau tautan reset email");
+    expect(block).toContain("verifikasi email OTP sebelum login");
+    expect(APP).toContain("requestEmailVerification");
+    expect(APP).toContain("authClient.emailOtp.sendVerificationOtp");
+    expect(APP).toContain("authClient.emailOtp.verifyEmail");
+    expect(APP).toContain("Belum verifikasi email? Kirim kode OTP");
     expect(APP).toContain("Password awal sementara — tampil satu kali");
     expect(block).not.toMatch(/localStorage|sessionStorage|console\\.(log|info|debug)/);
     expect(block).not.toContain("setTemporaryCredential");

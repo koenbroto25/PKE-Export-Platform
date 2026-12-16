@@ -347,6 +347,57 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
   const [demoRole, setDemoRole] = useState('admin');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [verificationOtp, setVerificationOtp] = useState('');
+  const [verificationBusy, setVerificationBusy] = useState(false);
+
+  const requestEmailVerification = async () => {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      onNotice('error', 'Masukkan email akun PM terlebih dahulu.');
+      return;
+    }
+    setVerificationBusy(true);
+    try {
+      const result: any = await authClient.emailOtp.sendVerificationOtp({ email: normalizedEmail });
+      const error = result?.error?.message || result?.error;
+      if (error) throw new Error(typeof error === 'string' ? error : 'Kode verifikasi tidak dapat dikirim.');
+      setVerificationSent(true);
+      onNotice('success', 'Permintaan OTP verifikasi dikirim. Periksa inbox dan folder spam email Anda.');
+    } catch (error) {
+      onNotice('error', error instanceof Error ? error.message : 'Kode verifikasi tidak dapat dikirim.');
+    } finally {
+      setVerificationBusy(false);
+    }
+  };
+
+  const verifyEmailAddress = async () => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const otp = verificationOtp.trim();
+    if (!normalizedEmail || !/^\\d{6,8}$/.test(otp)) {
+      onNotice('error', 'Masukkan email dan kode OTP 6–8 digit yang valid.');
+      return;
+    }
+    setVerificationBusy(true);
+    try {
+      const result: any = await authClient.emailOtp.verifyEmail({ email: normalizedEmail, otp });
+      const error = result?.error?.message || result?.error;
+      if (error) throw new Error(typeof error === 'string' ? error : 'Kode OTP tidak valid atau kedaluwarsa.');
+      setVerificationSent(false);
+      setVerificationOtp('');
+      try {
+        await getBearerToken();
+        onNotice('success', 'Email terverifikasi dan sesi login tersedia.');
+        navigate('/', { replace: true });
+      } catch {
+        onNotice('success', 'Email berhasil diverifikasi. Silakan masuk menggunakan password awal dari Admin.');
+      }
+    } catch (error) {
+      onNotice('error', error instanceof Error ? error.message : 'Verifikasi email gagal.');
+    } finally {
+      setVerificationBusy(false);
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -442,6 +493,8 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
         <label className="field"><span>Password</span><div className="password-wrap"><input autoComplete="current-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" required minLength={1} /><button type="button" className="text-button" onClick={() => setShowPassword(v => !v)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div></label>
         <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
         <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button>{persistentAuthUatUiEnabled && <Link className="text-button" to="/bootstrap-admin">Pengujian Auth Admin (UAT)</Link>}</div>
+        <div className="login-links"><button type="button" className="text-button" onClick={requestEmailVerification} disabled={verificationBusy}>{verificationBusy ? 'Memproses…' : verificationSent ? 'Kirim ulang kode verifikasi email' : 'Belum verifikasi email? Kirim kode OTP'}</button></div>
+        {verificationSent && <div className="field"><span>Kode verifikasi email</span><div className="password-wrap"><input type="text" inputMode="numeric" autoComplete="one-time-code" value={verificationOtp} onChange={e => setVerificationOtp(e.target.value.replace(/\\D/g, '').slice(0, 8))} placeholder="Masukkan kode OTP 6–8 digit" maxLength={8} /><button type="button" className="text-button" onClick={verifyEmailAddress} disabled={verificationBusy || verificationOtp.trim().length < 6}>{verificationBusy ? 'Memverifikasi…' : 'Verifikasi'}</button></div></div>}
         <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
         <div className="login-bottom">Akses hanya melalui undangan Admin · Self-registration dinonaktifkan</div>
       </>}
@@ -2583,7 +2636,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       onNotice('error', 'Email, nama, dan alasan minimal 5 karakter wajib diisi.');
       return;
     }
-    if (!window.confirm(`Buat akun untuk ${email} dengan password awal sementara? Password akan ditampilkan satu kali kepada Admin untuk disampaikan langsung melalui kanal aman. Tidak ada OTP atau tautan reset email.`)) return;
+    if (!window.confirm(`Buat akun untuk ${email} dengan password awal sementara? Password ditampilkan satu kali kepada Admin untuk disampaikan melalui kanal aman. Neon Production mewajibkan verifikasi email OTP sebelum login; PM dapat meminta kode dari halaman Login.`)) return;
 
     setProvisionBusy(true);
     setInviteSentEmail('');
@@ -2644,7 +2697,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       setProvisionReason('');
       users.refresh();
       globalPmAppointments.refresh();
-      onNotice('success', `Akun ${email} berhasil dibuat dan diaktifkan. Sampaikan password awal melalui kanal aman; pengguna dapat login tanpa OTP lalu menggantinya.`);
+      onNotice('success', `Akun ${email} berhasil dibuat dan diaktifkan setelah identitas Auth terhubung. Sampaikan password awal melalui kanal aman; PM wajib memverifikasi email dengan OTP dari halaman Login sebelum masuk.`);
     } catch (e) {
       users.refresh();
       onNotice('error', e instanceof Error ? e.message : 'Provisioning atau pengiriman tautan aktivasi gagal.');

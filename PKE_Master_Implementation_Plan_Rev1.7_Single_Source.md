@@ -19770,3 +19770,20 @@ A deeper repository-tree/source inspection after Rev3.96 found existing PM-orien
 - Source contracts do not prove a real email/password login. A successful end-to-end PM onboarding acceptance still requires the configured Neon Auth provider, signed webhook delivery, receipt reconciliation where enabled, active PKE identity, PM appointment, and a real PM sign-in/session test on the authorized isolated Preview/UAT environment.
 - No NeonDB database was modified, no Auth identity was created, no account was provisioned, no PM appointment was written, and no Vercel deployment was triggered by this code change.
 - PM onboarding remains **IMPLEMENTED / CI VERIFICATION PENDING / REAL-AUTH UAT REQUIRED** until exact-head workflows and interactive PM login are evidenced.
+
+
+## Rev4.02 — PM first-login email verification alignment (16 December 2026)
+
+### Verified Production Auth policy and correction
+
+- Read-only inspection of Neon Auth Production (purple-base-63944903 / br-damp-shape-b3xlh4nr) confirmed Email + Password enabled, self-sign-up disabled, require_email_verification=true, verify_email_on_sign_in=true, verification method otp, and auto_sign_in_after_verification=true.
+- The prior Admin onboarding UI incorrectly told newly provisioned PM users that they could log in without OTP. This contradicted the live Production Auth policy and would cause a predictable first-login failure.
+- Updated frontend/src/App.tsx: the Login screen now lets an invited PM request an email-verification OTP and verify it using Neon Auth before sign-in. OTP requests are user-initiated at the time the PM is ready to log in (not sent during account creation, avoiding an expiring code before handoff). The Admin provisioning confirmation and success notice now accurately explain the required OTP step.
+- Updated src/admin-user-lifecycle.contract.test.ts to assert the PM OTP request/verification path and reject the prior no-OTP onboarding promise.
+- Neon Auth settings were not weakened or changed. No account was provisioned and no OTP was sent during this code change.
+
+### Release and acceptance boundary
+
+- Migration 144 was separately applied and verified on Neon Production with checksum 200f0b091ae9b0b00a75b50d47c4a663bd7f133802f7edd781d2d30ebaa460cd; ledger and function ACL checks passed.
+- PM onboarding remains CODE-CORRECTED / CI PENDING / REAL PM EMAIL OTP + LOGIN ACCEPTANCE REQUIRED. The user-facing OTP path must be exercised against the hosted Production/authorized Preview origin with a real mailbox before claiming end-to-end acceptance.
+- Work remains on main only. No Vercel deployment, Auth policy change, new Auth identity, or PM assignment was performed.

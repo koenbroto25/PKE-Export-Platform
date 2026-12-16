@@ -39,6 +39,10 @@ describe("Finance role permission boundary", () => {
     expect(finance).toContain("const canManageGlobalReference = activeUser?.platformAdmin === true;");
     expect(finance).toContain("canUpdateFinance={projectPermissions.includes('finance.update')}");
     expect(finance).not.toContain("canUpdateFinance={canManageGlobalReference");
+    expect(finance).toContain("if (manualTrialRequested) return <>");
+    expect(finance).toContain("Finance Production tidak disimulasikan");
+    expect(finance).toContain("!manualTrialRequested ? get('/fx-rates')");
+
   });
 
 

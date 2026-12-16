@@ -150,6 +150,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     const browser=source("scripts/manual-trial-browser-acceptance.mjs");
     expect(app).toContain("logout sesi terakhir akan mereset seluruh simulasi");
     expect(browser).toContain("const trainerPage=await browser.newPage()");
+    expect(browser).toContain('await assertMobileDashboard(pmAppointmentPage,"PM");');
     expect(browser).toContain("await signOut(trainerPage)");
     expect(browser).toContain('getByText("Belum ada training run",{exact:true})');
     expect(browser).toContain('login(trainerPage,"admin",true)');

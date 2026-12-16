@@ -20,6 +20,7 @@ const PortNetworkPage = lazy(() => import('./PortNetworkPage'));
 const MaritimeOperationsWorkspace = lazy(() => import('./MaritimeOperationsWorkspace'));
 const RegulatoryCoreWorkspace = lazy(() => import('./RegulatoryCoreWorkspace'));
 const FieldCapturePage = lazy(() => import('./FieldCapturePage'));
+const AdminPeopleWorkCenter = lazy(() => import('./AdminPeopleWorkCenter'));
 
 type AnyRecord = Record<string, any>;
 type PageKey = 'dashboard' | 'field' | 'projects' | 'contracts' | 'operations' | 'finance' | 'compliance' | 'reports' | 'notifications' | 'access' | 'journal-entries' | 'shipment-allocations' | 'cash-advances' | 'payment-instructions' | 'my-work' | 'buyer' | 'supplier' | 'transporter' | 'warehouse' | 'funder' | 'p1-workflows' | 'pks-sites' | 'port-network' | 'maritime-operations' | 'training';
@@ -47,7 +48,8 @@ const navItems: { to: string; key: PageKey; label: string; icon: typeof LayoutDa
   { to: '/payment-instructions', key: 'payment-instructions', label: 'Instruksi Pembayaran', icon: FileText, group: 'CONTROL & INTELLIGENCE' },
   { to: '/reports', key: 'reports', label: 'Laporan', icon: TrendingUp, group: 'CONTROL & INTELLIGENCE' },
   { to: '/notifications', key: 'notifications', label: 'Notifikasi', icon: Bell, group: 'ADMINISTRATION' },
-  { to: '/access', key: 'access', label: 'Pengguna & Akses', icon: Users, group: 'ADMINISTRATION' },
+  { to: '/people-work', key: 'access', label: 'People & Work', icon: Users, group: 'ADMINISTRATION' },
+  { to: '/access', key: 'access', label: 'Akses & Role', icon: ShieldCheck, group: 'ADMINISTRATION' },
   { to: '/training', key: 'training', label: 'Simulation & Training Center', icon: ClipboardCheck, group: 'ADMINISTRATION' },
   { to: '/buyer', key: 'buyer', label: 'Buyer Portal', icon: Building2, group: 'PARTNER PORTALS' },
   { to: '/supplier', key: 'supplier', label: 'Supplier / PKS', icon: PackageCheck, group: 'PARTNER PORTALS' },
@@ -292,6 +294,7 @@ function App() {
             <Route path="/journal-entries" element={<RoleGuard allowedKeys={['journal-entries']} activeUser={workspaceUser}><JournalEntriesPage projectId={projectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/reports" element={<RoleGuard allowedKeys={['reports']} activeUser={workspaceUser}><ReportsPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/notifications" element={<RoleGuard allowedKeys={['notifications']} activeUser={workspaceUser}><NotificationsPage onNotice={notify} onOpenTask={(taskProjectId: string) => { setProjectId(taskProjectId); navigate("/my-work"); }} /></RoleGuard>} />
+            <Route path="/people-work" element={<RoleGuard allowedKeys={['access']} activeUser={workspaceUser}><AdminPeopleWorkCenter activeUser={workspaceUser} onOpenProject={(nextProjectId: string) => { setProjectId(nextProjectId); navigate("/my-work"); }} /></RoleGuard>} />
             <Route path="/access" element={<RoleGuard allowedKeys={['access']} activeUser={workspaceUser}><AccessPage activeUser={workspaceUser} projectId={projectId} onNotice={notify} /></RoleGuard>} />
             <Route path="/shipment-allocations" element={<RoleGuard allowedKeys={['shipment-allocations']} activeUser={workspaceUser}><ShipmentAllocationPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/cash-advances" element={<RoleGuard allowedKeys={["cash-advances"]} activeUser={workspaceUser}><CashAdvancesPage projectId={projectId} onNotice={notify} /></RoleGuard>} />

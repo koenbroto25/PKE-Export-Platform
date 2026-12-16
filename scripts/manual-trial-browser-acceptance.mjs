@@ -422,6 +422,61 @@ try{
  await participantPage.getByText("Schedule health: UNCONFIGURED",{exact:false}).waitFor({timeout:15000});
  await participantPage.goto(frontUrl+"/my-work");
  await participantPage.getByRole("heading",{name:"Tugas & instruksi"}).waitFor();
+
+ // Create two PM-owned work items and verify every action draft remains isolated by work-item ID.
+ const createPmTask=async(title)=>{
+  await participantPage.getByRole("button",{name:/Instruksi baru/}).click();
+  const createPanel=participantPage.locator(".panel").filter({hasText:"Buat tugas / instruksi PM"}).first();
+  await createPanel.getByLabel("Judul tugas").fill(title);
+  await createPanel.getByLabel("Role penanggung jawab").selectOption("pm");
+  await createPanel.getByRole("button",{name:"Buat & tugaskan"}).click();
+  await participantPage.locator(".panel").filter({hasText:title}).first().waitFor({state:"visible",timeout:15000});
+ };
+ const taskATitle="Browser isolation — Task A";
+ const taskBTitle="Browser isolation — Task B";
+ await createPmTask(taskATitle);
+ await createPmTask(taskBTitle);
+ const taskA=participantPage.locator(".panel").filter({hasText:taskATitle}).first();
+ const taskB=participantPage.locator(".panel").filter({hasText:taskBTitle}).first();
+ const reasonLabel="Catatan / alasan blokir / eskalasi / buka kembali";
+ await taskA.getByLabel(reasonLabel).fill("Task A draft must stay on A");
+ await taskB.getByLabel(reasonLabel).fill("Task B escalation reason");
+ if(await taskA.getByLabel(reasonLabel).inputValue()!=="Task A draft must stay on A") fail("Task A reason draft changed when Task B was edited");
+ if(await taskB.getByLabel(reasonLabel).inputValue()!=="Task B escalation reason") fail("Task B reason draft was not retained on Task B");
+ await taskB.getByRole("button",{name:"Eskalasi ke PM"}).click();
+ if(await taskB.getByLabel(reasonLabel).inputValue()!=="") fail("Successful Task B escalation did not clear only its own draft");
+ if(await taskA.getByLabel(reasonLabel).inputValue()!=="Task A draft must stay on A") fail("Task B escalation cleared or overwrote Task A draft");
+ await taskB.getByLabel(reasonLabel).fill("Task B comment stays on B");
+ await taskB.getByRole("button",{name:"Catat komentar"}).click();
+ if(await taskA.getByLabel(reasonLabel).inputValue()!=="Task A draft must stay on A") fail("Task B comment changed Task A draft");
+
+ await taskA.getByRole("button",{name:"Akui tugas"}).click();
+ await taskA.getByRole("button",{name:"Mulai"}).click();
+ await taskA.getByLabel(reasonLabel).fill("Task A block reason only");
+ await taskA.getByRole("button",{name:"Blokir"}).click();
+ await taskA.getByRole("button",{name:"Mulai"}).click();
+ await taskA.getByRole("button",{name:"Kirim selesai"}).click();
+ await taskA.getByRole("button",{name:"Setujui penyelesaian"}).click();
+ await taskA.getByRole("button",{name:"Tutup tugas"}).click();
+ await taskA.getByLabel(reasonLabel).fill("Task A reopen reason only");
+ await taskA.getByRole("button",{name:"Buka kembali"}).click();
+
+ const taskRows=await demoApi(participantPage,"/api/v1/projects/DEMO-PROJECT-0001/work-items");
+ const taskARecord=taskRows.payload.workItems?.find(item=>item.title===taskATitle);
+ const taskBRecord=taskRows.payload.workItems?.find(item=>item.title===taskBTitle);
+ if(taskRows.status!==200||!taskARecord||!taskBRecord||taskARecord.status!=="open"||Number(taskBRecord.escalation_level)!==1) fail("PM work-item lifecycle did not persist the expected independent states");
+ const [taskAHistory,taskBHistory]=await Promise.all([
+  demoApi(participantPage,"/api/v1/projects/DEMO-PROJECT-0001/work-items/"+taskARecord.id+"/events"),
+  demoApi(participantPage,"/api/v1/projects/DEMO-PROJECT-0001/work-items/"+taskBRecord.id+"/events")
+ ]);
+ const reasonsA=(taskAHistory.payload.events||[]).map(event=>String(event.reason||""));
+ const reasonsB=(taskBHistory.payload.events||[]).map(event=>String(event.reason||""));
+ if(!reasonsA.includes("Task A block reason only")||!reasonsA.includes("Task A reopen reason only")) fail("Task A event history omitted its own block/reopen reasons");
+ if(!reasonsB.includes("Task B escalation reason")||!reasonsB.includes("Task B comment stays on B")) fail("Task B event history omitted its own escalation/comment evidence");
+ if(reasonsA.some(reason=>reason.includes("Task B "))||reasonsB.some(reason=>reason.includes("Task A "))) fail("Work-item event history contains a reason from another task");
+ const wrongProjectHistory=await demoApi(participantPage,"/api/v1/projects/DEMO-PROJECT-OTHER/work-items/"+taskARecord.id+"/events");
+ if(wrongProjectHistory.status!==404) fail("Work-item history did not fail closed for a mismatched Project path");
+
  const pmTask=participantPage.locator(".panel").filter({hasText:"Training task — Quality Control Officer"}).first();
  await pmTask.waitFor({state:"visible"});
  await pmTask.getByRole("button",{name:"Setujui penyelesaian"}).click();

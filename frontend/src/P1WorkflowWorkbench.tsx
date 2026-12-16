@@ -1,5 +1,5 @@
 import { Fragment, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Workflow } from "lucide-react";
+import { RefreshCw, Workflow, LockKeyhole } from "lucide-react";
 import { ApiError, get, patch, post } from "./api";
 import { hasProjectPermission } from "./role-permissions";
 
@@ -107,7 +107,7 @@ export default function P1WorkflowWorkbench({projectId,activeUser,onNotice}:{pro
   try{await post(`/projects/${encodeURIComponent(projectId)}/p1-workflows/${encodeURIComponent(evidenceRecord)}/evidence`,{objectKey:objectKey.trim(),sha256Checksum:sha.trim(),fileSizeBytes:Number(fileSize),storageBucket:"pke-private-documents",evidenceType:"supporting"});onNotice("success","Referensi evidence dicatat.");setEvidenceRecord("");setObjectKey("");setSha("");setFileSize("");}
   catch(err){onNotice("error",err instanceof Error?err.message:"Gagal mencatat evidence.");}finally{setBusy(false);}
  };
- if(featureBlocked)return <section className="page"><div className="panel"><div className="panel-heading"><div><div className="eyebrow">BELUM DIRILIS KE PRODUCTION</div><h2>Workflow P1 belum tersedia</h2></div><Workflow size={20}/></div><p>Database Production belum memiliki paket schema dan kontrol keamanan P1. Modul ini tetap ditutup sampai migrasi P1 melalui UAT dan persetujuan rilis. Tidak ada data yang dapat dibuat atau diubah dari halaman ini.</p></div></section>;
+ if(featureBlocked)return <section className="page p1-release-gate"><div className="panel p1-release-gate__card"><div className="p1-release-gate__icon"><LockKeyhole size={28}/></div><div className="eyebrow">RELEASE GATE · BELUM DIRILIS</div><h2>Workflow P1 belum tersedia</h2><p>Database Production belum memiliki paket schema dan kontrol keamanan P1. Modul tetap terkunci sampai migrasi P1 lulus UAT dan memperoleh persetujuan rilis.</p><span className="p1-release-gate__status"><Workflow size={14}/> Tidak ada data yang dapat dibuat atau diubah</span></div></section>;
  if(!projectId)return <section className="page"><div className="panel"><h2>Pilih Project</h2><p>Workflow P1 membutuhkan Project aktif.</p></div></section>;
  const canViewKpis=Boolean(hasProjectPermission("p1.kpi.view",activeUser)||hasProjectPermission("reports.view",activeUser));
  if(!available.length&&!canViewKpis)return <section className="page"><div className="panel"><h2>Workflow P1</h2><p>Role aktif belum memiliki izin untuk domain workflow P1.</p></div></section>;

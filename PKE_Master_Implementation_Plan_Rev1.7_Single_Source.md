@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.38 — Idempotent partner navigation acceptance
+# Master Implementation Plan Rev4.39 — Progressive-disclosure-aware offline recovery acceptance
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.38 (16 December 2026 — Partner navigation acceptance corrected to preserve expanded state; exact-head regression pending)  
+**Revision:** 4.39 (16 December 2026 — Partner navigation acceptance corrected; Field Capture recovery test opens its disclosure explicitly; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20664,3 +20664,15 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Added a contract assertion for the conditional toggle.
 - Commits: `126eb79d9ed18fbecdd4d49106b6d707a5acebc5`, `df0ca16a404a96c81976ec6a251347b0304e05df`.
 - The next exact-head Browser Acceptance must continue through Buyer, Supplier, Funder, PM mobile checks, and the private-storage PUT/HEAD/GET checksum step.
+
+
+---
+
+## Rev4.39 — Field Capture offline recovery acceptance and progressive disclosure (16 December 2026)
+
+- Browser Acceptance on commit `126eb79` progressed through Buyer, Supplier, and Funder portal checks. The next failure was the interrupted-sync recovery assertion: the test located a local draft row inside the `Draft lokal` disclosure, but that section is intentionally closed by default.
+- The application correctly uses progressive disclosure; the test now explicitly opens the `Draft lokal` summary before asserting the interrupted draft, failed status, retry action, and cleanup.
+- Added a source-contract assertion that the browser harness opens the intended disclosure before inspecting its contents.
+- Commits: `656edb8e0d5182f45f183e0c5fde530878936768`, `ad67f1cea53728173a349f8310ca7559c51f72db`.
+- No change to offline draft sync behavior, idempotency, or storage. The acceptance harness now follows the actual UI disclosure interaction.
+- Exact-head Browser Acceptance and private object-storage round-trip remain pending.

@@ -123,6 +123,9 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(app).toContain("payloadValid:Array.isArray(supply.data?.participations)");
   expect(pm360).toContain("const safeSourceCount = (key:string, rows:Row[]) => sourceVerified(key) ? rows.length : '—'");
   expect(pm360).toContain("const taskCount=safeSourceCount('tasks',tasks)");
+  expect(pm360).toContain("const blockersVerified = Boolean(progressSummary?.blockers)");
+  expect(pm360).toContain("const blockedOverdueCount = blockersVerified");
+  expect(pm360).toContain("Blocker payload belum terverifikasi");
   expect(pm360).toContain("const documentCount=");
   expect(pm360).toContain("const evidenceVerifiedEmpty = evidenceSummary.every(x=>x.count===0)");
   expect(pm360).toContain("if(!s||s.loading||s.error||s.authorized===false) return 'unknown'");

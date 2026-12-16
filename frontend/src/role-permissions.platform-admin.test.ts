@@ -10,6 +10,18 @@ const platformAdmin = {
   projectPermissionsLoading: false,
 };
 
+describe("Manual Trial partner portal entry", () => {
+  it("allows the synthetic Buyer persona to open its own portal while server-side identity mapping loads", () => {
+    const buyer = { role: "buyer", manualTrialMode: true, buyerPortalEnabled: false };
+    expect(hasPageAccess("buyer", buyer)).toBe(true);
+  });
+
+  it("does not grant the Buyer portal to an unmapped production account", () => {
+    const buyer = { role: "buyer", manualTrialMode: false, buyerPortalEnabled: false };
+    expect(hasPageAccess("buyer", buyer)).toBe(false);
+  });
+});
+
 describe("Platform Admin cross-project workspace access", () => {
   it("can open the internal workspace without Project membership or assigned Project permissions", () => {
     for (const page of ["dashboard", "projects", "contracts", "operations", "finance", "compliance", "reports", "access", "project-detail", "project-edit", "project-configuration", "project-roles", "project-members", "field", "my-work", "p1-workflows", "pks-sites", "port-network", "maritime-operations"]) {

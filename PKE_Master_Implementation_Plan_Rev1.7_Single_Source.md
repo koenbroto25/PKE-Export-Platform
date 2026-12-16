@@ -20272,3 +20272,41 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 2. Continue visual route inventory for Admin, PM, Projects, Contracts, Finance, Compliance, Reporting, Partner Portals, notifications, and training.
 3. Apply `UXStepCard` to suitable ordered review/data-entry flows only after inspecting their validation, draft, evidence, audit, and maker-checker behavior.
 4. Add/verify mobile and keyboard acceptance for the revised icon shortcut cards and global Back/Home controls.
+
+
+---
+
+## Rev4.19 — Regulatory input simplification and dashboard shortcut polish (16 December 2026)
+
+### Implemented on main
+- Regulatory Core now separates four high-density data-entry actions into their own nested progressive-disclosure panels:
+  - Add regulatory source.
+  - Create rule / new rule version.
+  - Add document type.
+  - Add country document requirement.
+- Existing parent sections remain independently collapsible. Read/review lists remain separate from creation forms so users can inspect records without first opening a form.
+- Existing controlled field state, required/pattern/URL/date constraints, submit handlers, server permission checks, source-verification prerequisites, independent reviewer checks, and maker-checker restrictions were retained.
+- Admin/PM dashboard shortcut cards now show meaningful centered icons; redundant trailing arrow decoration is hidden. The mobile two-column layout remains in place.
+- Field Capture's primary capture form intentionally remains visible as the central task action; its server receipts and local drafts remain independently collapsible. Destructive local deletion remains explicit and confirmation-protected.
+
+### CI status
+- Exact-head Unit Tests run `49777366228` and Dependency Audit run `49777366004` were queued for commit `77e41f4d2b805becd939fd9f1635995b3cb00b80` at the time of this update.
+- Earlier run `49776236336` failed browser acceptance because the test collapsed the already-expanded MITRA navigation group before looking for Buyer Portal. The harness repair is in commit `136cd3592e281c10191044cda06e2519b8e0cc07`.
+- Run `49777089827` for Rev4.18 was still in progress during the last check; its browser acceptance result was not yet available.
+- Do not infer CI success from frontend build/typecheck in an earlier run. Exact-head browser acceptance and Neon object-storage checksum remain unconfirmed until the current run finishes.
+
+### Commits
+- `64b2982141a7feaecf5f760ccb2aa32beeb3b5c7` — separate Regulatory Core data-entry panels.
+- `77e41f4d2b805becd939fd9f1635995b3cb00b80` — remove redundant arrows from icon shortcuts.
+
+### Guardrails
+- UI-only changes. No API contract, permission mapping, role assignment, Project scope, RLS, Neon schema/migrations, Production business data, or deployment changes.
+- Repository remains on `main` only.
+- Continue auditing the remaining routes and use `UXStepCard` only where an ordered task genuinely benefits from numbered stages and all validation/audit semantics can be preserved.
+
+### Next UX work
+1. Confirm latest exact-head Unit Tests and Dependency Audit.
+2. Audit Back/Home behavior and keyboard/touch navigation across route families.
+3. Review Contracts, Finance, Compliance, partner portals, and report workspaces for nested review/input panels.
+4. Inspect the Regulatory assessment review flow for an ordered reviewer experience; do not change reviewer eligibility or decision semantics.
+5. Perform 390px mobile browser acceptance for icon dashboards and nested disclosures.

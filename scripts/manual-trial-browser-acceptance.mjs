@@ -347,9 +347,9 @@ try{
  await participantPage.reload();
  await participantPage.getByRole("heading",{name:"Field Capture"}).waitFor();
  const localDraftDisclosure=participantPage.locator(".ux-disclosure").filter({hasText:"Draft lokal"});
- if(!await localDraftDisclosure.evaluate(element=>element.open)) fail("Failed local draft disclosure did not auto-open");
  const recoveredDraft=participantPage.locator(".data-list-row").filter({hasText:"Interrupted sync recovery"}).first();
- await recoveredDraft.waitFor({state:"visible"});
+ await recoveredDraft.waitFor({state:"visible",timeout:15000});
+ if(!await localDraftDisclosure.evaluate(element=>element.open)) fail("Failed local draft disclosure did not auto-open");
  await recoveredDraft.getByText(/checkpoint · failed/).waitFor();
  await recoveredDraft.getByText(/Sync sebelumnya terputus/).waitFor();
  await recoveredDraft.getByRole("button",{name:"Retry sync"}).waitFor({state:"visible"});

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.48 — Admin Project Access terminology alignment
+# Master Implementation Plan Rev4.49 — Work-item event history scope contract
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.48 (16 December 2026 — Admin Project Access tab accurately scoped; exact-head CI pending)  
+**Revision:** 4.49 (16 December 2026 — Admin access label and task-history RLS contract tightened; exact-head CI pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20849,3 +20849,31 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Unit Tests and Dependency Audit Evidence are running for the two code commits above; update this section with exact-head results after completion.
 - No Vercel deployment. No Neon Production schema, migration, business data, Auth policy, or user account changes.
 - Real PM email OTP + hosted Preview/UAT remains pending owner test with an authorized invited mailbox.
+
+
+---
+
+## Rev4.49 — Work-item event history scope contract (16 December 2026)
+
+### Work-item model and authorization source audit
+- Confirmed the canonical task model already exists as `project_work_items` with append-only `project_work_item_events`; no duplicate task entity or new migration is required for the Admin Work Overview.
+- Existing Project Work Queue APIs support create, assign/reassign within the same Project, acknowledge, start, block, submit, resolve, close, reopen, escalate, comment, and cancel. The API validates active Project role/membership, assignee-role compatibility, permission gates, lifecycle transitions, and reasons for consequential actions.
+- The Admin People & Work Center remains read-only for cross-Project monitoring. Operational changes stay in the existing Project Work Queue.
+- Event-history reads are filtered by both `project_id` and `work_item_id`. The `project_work_item_events` SELECT RLS policy requires the matching parent work item to be visible through the canonical `project_work_items` policy. Event rows remain append-only: runtime UPDATE/DELETE privileges are revoked and RLS is forced.
+- Added a source-contract assertion pinning the route filter and parent-work-item RLS relationship. This is a regression contract, not a substitute for a live multi-user RLS integration test.
+- Commit: `58e11f940236cef0bea74cdeeeb8697628948130`.
+
+### UX correction retained
+- Admin Project Access tab uses **Keanggotaan & PM** and **Role Project · penunjukan PM**, not the misleading task-assignment wording.
+- Commits: `f676a516defb37275bd62fb23547fefe4de2d961`, `883a8d7be726d4cc7cec4a0c3406910814628b67`.
+
+### Work Assignment Center implementation boundary
+- Reuse `project_work_items` and `project_work_item_events`; do not create a parallel task table.
+- Do not add cross-Project transfer or expose a raw `project_id` edit. A transfer requires a dedicated transactional API and complete compatibility, membership, dependency, linked-record, evidence, workflow/approval, rollback, and audit-history validation.
+- Next safe implementation slice is to improve Admin/PM visibility and assignment workflows over existing canonical endpoints, while preserving the Project scope and role/assignee checks. Any endpoint or schema gap must be separately proven before proposing a migration.
+
+### Exact-head status and guardrails
+- Only branch: `main`.
+- Unit Tests and Dependency Audit for the terminology change and work-item event-history contract are pending exact-head verification.
+- No Vercel deployment. No Neon Production schema, migration, business data, Auth policy, or user account changes.
+- Hosted PM email OTP/UAT remains pending owner test with an authorized invited mailbox.

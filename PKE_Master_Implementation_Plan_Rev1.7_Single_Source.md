@@ -20199,3 +20199,41 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Regulatory Core progressive disclosure was added in `afcb506bd0437b1248569c647e9ed699926c00c9`; Field Capture disclosure markup repair is `12f5693b48468b2090949cb3ee1d86d1715810bc`; disclosure action styling is `8d5e59c863d0ef944caa61e7f5411b356b2b6bbc`.
 - New exact-head CI is required after these fixes. Verify frontend typecheck, production build, and full browser acceptance before claiming readiness.
 - All changes remain UI-only. No Production data, Neon schema, migrations, API, RLS, or permission policies were changed. No Vercel deployment.
+
+
+---
+
+## Rev4.17 — End-to-end visual UX audit continuation (16 December 2026)
+
+### Owner direction
+- Product interaction principle: **visual first, text only where decisions or data verification require it**. Initial dashboard/menu surfaces should prioritize centered icons and concise labels; dense records remain readable but are revealed progressively.
+- Every application display/page should provide consistent Back and Home navigation affordances. Browser history must be respected; Home returns to the role-appropriate dashboard, not a hard-coded unrestricted route.
+- Data-heavy workflows should follow: compact overview → selectable icon/card section rail → one focused form/review panel → evidence and audit history in separate expandable areas. For long checklists, use tap-open/accordion/step-card patterns; do not force all fields and evidence onto one initial screen.
+- Keep tables only where side-by-side comparison, sorting, filtering, or dense numeric reconciliation is genuinely useful.
+
+### Verified repository baseline and exact-head regression
+- Repository default branch remains `main`; branch search returned only `main` at the start of this revision.
+- Main baseline was `1c0895375935ac1bbbbec76722ebbdc99f44d028` (Rev4.16 documentation commit).
+- Exact-head Actions result for baseline: Dependency Audit run `49767832164` = success; Unit Tests run `49767832144` = failure.
+- Failure cause verified from job log: frontend typecheck reported `TS2304 Cannot find name 'UXDisclosure'` at `frontend/src/MaritimeOperationsWorkspace.tsx` lines 89 and 94. All prior backend tests and migration dry-run steps in that job passed; frontend build and browser acceptance were skipped after typecheck failed.
+- Fixed by importing `UXDisclosure` from `./UXFoundation` in `MaritimeOperationsWorkspace.tsx`; commit `8e6d9bf3ff8cec6f0fb3305faf041870ca446f37`.
+- Adopted progressive disclosure in `PortNetworkPage.tsx`: master editor, logistics scenario workbench, maritime source/identity registries, project evidence documents, port workflows, warehouse management, and route priorities are now grouped into tap-open panels while the main port/warehouse card selector remains visible. Commit `75ee58ef2d94d318c340fac85162c31f3b30eff0`.
+- Adopted progressive disclosure in `MaritimeOperationsWorkspace.tsx`: vessel master, voyage/nomination actions, buyer visibility, loading evidence/acceptance, AIS observations, voyages, nominations, port calls, and maritime audit timeline are grouped into tap-open panels. The Project Export Control Tower remains initially visible. Commit `28b225a737d03b24e847f7fd2245e59afbf2d5f3`.
+- The previous failed Unit Tests run must not be marked passed. A new exact-head Unit Tests and Dependency Audit run is required after the above commits. At time of this note, Dependency Audit for `28b225a...` was in progress and no exact-head Unit Tests run had yet been returned by the commit-run query.
+
+### Remaining audit/implementation backlog
+1. Recheck the latest exact-head CI and fix any type/JSX failures before proceeding.
+2. Run visual route inventory over every role and feature family: Admin, PM, projects, contracts, work queues, field capture, warehouse/port, maritime, finance, compliance, regulatory, reports, partner portals, notifications, training.
+3. Add shared icon-centered dashboard launcher cards and consolidate duplicated role/menu layouts without changing `visiblePageKeys`, page guards, project scope, or server permission checks.
+4. Standardize Back/Home header affordances across every route/display. Home must respect the active role and access guard; Back must use browser history with a safe fallback.
+5. Apply `UXStepCard` in forms where a sequential verification path is clearer than a full-length form; preserve native form validation, keyboard access, error summary, draft state, audit history, reviewer separation, evidence checksum, and maker-checker.
+6. Extend browser acceptance for keyboard/touch disclosure behavior, panel state, Back/Home navigation, Admin/PM role menu visibility, and 390px viewport.
+7. Keep the UX revision UI-only. No Neon schema/migration, Production data write, API contract, permission, RLS, or Vercel deployment is authorized by this revision.
+
+### Evidence links
+- Failing baseline Unit Tests: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49767832144
+- Passing baseline Dependency Audit: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49767832164
+- Import fix: https://github.com/koenbroto25/PKE-Export-Platform/commit/8e6d9bf3ff8cec6f0fb3305faf041870ca446f37
+- Port/warehouse disclosure: https://github.com/koenbroto25/PKE-Export-Platform/commit/75ee58ef2d94d318c340fac85162c31f3b30eff0
+- Maritime disclosure: https://github.com/koenbroto25/PKE-Export-Platform/commit/28b225a737d03b24e847f7fd2245e59afbf2d5f3
+

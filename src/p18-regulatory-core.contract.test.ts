@@ -87,4 +87,23 @@ describe("P18 regulatory core contracts",()=>{
   expect(ui).toContain('RAG dan chatbot tidak termasuk');
   expect(ui).not.toContain('Gemini chat');
  });
+ it("clears stale Project/role assessment state and ignores out-of-order Regulatory responses",()=>{
+  expect(ui).toContain("const refreshGeneration=useRef(0)");
+  expect(ui).toContain("const assessmentDetailGeneration=useRef(0)");
+  expect(ui).toContain("if(generation===refreshGeneration.current)setAssessments(r.assessments||[])");
+  expect(ui).toContain("if(generation===assessmentDetailGeneration.current)setAssessmentDetail(d)");
+  expect(ui).toContain("if(!canSourceView){setSources([]);setAuditEvents([]);}");
+  expect(ui).toContain("if(!canRuleView)setRules([])");
+  expect(ui).toContain("if(!canDocView){setDocTypes([]);setCountryReqs([]);}");
+  expect(ui).toContain("if(!projectId||!can(\"compliance.view\"))setAssessments([])");
+ });
+ it("keeps assessment decisions independent, reasoned, and progressively disclosed per rule result",()=>{
+  expect(ui).toContain("assessmentDetail?.assessment?.assessed_by===activeUser?.id");
+  expect(ui).toContain("reviewReason.trim().length<5");
+  expect(ui).toContain('![\"pending\",\"manual_review\"].includes(selectedResult.result_status)');
+  expect(ui).toContain("<UXDisclosure key={r.id}");
+  expect(ui).toContain("Maker tidak boleh menjadi reviewer.");
+  expect(ui).toContain("Alasan review (minimal 5 karakter)");
+ });
+
 });

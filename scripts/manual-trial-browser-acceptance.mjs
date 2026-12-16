@@ -58,7 +58,7 @@ async function assertMobileDashboard(page,label){
  await page.setViewportSize({width:390,height:844});
  const dashboard=page.locator(".role-dashboard");
  await dashboard.waitFor({state:"visible",timeout:20000});
- const shortcuts=page.locator(".ux-priority-grid > a, .ux-priority-grid > div");
+ const shortcuts=page.locator(".dashboard-icon-grid > .dashboard-icon-tile");
  const count=await shortcuts.count();
  if(count<3)fail(label+" mobile dashboard has fewer than three primary shortcuts");
  const bounds=await shortcuts.evaluateAll(elements=>elements.map(element=>{

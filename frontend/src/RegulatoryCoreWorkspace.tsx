@@ -48,6 +48,10 @@ export default function RegulatoryCoreWorkspace({projectId,activeUser,onNotice}:
     setSelectedAssessment("");
     setAssessmentDetail(null);
     setAssessmentDetailLoading(false);
+    if(!canSourceView){setSources([]);setAuditEvents([]);}
+    if(!canRuleView)setRules([]);
+    if(!canDocView){setDocTypes([]);setCountryReqs([]);}
+    if(!projectId||!can("compliance.view"))setAssessments([]);
     try{
       const jobs:Promise<any>[]=[];
       if(canSourceView){jobs.push(get<{sources?:AnyRecord[]}>("/regulatory-sources").then(r=>{if(generation===refreshGeneration.current)setSources(r.sources||[]);}));jobs.push(get<{events?:AnyRecord[]}>("/regulatory-audit-events").then(r=>{if(generation===refreshGeneration.current)setAuditEvents(r.events||[]);}));}

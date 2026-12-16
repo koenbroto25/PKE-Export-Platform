@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, BriefcaseBusiness, CalendarClock, CheckCircle2, CircleAlert, ClipboardList, RefreshCw, Search, ShieldCheck, Users, X } from "lucide-react";
+import { Activity, BriefcaseBusiness, CalendarClock, CircleAlert, ClipboardList, RefreshCw, Search, ShieldCheck, Users } from "lucide-react";
 import { get } from "./api";
 import "./AdminPeopleWorkCenter.css";
 

@@ -141,3 +141,13 @@ tbody tr:hover{background:#f6f9fa}
 .p17b-evidence>p{font-size:11px;line-height:1.45}
 @media(max-width:760px){.p17b-scenario-picker{grid-template-columns:1fr 1fr}.p17b-scenario-picker label{grid-column:1/-1}.p17b-scenario-picker select{grid-column:1/-1}.p17b-chain{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){.p17b-scenario-picker{grid-template-columns:1fr}.p17b-scenario-picker label,.p17b-scenario-picker select{grid-column:auto}.p17b-icon-action{width:100%}.p17b-node{min-height:132px;padding:10px 7px}.p17b-node__icon{width:42px;height:42px}}
+
+
+/* UX-05 — centered, explanatory P1 release-gate state */
+.p1-release-gate{min-height:52vh;display:grid;place-items:start center}
+.p1-release-gate__card{width:min(100%,820px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:clamp(24px,4vw,42px);border-radius:17px}
+.p1-release-gate__icon{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#fff4df;color:#946a22}
+.p1-release-gate__card .eyebrow{margin:5px 0 0}
+.p1-release-gate__card h2{margin:0;font-size:clamp(21px,2.4vw,28px)}
+.p1-release-gate__card p{max-width:650px;margin:0;color:#65798a;font-size:13px;line-height:1.6}
+.p1-release-gate__status{display:inline-flex;align-items:center;gap:7px;margin-top:5px;padding:8px 12px;border:1px solid #e9dfc8;border-radius:999px;background:#fffbf1;color:#806126;font-size:11px;font-weight:700}

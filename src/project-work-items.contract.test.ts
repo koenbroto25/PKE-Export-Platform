@@ -12,6 +12,8 @@ const ui = fs.readFileSync(path.join(root, "frontend/src/App.tsx"), "utf8");
 const roles = fs.readFileSync(path.join(root, "src/role-catalogue.ts"), "utf8");
 const schema = fs.readFileSync(path.join(root, "src/schema.ts"), "utf8");
 const runner = fs.readFileSync(path.join(root, "scripts/migrate.mjs"), "utf8");
+const demoRoutes = fs.readFileSync(path.join(root, "src/demo/routes.ts"), "utf8");
+const adminWorkCenter = fs.readFileSync(path.join(root, "frontend/src/AdminPeopleWorkCenter.tsx"), "utf8");
 
 describe("Project work item task engine contract", () => {
   it("creates Project-scoped work items and append-only events under forced RLS", () => {
@@ -166,6 +168,33 @@ describe("Project work item task engine contract", () => {
     expect(workPage).toContain('reason: taskReason');
     expect(workPage).toContain('comment: taskReason');
     expect(workPage).not.toContain('value={actionReason}');
+  });
+
+  it("keeps Manual Trial event history scoped to the matching parent work item and Project", () => {
+    const start = demoRoutes.indexOf('app.get("/api/v1/projects/:projectId/work-items/:id/events"');
+    const end = demoRoutes.indexOf('app.post("/api/v1/projects/:projectId/work-items"', start);
+    const demoEventRoute = demoRoutes.slice(start, end);
+    expect(demoEventRoute).toContain('find((w:any)=>w.id===workItemId&&w.project_id===projectId)');
+    expect(demoEventRoute).toContain('filter((e:any)=>e.work_item_id===workItemId&&e.project_id===projectId)');
+    expect(demoEventRoute).toContain('item.owner_role_code!==roleCode');
+    expect(demoEventRoute).toContain('return res.status(404)');
+  });
+
+  it("keeps Admin People & Work as a read-only overview and routes changes to the authorized Project queue", () => {
+    expect(adminWorkCenter).toContain("Work Overview");
+    expect(adminWorkCenter).toContain("halaman ini bersifat monitoring");
+    expect(adminWorkCenter).toContain("onOpenProject(String(item.project_id))");
+    expect(adminWorkCenter).not.toMatch(/\b(post|patch|put|delete)\s*\(/i);
+    expect(adminWorkCenter).not.toMatch(/Transfer lintas proyek.{0,80}(button|onClick)/i);
+  });
+
+  it("renders per-task reason inputs and exposes lifecycle actions behind state and permission gates", () => {
+    const workPage = ui.slice(ui.indexOf("function MyWorkPage("), ui.indexOf("function NotificationsPage("));
+    expect(workPage).toContain('rows.map(task => { const taskReason = actionReasons[task.id] || ""');
+    expect(workPage).toContain('value={taskReason} onChange={e => setActionReasons(previous => ({ ...previous, [task.id]: e.target.value }))}');
+    for (const action of ['"block"', '"reopen"', '"escalate"', '"comment"']) expect(workPage).toContain(action);
+    expect(workPage).toContain('task.status === "submitted" && canResolve');
+    expect(workPage).toContain('task.status === "resolved" && canResolve');
   });
 
 });

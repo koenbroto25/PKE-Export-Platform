@@ -2,8 +2,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AcceptanceApiPoolAdapter } from "./acceptance-api-pool-adapter";
 import { MockStorageAdapter } from "./mock-storage-adapter";
 
+// Set required env vars before importing the app module.
+// The stale src/index.js calls process.exit(1) when these are missing;
+// src/index.ts uses recordRuntimeStartupFailure (non-fatal) instead.
+// We import from the TypeScript source to get configureAcceptanceDependencies.
 process.env.VERCEL = process.env.VERCEL || "1";
-const { app, configureAcceptanceDependencies } = await import("../index.js");
+process.env.NODE_ENV = process.env.NODE_ENV || "test";
+process.env.DATABASE_URL = process.env.DATABASE_URL || "postgresql://test:test@localhost:5432/test";
+process.env.NEON_AUTH_BASE_URL = process.env.NEON_AUTH_BASE_URL || "https://test.neonauth.example.com";
+process.env.NEON_AUTH_JWKS_URL = process.env.NEON_AUTH_JWKS_URL || "https://test.neonauth.example.com/.well-known/jwks.json";
+const { app, configureAcceptanceDependencies } = await import("../index.ts");
 
 describe("real API acceptance dependency injection smoke", () => {
   let server: ReturnType<typeof app.listen> | undefined;

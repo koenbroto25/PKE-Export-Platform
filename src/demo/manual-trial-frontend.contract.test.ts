@@ -225,6 +225,7 @@ describe("Manual Trial frontend isolation contract",()=>{
   it("keeps workspace Back inside the app and makes navigation keyboard/touch accessible",()=>{
     const app=source("frontend/src/App.tsx");
     const css=source("frontend/src/styles.css");
+    const workCss=source("frontend/src/work-oriented-ux.css");
     const browser=source("scripts/manual-trial-browser-acceptance.mjs");
     expect(app).toContain('if (typeof window.history.state?.idx === "number" && window.history.state.idx > 0) navigate(-1); else navigate("/");');
     expect(app).toContain('aria-label="Kembali ke halaman sebelumnya"');
@@ -232,6 +233,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(app).toContain('aria-label="Kembali ke beranda dashboard"');
     expect(css).toContain(".workspace-nav-button{width:40px;height:40px;min-width:40px");
     expect(css).toContain(".workspace-nav-button,.mobile-menu{width:44px;height:44px;min-width:44px}");
+    expect(workCss).toContain("@media(max-width:650px){.workspace-nav-button{width:44px;height:44px;min-width:44px;min-height:44px}");
     expect(css).toContain("button:focus-visible,a:focus-visible,summary:focus-visible");
     expect(css).toContain(".nav-group-toggle{min-height:44px}");
     expect(css).toContain(".nav-link{min-height:44px}");

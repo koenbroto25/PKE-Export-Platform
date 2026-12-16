@@ -19839,3 +19839,57 @@ A deeper repository-tree/source inspection after Rev3.96 found existing PM-orien
 - Remaining product scope: Work Assignment Center and cross-project Work Item Transfer are not implemented by this slice. They require endpoint/schema, permission, linked-record, workflow, approval, and audit-history review before exposing transfer actions.
 - External Claude review was not run; no Claude approval is implied. The connected environment did not expose a Claude review tool.
 
+
+
+## Rev4.03 — Admin People & Work UX audit follow-up (16 December 2026)
+
+### Current-main verification
+- Repository branch search returned only `main`; the latest repository commit inspected was `f8129c0ab412baea406014905c789dafa1b8123d` (documentation acceptance record).
+- The Admin UX implementation commit `8d43795f62fd20bfe696caafac6a05a534636a1f` has exact-commit Unit Tests #5566 and Dependency Audit #3908 both completed successfully.
+- Unit Tests #5566 includes frontend typecheck/build and loopback Manual Trial browser acceptance. This is CI evidence for the UX slice, not proof of real PM Auth/OTP UAT or production deployment.
+- No Neon Production mutation, migration, user provisioning, or Vercel deployment was performed in this audit.
+
+### Additional source-level UX findings
+1. The current People & Access tabs are a meaningful improvement over the former long form, but the tab subtitle “Membership & penugasan” overpromises: the current view manages project membership/roles and PM appointment, not operational task assignments. Until Work Assignment Center exists, rename the concept in the UI to “Keanggotaan & PM” or equivalent.
+2. The people directory is still primarily an account table. It does not yet provide a single person detail/workspace that shows all project memberships, project roles, PM appointments, task ownership, and recent access/activity history together.
+3. PM appointment appears in more than one operational context (global appointment in Project Portfolio and project-specific PM appointment in People & Access). The distinction is valid in the domain model but should be explained through a guided sequence and clear scope labels, not duplicated-looking controls.
+4. “Role & permission” is a technical catalogue view. Keep it under advanced/system administration and do not make it the default path for routine onboarding.
+5. Routine account creation now has only identity essentials and an optional internal note. Keep mandatory rationale for consequential governance actions (global account disable, PM appointment suspension/revocation, role/access revocation, and work transfer), but use concise contextual labels such as “Catatan perubahan” and explain why the action needs confirmation.
+6. The account-creation completion state exposes a temporary password once. Keep the one-time display, never persist/log it, and ensure the UI explicitly guides a safe handoff and first-login OTP; do not imply an invitation email was sent when it was not.
+7. The Admin dashboard is simpler and source-qualified, but should prioritize action queues and clear next actions over charts. Keep unknown/unverified states explicit; do not turn missing source data into zero.
+
+### Target information architecture
+- **People**: directory, add user, user profile, account status, onboarding status.
+- **Project Access**: project membership, project-scoped roles, PM ownership/appointment, access expiry and revocation.
+- **Work**: cross-project assignment inbox, work item detail, workload by person/project, reassignment, collaboration, due dates and priority.
+- **Governance**: audit/activity history and high-risk access changes.
+- **Role Catalogue**: advanced system configuration, not a routine operational destination.
+
+A person profile should be the central navigation point: one global identity with a consolidated view of all project memberships and roles. Work items remain separate records and must not be inferred from a user's role.
+
+### Work Assignment Center — required implementation gates
+- Inspect existing work-item/task tables, API routes, status transitions, comments/attachments, approval references, and audit/event records before designing new schema. Reuse existing records; do not create duplicate task entities.
+- Establish a single canonical cross-project work-item query with server-side Platform Admin scope and PM project scope. Enforce authorization in API and RLS; UI filtering is not an authorization boundary.
+- Support assignment/reassignment, collaborator management, priority, due date, status, and workload views only where existing business rules and permissions support them.
+- Cross-project transfer must be a dedicated validated operation, not a direct `project_id` edit. Validate destination membership/permission, task type compatibility, linked records, attachments, dependencies, workflow and approval state; preserve immutable source/destination audit history and actor/time/reason.
+- If any linked record cannot safely move, block transfer and offer a controlled alternative (for example, create a linked follow-up item in the destination while preserving the source record).
+- Do not show a Transfer action until API, authorization, RLS, transactionality, audit history, and lifecycle tests are complete.
+- No new migration or Production write unless source/schema inspection proves it is necessary and the required owner approval is obtained.
+
+### Acceptance checklist
+- A single global user can be found and opened from People Directory.
+- Profile shows every project membership and role without leaking projects outside the viewer's scope.
+- Adding a second project membership does not create a second identity or change existing memberships.
+- Removing one membership does not revoke another project membership or disable the global Auth identity.
+- Admin can see and manage all authorized work; PM can see/manage only work in appointed/authorized projects.
+- Reassignment, collaborator changes, due dates and priorities create actor/time audit events.
+- Transfer tests cover allowed and blocked conditions, linked-record preservation, rollback on partial failure, and source/destination visibility.
+- Responsive desktop/tablet/mobile layout, keyboard navigation, focus states, empty/loading/error states, and concise Indonesian labels pass browser acceptance.
+- Exact-head CI passes before claiming completion. Real PM email OTP/login remains a separate UAT gate.
+
+### Execution disposition
+- Current People & Access + Admin Control Center UX slice: **IMPLEMENTED / CI PASS**.
+- Real PM Auth + email OTP UAT: **PENDING OWNER TEST**.
+- Person 360 profile and Work Assignment Center: **NOT IMPLEMENTED**.
+- Safe cross-project Work Item Transfer: **NOT IMPLEMENTED / DESIGN GATES REQUIRED**.
+- Claude external review: **NOT RUN**; no Claude review or endorsement is claimed.

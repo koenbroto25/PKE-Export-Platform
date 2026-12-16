@@ -2923,7 +2923,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
     <PageTitle eyebrow="ADMINISTRASI PENGGUNA" title="Pengguna & akses" subtitle="Kelola akun sekali, lalu atur peran dan keanggotaan secara terpisah pada setiap proyek." actions={<ActionButton variant="secondary" onClick={() => { roles.refresh(); roleTemplates.refresh(); permissionCatalogue.refresh(); users.refresh(); projects.refresh(); projectDetail.refresh(); provisioning.refresh(); }}><RefreshCw size={16} /> Segarkan</ActionButton>} />
     {canPlatformAdmin && <nav className="access-workspace-tabs" aria-label="Pengelolaan pengguna dan akses">
       <button type="button" className={accessSection === 'people' ? 'is-active' : ''} onClick={() => setAccessSection('people')}><Users size={16}/> Pengguna <span>Akun & onboarding</span></button>
-      <button type="button" className={accessSection === 'projects' ? 'is-active' : ''} onClick={() => setAccessSection('projects')}><BriefcaseBusiness size={16}/> Akses proyek <span>Membership & penugasan</span></button>
+      <button type="button" className={accessSection === 'projects' ? 'is-active' : ''} onClick={() => setAccessSection('projects')}><BriefcaseBusiness size={16}/> Keanggotaan & PM <span>Role Project · penunjukan PM</span></button>
       <button type="button" className={accessSection === 'catalog' ? 'is-active' : ''} onClick={() => setAccessSection('catalog')}><ShieldCheck size={16}/> Role & permission <span>Katalog sistem</span></button>
     </nav>}
 

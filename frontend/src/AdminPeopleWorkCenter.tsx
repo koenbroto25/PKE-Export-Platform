@@ -93,7 +93,7 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
     return <div className="pke-pw-shell"><section className="pke-pw-panel"><ShieldCheck/><h2>Akses Platform Admin diperlukan</h2><p>People & Work Center hanya tersedia bagi Platform Admin.</p></section></div>;
   }
 
-  return <main className="pke-pw-shell">
+  return <div className="pke-pw-shell">
     <header className="pke-pw-heading">
       <div><span className="pke-pw-eyebrow">ADMINISTRATION / CONTROL CENTER</span><h1>People & Work</h1><p>Satu pusat untuk melihat identitas, cakupan proyek, penugasan PM, dan pekerjaan lintas proyek.</p></div>
       <button className="pke-pw-refresh" onClick={refresh} disabled={loading}><RefreshCw size={16}/> Segarkan</button>

@@ -141,25 +141,25 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
             <div><small>Bergabung</small><strong>{dateLabel(profile.user.created_at)}</strong></div>
             <div><small>PM appointment</small><strong>{(profile.pmAppointments || []).filter(row => row.status === "active").length ? "Aktif" : "Tidak aktif"}</strong></div>
           </div>
-          <div className="pke-pw-subsection"><h3><BriefcaseBusiness size={15}/> Keanggotaan proyek ({profile.memberships?.length || 0})</h3>
+          <details className="pke-pw-subsection"><summary><h3><BriefcaseBusiness size={15}/> Keanggotaan proyek ({profile.memberships?.length || 0})</h3></summary>
             {(profile.memberships || []).map(member => {
               const active = member.is_active === true && !member.deactivated_at && (!member.expires_at || new Date(member.expires_at).getTime() > Date.now());
               const roles = active ? (member.role_assignments || []).filter((role: Row) => role.isActive === true && !role.revokedAt && (!role.expiresAt || new Date(role.expiresAt).getTime() > Date.now())).map((role: Row) => role.roleName || role.roleCode) : [];
               return <div className="pke-pw-membership" key={member.membership_id}><div><strong>{member.project_name}</strong><small>{roles.length ? roles.join(" · ") : "Tidak ada role aktif"}</small></div><span className={"pke-pw-pill " + (active ? "is-active" : "is-inactive")}>{active ? "Aktif" : "Tidak aktif"}</span></div>;
             })}
             {!profile.memberships?.length && <div className="pke-pw-empty">Belum ada membership proyek.</div>}
-          </div>
-          <div className="pke-pw-subsection"><h3><ShieldCheck size={15}/> PM governance ({profile.pmAppointments?.length || 0})</h3>
+          </details>
+          <details className="pke-pw-subsection"><summary><h3><ShieldCheck size={15}/> PM governance ({profile.pmAppointments?.length || 0})</h3></summary>
             {(profile.pmAppointments || []).map(row => <div className="pke-pw-membership" key={row.id}><div><strong>Global PM appointment</strong><small>{dateLabel(row.appointed_at)}{row.status_reason ? " · " + row.status_reason : ""}</small></div><span className={"pke-pw-pill " + (row.status === "active" ? "is-active" : "is-inactive")}>{statusLabel(row.status)}</span></div>)}
             {(profile.ownedProjects || []).map(row => <div className="pke-pw-membership" key={row.project_id}><div><strong>{row.project_name}</strong><small>PM project owner sejak {dateLabel(row.assigned_at)}</small></div><span className="pke-pw-pill is-active">Project owner</span></div>)}
             {!profile.pmAppointments?.length && !profile.ownedProjects?.length && <div className="pke-pw-empty">Tidak ada riwayat PM yang tercatat.</div>}
             {(profile.pmAppointmentEvents || []).map(row => <div className="pke-pw-membership" key={"appointment-" + row.id}><div><strong>{statusLabel(row.event_code)} · Global PM</strong><small>{dateLabel(row.created_at)} · {row.actor_name || "Admin"} · {row.reason}</small></div><span className="pke-pw-pill">Riwayat</span></div>)}
             {(profile.ownershipEvents || []).map(row => <div className="pke-pw-membership" key={"ownership-" + row.id}><div><strong>{row.project_name} · Perubahan PM</strong><small>{dateLabel(row.created_at)} · {row.actor_name || "Admin"} · {row.reason}</small></div><span className="pke-pw-pill">Handover</span></div>)}
-          </div>
-          <div className="pke-pw-subsection"><h3><Activity size={15}/> Pekerjaan yang ditugaskan ({profile.assignedWorkItems?.length || 0})</h3>
+          </details>
+          <details className="pke-pw-subsection"><summary><h3><Activity size={15}/> Pekerjaan yang ditugaskan ({profile.assignedWorkItems?.length || 0})</h3></summary>
             {(profile.assignedWorkItems || []).slice(0,8).map(item => <div className="pke-pw-membership" key={item.id}><div><strong>{item.title}</strong><small>{item.project_name} · {statusLabel(item.status)} · {item.priority}</small></div><span className={"pke-pw-pill " + (item.is_overdue ? "is-inactive" : "is-active")}>{item.is_overdue ? "Terlambat" : "Tercatat"}</span></div>)}
             {!profile.assignedWorkItems?.length && <div className="pke-pw-empty">Tidak ada tugas yang ditugaskan langsung kepada pengguna ini.</div>}
-          </div>
+          </details>
         </> : <div className="pke-pw-empty pke-pw-profile-empty"><Users size={24}/><strong>Pilih pengguna</strong><span>Detail identitas, keanggotaan, PM governance, dan tugas akan tampil di sini.</span></div>}
       </div>
     </section>}

@@ -309,6 +309,10 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain("const temporaryPassword = makeTemporaryPassword()");
     expect(block).toContain("linkedUser");
     expect(block).toContain("neon_auth_user_id");
+    expect(block).toContain("persistentAuthUatUiEnabled");
+    expect(block).toContain("post('/admin/provisioning/reconcile', {})");
+    expect(block).toContain("for (let attempt = 0; attempt < 20; attempt += 1)");
+    expect(block).toContain("Activate PKE only after the signed webhook has linked the provider identity.");
     expect(block).not.toContain("/password-reset");
     expect(block).toContain("setInviteSentEmail(email)");
     expect(block).toContain("setIssuedCredential({ email, password: temporaryPassword })");

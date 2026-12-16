@@ -40,14 +40,14 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
     </UXPanel>
     <div className="admin-overview-grid">
       <UXPanel title="Perlu tindakan" subtitle="Pekerjaan terlambat, terhambat, atau belum memiliki penanggung jawab.">
-        {!taskKnown ? <UXStateBadge state="unknown" label="Data pekerjaan belum dapat diverifikasi"/> : exceptions.length === 0 ? <UXEmpty title="Tidak ada pengecualian" description="Tidak ditemukan pekerjaan yang memerlukan perhatian pada data yang dimuat."/> : <div className="ux-exception-list">{uniqueExceptions.slice(0, 7).map(t => {
+        {!taskKnown ? <UXStateBadge state="unknown" label="Data pekerjaan belum dapat diverifikasi"/> : uniqueExceptions.length === 0 ? <UXEmpty title="Tidak ada pengecualian" description="Tidak ditemukan pekerjaan yang memerlukan perhatian pada data yang dimuat."/> : <div className="ux-exception-list">{uniqueExceptions.slice(0, 7).map(t => {
           const reasons = [t.is_overdue === true ? 'Terlambat' : null, t.status === 'blocked' ? 'Terhambat' : null, !t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status) ? 'Belum ada PIC' : null].filter(Boolean);
           return <div className={'ux-exception ' + (t.is_overdue === true || t.status === 'blocked' ? 'ux-exception-critical' : '')} key={t.id || t.title}>
             <div className="ux-exception-copy"><strong>{t.title || 'Pekerjaan tanpa judul'}</strong><span>{reasons.join(' · ')} · {t.project_name || 'Proyek tidak diketahui'}</span><small>{t.assignee_name || 'Belum ada penanggung jawab'}{t.due_at ? ' · Tenggat ' + t.due_at : ''}</small></div>
             {canOpen('my-work') ? <Link className="ux-action-link" to="/my-work">Tinjau →</Link> : <span className="ux-stage-meta">Akses tidak tersedia</span>}
           </div>;
         })}</div>}
-        {exceptions.length > 7 && <p className="muted">Menampilkan 7 dari {exceptions.length}. Buka daftar pekerjaan untuk melihat semuanya.</p>}
+        {uniqueExceptions.length > 7 && <p className="muted">Menampilkan 7 dari {uniqueExceptions.length}. Buka daftar pekerjaan untuk melihat semuanya.</p>}
       </UXPanel>
       <UXPanel title="Komposisi proyek" subtitle="Jumlah proyek berdasarkan status dari sumber data.">
         {!statusKnown ? <UXStateBadge state="unknown" label="Status proyek belum lengkap"/> : projectRows.length === 0 ? <UXEmpty title="Belum ada proyek" description="Belum ada proyek pada cakupan Admin."/> : <div className="ux-dashboard-chart">

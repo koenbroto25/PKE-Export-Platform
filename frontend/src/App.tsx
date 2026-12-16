@@ -1632,7 +1632,7 @@ function FinancePage({ projectId, activeUser, onNotice }: { projectId: string; a
     <FinanceReadinessPanel
       projectId={projectId}
       canCreateFinance={canCreateFinance}
-      canUpdateFinance={canManageGlobalReference || projectPermissions.includes('finance.update')}
+      canUpdateFinance={projectPermissions.includes('finance.update')}
       activeUser={activeUser}
       onNotice={onNotice}
     />

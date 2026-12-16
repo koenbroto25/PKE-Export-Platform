@@ -82,7 +82,7 @@ describe("PKE warehouse receipt API follows Production evidence guards", () => {
   });
   it("renders Project-scoped Warehouse receipt and inventory evidence instead of permanent placeholder metrics", () => {
     const start = app.indexOf("function WarehouseWorkspacePage(");
-    const end = app.indexOf("\\nfunction FunderWorkspacePage(", start);
+    const end = app.indexOf("\nfunction FunderWorkspacePage(", start);
     const page = app.slice(start, end);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(page).toContain("get(`/warehouse-receipts?projectId=${encodeURIComponent(projectId)}`)");

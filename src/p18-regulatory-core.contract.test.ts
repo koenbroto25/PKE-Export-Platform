@@ -96,6 +96,8 @@ describe("P18 regulatory core contracts",()=>{
   expect(ui).toContain("if(!canRuleView)setRules([])");
   expect(ui).toContain("if(!canDocView){setDocTypes([]);setCountryReqs([]);}");
   expect(ui).toContain("if(!projectId||!can(\"compliance.view\"))setAssessments([])");
+  expect(ui).toContain("const canAssessmentView=can(\"compliance.view\");");
+  expect(ui).toContain("canDocView,canAssessmentView");
  });
  it("keeps assessment decisions independent, reasoned, and progressively disclosed per rule result",()=>{
   expect(ui).toContain("assessmentDetail?.assessment?.assessed_by===activeUser?.id");

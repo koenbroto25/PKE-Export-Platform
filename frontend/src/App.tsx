@@ -5,7 +5,7 @@ import {
   BookOpen, CalendarClock, Check, CheckCircle2, ChevronDown, CircleAlert, CircleDollarSign,
   ClipboardCheck, Clock3, Edit, FileCheck2, FileText, Flag, Gauge, Globe2, LayoutDashboard,
   LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Ship, Truck,
-  Users, Wallet, X, Building2, MapPin, PackageCheck, TrendingUp, Workflow,
+  Users, Wallet, X, Building2, MapPin, PackageCheck, TrendingUp, Workflow, Home,
 } from 'lucide-react';
 import { authClient, getBearerToken, manualTrialRequested, manualTrialBlocked } from './auth-client';
 import { api, get, patch, post, postPublic } from './api';
@@ -255,6 +255,10 @@ function App() {
         <header className="topbar">
           <div className="topbar-left">
             <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Buka menu"><Menu size={20} /></button>
+            <div className="workspace-nav-controls" aria-label="Navigasi halaman">
+              <button type="button" className="workspace-nav-button" onClick={() => navigate(-1)} aria-label="Kembali ke halaman sebelumnya" title="Kembali"><ArrowLeft size={17}/></button>
+              <button type="button" className="workspace-nav-button" onClick={() => navigate('/')} aria-label="Kembali ke beranda dashboard" title="Beranda"><Home size={17}/></button>
+            </div>
             <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{navItems.find(item => item.to === location.pathname)?.label || 'PKE Platform'}</strong></div>
           </div>
           <div className="topbar-actions">

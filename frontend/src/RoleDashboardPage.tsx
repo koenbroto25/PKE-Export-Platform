@@ -34,7 +34,7 @@ type DashboardData = {
 type LoadState = { data: DashboardData; loading: boolean; errors: string[] };
 
 const ROLE_LINK_PAGE_KEYS: Record<string,string> = {
-  '/projects':'projects','/access':'access','/my-work':'my-work','/contracts':'contracts','/operations':'operations',
+  '/projects':'projects','/people-work':'access','/access':'access','/my-work':'my-work','/contracts':'contracts','/operations':'operations',
   '/port-network':'port-network','/maritime-operations':'maritime-operations','/pks-sites':'pks-sites','/warehouse':'warehouse',
   '/compliance':'compliance','/finance':'finance','/reports':'reports','/cash-advances':'cash-advances',
   '/buyer':'buyer','/supplier':'supplier','/field':'field','/p1-workflows':'p1-workflows',

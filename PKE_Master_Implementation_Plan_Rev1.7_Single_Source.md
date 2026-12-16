@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.30 — Warehouse evidence workspace and Admin/PM mobile acceptance
+# Master Implementation Plan Rev4.31 — Finance maker-checker authority and simulation boundary
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.30 (16 December 2026 — Warehouse evidence view and PM mobile acceptance added; exact-head regression pending)  
+**Revision:** 4.31 (16 December 2026 — Finance checker authority corrected and Manual Trial Finance explicitly unavailable; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20572,3 +20572,15 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Latest code changes: `008ac38f92e35627ade9a139951e1c5a257dedbf` and `e9561f5a39e5fb9faa62bfd8810e4b327d151a0c`; Unit Tests and Dependency Audit are still running for successive commits at the time of this revision.
 - Do not mark Buyer Browser Acceptance or private object-storage round-trip as PASS until explicit successful job output exists.
 - No Vercel deployment. No Neon Production schema, migration, or data changes.
+
+
+---
+
+## Rev4.31 — Finance maker-checker authority and Manual Trial boundary (16 December 2026)
+
+- Additional Finance source audit found that the UI passed `canManageGlobalReference` (Platform Admin FX-reference authority) into `FinanceReadinessPanel` as `canUpdateFinance`. The API correctly requires Project `finance.update` for cost-obligation review and independent maker-checker.
+- Corrected the UI so only Project `finance.update` can expose the cost-obligation review action. Platform Admin's separate global FX-rate reference capability does not confer Project Finance checker authority.
+- Manual Trial does not implement the Finance APIs. The Finance page now avoids calling unsupported Finance endpoints in Manual Trial and presents an explicit unavailable-state explanation instead of false zeroes, red API errors, or nonfunctional write controls.
+- Added Finance permission regression assertions.
+- Commits: `c415741aa410f4aa0272474aec080da4b1f9be6d`, `5aecdb50a3599264412f6c0e3f6a531031b66b5b`, `8ccf50a5f1b18248d2e3fc66eeb6eca893a838d6`, `413a3e78ff7503c5d4f918a9b10b33d41297a1be`.
+- Finance production API permissions, maker-checker logic, and database schema are unchanged; this is a frontend authority correction only.

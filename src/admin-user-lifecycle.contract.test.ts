@@ -10,6 +10,7 @@ const BACKEND_AUTH = readFileSync(join(__dirname, "./auth.ts"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_134 = readFileSync(join(__dirname, "../migrations/134_fix_first_admin_bootstrap_audit_actor.sql"), "utf8");
 const PM_APPOINTMENT_ROLE_GUARD_133 = readFileSync(join(__dirname, "../migrations/133_pm_appointment_role_guard.sql"), "utf8");
 const PM_APPOINTMENT_ROLE_GUARD_133_SHA256 = "e80fd4b1f76b7bdaf190166c807e72122986108d9d968d535bf0988cd80653a2";
+const GLOBAL_PM_APPOINTMENT_144 = readFileSync(join(__dirname, "../migrations/144_global_user_registry_pm_appointment.sql"), "utf8");
 const PM_CANDIDATE_REGISTRY_132 = readFileSync(join(__dirname, "../migrations/132_pm_candidate_registry.sql"), "utf8");
 const PM_CANDIDATE_REGISTRY_132_SHA256 = "556f83b211df62e93f14bdc7b0ee3a6bd87bb4e72612114c1c9894d71528cabf";
 const PM_CANDIDATE_PROVISION_143 = readFileSync(join(__dirname, "../migrations/143_pm_candidate_provisioning.sql"), "utf8");
@@ -345,7 +346,7 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(PM_APPOINTMENT_ROLE_GUARD_133).not.toMatch(/CREATE TABLE|DROP TABLE|TRUNCATE/i);
   });
 
-  it("integrates the Production PM Candidate Registry through Admin-only API and governance UI", () => {
+  it("integrates the Global User Registry with Admin-only PM appointment governance", () => {
     const route = routeBlock('app.get("/api/v1/admin/pm-candidates"', 1800);
     expect(route).toContain("requireAuth, requireAdmin");
     expect(route).toContain("pke_admin_list_pm_candidates");
@@ -359,7 +360,8 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(appointmentRoute.indexOf("FOR UPDATE")).toBeLessThan(appointmentRoute.indexOf("pke_admin_appoint_pm"));
     expect(APP).toContain("get('/admin/pm-candidates')");
     expect(APP).toContain("candidate_state==='ready_for_appointment'");
-    expect(APP).toContain("Tambah Calon PM");
+    expect(APP).not.toContain("Tambah Calon PM");
+    expect(APP).toContain("Semua pengguna aktif dan terhubung dapat dipertimbangkan untuk Global PM Appointment");
     expect(APP).toContain("/admin/users/provision");
     expect(APP).toContain("manualTrialRequested?(users.data?.users||[])");
     const migration = PM_CANDIDATE_REGISTRY_132;
@@ -373,6 +375,23 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(migration).not.toMatch(/CREATE TABLE/i);
   });
 
+
+
+  it("decouples global PM appointment eligibility from global user role while preserving active/Auth-linked checks", () => {
+    expect(GLOBAL_PM_APPOINTMENT_144).toContain("CREATE OR REPLACE FUNCTION public.pke_admin_appoint_pm");
+    expect(GLOBAL_PM_APPOINTMENT_144).toContain("SECURITY DEFINER");
+    expect(GLOBAL_PM_APPOINTMENT_144).toContain("SET search_path TO 'pg_catalog', 'public'");
+    expect(GLOBAL_PM_APPOINTMENT_144).toContain("v_user.is_active IS DISTINCT FROM true");
+    expect(GLOBAL_PM_APPOINTMENT_144).toContain("v_user.neon_auth_user_id IS NULL");
+    expect(GLOBAL_PM_APPOINTMENT_144).not.toContain("v_user.role");
+    expect(GLOBAL_PM_APPOINTMENT_144).toContain("FOR UPDATE");
+    expect(GLOBAL_PM_APPOINTMENT_144).toContain("has_function_privilege('public'");
+    expect(GLOBAL_PM_APPOINTMENT_144).not.toMatch(/CREATE TABLE|DROP TABLE|TRUNCATE/i);
+    const appointmentRoute = routeBlock('app.post("/api/v1/admin/pm-appointments"', 2200);
+    expect(appointmentRoute).not.toContain("eligible.role");
+    expect(appointmentRoute).toContain("eligible.is_active!==true");
+    expect(appointmentRoute).toContain("eligible.neon_auth_user_id");
+  });
 
   it("provisions PM candidates with the PM role instead of the generic viewer role", () => {
     expect(crypto.createHash("sha256").update(PM_CANDIDATE_PROVISION_143).digest("hex")).toBe(PM_CANDIDATE_PROVISION_143_SHA256);

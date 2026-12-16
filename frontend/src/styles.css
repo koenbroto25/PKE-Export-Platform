@@ -201,3 +201,17 @@
 .nav-group-toggle svg{transition:transform .18s ease;opacity:.75}
 .nav-group-toggle svg.is-collapsed{transform:rotate(-90deg)}
 @media(prefers-reduced-motion:reduce){.nav-group-toggle svg{transition:none}}
+
+/* Compliance requirement cards: compact summary first, evidence/actions on demand */
+.document-requirement-row{display:block;min-width:0}
+.document-requirement-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;cursor:pointer;list-style:none}
+.document-requirement-summary::-webkit-details-marker{display:none}
+.document-requirement-summary:after{content:"+";grid-column:2;grid-row:1;font-size:18px;color:var(--muted);justify-self:end}
+.document-requirement-row[open]>.document-requirement-summary:after{content:"−"}
+.document-requirement-summary-title{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.document-requirement-summary-title>span{font-size:13px;font-weight:650}
+.document-requirement-summary-meta{grid-column:1;font-size:11px;color:var(--muted)}
+.document-requirement-summary>.status-pill{grid-column:2;grid-row:2;justify-self:end}
+.document-requirement-detail{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-top:10px;margin-top:10px;border-top:1px solid var(--line)}
+.document-requirement-summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+@media(max-width:640px){.document-requirement-detail{flex-direction:column}.document-requirement-actions,.document-status-select{width:100%;flex-wrap:wrap}.document-status-select select{flex:1;min-width:0}}

@@ -19998,3 +19998,23 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Confirm frontend TypeScript check and production build; browser acceptance remains authoritative for role-specific navigation and responsive layouts.
 - Vercel deployment is attempted only after CI succeeds, using the existing linked pke-export-platform project and the main commit. Deployment target is staging/preview for manual review, not Production promotion.
 - No Neon Production migration or write is part of this UX pass.
+
+
+## Rev4.08 — Visual-first, simplicity-led dashboard home (16 December 2026)
+
+### Product principle
+- **App makes anything simpler.** The first screen must reduce perceived complexity, not expose the full operational system at once.
+- Dashboard is a visual home and navigation launcher. Detailed workflows remain available after the user deliberately opens a section.
+- Use concise Indonesian labels, recognizable icons, generous whitespace, restrained color, and consistent visual hierarchy.
+
+### Implemented on main
+- Replaced the dense first-screen entry with an icon-led shortcut grid, filtered through existing page permissions: Project, Panduan, Role & Akses, People, Tugas & Workflow, Operasional, Dokumen, Keuangan, and Laporan where permitted.
+- Added a lightweight visual overview with role-appropriate KPI shortcuts, work-status distribution, Admin project-status distribution, and PM portfolio progress bars.
+- Progress bars are rendered only from verified accepted-quantity summaries. Unknown, unavailable, partial, and empty data are not converted into zero or fabricated percentages.
+- Moved the existing detailed role, Admin, PM, operational-readiness, and task panels behind a deliberate “Detail dashboard” disclosure. Existing routes, APIs, permission gates, RLS, task lifecycle, and transaction behavior are unchanged.
+- Added responsive icon tiles, compact KPI cards, visual status bars, mobile layout, keyboard focus compatibility, and reduced-motion support.
+
+### Validation and safety boundaries
+- Run frontend typecheck, production build, full Unit Tests, and Dependency Audit Evidence against the exact main commit.
+- Browser acceptance remains required for Admin, PM, Project Admin, and at least one operational role at desktop and mobile widths.
+- No Neon migration, production data write, or Vercel deployment is included in this UX-only change.

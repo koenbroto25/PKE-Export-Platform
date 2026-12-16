@@ -1,6 +1,6 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.13 — application-wide progressive disclosure and card-based data entry
+# Master Implementation Plan Rev4.14 — icon-centered PM lifecycle and progressive disclosure UX
 
 
 
@@ -20147,3 +20147,31 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - For long records, use card-per-record and accordion/slider navigation; retain sortable/filterable tables where comparing many rows is more efficient.
 - Add browser acceptance for the progressive disclosure states, keyboard access, 390px mobile viewport, and role-specific navigation visibility.
 - No Neon migration, Production data write, API permission change, RLS change, or Vercel deployment is authorized by this UX revision.
+
+
+---
+
+## Rev4.14 — UX-06 implementation increment (16 December 2026)
+
+### Additional changes on main
+- PM Project 360 lifecycle/dependency stage cards now use centered Lucide icons, concise labels, explicit source state, and a responsive 2-column mobile layout. This makes the eleven lifecycle areas easier to scan and open individually.
+- Field Capture's server submission history and local draft queue now use the reusable tap-open `UXDisclosure` component; the active capture form remains the primary visible action.
+- Maritime Operations' Project Export Control Tower is wrapped in a collapsible disclosure panel. It starts open so core project metrics remain immediately visible, but can be folded away to reduce scroll.
+- Partner Portals navigation is expanded by default; page visibility remains filtered by identity and permission checks. No permission has been broadened.
+- Global form/card styles now group individual inputs, improve touch targets, make data rows distinct cards, and give disclosure summaries clear tap affordances.
+- Reusable `UXStepCard` is available for subsequent step-by-step data verification forms; it has not yet been rolled out to every form.
+
+### Main commits
+- `b648e692abaa678e106cb48f02f1aa8d2f1480da` — Partner navigation discoverability.
+- `51c0cef01872be80cb49d72fa7a27066111fafa7` — UXDisclosure and UXStepCard primitives.
+- `ec9e77078562350d1e426fe8ecff922e7d9e10c8` — global card/form/disclosure styling.
+- `5de9c67dfc70b63292e1ef0790ba07c6b0c76925` — Field Capture history and draft disclosures.
+- `3e3b096d0e023714a712f8b1265ee83b8aaf1c60` — Maritime Control Tower disclosure.
+- `a326e8ad9fbdfac0a6261552c43789dd5ecfa58a` — PM Project 360 centered lifecycle icons.
+- `bb3be129a5fc0d37656a6704547afb5ea1a7a8b8` — PM lifecycle responsive icon-card styling.
+
+### Validation and boundaries
+- Earlier exact-head Unit Tests failed at partner persona navigation because Playwright could not find the MITRA navigation group; Dependency Audit passed. Partner group discoverability has been changed, but this must be verified on the latest exact-head run.
+- The newest exact-head Unit Tests and Dependency Audit are pending/running; no pass claim until both finish successfully.
+- Branch list remains main only.
+- No Vercel deployment, Neon migration, Production data mutation, API permission change, RLS change, or database schema change.

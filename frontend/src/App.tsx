@@ -2253,18 +2253,24 @@ function CompliancePage({ projectId, activeUser, onNotice }: { projectId: string
         {requirementRows.map((r: any) => {
           const latest = r.latestDocument;
           const tone = r.documentStatus === 'approved' ? 'green' : r.documentStatus === 'under_review' ? 'amber' : r.documentStatus === 'rejected' || r.documentStatus === 'expired' || r.documentStatus === 'superseded' ? 'red' : r.documentStatus === 'missing' ? 'slate' : 'slate';
-          return <div className="document-requirement-row" key={r.id}>
-            <div className="document-requirement-info">
-              <div className="document-requirement-head"><strong>{r.documentCode}</strong> · {r.documentName}<span className={`status-pill pill-${tone}`}>{statusLabel(r.documentStatus)}</span></div>
-              <div className="document-requirement-meta">{r.countryName} · {r.documentCategory} · {r.isRequired ? 'Wajib' : 'Opsional'} · Sumber: {r.officialSourceUrl || '—'}</div>
-              {latest && <div className="document-requirement-file"><strong>Berkas:</strong> {latest.originalFilename} · <strong>Versi:</strong> {latest.versionNo} · <strong>Checksum:</strong> {latest.sha256Checksum ? latest.sha256Checksum.slice(0, 16) + '…' : '—'} · <strong>Diunggah:</strong> {dateTime(latest.uploaded_at)}</div>}
-              {!latest && r.isRequired && <div className="document-requirement-missing"><CircleAlert size={14} /> Berkas belum diunggah — referensi dokumen belum tercantum.</div>}
-            </div>
-            <div className="document-requirement-actions">
-              {latest && canUpdateDocuments && <div className="document-status-select"><label>Status</label><select value={editDocId === r.id ? editStatus : latest.status} onChange={e => { if (editDocId === r.id) setEditStatus(e.target.value); }} disabled={editDocId !== null && editDocId !== r.id}><option value="uploaded">Uploaded</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="expired">Expired</option><option value="superseded">Superseded</option></select>{editDocId === r.id && <button className="text-button" onClick={() => updateDocStatus(latest.id)}>Simpan</button>}</div>}
-              {!latest && canCreateDocuments && <ActionButton variant="ghost" onClick={() => { setDoc(v => ({ ...v, projectRequirementId: r.id })); setShowForm(true); }}><Plus size={14} /> Catat berkas</ActionButton>}
-            </div>
-          </div>
+          return <details className="document-requirement-row" key={r.id}>
+              <summary className="document-requirement-summary">
+                <span className="document-requirement-summary-title"><strong>{r.documentCode}</strong><span>{r.documentName}</span></span>
+                <span className={`status-pill pill-${tone}`}>{statusLabel(r.documentStatus)}</span>
+                <span className="document-requirement-summary-meta">{r.countryName} · {r.isRequired ? 'Wajib' : 'Opsional'}</span>
+              </summary>
+              <div className="document-requirement-detail">
+                <div className="document-requirement-info">
+                  <div className="document-requirement-meta">{r.documentCategory} · Sumber: {r.officialSourceUrl || '—'}</div>
+                  {latest && <div className="document-requirement-file"><strong>Berkas:</strong> {latest.originalFilename} · <strong>Versi:</strong> {latest.versionNo} · <strong>Checksum:</strong> {latest.sha256Checksum ? latest.sha256Checksum.slice(0, 16) + '…' : '—'} · <strong>Diunggah:</strong> {dateTime(latest.uploaded_at)}</div>}
+                  {!latest && r.isRequired && <div className="document-requirement-missing"><CircleAlert size={14} /> Berkas belum diunggah — referensi dokumen belum tercantum.</div>}
+                </div>
+                <div className="document-requirement-actions">
+                  {latest && canUpdateDocuments && <div className="document-status-select"><label>Status</label><select value={editDocId === r.id ? editStatus : latest.status} onChange={e => { if (editDocId === r.id) setEditStatus(e.target.value); }} disabled={editDocId !== null && editDocId !== r.id}><option value="uploaded">Uploaded</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="expired">Expired</option><option value="superseded">Superseded</option></select>{editDocId === r.id && <button className="text-button" onClick={() => updateDocStatus(latest.id)}>Simpan</button>}</div>}
+                  {!latest && canCreateDocuments && <ActionButton variant="ghost" onClick={() => { setDoc(v => ({ ...v, projectRequirementId: r.id })); setShowForm(true); }}><Plus size={14} /> Catat berkas</ActionButton>}
+                </div>
+              </div>
+            </details>
         })}
       </div>}
     </Card>}

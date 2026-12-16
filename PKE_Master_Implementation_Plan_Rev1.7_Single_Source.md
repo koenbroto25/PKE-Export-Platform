@@ -19937,3 +19937,47 @@ A person profile should be the central navigation point: one global identity wit
 - Repository branch search still returns only `main`; no side branch was created.
 - Latest observed commit before this documentation update: `a49122759b74dcff4ab26533acb34075d97109ab`. Unit Tests and Dependency Audit Evidence were still running; final PASS is not yet asserted.
 - Cross-project task transfer remains disabled. Person 360 and Work Overview are read-only projections; the existing Project-scoped task lifecycle remains the only mutation path.
+
+
+## Rev4.06 — People & Work Center acceptance closure (16 December 2026)
+
+### Final CI evidence on implementation head
+Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
+
+- Unit Tests workflow #5585 / run `49733224000`: **SUCCESS**.
+  - Backend offline security/unit test suite: PASS.
+  - P22 export lifecycle backtest: PASS.
+  - P23 operational UX gap matrix: PASS.
+  - P19 operational assurance contracts: PASS.
+  - Field Capture contracts and P24/P25/P27 matrices: PASS.
+  - Backend build and API typecheck: PASS.
+  - Production Docker image build: PASS.
+  - Frontend typecheck: PASS.
+  - Frontend production build: PASS.
+  - Loopback Manual Trial browser acceptance: PASS.
+  - Neon private object storage PUT/HEAD/GET checksum round-trip: PASS.
+- Dependency Audit Evidence workflow #3927 / run `49733224070`: **SUCCESS**.
+- Exact workflow links:
+  - https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49733224000
+  - https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/49733224070
+
+### Accepted scope
+- Person 360 API and UI: **PASS / IMPLEMENTED**.
+- PM appointment + project ownership history projection: **PASS / IMPLEMENTED**.
+- Admin Work Overview: **PASS / IMPLEMENTED / READ-ONLY**.
+- Existing work-item task model and Project-scoped lifecycle: **REUSED**.
+- Contract tests included in `npm test`: **PASS**.
+- Latest branch inventory at the time of closure: **main only**.
+
+### Remaining deliberate boundaries
+- Cross-project work-item transfer/handover remains **NOT IMPLEMENTED**. The current task model has a composite same-Project foreign key from immutable task events to (work_item_id, project_id); changing a task's project in place would invalidate historical event integrity. A future handover must preserve the source item and event history and create a separately linked destination record through an audited, transactional design.
+- Person 360 and Work Overview remain read-only. Operational reassignment continues through the existing Project-scoped endpoint and permission/RLS checks.
+- No Neon Production migration or data write was performed.
+- No Vercel deployment was performed.
+- No side branch was created.
+
+### Next engineering phase
+1. Design an explicit cross-project handover relation that preserves immutable source history and links destination work without mutating the original Project identity.
+2. Validate source/destination project state, PM/admin authority, destination role and assignee eligibility, linked domain records, lifecycle state, idempotency, transactional rollback, notifications, and RLS.
+3. Add acceptance tests for allowed/blocked transfers, replay, duplicate requests, rollback, audit completeness, and visibility in both Projects.
+4. Only then expose a Transfer/Handover action. Do not apply a new Production migration until its exact SQL/checksum is reviewed and separately approved.

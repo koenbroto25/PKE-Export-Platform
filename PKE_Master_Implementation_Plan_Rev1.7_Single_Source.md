@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.28 — Buyer Trial popup instrumentation and cross-workspace visual review
+# Master Implementation Plan Rev4.29 — Buyer Trial Platform Admin access and Finance permission-aligned UX
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.28 (16 December 2026 — Buyer Trial popup instrumentation committed; exact-head Browser Acceptance pending)  
+**Revision:** 4.29 (16 December 2026 — Buyer Trial root cause corrected; Finance UI permission boundary aligned; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20505,3 +20505,38 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 2. Apply only the smallest evidence-backed correction; keep Buyer session isolation and opener clearing intact.
 3. Re-run exact-head Unit Tests and Dependency Audit after any code change.
 4. Continue Contracts, Finance, Compliance and partner portal UX review only after the Buyer Trial harness is stable enough to provide reliable regression evidence.
+
+
+---
+
+## Rev4.29 — Buyer Trial role guard correction and Finance UX permission alignment (16 December 2026)
+
+### Buyer Trial — root cause and correction
+- Exact-head Unit Tests on commit `64c4bab443cdbfb5618aab656b3d0ec1cc18ec6e` failed before popup creation. The Playwright call log shows it waited for `getByRole('button', { name: 'Simulasikan sebagai Buyer' })`; the button was absent. The failure was not a popup event or browser permission failure.
+- Root cause: Manual Trial `/api/v1/me` identifies the `platform_admin` persona with `platformAdmin: true`, while the Buyer Trial launch action only checked `isAdmin`, `isTrainer`, or trainer role code.
+- Corrected `frontend/src/App.tsx` to include `activeUser.platformAdmin === true` in the launch guard. The Buyer-only simulation banner is no longer displayed on the Admin source session.
+- Added regression assertions in `src/demo/manual-trial-frontend.contract.test.ts`.
+- Commits: `a1cc0187e5e3ffa963a78c97e512035bff013626`, `2425d3627f7967f7956cab8da10bd2f86c5f577b`.
+
+### Finance UX — permission boundary correction
+- Source audit found `FinancePage` granted project RAB and FX-exposure write controls to Platform Admin even though `hasProjectPermission` deliberately limits Platform Admin to Finance read-only and the API requires `finance.create` for these writes.
+- Corrected `canCreateFinance` to depend only on the selected Project's `finance.create` permission. Global FX reference administration remains a separate Admin-only capability, matching the API's `requireAdmin` route.
+- Added regression coverage in `src/finance-role-permission-policy.test.ts`.
+- The Contracts page now labels Manual Trial data as temporary in-memory simulation, not Neon Production data.
+- Commits: `e02b584501ab9a180901ed35f5bcd026b5b0165c`, `b16906ac73a21503bdbc44dfcc1374b503ed35b3`.
+
+### Seven execution streams and acceptance gates
+1. **Buyer Trial Browser Acceptance:** rerun on the corrected Platform Admin role guard; verify popup event, separate Buyer session, Buyer view, close behavior, and original Admin session continuity.
+2. **Private object storage:** complete PUT/HEAD/GET checksum round-trip independently; if Browser Acceptance blocks the workflow, report storage as not run rather than pass.
+3. **Admin and PM UX:** retain icon-first summary, compact visual KPIs, progressive disclosure, verified evidence labels, and mobile responsive behavior; no role/permission changes as a visual shortcut.
+4. **Contracts UX:** simplify program/cycle navigation and input disclosure; preserve buyer agreement/contract basis, quantity units, and recurring cycle validation.
+5. **Finance UX:** keep summary-first RAB/FX/subledger views; enforce role-scoped write controls and preserve independent Accounting maker-checker boundaries.
+6. **Compliance UX:** keep document requirements as expandable review cards; preserve checksum, private upload, source verification, expiry, reviewer independence, and regulatory assessment disclaimers.
+7. **Partner portals and full regression:** audit Buyer, Supplier/PKS, Transporter, Warehouse, and Funder for clear scope, concise status, mobile layout, and no cross-entity data leakage; then run exact-head Unit Tests, Dependency Audit, and role/browser acceptance.
+
+### Current verified state and guardrails
+- Branch: `main` only.
+- Exact current code commits are on `main`; Unit Tests and Dependency Audit are running for the successive code commits. Do not claim a final pass until the latest exact-head run is complete.
+- Earlier Unit Tests run `49780754376` on `64c4bab` failed at the missing Buyer Trial action button; this is the failure addressed by the role guard correction.
+- No Vercel deployment. No Neon Production schema, migration, or data changes.
+- Do not accept Browser Acceptance or private object storage until each has an explicit successful result.

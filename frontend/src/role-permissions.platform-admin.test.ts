@@ -20,6 +20,16 @@ describe("Manual Trial partner portal entry", () => {
     const buyer = { role: "buyer", manualTrialMode: false, buyerPortalEnabled: false };
     expect(hasPageAccess("buyer", buyer)).toBe(false);
   });
+
+  it("allows the synthetic Supplier persona to open its own empty-by-default portal", () => {
+    const supplier = { role: "supplier", manualTrialMode: true, selectedProjectId: "", projectPermissions: [] };
+    expect(hasPageAccess("supplier", supplier)).toBe(true);
+  });
+
+  it("does not grant the Supplier portal to an unmapped production account", () => {
+    const supplier = { role: "supplier", manualTrialMode: false, selectedProjectId: "", projectPermissions: [] };
+    expect(hasPageAccess("supplier", supplier)).toBe(false);
+  });
 });
 
 describe("Platform Admin cross-project workspace access", () => {

@@ -158,4 +158,14 @@ describe("Project work item task engine contract", () => {
     expect(migration).toContain("REVOKE UPDATE, DELETE ON public.project_work_item_events FROM app_runtime_secure");
   });
 
+  it("isolates operational reason and comment drafts by work-item ID", () => {
+    const workPage = ui.slice(ui.indexOf("function MyWorkPage("), ui.indexOf("function NotificationsPage("));
+    expect(workPage).toContain('const [actionReasons, setActionReasons] = useState<Record<string, string>>({});');
+    expect(workPage).toContain('const taskReason = actionReasons[task.id] || ""');
+    expect(workPage).toContain('[task.id]: e.target.value');
+    expect(workPage).toContain('reason: taskReason');
+    expect(workPage).toContain('comment: taskReason');
+    expect(workPage).not.toContain('value={actionReason}');
+  });
+
 });

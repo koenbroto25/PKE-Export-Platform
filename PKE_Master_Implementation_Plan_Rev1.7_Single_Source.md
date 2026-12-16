@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.36 — Platform Admin navigation readiness in Manual Trial
+# Master Implementation Plan Rev4.37 — Buyer Trial navigation and contract test hardening
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.36 (16 December 2026 — Buyer Trial source-tab continuity fixed; Admin identity/nav wait added; exact-head regression pending)  
+**Revision:** 4.37 (16 December 2026 — Admin identity hydration wait and nav diagnostics added; contract test binding corrected; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20643,3 +20643,13 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - This distinguishes delayed identity hydration from a genuine navigation/permission defect without weakening the production page guard.
 - Commits: `b7a77ea1fc55bf600a5d946c47677f9c8405eb0f`, `1a3fce1be2404855552a04b16ba4cb04a2e5497f`.
 - Exact-head Browser Acceptance and private object storage round-trip remain pending.
+
+
+---
+
+## Rev4.37 — Buyer Trial navigation and contract test hardening (16 December 2026)
+
+- The next browser run exposed a wait for the Buyer Portal navigation link after Platform Admin login. The harness now waits for the profile's resolved `Platform Admin` identity before expanding Partner navigation and records a concise navigation/session snapshot if the Buyer link remains absent.
+- The corresponding source-contract test now declares the browser harness source in the correct test scope and checks the diagnostic string literally.
+- Commits: `b7a77ea1fc55bf600a5d946c47677f9c8405eb0f`, `1a3fce1be2404855552a04b16ba4cb04a2e5497f`, `d2c3703610421e203e9273c11f4accaab0f6bc34`, `8deadc83f1b4a842bc15ec92d72f628006b87855`.
+- The exact-head Unit Tests run must pass the corrected contract test, and Browser Acceptance must confirm the Admin navigation, isolated Buyer tab, Admin return to dashboard, PM mobile layout, and downstream object-storage verification.

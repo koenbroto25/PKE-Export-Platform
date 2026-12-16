@@ -6,6 +6,7 @@ const read=(path:string)=>readFileSync(join(process.cwd(),path),"utf8");
 const api=read("src/index.ts");
 const app=read("frontend/src/App.tsx");
 const migration=read("migrations/144_global_user_registry_pm_appointment.sql");
+const candidateRegistry=read("migrations/132_pm_candidate_registry.sql");
 
 describe("Global User Registry PM appointment contract",()=>{
   it("appoints any active Auth-linked global user without requiring a global PM role",()=>{
@@ -26,6 +27,9 @@ describe("Global User Registry PM appointment contract",()=>{
     expect(app).toContain("post('/admin/users/provision'");
     expect(app).not.toContain("Tambah Calon PM");
     expect(app).toContain("candidate_state==='ready_for_appointment'");
+    expect(candidateRegistry).toContain("FROM public.users AS u");
+    expect(candidateRegistry).toContain("ae.action = 'admin_user_provisioned'");
+    expect(candidateRegistry).not.toContain("u.role = 'pm'");
     expect(app).toContain("Semua pengguna aktif dan terhubung dapat dipertimbangkan untuk Global PM Appointment");
   });
   it("preserves project-scoped PM role assignment when creating a Project",()=>{

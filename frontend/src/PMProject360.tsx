@@ -28,6 +28,13 @@ export default function PMProject360({ project, sources, projectId, freshness, a
   const canOpen = (page:string) => allowedPages.includes(page);
   const contracts=sourceRows('contracts'), programs=sourceRows('programs'), tasks=sourceRows('tasks'), lots=sourceRows('inventory'), trips=sourceRows('trips'), docs=sourceRows('documents'), requirements=sourceRows('requirements');
   const taskCount=safeSourceCount('tasks',tasks);
+  const blockersVerified = Boolean(progressSummary?.blockers) &&
+    ['workItems','blocked','overdue','unassigned'].every(key =>
+      typeof progressSummary.blockers[key] === 'number' && Number.isFinite(progressSummary.blockers[key])
+    );
+  const blockedOverdueCount = blockersVerified
+    ? progressSummary.blockers.blocked + progressSummary.blockers.overdue
+    : '—';
   const documentCount=sources.documents && sources.requirements && sourceVerified('documents') && sourceVerified('requirements') ? docs.length+' / '+requirements.length : '—';
   const allErrors=Object.values(sources).filter(s=>s.error).map(s=>s.label+': '+s.error);
   const metricState=(key:string):'partial'|'unknown'|'unavailable' => { const s=sources[key]; if(!s||s.loading||s.error||s.authorized===false) return 'unknown'; return s.available===false?'unavailable':'partial'; };
@@ -62,10 +69,10 @@ export default function PMProject360({ project, sources, projectId, freshness, a
           <UXMetric label="Target Project" value={progressSummary.target?.targetQuantity!=null ? Number(progressSummary.target.targetQuantity).toLocaleString("id-ID")+" "+(progressSummary.target.unit||"") : "—"} detail="Project contract target" state={progressSummary.target?.status==="verified"||progressSummary.target?.status==="no_accepted_evidence"?"available":"unknown"}/>
           <UXMetric label="Actual accepted" value={progressSummary.target?.actualQuantity!=null ? Number(progressSummary.target.actualQuantity).toLocaleString("id-ID")+" "+(progressSummary.target.unit||"") : "—"} detail="Latest accepted quantity reconciliation" state={progressSummary.target?.status==="verified"?"available":"unknown"}/>
           <UXMetric label="Target achievement" value={progressSummary.target?.progressPercent!=null ? Number(progressSummary.target.progressPercent).toLocaleString("id-ID")+"%" : "—"} detail={progressSummary.target?.status==="verified"?"Evidence-backed quantity progress":"No accepted quantity evidence"} state={progressSummary.target?.status==="verified"?"available":"unknown"}/>
-          <UXMetric label="Blocked / overdue" value={Number(progressSummary.blockers?.blocked||0)+Number(progressSummary.blockers?.overdue||0)} detail={Number(progressSummary.blockers?.blocked||0)+" blocked · "+Number(progressSummary.blockers?.overdue||0)+" overdue"} state={(Number(progressSummary.blockers?.blocked||0)+Number(progressSummary.blockers?.overdue||0))>0?"partial":"available"}/>
+          <UXMetric label="Blocked / overdue" value={blockedOverdueCount} detail={blockersVerified ? progressSummary.blockers.blocked+" blocked · "+progressSummary.blockers.overdue+" overdue" : "Blocker payload belum terverifikasi"} state={!blockersVerified?"unknown":blockedOverdueCount>0?"partial":"available"}/>
         </div>
         {progressSummary.target?.status==="verified" ? <div className="ux-project-progress-track" role="progressbar" aria-label="Verified Project quantity achievement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,Number(progressSummary.target.progressPercent)||0))} aria-valuetext={Number(progressSummary.target.progressPercent)+" percent verified"}><span style={{width:Math.max(0,Math.min(100,Number(progressSummary.target.progressPercent)||0))+"%"}}/></div> : <UXStateBadge state="unknown" label={progressSummary.target?.status==="no_accepted_evidence"?"Belum ada accepted quantity reconciliation":"Quantity progress belum dapat diverifikasi"}/>}
-        <div className="ux-project-progress-foot"><span>{Number(progressSummary.blockers?.workItems||0)} work items · {Number(progressSummary.blockers?.unassigned||0)} unassigned</span><span>Schedule health: UNCONFIGURED sampai baseline disetujui</span></div>
+        <div className="ux-project-progress-foot"><span>{blockersVerified ? progressSummary.blockers.workItems+" work items · "+progressSummary.blockers.unassigned+" unassigned" : "Work-item summary belum terverifikasi"}</span><span>Schedule health: UNCONFIGURED sampai baseline disetujui</span></div>
       </> : <UXStateBadge state="unknown" label="Progress source belum tersedia"/>}
     </UXPanel>
     <UXPanel title="Lifecycle & dependencies" subtitle="Klik tahap untuk membuka workspace terkait. Status disimpulkan hanya dari source yang diketahui; status approval tidak diinferensikan.">

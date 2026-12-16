@@ -156,7 +156,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(browser).toContain('await platformAdminPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});');
     expect(browser).toContain('await platformAdminPage.goto(frontUrl+"/");');
     expect(browser).toContain('await platformAdminPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});');
-    expect(permissions).toContain("if (pageKey === 'supplier' && user.manualTrialMode === true && user.role === 'supplier') return true;");
+
 
 
     expect(browser).toContain("await signOut(trainerPage)");
@@ -189,6 +189,7 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(buyer).toContain("accessGranted===false");
     const permissions=source("frontend/src/role-permissions.ts");
     expect(permissions).toContain("user.manualTrialMode === true && (user.role === 'buyer' || user.isAdmin === true || user.platformAdmin === true)");
+    expect(permissions).toContain("if (pageKey === 'supplier' && user.manualTrialMode === true && user.role === 'supplier') return true;");
     expect(permissions).toContain("if (pageKey === 'transporter') return ['dispatch.view','record_truck_trips','verify_checkpoints','warehouse.view','warehouse.receipt.create'].some(permission => permissions.has(permission));");
   });
   it("provides manual-trial identity and permission adapters",()=>{

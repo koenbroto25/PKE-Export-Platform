@@ -109,6 +109,17 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(dashboard).toContain("belum tersedia");
  });
 
+ it("PM Control Tower loads the appointed PM portfolio without requiring a selected Project role",()=>{
+  expect(dashboard).toContain("['pmAppointment', '/pm/appointment/me'");
+  expect(dashboard).toContain("['pmPortfolio', '/pm/portfolio'");
+  expect(dashboard).toContain("const pmAppointmentActive =");
+  expect(dashboard).toContain("data-testid=\"pm-portfolio-control-tower\"");
+  expect(dashboard).toContain("Portfolio Project Saya");
+  expect(dashboard).toContain("pmPortfolioRows.every");
+  expect(dashboard).toContain("Blocker summary belum terverifikasi");
+  expect(dashboard).toContain("Schedule health tetap tidak dinilai tanpa baseline bertanggal");
+  expect(dashboard).toContain("roles.includes('pm') || pmAppointmentActive");
+ });
  it("PM Project 360 never displays unverified source payloads as zero evidence or confirmed empty",()=>{
   expect(pm360).toContain("const sourceVerified = (key:string)");
   expect(pm360).toContain("sources[key].payloadValid!==false");

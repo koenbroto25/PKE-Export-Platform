@@ -47,7 +47,7 @@ const navItems: { to: string; key: PageKey; label: string; icon: typeof LayoutDa
   { to: '/payment-instructions', key: 'payment-instructions', label: 'Instruksi Pembayaran', icon: FileText, group: 'CONTROL & INTELLIGENCE' },
   { to: '/reports', key: 'reports', label: 'Laporan', icon: TrendingUp, group: 'CONTROL & INTELLIGENCE' },
   { to: '/notifications', key: 'notifications', label: 'Notifikasi', icon: Bell, group: 'ADMINISTRATION' },
-  { to: '/access', key: 'access', label: 'Role & Permission', icon: Users, group: 'ADMINISTRATION' },
+  { to: '/access', key: 'access', label: 'Pengguna & Akses', icon: Users, group: 'ADMINISTRATION' },
   { to: '/training', key: 'training', label: 'Simulation & Training Center', icon: ClipboardCheck, group: 'ADMINISTRATION' },
   { to: '/buyer', key: 'buyer', label: 'Buyer Portal', icon: Building2, group: 'PARTNER PORTALS' },
   { to: '/supplier', key: 'supplier', label: 'Supplier / PKS', icon: PackageCheck, group: 'PARTNER PORTALS' },
@@ -2872,7 +2872,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
   };
 
   return <>
-    <PageTitle eyebrow="IDENTITY & GOVERNANCE" title="Role & permission" subtitle="Status akun bersifat global; role dan status keanggotaan ditetapkan terpisah untuk setiap proyek." actions={<ActionButton variant="secondary" onClick={() => { roles.refresh(); roleTemplates.refresh(); permissionCatalogue.refresh(); users.refresh(); projects.refresh(); projectDetail.refresh(); provisioning.refresh(); }}><RefreshCw size={16} /> Segarkan</ActionButton>} />
+    <PageTitle eyebrow="ADMINISTRASI PENGGUNA" title="Pengguna & akses" subtitle="Kelola akun sekali, lalu atur peran dan keanggotaan secara terpisah pada setiap proyek." actions={<ActionButton variant="secondary" onClick={() => { roles.refresh(); roleTemplates.refresh(); permissionCatalogue.refresh(); users.refresh(); projects.refresh(); projectDetail.refresh(); provisioning.refresh(); }}><RefreshCw size={16} /> Segarkan</ActionButton>} />
     {canPlatformAdmin && <nav className="access-workspace-tabs" aria-label="Pengelolaan pengguna dan akses">
       <button type="button" className={accessSection === 'people' ? 'is-active' : ''} onClick={() => setAccessSection('people')}><Users size={16}/> Pengguna <span>Akun & onboarding</span></button>
       <button type="button" className={accessSection === 'projects' ? 'is-active' : ''} onClick={() => setAccessSection('projects')}><BriefcaseBusiness size={16}/> Akses proyek <span>Membership & penugasan</span></button>
@@ -2881,7 +2881,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
 
     {canPlatformAdmin && accessSection === 'people' && <>
     <Card>
-      <PanelHeading title="Pembuatan akun oleh Admin" description="Pendaftaran publik dan verifikasi OTP untuk onboarding dinonaktifkan. Admin membuat akun, webhook bertanda tangan menautkan identitas, lalu Admin mengaktifkan akun. Password awal sementara disampaikan langsung melalui kanal aman." />
+      <PanelHeading title="Tambah pengguna" description="Daftarkan seseorang satu kali. Akses proyek dan perannya dapat diatur setelah akun dibuat." />
       {provisioning.loading ? <Loading /> : provisioning.error ? <ErrorState message={provisioning.error} retry={provisioning.refresh} /> : !provisioning.data?.ready ? <div className="muted">{provisioning.data?.reason || 'Provisioning belum diaktifkan pada environment ini.'}</div> : <>
         <form className="form-grid" onSubmit={createAccount}>
           <FormField label="Email pengguna"><input type="email" autoComplete="off" value={provisionEmail} onChange={e => setProvisionEmail(e.target.value)} required placeholder="nama@perusahaan.com" /></FormField>
@@ -2889,7 +2889,7 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
           <FormField label="Catatan internal (opsional)"><input value={provisionReason} onChange={e => setProvisionReason(e.target.value)} maxLength={500} placeholder="Contoh: PM untuk Project Delta" /></FormField>
           <div className="form-actions"><button className="primary-button" disabled={provisionBusy}>{provisionBusy ? 'Membuat akun…' : 'Buat akun baru'}</button></div>
         </form>
-        <p className="muted">Tidak ada OTP, tautan verifikasi, atau reset password email pada onboarding ini. Setelah akun aktif, Admin menyampaikan password sementara melalui kanal aman; pengguna login dan segera menggantinya.</p>
+        <p className="muted">Password awal ditampilkan satu kali untuk disampaikan melalui kanal aman. Pengguna meminta kode OTP dari halaman masuk untuk memverifikasi email.</p>
       </>}
       {inviteSentEmail && issuedCredential && <div className="identity-success" role="status">
         <strong>Akun berhasil dibuat dan diaktifkan</strong>

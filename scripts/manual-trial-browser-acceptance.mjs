@@ -131,6 +131,9 @@ try{
  if (renderedRoleDashboards !== personaDirectory.users.length-1) fail("not all currently assigned role dashboards rendered in browser");
  await selectProject(trainerPage);
 
+ // Platform Admin session is created before the Buyer Portal check and reused for later Admin acceptance.
+ const platformAdminPage=await browser.newPage();
+ await login(platformAdminPage,"platform_admin");
  // Platform Admin opens a separate Buyer persona tab; the Trainer session must remain untouched.
  const partnerGroupToggle = platformAdminPage.getByRole("button",{name:/MITRA/});
  if (await partnerGroupToggle.getAttribute("aria-expanded") !== "true") await partnerGroupToggle.click();
@@ -147,8 +150,6 @@ try{
  await buyerTrialClosed;
  await trainerPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor();
  // Verify Admin appointment -> PM buyer negotiation -> PM Project creation.
- const platformAdminPage=await browser.newPage();
- await login(platformAdminPage,"platform_admin");
  await assertMobileDashboard(platformAdminPage,"Platform Admin");
  const adminPortfolioCheck=await demoApi(platformAdminPage,"/api/v1/admin/portfolio-summary");
  if(adminPortfolioCheck.status!==200 || adminPortfolioCheck.payload.projectProgress?.[0]?.target?.status!=="verified") {

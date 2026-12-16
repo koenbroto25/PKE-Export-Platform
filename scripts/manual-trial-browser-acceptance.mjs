@@ -218,6 +218,7 @@ try{
    {role:"funder",portal:"Funder",rowText:"Funder read-only"}
  ]){
    await login(participantPage,partner.role);
+   await participantPage.getByRole("button",{name:/MITRA/}).click();
    // Buyer uses buyer visibility grants; Supplier and Funder are Project-scoped and require internal Project context.
  // Buyer intentionally skips ProjectPicker; Supplier/Funder retain it to load their project permissions.
    if(partner.role!=="buyer") await selectProject(participantPage);

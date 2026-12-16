@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
+import { Anchor, Warehouse, Plus, ShieldAlert } from "lucide-react";
 import { get, post, patch, del } from "./api";
 import PkeLogisticsScenarioWorkbench from "./PkeLogisticsScenarioWorkbench";
 import MaritimeSourceRegistry from "./MaritimeSourceRegistry";
@@ -431,12 +432,10 @@ export default function PortNetworkPage({ projectId, activeUser }: Props) {
           <h1>Jaringan Pelabuhan & Gudang</h1>
           <p>Referensi pelabuhan, terminal, batas operasional, layanan loading, fasilitas gudang dan reservasi dalam konteks Project aktif.</p>
         </div>
-        {platformAdmin ? <div className="p16-header-actions"><button type="button" onClick={() => { setMasterResource("ports"); setMasterId(null); setMasterDraft(JSON.stringify({name:"",code:"",city:"",province:"",country_code:"ID",source_reference:"",evidence_sha256:""},null,2)); }}>Tambah Pelabuhan</button><button type="button" onClick={() => { setMasterResource("warehouses"); setMasterId(null); setMasterDraft(JSON.stringify({name:"",code:"",location:"",storage_mode:"",source_reference:"",evidence_sha256:""},null,2)); }}>Tambah Gudang</button></div> : <span className="p16-readonly">Data Project</span>}
+        {platformAdmin ? <div className="p16-header-actions"><button type="button" className="p16-action-tile" onClick={() => { setMasterResource("ports"); setMasterId(null); setMasterDraft(JSON.stringify({name:"",code:"",city:"",province:"",country_code:"ID",source_reference:"",evidence_sha256:""},null,2)); }}><span><Plus size={15}/><Anchor size={21}/></span><strong>Tambah Pelabuhan</strong></button><button type="button" className="p16-action-tile" onClick={() => { setMasterResource("warehouses"); setMasterId(null); setMasterDraft(JSON.stringify({name:"",code:"",location:"",storage_mode:"",source_reference:"",evidence_sha256:""},null,2)); }}><span><Plus size={15}/><Warehouse size={21}/></span><strong>Tambah Gudang</strong></button></div> : <span className="p16-readonly">Data Project</span>}
       </header>
 
-      <div className="p16-notice" role="status">
-        <strong>Status provenance harus eksplisit.</strong> Data yang belum memiliki sumber, datum, tanggal pengukuran, checksum atau reviewer tetap ditampilkan sebagai belum diverifikasi. Penilaian kapal bersifat awal dan bukan izin navigasi.
-      </div>
+      <div className="p16-notice p16-notice--compact" role="status"><ShieldAlert size={18}/><div><strong>Status data & keselamatan</strong><span>Data tanpa sumber, datum, tanggal pengukuran, checksum atau reviewer tetap berstatus belum diverifikasi. Penilaian kapal bersifat awal dan bukan izin navigasi.</span></div></div>
 
       <PkeLogisticsScenarioWorkbench projectId={projectId} activeUser={activeUser} />
       {platformAdmin && <MaritimeSourceRegistry platformAdmin={platformAdmin} />}
@@ -462,9 +461,9 @@ export default function PortNetworkPage({ projectId, activeUser }: Props) {
       </form>}
       {error && <div className="p16-error" role="alert">{error}</div>}
 
-      <div className="p16-tabs" role="tablist" aria-label="Jenis data jaringan">
-        {canViewPorts && <button type="button" role="tab" aria-selected={tab === "ports"} className={tab === "ports" ? "active" : ""} onClick={() => { setTab("ports"); setSelectedWarehouse(null); }}>Pelabuhan & Terminal <span>{ports.length}</span></button>}
-        {canViewWarehouses && <button type="button" role="tab" aria-selected={tab === "warehouses"} className={tab === "warehouses" ? "active" : ""} onClick={() => { setTab("warehouses"); setSelectedPort(null); }}>Gudang & Kapabilitas <span>{warehouses.length}</span></button>}
+      <div className="p16-tabs p16-icon-menu" role="tablist" aria-label="Pilih area jaringan">
+        {canViewPorts && <button type="button" role="tab" aria-selected={tab === "ports"} className={tab === "ports" ? "active" : ""} onClick={() => { setTab("ports"); setSelectedWarehouse(null); }}><Anchor size={25}/><strong>Pelabuhan & Terminal</strong><small>{ports.length} lokasi terdaftar</small></button>}
+        {canViewWarehouses && <button type="button" role="tab" aria-selected={tab === "warehouses"} className={tab === "warehouses" ? "active" : ""} onClick={() => { setTab("warehouses"); setSelectedPort(null); }}><Warehouse size={25}/><strong>Gudang & Kapabilitas</strong><small>{warehouses.length} lokasi terdaftar</small></button>}
       </div>
 
       {loading ? <Empty>Memuat data jaringan…</Empty> : (

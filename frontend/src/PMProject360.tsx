@@ -1,4 +1,5 @@
 import React from 'react';
+import { FileText, Factory, FlaskConical, Warehouse, Truck, Anchor, PackageCheck, Ship, Wallet, Handshake } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { UXPanel, UXMetric, UXStateBadge, UXFreshness, UXEmpty } from './UXFoundation';
 import './UXFoundation.css';
@@ -21,6 +22,7 @@ const stages = [
   { name:'Shipment & Voyage', key:'voyage', page:'maritime-operations', description:'Vessel/voyage, shipment status, and independent source confirmation.', link:'/maritime-operations' },
   { name:'Finance & Settlement', key:'finance', page:'finance', description:'Budget, obligations, cash planning, FX, AP/AR, and settlement evidence.', link:'/finance' },
 ];
+const stageIcons: Record<string, React.ComponentType<{size?:number}>> = { contracts: Handshake, supply: Factory, production: Factory, qa: FlaskConical, warehouse: Warehouse, transport: Truck, port: Anchor, loading: PackageCheck, voyage: Ship, finance: Wallet, documents: FileText };
 export default function PMProject360({ project, sources, projectId, freshness, allowedPages, progressSummary, progressLoading, progressError, progressAuthorized = true, manualTrialMode = false }: { project?: Row; sources: Record<string,SourceBlock>; projectId: string; freshness?: string | null; allowedPages: string[]; progressSummary?: Row | null; progressLoading?: boolean; progressError?: string | null; progressAuthorized?: boolean; manualTrialMode?: boolean }) {
   const sourceRows = (key:string) => sources[key]?.rows || [];
   const sourceVerified = (key:string) => Boolean(sources[key] && !sources[key].loading && !sources[key].error && sources[key].authorized!==false && sources[key].available!==false && sources[key].payloadValid!==false && Array.isArray(sources[key].rows));
@@ -88,7 +90,8 @@ export default function PMProject360({ project, sources, projectId, freshness, a
         const source=sources[sourceKey];
         const state: 'available'|'partial'|'unavailable'|'unknown' = source ? sourceState(sourceKey) : 'unavailable';
         const stateLabel=source?.loading?'Memuat source…':source?.authorized===false?'Akses source tidak tersedia untuk role ini':source?.error?'Tidak dapat diverifikasi':source?.available===false?'Belum terintegrasi':(source?.rows?.length||0)>0?'Record tersedia · review diperlukan':'Belum ada record / belum diverifikasi';
-        return <article className="ux-stage" key={stage.key}><h3>{stage.name}</h3><UXStateBadge state={state} label={stateLabel}/><p>{stage.description}</p><div className="ux-stage-meta">{source?.loading?'Loading source…':source?.error?'Source error':sourceVerified(sourceKey)?'Records: '+source.rows!.length:'No verified source'}</div>{canOpen(stage.page) ? <Link className="ux-action-link" to={stage.link}>Open workspace →</Link> : <span className="ux-stage-meta">Workspace access not granted</span>}</article>;
+        const StageIcon = stageIcons[stage.key] || PackageCheck;
+        return <article className="ux-stage" key={stage.key}><span className="ux-stage-icon"><StageIcon size={22}/></span><h3>{stage.name}</h3><UXStateBadge state={state} label={stateLabel}/><p>{stage.description}</p><div className="ux-stage-meta">{source?.loading?'Loading source…':source?.error?'Source error':sourceVerified(sourceKey)?'Records: '+source.rows!.length:'No verified source'}</div>{canOpen(stage.page) ? <Link className="ux-action-link" to={stage.link}>Open workspace →</Link> : <span className="ux-stage-meta">Workspace access not granted</span>}</article>;
       })}</div>
     </UXPanel>
     {manualTrialMode && <CrossProcessDependencyPanel projectId={projectId} allowedPages={allowedPages} />}

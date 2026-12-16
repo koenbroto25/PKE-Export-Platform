@@ -198,3 +198,7 @@ tbody tr:hover{background:#f6f9fa}
 .ux-step-card__body{margin-top:7px}
 @media(max-width:650px){.page-content .form-grid>.form-field,.page-content .form-grid>label:not(.plain-field){padding:10px}.page-content details.ux-disclosure>summary,.page-content details.card>summary{padding:12px}.ux-disclosure__summary{padding:12px}.ux-disclosure__badge{display:none}}
 @media(prefers-reduced-motion:reduce){.ux-disclosure__chevron,.page-content details.ux-disclosure>summary::after{transition:none}}
+
+.ux-disclosure-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.ux-disclosure-actions .text-button{min-height:34px;padding:7px 9px;border-radius:8px}
+@media(max-width:620px){.ux-disclosure-actions{display:grid;grid-template-columns:1fr 1fr}.ux-disclosure-actions>*{min-width:0}.ux-disclosure-actions .text-button{grid-column:1/-1}}

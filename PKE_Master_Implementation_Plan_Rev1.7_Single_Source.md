@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.42 — Offline recovery disclosure hydration acceptance
+# Master Implementation Plan Rev4.43 — Offline recovery and routine draft disclosure behavior
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.42 (16 December 2026 — Failed-draft auto-open verified after row hydration; exact-head regression pending)  
+**Revision:** 4.43 (16 December 2026 — Failed drafts auto-open; routine queued drafts remain user-opened; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20707,3 +20707,15 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Added a source-contract assertion for the visibility wait.
 - Commits: `98964599afee83ffba8bba65bba83ee52933c85b`, `6d546be4dd912bb872bba8bf8a3a65f05973eb69`.
 - No change to the Field Capture recovery behavior beyond the existing auto-open for failed/conflicted drafts.
+
+
+---
+
+## Rev4.43 — Routine offline draft disclosure behavior (16 December 2026)
+
+- The browser test now distinguishes urgent recovery from routine sync work:
+  - Failed/conflicted drafts should auto-open the `Draft lokal` section.
+  - A newly queued offline draft remains in the collapsed list until the user opens it to review and sync.
+- After saving the routine queued draft, the harness now opens the disclosure only if it is still collapsed, then verifies Sync and server receipt. This preserves the app's progressive-disclosure design rather than forcing every draft list open.
+- Added a source-contract assertion for the conditional user-open action.
+- Commits: `9d419bc9216f2fc68d84acfcee319f8bca1b3b06`, `7ed042064b6ec30f04e5f733d5495d7019095f34`.

@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.41 — Offline recovery auto-open contract alignment
+# Master Implementation Plan Rev4.42 — Offline recovery disclosure hydration acceptance
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.41 (16 December 2026 — Failed/conflicted drafts auto-open; obsolete test click assertion removed; exact-head regression pending)  
+**Revision:** 4.42 (16 December 2026 — Failed-draft auto-open verified after row hydration; exact-head regression pending)  
 
 **Tanggal dokumen:** 16 December 2026  
 
@@ -20697,3 +20697,13 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - The first source-contract run after this UX change still contained an obsolete assertion requiring a manual summary click. Removed that stale assertion; the dedicated auto-open test now asserts both the component prop and browser-visible open state.
 - Commit: `21d0a9db7c827fb8fd7715da773dd5a178f2c8b8`.
 - No additional application behavior or backend change.
+
+
+---
+
+## Rev4.42 — Offline recovery disclosure hydration acceptance (16 December 2026)
+
+- The browser harness now waits for the interrupted draft row to become visible before checking that its parent `Draft lokal` disclosure is open. This avoids racing the Field Capture page's IndexedDB recovery effect immediately after navigation.
+- Added a source-contract assertion for the visibility wait.
+- Commits: `98964599afee83ffba8bba65bba83ee52933c85b`, `6d546be4dd912bb872bba8bf8a3a65f05973eb69`.
+- No change to the Field Capture recovery behavior beyond the existing auto-open for failed/conflicted drafts.

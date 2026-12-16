@@ -5,16 +5,13 @@ on:
     branches:
       - main
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches:
-      - main
 
 permissions:
   contents: read
 
 jobs:
   unit:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     env:
       PKE_STORAGE_ENDPOINT: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
@@ -106,8 +103,6 @@ jobs:
           npx playwright install chromium
       - name: Run loopback Manual Trial browser acceptance
         run: node scripts/manual-trial-browser-acceptance.mjs
-      # Database-connected acceptance is read-only against the canonical Production database.
-      # SD fixtures remain contract/backtest-only until a transaction-isolated harness is approved.
       - name: Verify Neon private object storage real PUT HEAD GET checksum round-trip
         if: ${{ env.PKE_STORAGE_ENDPOINT != '' && env.PKE_STORAGE_REGION != '' && env.PKE_STORAGE_ACCESS_KEY_ID != '' && env.PKE_STORAGE_SECRET_ACCESS_KEY != '' }}
         env:

@@ -18,8 +18,8 @@ async function main() {
   }
   if (process.env.VERCEL || process.env.VERCEL_ENV) throw new Error("Migration 144 runner is CI/operator-only, never Vercel.");
   const url = new URL(rawUrl);
-  const host = url.hostname.replace(/-pooler(?=\.)/, "");
-  const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
+  const host = url.hostname.replace("-pooler.", ".");
+  const database = decodeURIComponent(url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname);
   const role = decodeURIComponent(url.username);
   if (!["postgres:", "postgresql:"].includes(url.protocol) || host !== EXPECTED_HOST ||
       database !== EXPECTED_DATABASE || role !== EXPECTED_ROLE ||

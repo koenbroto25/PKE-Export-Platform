@@ -173,6 +173,7 @@ describe("Manual Trial frontend isolation contract",()=>{
   });
   it("keeps Buyer Trial in a separate tab and refreshes only verified shared milestones",()=>{
     const app=source("frontend/src/App.tsx");
+    const browser=source("scripts/manual-trial-browser-acceptance.mjs");
     const buyer=app.slice(app.indexOf("function BuyerWorkspacePage("),app.indexOf("\nfunction SupplierWorkspacePage("));
     expect(buyer).toContain("window.open(url.toString(), '_blank')");
     expect(buyer).toContain("activeUser?.platformAdmin === true");

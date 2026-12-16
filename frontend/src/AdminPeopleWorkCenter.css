@@ -15,3 +15,8 @@
 @media(max-width:650px){.pke-pw-heading{flex-direction:column}.pke-pw-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pke-pw-controls{flex-direction:column}.pke-pw-controls select{max-width:none;min-height:38px}.pke-pw-work-row{flex-direction:column}.pke-pw-work-meta{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.pke-pw-profile-head{flex-direction:column}}
 
 .pke-pw-subsection[open]{padding-bottom:12px}.pke-pw-subsection>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}.pke-pw-subsection>summary::-webkit-details-marker{display:none}.pke-pw-subsection>summary:after{content:"+";font-size:18px;color:var(--text-secondary,#667085)}.pke-pw-subsection[open]>summary:after{content:"−"}.pke-pw-subsection>summary h3{margin:0}.pke-pw-subsection>summary:focus-visible{outline:2px solid var(--focus,#5b8def);outline-offset:3px;border-radius:6px}
+/* People & Work Center: accessible touch targets on tablet and mobile. */
+.pke-pw-refresh,.pke-pw-tabs button{min-height:44px}
+.pke-pw-controls select{min-height:44px}
+.pke-pw-work-meta button{min-height:44px;padding:8px 10px;border-radius:8px}
+@media(max-width:650px){.pke-pw-work-meta button{width:100%;justify-content:center}}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "purpose": "prepared_global_user_registry_pm_appointment_uat_release",
+  "release": "PKE Global User Registry / PM appointment decoupling",
+  "created_on": "2026-12-16",
+  "source_branch": "main",
+  "source_commit": "2ef8ae5e",
+  "target_environment": "isolated pke_acceptance / UAT only; no Production application",
+  "production_application": "not_authorized",
+  "uat_application": {
+    "status": "prepared_not_applied",
+    "database": "pke_acceptance",
+    "branch_host": "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech"
+  },
+  "owner_approval": {
+    "status": "implementation_approved_database_application_not_approved",
+    "reference": "User requested marathon implementation; previous explicit boundary excludes Neon Production changes."
+  },
+  "migrations": [
+    {
+      "migration_number": 144,
+      "filename": "144_global_user_registry_pm_appointment.sql",
+      "sha256": "200f0b091ae9b0b00a75b50d47c4a663bd7f133802f7edd781d2d30ebaa460cd",
+      "status": "prepared",
+      "application_status": "not_applied"
+    }
+  ],
+  "acceptance_scenarios": [
+    "active Auth-linked global user with non-PM global role can receive PM appointment",
+    "inactive global user is rejected",
+    "active but Auth-unlinked global user is rejected",
+    "non-Platform-Admin actor cannot appoint PM",
+    "appointment replay is idempotent and does not duplicate active appointments",
+    "appointment event is audited with actor and reason",
+    "project PM role remains project-scoped and can differ between Projects",
+    "PM portfolio includes only Projects owned by the appointed PM",
+    "PM cannot access a Project outside assigned/owned scope"
+  ],
+  "safety": "Prepared only. Do not apply to Production. Isolated acceptance application requires explicit confirmation and exact checksum."
+}

@@ -328,8 +328,8 @@ try{
  // The appointment-first acceptance assigns the dynamically resolved pm_secondary persona to this Project; use that same persona for PM task review.
  await login(participantPage,"pm_secondary");
  await selectProject(participantPage);
- await assertMobileDashboard(participantPage,"Project Manager");
  await participantPage.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+ await assertMobileDashboard(participantPage,"Project Manager");
  renderedRoleDashboards += 1;
  if (renderedRoleDashboards !== personaDirectory.users.length) fail("PM secondary dashboard did not render after Admin appointment and Project assignment");
  await participantPage.goto(frontUrl+"/projects/DEMO-PROJECT-0001");

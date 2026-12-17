@@ -21105,3 +21105,53 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - No Vercel deployment was triggered.
 - No Neon Production database, schema, migration, business data, Auth configuration, or account was changed. Browser acceptance used synthetic in-memory Manual Trial data; private storage test object cleanup passed.
 - The result above is pinned to source HEAD `9e818b8`. The following documentation-only Rev4.61 commit must receive its own exact-head CI before the repository's latest HEAD is called green.
+
+
+## Rev4.62 — Parallel release audit and non-mutating runtime verification (17 December 2026)
+
+### Exact source and CI baseline
+- GitHub canonical repository: `koenbroto25/PKE-Export-Platform`.
+- Verified `main` HEAD before this roadmap update: `03406aa2b3a32a33c17512ec2bcbffc985f37f1d`.
+- GitHub branch inventory: `main` only; no open pull requests or open issues at audit time.
+- Exact-head Unit Tests workflow #5775: SUCCESS on `03406aa`; 143 test files and 1,237 tests passed.
+- The same run completed backend build, backend API typecheck, Docker image build, frontend typecheck/build, migration release checks, loopback Manual Trial browser acceptance, and private object-storage PUT/HEAD/GET checksum verification.
+- Dependency Audit Evidence #4116: SUCCESS on the same HEAD; root and frontend production dependency audits reported zero vulnerabilities at the configured high threshold.
+- These results are CI evidence, not proof of persistent production authentication or customer release acceptance.
+
+### Repository and deployment guardrails
+- GitHub `main` is the only current Git branch, but GitHub reports branch protection disabled and no required status checks. This remains a P0 governance gap. The available GitHub integration in this audit exposes branch-protection reads but no write operation; no protection setting was changed.
+- Vercel deployment history shows the latest Production-target deployment is not built from the current GitHub HEAD. The current HEAD has not been deployed by this audit. No deployment, promotion, rollback, environment-variable mutation, or domain change was initiated.
+- Vercel environment inventory confirms `VITE_NEON_AUTH_URL` exists in Preview and Production targets. Values were not retrieved. UAT database/Auth variables remain Preview-scoped; Production variables remain separately scoped.
+- Existing Vercel environment entries also include historical branch-scoped Preview variables. Do not bulk-delete them until dependency and deployment ownership are confirmed.
+- Neon inventory contains the existing Production default branch, a persistent Auth UAT branch, and historical recovery/validation branches. No Neon branch was created, deleted, renamed, protected, restored, or otherwise modified during this audit.
+- Neon Production Auth configuration remains separate from UAT: Production email signup is disabled and email verification uses OTP; the UAT branch permits controlled signup and has the signed `user.before_create` / `user.created` webhook configured.
+
+### Persistent Auth UAT — observed evidence and remaining uncertainty
+- Read-only UAT catalog inspection confirms the webhook dispatch RPC exists and the dedicated `pke_auth_webhook_runtime` role has EXECUTE on it without direct SELECT/INSERT access to the webhook receipt table.
+- Read-only execution of `pke_auth_webhook_dispatch('user.before_create', ...)` as `pke_auth_webhook_runtime` returned `allowed=false` for a synthetic unprovisioned email, as required. The same result was observed using the branch database owner. This path performs a read-only pre-provisioning check.
+- UAT logs contain two successful `user.before_create` denial decisions followed by Neon Auth signup HTTP 200 anti-enumeration outcomes on 14 December. This is negative-path evidence only; it is not proof of a successful provisioned signup, identity link, or first-Admin bootstrap.
+- Three historical webhook database failures with SQLSTATE `42501` occurred on 14 December before those successful negative-path decisions. They were not observed again in the sampled later function errors, but the exact historical trigger is not conclusively attributed. Do not mark the full Auth lifecycle PASS on this basis.
+- UAT logs show successful `get_session` requests, but no successful `sign_in` event in the sampled seven-day window. Two Preview attempts on 16 December were rejected because origin `pke-export-platform-7aq88lp4i-apphubsite.vercel.app` was not in the UAT trusted-origin list. Preserve the allowlist boundary; do not add a wildcard or new origin until the intended active Preview URL is confirmed.
+- Two function runtime-draining errors were recorded on 16 December. Treat them as transient lifecycle observations unless they recur; no runtime restart or redeployment was triggered.
+- UAT database migration history reports migrations 135 and 136 applied and older Auth receipt migrations 132/133 recorded. Repository migrations 146/147 were not found as applied rows. No migration was applied during this audit.
+
+### Readiness snapshot — source matrices remain authoritative
+- P25 Security Readiness remains 1 PASS, 7 PARTIAL, 2 BLOCKED. In particular, authenticated session lifecycle, full actor/permission/Project runtime parity, mobile Field Capture RLS, restore rehearsal evidence, persistent multi-role browser acceptance, and production release remain incomplete or blocked.
+- P27 Operational Vertical Slices remain 4 PASS, 11 PARTIAL, 2 OUT OF SCOPE. The Manual Trial simulator does not replace persistent multi-role UAT or a complete API-to-database-to-frontend operational cycle.
+- No readiness status was promoted as a result of source inspection or read-only SQL checks.
+
+### Parallel execution plan and safe exit gates
+1. **P0 Governance:** configure GitHub `main` protection with required Unit Tests and Dependency Audit checks; verify direct pushes cannot bypass checks. Keep one canonical Git branch.
+2. **P0 Auth:** run the manual UAT negative signed-webhook acceptance, then complete a provisioned synthetic Admin lifecycle on the existing UAT branch: invite/provision → OTP → signed `user.created` → identity link → login → session refresh → logout/revocation. Verify the active Preview origin before any trusted-origin adjustment.
+3. **P0 Authorization:** build the actor × permission × Project × action matrix and execute negative and positive checks using isolated synthetic data. Do not infer database RLS proof from source contracts alone.
+4. **P1 Field Capture:** prove assignment, online validation, private evidence upload, checksum, idempotent sync, offline recovery, independent review, and audit history in a persistent UAT browser flow.
+5. **P1 Operational E2E:** complete linked Production/QC/Inventory/Warehouse/Transport/Port/Customs/Quantity/Finance paths with one consistent synthetic Project and evidence chain.
+6. **P1 Recovery:** verify an isolated restore rehearsal and recovery runbook with explicit data-integrity checks; no Production restore or branch mutation as part of routine CI.
+7. **P0 Release acceptance:** after all above, test persistent role sessions, mobile/accessibility, API/RLS isolation, production configuration, and runtime smoke. Deployment/promotion remains a separately gated action.
+
+### Safety invariants
+- Main-only integration; no additional Git or Neon branches.
+- No automatic Neon Production migrations, business-data mutations, user provisioning, or Auth policy changes.
+- No automatic Vercel deployment, promotion, rollback, or environment-variable change.
+- Prefer bounded, read-only diagnostics and isolated synthetic fixtures. Any action that creates an account, changes a role/grant, alters a trusted origin, or changes a database schema must have a clearly identified target and an explicit release gate.
+- Any failing exact-head CI, browser acceptance, or runtime check blocks release status. Do not suppress failures or call the product production-proven until the release gates above are evidenced.

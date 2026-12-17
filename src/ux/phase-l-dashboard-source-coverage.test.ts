@@ -2,6 +2,7 @@ import{describe,it,expect}from"vitest";import{readFileSync}from"node:fs";import{
 const read=(p:string)=>readFileSync(join(process.cwd(),p),"utf8");
 describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
  const dashboard=read("frontend/src/RoleDashboardPage.tsx");
+ const dashboardCss=read("frontend/src/RoleDashboardPage.css");
  const app=read("frontend/src/App.tsx");
  const pm360=read("frontend/src/PMProject360.tsx");
  const adminControl=read("frontend/src/AdminControlCenter.tsx");
@@ -216,6 +217,7 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(dashboard).toContain("const pmPortfolioKnown = !state.loading && !sourceFailed('pmPortfolio') && Array.isArray((data.pmPortfolio as RecordData | undefined)?.projects)");
   expect(dashboard).toContain("target.targetQuantity, target.actualQuantity, target.remainingQuantity, target.progressPercent");
   expect(dashboard).toContain("dashboard-progress-unknown");
+  expect(dashboardCss).toContain(".role-dashboard-home .dashboard-progress-unknown");
   expect(dashboard).toContain("aria-valuenow={percent}");
   expect(dashboard).not.toContain("aria-valuenow={verified ? width : 0}");
   expect(dashboard).toContain("!pmPortfolioKnown ? '—'");

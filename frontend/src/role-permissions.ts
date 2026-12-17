@@ -105,7 +105,11 @@ const FIELD_CAPTURE_ROLES = new Set([
 
 const PARTNER_PORTAL_ONLY_ROLES = new Set(['buyer', 'supplier', 'external_provider', 'funder']);
 function hasNonPortalOperationalRole(user: WorkspaceAccessUser): boolean {
-  return activeProjectRoleCodes(user).some(roleCode => !PARTNER_PORTAL_ONLY_ROLES.has(roleCode));
+  const roleCodes = activeProjectRoleCodes(user);
+  // Preserve explicitly granted legacy capabilities when no canonical role assignment is present.
+  // If roles are present, a partner-only assignment cannot inherit an internal workspace from
+  // generic document/shipment permissions; at least one active operational role is required.
+  return roleCodes.length === 0 || roleCodes.some(roleCode => !PARTNER_PORTAL_ONLY_ROLES.has(roleCode));
 }
 
 const FINANCE_PAGE_ROLES = new Set(["pm", "project_admin", "finance", "internal_auditor", "cashier"]);

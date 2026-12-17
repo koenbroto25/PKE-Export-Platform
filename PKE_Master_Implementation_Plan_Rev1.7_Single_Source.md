@@ -21304,3 +21304,18 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - It does not deploy the Neon Auth UAT function; create or link Auth accounts; assign roles; alter Neon schemas, Production or UAT data, Auth settings or trusted origins; or deploy/promote/rollback Vercel Production.
 - Unit Tests and Dependency Audit must pass on the exact Rev4.68 HEAD. Confirm that no UAT deployment workflow is triggered by this workflow-only commit.
 - Main-only Git integration remains in force; no additional branch is created.
+
+
+## Rev4.69 — Ensure Neon Auth UAT workflow contract is included in the test allowlist (17 December 2026)
+
+### Correction and scope
+- Rev4.68 Unit Tests #5782 and Dependency Audit #4123 passed on commit `5bd21df82a99373912eaec870d3781b0333b9b8a`; the new contract test source was present in the repository but was **not included** in the explicit list of files passed to the root `npm test` script. The test was therefore not actually executed in that run. The prior statement implying it had run is corrected here.
+- Added `src/neon-auth-uat-deploy-workflow.contract.test.ts` to the root `package.json` `scripts.test` command. The file's three assertions now run as part of the main test suite, not merely as checked-in source.
+- The test verifies: (1) automatic UAT deployment is triggered only by webhook function source changes, while manual dispatch remains available; (2) the workflow uses `actions/setup-node@v7` with PKE application Node.js 22; and (3) the deployment remains gated by the Neon credential and targets only the existing isolated UAT branch/runtime.
+- No runtime source, dependency version, lockfile, database, Auth account, role, migration, secret, or deployment behavior was otherwise changed.
+
+### Required exact-head revalidation
+- Rev4.69 must run the complete root `npm test` suite and demonstrate that the newly allowlisted contract test is included in the reported Vitest file/test totals.
+- Unit Tests and Dependency Audit must both pass on the exact Rev4.69 `main` HEAD. Check for `DEP0040` and `DEP0169` in the resulting logs.
+- Confirm the workflow-only/package-script commit does not start the isolated Neon Auth UAT deploy workflow and does not create a Vercel deployment.
+- The release blockers already recorded in Rev4.65 remain open: positive UAT Auth lifecycle, verified identity onboarding for 23 unlinked Production accounts, GitHub branch protection, current recovery rehearsal/RTO/RPO, real persistent multi-role browser acceptance and remaining Field Capture/P27 operational slices.

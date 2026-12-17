@@ -121,3 +121,16 @@ Each route column is shown as a comma-separated allow-list. Every other guarded 
 **API/RLS authorization evidence: tracked separately; this document makes no new claim of server-side access verification.**
 
 Generated route-visibility total across role fixtures: 377 role-route allow combinations. This total is a static fixture count, not a live user population or permission grant total.
+
+
+## 7. Selected direct-route browser checks — 18 December 2026
+
+The active loopback Manual Trial acceptance script now verifies selected guarded routes by direct URL:
+- Project Admin cannot enter Platform Admin-only People & Work at `/people-work`, but remains able to use Project-scoped `/access`.
+- Buyer, Supplier and Funder cannot enter internal `/port-network` or `/maritime-operations` routes through generic portal permissions; their own partner portal remains accessible.
+
+Exact source commit `4fa8fbc2eb91c7222dee8b219fae85cbf4b149bc` passed Unit Tests #5868 (145 test files) and Dependency Audit #4209. See:
+- https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50172902391
+- https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50172902511
+
+These are selected synthetic browser checks, not full live role × route × action UAT and not API/RLS object authorization evidence. Complete the remaining negative tests for wrong Project, cross-Buyer/Supplier, direct object IDs, task/notification deep links and consequential write actions before UX-02 can be promoted beyond PARTIAL.

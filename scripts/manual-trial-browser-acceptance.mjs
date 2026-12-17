@@ -70,22 +70,28 @@ async function signOut(page){
 }
 
 async function assertMobileDashboard(page,label){
- await page.setViewportSize({width:390,height:844});
  const dashboard=page.locator(".role-dashboard");
  await dashboard.waitFor({state:"visible",timeout:20000});
  const shortcuts=page.locator(".dashboard-icon-grid > .dashboard-icon-tile");
  const count=await shortcuts.count();
  if(count<3)fail(label+" mobile dashboard has fewer than three primary shortcuts");
- const bounds=await shortcuts.evaluateAll(elements=>elements.map(element=>{
-  const rect=element.getBoundingClientRect();
-  return {left:rect.left,right:rect.right,width:rect.width};
- }));
- const viewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
- if(bounds.some(box=>box.width<=0||box.left < -1||box.right > viewport.width+1))fail(label+" mobile shortcuts overflow or are not visible: "+JSON.stringify({bounds,viewport}));
- if(viewport.width!==390)fail(label+" mobile viewport meta/layout width is not 390px: "+JSON.stringify(viewport));
  const navControls=page.locator(".workspace-nav-button");
- const navBounds=await navControls.evaluateAll(elements=>elements.map(element=>{const rect=element.getBoundingClientRect();return {label:element.getAttribute("aria-label"),width:rect.width,height:rect.height,right:rect.right};}));
- if(navBounds.length!==2||navBounds.some(box=>box.width<44||box.height<44||box.right>390))fail(label+" mobile Back/Home controls must be visible 44px touch targets: "+JSON.stringify(navBounds));
+ for(const width of [320,360,375,390,414]){
+  await page.setViewportSize({width,height:844});
+  const bounds=await shortcuts.evaluateAll(elements=>elements.map(element=>{
+   const rect=element.getBoundingClientRect();
+   return {left:rect.left,right:rect.right,width:rect.width};
+  }));
+  const viewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
+  if(viewport.width!==width||viewport.scrollWidth>width+1)fail(label+" dashboard has horizontal overflow at "+width+"px: "+JSON.stringify(viewport));
+  if(bounds.some(box=>box.width<=0||box.left < -1||box.right > width+1))fail(label+" mobile shortcuts overflow or are not visible at "+width+"px: "+JSON.stringify({bounds,viewport}));
+  const navBounds=await navControls.evaluateAll(elements=>elements.map(element=>{
+   const rect=element.getBoundingClientRect();
+   return {label:element.getAttribute("aria-label"),width:rect.width,height:rect.height,left:rect.left,right:rect.right};
+  }));
+  if(navBounds.length!==2||navBounds.some(box=>box.width<44||box.height<44||box.left < -1||box.right>width+1))fail(label+" Back/Home controls must be visible 44px touch targets at "+width+"px: "+JSON.stringify(navBounds));
+ }
+ await page.setViewportSize({width:390,height:844});
  await page.locator("body").click({position:{x:1,y:1}});
  let keyboardReachedBack=false;
  for(let i=0;i<100;i++){
@@ -97,7 +103,12 @@ async function assertMobileDashboard(page,label){
   }
  }
  if(!keyboardReachedBack)fail(label+" Back control is not reachable with visible keyboard focus");
+ await page.setViewportSize({width:768,height:900});
+ const tablet=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
+ if(tablet.width!==768||tablet.scrollWidth>769)fail(label+" tablet dashboard has horizontal overflow at 768px: "+JSON.stringify(tablet));
  await page.setViewportSize({width:1280,height:900});
+ const desktop=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
+ if(desktop.width!==1280||desktop.scrollWidth>1281)fail(label+" desktop dashboard has horizontal overflow at 1280px: "+JSON.stringify(desktop));
 }
 let browser;
 try{

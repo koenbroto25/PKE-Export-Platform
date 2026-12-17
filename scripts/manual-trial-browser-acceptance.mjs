@@ -49,6 +49,15 @@ async function waitForInputValue(locator,expected,timeout=10000){
   while(element.value!==args.expected&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,25));
  },{expected,timeout});
 }
+async function clickWorkItemAction(page,button,timeout=15000){
+ const responsePromise=page.waitForResponse(response=>{
+  if(response.request().method()!=="PATCH")return false;
+  return /\/work-items\/[^/]+$/.test(new URL(response.url()).pathname);
+ },{timeout});
+ await button.click();
+ const response=await responsePromise;
+ if(!response.ok())fail("Work item action returned HTTP "+response.status());
+}
 async function selectProject(page){
  const picker=page.locator(".project-picker select");
  await picker.waitFor({state:"visible",timeout:30000});
@@ -474,25 +483,25 @@ try{
  await taskB.getByLabel(reasonLabel).fill("Task B escalation reason");
  if(await taskA.getByLabel(reasonLabel).inputValue()!=="Task A draft must stay on A") fail("Task A reason draft changed when Task B was edited");
  if(await taskB.getByLabel(reasonLabel).inputValue()!=="Task B escalation reason") fail("Task B reason draft was not retained on Task B");
- await taskB.getByRole("button",{name:"Eskalasi ke PM"}).click();
+ await clickWorkItemAction(participantPage,taskB.getByRole("button",{name:"Eskalasi ke PM"}));
  await waitForInputValue(taskB.getByLabel(reasonLabel),"");
  if(await taskB.getByLabel(reasonLabel).inputValue()!=="") fail("Successful Task B escalation did not clear only its own draft");
  if(await taskA.getByLabel(reasonLabel).inputValue()!=="Task A draft must stay on A") fail("Task B escalation cleared or overwrote Task A draft");
  await taskB.getByLabel(reasonLabel).fill("Task B comment stays on B");
- await taskB.getByRole("button",{name:"Catat komentar"}).click();
+ await clickWorkItemAction(participantPage,taskB.getByRole("button",{name:"Catat komentar"}));
  await waitForInputValue(taskB.getByLabel(reasonLabel),"");
  if(await taskA.getByLabel(reasonLabel).inputValue()!=="Task A draft must stay on A") fail("Task B comment changed Task A draft");
 
- await taskA.getByRole("button",{name:"Akui tugas"}).click();
- await taskA.getByRole("button",{name:"Mulai"}).click();
+ await clickWorkItemAction(participantPage,taskA.getByRole("button",{name:"Akui tugas"}));
+ await clickWorkItemAction(participantPage,taskA.getByRole("button",{name:"Mulai"}));
  await taskA.getByLabel(reasonLabel).fill("Task A block reason only");
- await taskA.getByRole("button",{name:"Blokir"}).click();
+ await clickWorkItemAction(participantPage,taskA.getByRole("button",{name:"Blokir"}));
  await taskA.getByRole("button",{name:"Mulai"}).click();
- await taskA.getByRole("button",{name:"Kirim selesai"}).click();
- await taskA.getByRole("button",{name:"Setujui penyelesaian"}).click();
- await taskA.getByRole("button",{name:"Tutup tugas"}).click();
+ await clickWorkItemAction(participantPage,taskA.getByRole("button",{name:"Kirim selesai"}));
+ await clickWorkItemAction(participantPage,taskA.getByRole("button",{name:"Setujui penyelesaian"}));
+ await clickWorkItemAction(participantPage,taskA.getByRole("button",{name:"Tutup tugas"}));
  await taskA.getByLabel(reasonLabel).fill("Task A reopen reason only");
- await taskA.getByRole("button",{name:"Buka kembali"}).click();
+ await clickWorkItemAction(participantPage,taskA.getByRole("button",{name:"Buka kembali"}));
 
  const taskRows=await demoApi(participantPage,"/api/v1/projects/DEMO-PROJECT-0001/work-items");
  const taskARecord=taskRows.payload.workItems?.find(item=>item.title===taskATitle);

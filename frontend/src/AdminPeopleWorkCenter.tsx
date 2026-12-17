@@ -127,6 +127,8 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
     </nav>
 
     {error && <div className="pke-pw-error" role="alert"><CircleAlert size={17}/>{error}<button onClick={refresh}>Coba lagi</button></div>}
+    {!loading && !error && !directoryLoaded && <div className="pke-pw-error" role="status">Directory belum mengembalikan daftar pengguna yang valid. Angka dan daftar tidak dianggap kosong.</div>}
+    {!loading && !error && !portfolioLoaded && <div className="pke-pw-error" role="status">Portfolio belum mengembalikan daftar proyek dan pekerjaan yang valid. Ringkasan belum dapat diverifikasi.</div>}
     {loading && <section className="pke-pw-panel pke-pw-loading">Memuat data terotorisasi…</section>}
 
     {!loading && section === "people" && <section className="pke-pw-layout">

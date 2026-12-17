@@ -21025,3 +21025,11 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 1. Verify exact-head CI for the roadmap/comment-only commit.
 2. Trace remaining JS/TSX pairs and classify each as active, legacy, test, or special runtime asset before any removal.
 3. Continue the eight-workstream audit, prioritizing authentication/authorization evidence and complete business-workflow acceptance over cosmetic changes.
+
+
+## Rev4.56 — Resolution probe fixture comment correction (17 December 2026)
+
+- Corrected the fixture header in `src/test/resolution-probe.ts`: the TypeScript file is intentionally the only resolution target; there is no `resolution-probe.js` counterpart. This removes contradictory wording while preserving the regression test behavior.
+- Commit: `6c19e1bfec98edac41eba0f6252306c143cf46ce`.
+- Exact-head Unit Tests and Dependency Audit must be checked after this source-comment commit and the subsequent roadmap update.
+- No application runtime logic, database, migration, Auth configuration, or deployment behavior changed.

@@ -85,6 +85,11 @@ describe("UX-02 People & Work route visibility matches Platform Admin scope",()=
   expect(read("frontend/src/RoleDashboardPage.tsx")).not.toContain("'/people-work':'access'");
   expect(rolePermissions).toContain("'notifications', 'access', 'people-work', 'buyer'");
  });
+ it("keeps PM task reason and action controls touch-usable at tablet widths",()=>{
+  expect(styles).toContain("@media(max-width:820px){\n .work-queue-task-card .form-actions{justify-content:stretch;align-items:stretch}");
+  expect(styles).toContain(".work-queue-task-card .form-actions button{min-height:44px;flex:1 1 auto}");
+  expect(styles).toContain(".work-queue-task-card .form-field input{min-height:44px}");
+ });
  it("wraps the app header on narrow phones while preserving 44px navigation controls",()=>{
   expect(styles).toContain("@media(max-width:400px)");
   expect(styles).toContain(".topbar{");

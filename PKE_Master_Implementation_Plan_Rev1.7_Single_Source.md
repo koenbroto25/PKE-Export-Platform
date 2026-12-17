@@ -21453,3 +21453,30 @@ Run links:
 
 ### Remaining UX release gates
 Dynamic role × route × action live UAT, cross-Project/cross-partner API and RLS negative tests, human keyboard/screen-reader walkthrough, Field Capture mobile offline/restart/weak-network conflict acceptance, shared-device IndexedDB privacy/retention and operational source integrations remain open. UX is still **PARTIAL / NOT RELEASE-READY**. No Production deployment, promotion, data migration or database mutation was performed as part of this responsive checkpoint.
+
+
+## UX responsive workspace acceptance — 18 December 2026 (extended)
+
+### Exact-head checkpoint
+Main source commit: `c16caa5bdf0edb28287b3daf0f52daca8445a811`.
+
+Expanded the loopback browser layout audit to cover:
+- Admin Control Center mounted inside the Dashboard Detail Dashboard drawer;
+- People Directory and the adjacent Person 360 profile panel after the authorized list is loaded;
+- PM Project 360 and its expanded Lifecycle & dependencies stage grid;
+- existing Dashboard, Admin Work Overview and PM Work Queue surfaces.
+
+All six target widths — 320, 360, 375, 390, 414 and 768 px — passed viewport/overflow/layout assertions for the added Admin, People and PM 360 surfaces. The test opens the PM lifecycle disclosure before measuring stage cards, avoiding false failures from content that is intentionally collapsed.
+
+### Latest exact-head CI
+- Unit Tests #5863: SUCCESS; 145 test files passed; browser acceptance passed.
+- Dependency Audit Evidence #4204: SUCCESS.
+- Backend build/typecheck, production Docker build, frontend typecheck/build: PASS.
+- Browser journey: 42 role dashboard renders; Buyer/Supplier/Funder scopes; Field Capture synthetic receipt; Transporter/Driver/independent Checker; Warehouse tolerance; shared training; QC-to-PM handoff; final logout reset.
+- Private storage PUT/HEAD/GET checksum round-trip: PASS; temporary test object cleaned.
+
+Links:
+- Unit Tests #5863: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50171761892
+- Dependency Audit Evidence #4204: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50171761678
+
+The responsive browser slice is complete for the surfaces listed above. Overall UX is still **PARTIAL / NOT RELEASE-READY**: live role × route × action UAT, API/RLS object-scope negatives, human keyboard/screen-reader review, Field Capture mobile/offline/conflict acceptance, local cache privacy/retention and missing operational integrations remain open. No Production deployment or database mutation was performed.

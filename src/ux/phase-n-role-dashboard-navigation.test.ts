@@ -3,6 +3,7 @@ const read=(p:string)=>readFileSync(join(process.cwd(),p),"utf8");
 describe("Phase N role-dashboard navigation route coverage",()=>{
  const roleDashboard=read("frontend/src/RoleDashboardPage.tsx");
  const app=read("frontend/src/App.tsx");
+ const styles=read("frontend/src/styles.css");
  const dashboardCss=read("frontend/src/RoleDashboardPage.css");
  const rolePermissions=read("frontend/src/role-permissions.ts");
  it("every role dashboard link resolves to an app route or navigation item",()=>{
@@ -83,4 +84,14 @@ describe("UX-02 People & Work route visibility matches Platform Admin scope",()=
   expect(read("frontend/src/RoleDashboardPage.tsx")).not.toContain("'/people-work':'access'");
   expect(rolePermissions).toContain("'notifications', 'access', 'people-work', 'buyer'");
  });
+ it("wraps the app header on narrow phones while preserving 44px navigation controls",()=>{
+  expect(styles).toContain("@media(max-width:400px)");
+  expect(styles).toContain(".topbar{");
+  expect(styles).toContain("flex-wrap:wrap");
+  expect(styles).toContain(".topbar-left,.topbar-actions{");
+  expect(styles).toContain(".breadcrumb strong{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}");
+  expect(styles).toContain(".project-picker select{width:110px;min-width:0;max-width:110px;text-overflow:ellipsis}");
+  expect(styles).toContain(".workspace-nav-button,.mobile-menu{width:44px;height:44px;min-width:44px}");
+ });
+
 });

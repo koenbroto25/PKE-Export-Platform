@@ -692,6 +692,11 @@ describe("UX-02 canonical role × guarded route matrix",()=>{
   expect(app).toContain('<Route path="/projects/create" element={<Navigate to="/projects" replace />} />');
  });
 
+ it("keeps Dashboard People shortcut aligned with the platform-only People & Work route",()=>{
+  const dashboard=read("frontend/src/RoleDashboardPage.tsx");
+  expect(dashboard).toContain("'/people-work':'people-work'");
+  expect(dashboard).not.toContain("'/people-work':'access'");
+ });
  it("requires a verified Buyer identity feature flag for the Buyer portal",()=>{
   const buyer=userForRole("buyer",["buyer.requirement.view","buyer.shipment.view","documents.view","shipment.view"]);
   expect(hasPageAccess("buyer",buyer)).toBe(false);

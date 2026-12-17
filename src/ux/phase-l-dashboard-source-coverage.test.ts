@@ -167,6 +167,7 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
  });
  it("keeps Admin project-progress and blocker summaries unknown until every required numeric field is verified",()=>{
   expect(adminControl).toContain("const isFiniteValue =");
+  expect(adminControl).toContain("const isCountValue = (value: unknown) => isFiniteValue(value) && Number.isInteger(Number(value)) && Number(value) >= 0;");
   expect(adminControl).toContain("[target.targetQuantity, target.actualQuantity, target.remainingQuantity, target.progressPercent].every(isFiniteValue)");
   expect(adminControl).toContain("const blockersVerified = blockers != null && ['workItems', 'blocked', 'overdue', 'unassigned'].every");
   expect(adminControl).toContain("Ringkasan blocker belum terverifikasi");
@@ -219,6 +220,7 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(dashboard).toContain("const pmPortfolioKnown = !state.loading && !sourceFailed('pmPortfolio') && Array.isArray((data.pmPortfolio as RecordData | undefined)?.projects)");
   expect(dashboard).toContain("target.targetQuantity, target.actualQuantity, target.remainingQuantity, target.progressPercent");
   expect(dashboard).toContain("dashboard-progress-unknown");
+  expect(dashboard).toContain("typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')");
   expect(dashboardCss).toContain(".role-dashboard-home .dashboard-progress-unknown");
   expect(dashboard).toContain("aria-valuenow={percent}");
   expect(dashboard).not.toContain("aria-valuenow={verified ? width : 0}");

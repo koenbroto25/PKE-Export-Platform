@@ -21085,3 +21085,23 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 
 ### Safety boundary
 - No product runtime logic, Production database, migration, Auth configuration, or deployment behavior was changed.
+
+
+## Rev4.61 — Exact-head verification after resolution and browser-test hardening (17 December 2026)
+
+### Verified source HEAD
+- Source HEAD: `9e818b8a3a601dab6a010e4eed03d0a9013df92f` on `main`.
+- Unit Tests workflow #50011447328: **SUCCESS** — 143 test files, 1,237 tests passed. This includes the explicit `.js`→TypeScript resolution probe and five Git-tree guards confirming the critical stale JavaScript shadows are not tracked.
+- The same workflow completed backend offline security/unit tests, migration release-gate verification, backend build, Docker image build, frontend typecheck/build, loopback Manual Trial browser acceptance, and private object-storage PUT/HEAD/GET SHA-256 verification with synthetic-object cleanup.
+- Browser acceptance passed, including 42 role dashboard renders and the complete synthetic Manual Trial business journey. The PM task scenario now waits for successful Work Item PATCH responses before proceeding through task actions.
+- Dependency Audit Evidence workflow #50011447246: **SUCCESS** on the same source HEAD.
+
+### Evidence
+- Unit Tests: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50011447328
+- Dependency Audit: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50011447246
+
+### Final boundary confirmation
+- Branch inventory remains `main` only.
+- No Vercel deployment was triggered.
+- No Neon Production database, schema, migration, business data, Auth configuration, or account was changed. Browser acceptance used synthetic in-memory Manual Trial data; private storage test object cleanup passed.
+- The result above is pinned to source HEAD `9e818b8`. The following documentation-only Rev4.61 commit must receive its own exact-head CI before the repository's latest HEAD is called green.

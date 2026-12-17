@@ -207,3 +207,10 @@ At exact main commit `d9f4e3c0886a87e1351420f74009cba7e0d213a6):
 - Loopback Manual Trial browser acceptance passed the 42-role dashboard render and synthetic operational journeys; it is not a substitute for live Neon Auth users or server/API/RLS authorization proof.
 
 The current revision improves responsive usability but does not close Field Capture device/offline restart/weak-network acceptance or local IndexedDB privacy. Overall UX remains PARTIAL / NOT RELEASE-READY pending live role/action UAT, API/RLS negative tests, human keyboard/screen-reader walkthrough and outstanding operational data integrations.
+
+
+## 21. Admin, People and PM Project 360 responsive acceptance — 18 December 2026
+
+At exact main commit `c16caa5bdf0edb28287b3daf0f52daca8445a811`, Manual Trial browser acceptance now checks full Admin Control Center, People Directory/Person 360 and PM Project 360 at 320/360/375/390/414/768 px, in addition to existing Dashboard/Work Overview/Work Queue assertions. The PM lifecycle disclosure is expanded before stage-card geometry checks. All responsive layout assertions passed in Unit Tests #5863.
+
+Dependency Audit Evidence #4204 also passed. The backend and frontend build/typecheck, Docker build, synthetic role/portal journeys and private-storage checksum round-trip all passed. This is automated browser evidence under synthetic in-memory personas, not human accessibility sign-off or live Neon/Auth/RLS acceptance. Overall UX remains PARTIAL pending live route/action and API/RLS tests, device/offline field acceptance, local evidence retention/privacy and operational-source integration gaps.

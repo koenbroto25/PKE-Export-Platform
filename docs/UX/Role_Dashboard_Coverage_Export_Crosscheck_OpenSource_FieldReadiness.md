@@ -178,3 +178,19 @@ This is a regression gate for source logic and navigation. It does not replace u
 ## 18. Final checkpoint for current backtest slice
 
 Current branch checkpoint `989f002826d0ec582d9cd72735b6ea021f3c147c`: CI run `45637092523` passed **58 files / 595 tests**. The 51-scenario catalog has 1 READY baseline, 24 BLOCKED cases and 26 REVIEW cases. The 36 transaction fixtures and all critical exception assertions pass. All role-dashboard shortcut routes resolve, and every catalog persona has role metadata. The simulation slice is green; operational UX gaps in Sections 15–16 remain open and are not cleared by this test suite.
+
+
+## 19. Current-source reconciliation — 17 December 2026
+
+This section supersedes earlier statements in Sections 15–18 that described Field Capture server sync/upload as not yet implemented. The active frontend now contains authenticated assignment revalidation, private evidence upload/checksum verification, idempotent server submission, receipt status, conflict/retry states and server maker-checker review controls. The current detailed correction is recorded in docs/UX/UX-04A_Field_Mobile_Offline_Implementation_Checkpoint.md.
+
+The current Role Dashboard source contains 40 role metadata entries and the app shell has 26 top-level navigation entries; dashboard role shortcut destinations are checked against the app route/page map. This improves source coverage but does not change the status of the full dynamic role × route × action / API / RLS matrix.
+
+The 17 December UX revision also hardens dashboard/Admin/PM/People & Work/My Work metric states so missing, failed, malformed or incomplete data does not appear as a verified zero. PM quantitative progress bars are rendered only when all required numeric quantity fields are present and status is verified.
+
+**Updated disposition:**
+- Role dashboard/navigation source coverage: IMPLEMENTED; runtime role × route × action acceptance remains PARTIAL.
+- Export cross-check: ADVISORY CORE ONLY; requires live transaction evidence linkage and owner/reviewer resolution.
+- Field Capture server sync/review source: IMPLEMENTED; actual field/mobile/offline-restart/weak-network acceptance remains NOT PASS.
+- Local field evidence privacy: IndexedDB is not encrypted in current source and logout does not automatically clear local drafts; shared-device retention policy/security acceptance remains open.
+- Overall product UX readiness remains PARTIAL until the P0 evidence requirements in docs/ux/UX-REVISION_EXECUTION_AUDIT_2026-12-17.md pass.

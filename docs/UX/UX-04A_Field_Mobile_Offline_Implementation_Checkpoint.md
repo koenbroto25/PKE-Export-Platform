@@ -102,3 +102,47 @@ Corrected integration commit `673a18ea9e3b6af4576eace9e0ba5076d3419fdf` passed G
 The active Field Capture page stores a server-returned task list in IndexedDB v3, partitioned by principal and Project. API failure may fall back to this cache; the UI labels its timestamp and warns assignment is not revalidated. Closed/resolved/cancelled tasks are filtered. GPS timestamp is stored separately. Clear-all removes current Project drafts and its task cache.
 
 **Privacy limitation:** IndexedDB data and evidence Blobs are not encrypted by this code. Cache may be stale or permissions revoked. Local capture remains unverified and cannot be submitted as official evidence. CI run `45622309215` passed on commit `5dff10d9e6bb6f37aa0e744a009816240cdad17a`.
+
+
+---
+
+## Current-source correction — 17 December 2026
+
+The historical checkpoints above accurately describe earlier prototypes, but their "local-only draft" disposition is no longer current. The active frontend Field Capture page at frontend/src/FieldCapturePage.tsx now contains a server-backed synchronization and review workflow. This update supersedes older statements that server sync/upload is absent; it does **not** declare field/mobile readiness PASS.
+
+### Verified implementation in current source
+
+- The active Vite frontend exposes /field and loads authorized Project work items through GET /projects/:projectId/work-items. The UI distinguishes assigned scope from PM Project scope and filters PM-visible capture choices to tasks explicitly assigned to the current user.
+- Offline assignment cache and capture drafts use IndexedDB v3. Draft and assignment-cache records carry authenticated principal and Project identifiers; assignment cache includes a captured timestamp. A cached task list is visibly marked stale and the UI explicitly warns that assignment is not revalidated while offline.
+- Drafts retain task, note, capture time, optional GPS metadata and optional JPEG/PNG/WebP Blob. The local draft builder validates principal, Project, assignment, note, GPS range/accuracy/timestamp, MIME/size and evidence metadata; it computes SHA-256 when Web Crypto is available.
+- Online sync re-fetches the current work-item list and checks the active task remains assigned to the current authenticated principal and is not resolved/closed/cancelled. A stale/revoked assignment does not sync.
+- Evidence upload is proxied through the authenticated PKE API. The client compares the returned server checksum and byte size with the local Blob before attaching the object key to a submission.
+- The client posts a server submission with the locally generated capture ID, task ID, capture kind, note, timestamp and evidence metadata. Server/API contracts cover authenticated operational permissions, explicit task assignment, private-storage checksum verification and idempotent create semantics. A retry after interruption reuses the same capture ID; the UI does not claim a local draft is accepted until a server receipt is returned.
+- Draft lifecycle distinguishes queued, syncing, synced, failed and conflict. Interrupted sync markers are recovered as retryable failures; HTTP 403/409/422 become conflict states, while other failures remain visible and retryable.
+- The server submission list exposes receipt state. Review actions are only displayed when the server says the current user can review; the review endpoint uses maker-checker rules and a rejection reason. Final acceptance is not presented as an editable capture status.
+- Sign-out currently does not automatically clear IndexedDB. The local queue is scoped by principal and Project, but the browser store is not encrypted by this implementation. Do not describe principal partitioning as encryption or as an authorization boundary.
+
+### Remaining acceptance gaps — still NOT PASS
+
+1. **Device/browser acceptance:** run real mobile viewport and device/browser testing at 320, 360/375, 414 and tablet sizes. Verify camera/photo selection, GPS permission denied/unavailable/low-accuracy, file size/MIME feedback, accessible controls and orientation changes.
+2. **Offline/restart acceptance:** create drafts offline; close/reopen browser/app; recover queued and interrupted-sync records; restore network; retry same capture ID; prove exactly one server record and one accepted receipt.
+3. **Weak-network and conflict acceptance:** inject timeouts at upload and submit boundaries, permission revocation while offline, task reassignment/closure before retry, duplicate retry, partial object upload and reviewer races. The UI must preserve retry/conflict distinction and actionable server reason.
+4. **Local-cache privacy:** obtain an owner-approved retention policy for unsynced field evidence on shared devices. IndexedDB is not encrypted here and logout does not currently purge the principal's drafts. Do not auto-delete unsynced drafts without approved data-loss semantics.
+5. **End-to-end evidence:** complete role/device tests across Field Manager, assigned operational roles, Transporter/Driver and independent Checker. Unit/contract/CI success alone does not prove device readiness or Production/RLS authorization.
+6. **Operational sign-off:** prove capture evidence receipt, checksum, work-item linkage, actor/project scope, maker-checker decision and audit trail against a controlled non-Production UAT dataset before treating the process as operationally ready.
+
+### Current UX disposition
+
+| Area | Source status | Acceptance status |
+|---|---|---|
+| Active /field page and route wiring | Implemented | Source verified |
+| Principal/Project-scoped local drafts and assignment cache | Implemented | Browser persistence needs device acceptance |
+| Offline draft capture and stale-cache disclosure | Implemented | Device/weak-network acceptance open |
+| Assignment revalidation before sync | Implemented in client + server API boundary contract | Runtime role/permission acceptance open |
+| Authenticated evidence upload and checksum receipt | Implemented in client + server API | Real storage/failure/retry matrix open |
+| Idempotent field submission and server receipt | Implemented in client + server API | Duplicate retry E2E open |
+| Maker-checker review | Implemented in client + server API contract | Cross-role runtime acceptance open |
+| Encrypted local cache / shared-device retention | Not implemented / policy unresolved | Blocked |
+| Mobile, offline restart, low-bandwidth, conflict E2E | Not yet proven | NOT PASS |
+
+**No field-device UAT, Production deployment, database migration or data mutation is implied by this source audit.**

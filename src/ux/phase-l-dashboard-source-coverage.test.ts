@@ -200,6 +200,8 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(adminPeople).toContain("setPortfolioLoaded(Array.isArray(summary?.projects) && Array.isArray(summary?.workItems))");
   expect(adminPeople).toContain("const directoryKnown = !loading && !error && directoryLoaded");
   expect(adminPeople).toContain("const portfolioKnown = !loading && !error && portfolioLoaded");
+  expect(adminPeople).toContain("Directory belum mengembalikan daftar pengguna yang valid");
+  expect(adminPeople).toContain("Portfolio belum mengembalikan daftar proyek dan pekerjaan yang valid");
   expect(adminPeople).toContain("{directoryKnown ? activePeople : \"—\"}");
   expect(adminPeople).toContain("{portfolioKnown ? activeProjects : \"—\"}");
   expect(adminPeople).toContain("{portfolioKnown ? workItems.length : \"—\"}");

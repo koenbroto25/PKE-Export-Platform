@@ -56,4 +56,10 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).toContain('aria-label="Tutup menu" aria-controls="workspace-navigation"');
  });
 
+ it("labels the Project selector for assistive technology and does not advertise an inert profile dropdown",()=>{
+  expect(app).toContain('<select aria-label="Konteks Project"');
+  expect(app).toContain('className="top-user" aria-label={"Pengguna aktif: "');
+  expect(app).not.toContain('<div className="top-user"><div className="avatar avatar-small">');
+ });
+
 });

@@ -21319,3 +21319,32 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Unit Tests and Dependency Audit must both pass on the exact Rev4.69 `main` HEAD. Check for `DEP0040` and `DEP0169` in the resulting logs.
 - Confirm the workflow-only/package-script commit does not start the isolated Neon Auth UAT deploy workflow and does not create a Vercel deployment.
 - The release blockers already recorded in Rev4.65 remain open: positive UAT Auth lifecycle, verified identity onboarding for 23 unlinked Production accounts, GitHub branch protection, current recovery rehearsal/RTO/RPO, real persistent multi-role browser acceptance and remaining Field Capture/P27 operational slices.
+
+
+## Rev4.70 — Exact-head CI and workflow safety acceptance evidence (17 December 2026)
+
+### Rev4.69 exact-head results
+- Validated source HEAD: `5b56b5d972ebb1f38eef55cec9d768e786205f45`.
+- Unit Tests workflow #5783: **SUCCESS** on the exact HEAD.
+  - Main Vitest suite: **144 test files passed; 1,244 tests passed**.
+  - `src/neon-auth-uat-deploy-workflow.contract.test.ts` is now explicitly included in the root `npm test` script and was observed in the CI log with all 3 assertions passed.
+  - Backend/API compilation, migration and release contracts, Docker build, frontend typecheck/build, and all dedicated P22/P23/P19/P24/P25/P27 checks in the workflow passed.
+  - Loopback Manual Trial browser acceptance passed: 42 role dashboard renders; Buyer/Supplier/Funder scopes; synthetic Field Capture receipt; Transporter/Driver/Checker sequence; Warehouse quantity tolerance; shared multi-role training; QC-to-PM handoff; final logout/reset.
+  - Private storage PUT/HEAD/GET checksum round-trip passed. The CI log confirmed no retained test object.
+- Dependency Audit Evidence workflow #4124: **SUCCESS** on the same exact HEAD. Both root and frontend production dependency audits found zero vulnerabilities at the configured High severity threshold.
+- The full Unit Tests #5783 and Dependency Audit #4124 job logs contain no `DEP0040` or `DEP0169` deprecation warnings. The previous warning source was removed by updating all seven workflows from `actions/setup-node@v4` to v7, and the two artifact-upload workflows from `actions/upload-artifact@v4` to v6.
+- The latest action configuration keeps the application toolchain at Node.js 22. All action metadata and workflow references were checked across the seven workflows.
+- Rev4.69 workflow change did not trigger the Neon Auth UAT deploy workflow: it was not among the runs attached to the exact commit. The workflow remains manually dispatchable and automatically deploys only when `functions/neon-auth-webhook/**` source changes.
+- No Vercel deployment exists for the Rev4.69 source commit; no Production deploy/promotion/rollback, Neon migration, Auth provisioning, identity linking, role mutation, or trusted-origin change occurred.
+
+### Workflow safety and governance
+- The repository still has only one branch, `main`; its GitHub protected status remains false. Required checks/branch protection were not changed because the available GitHub integration is read-only for that endpoint.
+- Neon project remains on `free_v3`; protected branch controls remain unavailable on this plan. Do not make a paid-plan or billing change without owner approval.
+- UAT positive Auth lifecycle is still unproven: the existing UAT branch has no Auth users/receipt evidence for the full OTP → signed webhook → identity link → session/login/revocation flow.
+- Production Auth identity linking remains incomplete: 23 active PKE user identities still require verified ownership proof and approved onboarding. Never auto-link by email alone.
+- Historical restore-rehearsal evidence remains historical only; a current isolated restore test with explicit integrity checks, retention, RTO and RPO sign-off remains open.
+- Persistent multi-role acceptance against real authorized Auth sessions, Field Capture offline/mobile recovery, and remaining P27 slices remain incomplete. Passing synthetic in-memory CI acceptance does not change these product-readiness statuses.
+
+### Rev4.70 scope
+- This revision only records the already completed Rev4.69 acceptance evidence in this roadmap. No application source, workflow, configuration, database, Auth state, or deployment changes are included.
+- Exact-head Unit Tests and Dependency Audit are required again for this documentation-only HEAD. Production remains unchanged and release is not declared.

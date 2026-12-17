@@ -21041,3 +21041,11 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - The existing explicit `.js` import probe remains and asserts both the TypeScript source marker and filename. Together, the checks guard the fallback behavior and the specific production-critical shadow files.
 - Commit: `e913f76677252f6d37059827f7f62fda07567879`.
 - This is test-only hardening; no runtime behavior, Production database, migration, Auth configuration, or deployment was changed. Exact-head CI is required after the following roadmap commit.
+
+
+## Rev4.58 — Stabilize asynchronous PM Work Queue browser assertions (17 December 2026)
+
+- A transient Manual Trial browser run on commit `359e59d3ffa0e0d5614433a63e5b2638039fb9d9` failed at the immediate post-click assertion for Task B escalation draft clearing. The PM action handler clears the task-specific draft only after the asynchronous API request succeeds; the browser test had asserted immediately after click dispatch without waiting for that completion.
+- Added a bounded `waitForInputValue` helper in `scripts/manual-trial-browser-acceptance.mjs` and used it after Task B escalation and comment actions. The test now waits up to 10 seconds for the expected controlled-input value before asserting that Task A's independent draft remains unchanged. A real failure still times out and fails the test.
+- Commit: `fdbbb68477dc410c97e5a34a1f3062e453042db5`.
+- This is deterministic test synchronization only; no product lifecycle logic, database, migration, Auth configuration, or deployment behavior changed. Exact-head CI is required after the subsequent roadmap update.

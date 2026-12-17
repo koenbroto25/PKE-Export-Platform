@@ -35,7 +35,14 @@ export function UXError({ title = 'Data tidak dapat diverifikasi', detail, retry
 }
 
 export function UXFreshness({ value, source }: { value?: string | null; source?: string }) {
-  return <div className="ux-freshness"><Clock3 size={13}/><span>{source ? source + ' · ' : ''}Cut-off: {value ? new Date(value).toLocaleString('id-ID') : 'tidak tersedia'}</span></div>;
+  const parsed = value ? new Date(value) : null;
+  const valid = parsed !== null && Number.isFinite(parsed.getTime());
+  return <div className="ux-freshness" aria-label={`Kesegaran data${source ? ' · ' + source : ''}`}>
+    <Clock3 size={13} aria-hidden="true"/>
+    <span>{source ? source + ' · ' : ''}Cut-off: {valid
+      ? <time dateTime={value || undefined}>{parsed!.toLocaleString('id-ID')}</time>
+      : 'tidak tersedia'}</span>
+  </div>;
 }
 
 

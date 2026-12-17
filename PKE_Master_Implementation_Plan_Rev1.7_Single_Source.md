@@ -21425,3 +21425,31 @@ The static matrix is not proof of action-level permissions, live account/role st
 
 ### Current UX release disposition
 UX-00 static role/page inventory and UX-02 static role/page visibility matrix are complete for the current canonical source. Overall UX remains **PARTIAL / NOT RELEASE-READY** until dynamic UAT, action-level authorization, API/RLS negative tests, human accessibility review and field/mobile acceptance pass. Track detailed phase gates in `docs/ux/UX-REVISION_EXECUTION_AUDIT_2026-12-17.md`.
+
+
+---
+
+## UX responsive acceptance closure — 18 December 2026
+
+### Exact main checkpoint
+- HEAD: `d9f4e3c0886a87e1351420f74009cba7e0d213a6`.
+- Responsive Admin/Dashboard header no longer overflows at 320 px: the header wraps under 400 px, the Project selector is width-bounded, and breadcrumb truncation is applied without hiding the 44 px Back/Home/mobile-menu controls.
+- PM Work Queue input and buttons now meet 44 px minimum target sizing through the 768 px tablet breakpoint (`max-width:820px`).
+- Phase N has regression contracts for responsive topbar, labelled Project selector, mobile drawer semantics and tablet PM-work controls.
+
+### Exact-head evidence
+- Unit Tests #5855: SUCCESS — 145 test files passed; all role route/page/Phase L/Phase N contracts, migration release checks and offline security tests passed.
+- Dependency Audit Evidence #4196: SUCCESS.
+- Backend typecheck: PASS.
+- Frontend typecheck: PASS.
+- Frontend production build: PASS (Vite 6.4.6; 1,891 modules transformed).
+- Loopback Manual Trial browser acceptance: PASS. Covers 42 role dashboard renders and synthetic Buyer/Supplier/Funder, Field Capture, Transporter/Driver/Checker, Warehouse, multi-role training and QC-to-PM hand-off flows.
+- Private object storage PUT/HEAD/GET checksum round-trip: PASS; temporary test object cleaned.
+- Sandbox repeat: 145 test files / 1,271 tests PASS on Node 22; backend/frontend typecheck and frontend production build PASS.
+
+Run links:
+- Unit Tests #5855: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50168953345
+- Dependency Audit Evidence #4196: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50168953319
+
+### Remaining UX release gates
+Dynamic role × route × action live UAT, cross-Project/cross-partner API and RLS negative tests, human keyboard/screen-reader walkthrough, Field Capture mobile offline/restart/weak-network conflict acceptance, shared-device IndexedDB privacy/retention and operational source integrations remain open. UX is still **PARTIAL / NOT RELEASE-READY**. No Production deployment, promotion, data migration or database mutation was performed as part of this responsive checkpoint.

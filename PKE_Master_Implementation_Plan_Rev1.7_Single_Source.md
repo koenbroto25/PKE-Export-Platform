@@ -21374,3 +21374,35 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - UAT Neon Auth configuration readback confirms the newly added Preview origin is trusted.
 - The previous failure is directly supported by Neon Auth `better_auth` error logs and `sign_up` HTTP 403 records for the same Preview origin and user submission window.
 - The frontend email-validation fix and regression contract are in the main history; exact-head CI was checked after those changes. This configuration-only correction does not alter application source or CI test expectations.
+
+
+## Rev4.72 — Resume an already-created first Admin UAT identity and continue email verification (17 December 2026)
+
+### Confirmed user lifecycle state
+- The isolated UAT sign-up did succeed after the trusted-origin correction. Neon Auth recorded `sign_up` HTTP 200 and created one Auth account.
+- The signed `user.created` webhook was processed successfully and produced one durable receipt. The webhook linked the provider subject to the single pre-provisioned PKE Admin row.
+- The first Admin was **not activated**: the Auth email remained unverified, there was no Auth session, the PKE Admin row remained inactive, and the provisioning approval remained pending.
+- The prior page incorrectly treated every linked Admin row as no longer pending. After a page reload, its pending-email lookup returned no row because Migration 139 required `neon_auth_user_id IS NULL`. This prevented recovery of the already-created account and led to the misleading "Admin pending not found" message. It did not mean the Auth sign-up or webhook had failed.
+
+### Recovery implementation
+- Added UAT-only additive Migration 148, `migrations/148_uat_first_admin_auth_resume_state.sql`, with the narrowly scoped `SECURITY DEFINER` function `public.pke_get_pending_first_admin_auth_state()`.
+- The recovery function returns the single eligible inactive Admin's email and name plus boolean Auth-account-exists and email-verified state. It accepts the same already-linked, non-banned Auth identity only when it exactly matches the PKE pending Admin; it does not create, link, activate, or grant roles.
+- The function requires one independent active Admin approver and excludes an already bootstrapped Admin. Execute is revoked from PUBLIC/anonymous/authenticated and granted only to `app_runtime_secure`.
+- Applied Migration 148 only to isolated branch `br-silent-shadow-b3oyv0t0`; migration history records row 103, status `applied`, SHA-256 `0d9cd8d2c51e98603f60c6bd9b3c86593cf7c5a37bd3a50b54753347458fad17`.
+- Changed the UAT-only pending-email API to use this recovery function and return `authAccountExists` and `emailVerified` along with the read-only email.
+- Changed the activation page to recognize an existing Auth account after refresh. It asks for the existing account password, provides an OTP field and a resend-OTP action when the email is unverified, and bypasses duplicate sign-up. After email verification it uses the authenticated session and the existing session-bound Admin bootstrap endpoint.
+- Added recovery-specific contract tests and updated the Admin lifecycle contract to assert the new pending-state lookup.
+
+### Exact-head validation and Preview
+- Main commit: `6f9952c407269e140f148bf3ec5370110119c76e`.
+- Unit Tests #5793: **SUCCESS**; 144 test files passed. Existing backend/frontend compilation, loopback Manual Trial browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip passed.
+- Dependency Audit Evidence #4134: **SUCCESS**; root and frontend production dependency audits passed.
+- Vercel Preview deployment `dpl_DSjt31ioMrAgwKReUzL3s8vdWHwE` is **READY** at `https://pke-export-platform-8a0cuzty1-apphubsite.vercel.app`, built from the exact commit above. The new Preview origin was added only to the isolated Neon Auth UAT trusted-origin allowlist and verified by config readback.
+- Live Preview API check returned HTTP 200 and correctly exposed the expected state booleans: Auth account exists, email is not yet verified. The deployed JavaScript bundle contains the recovery state, existing-password prompt, and resend-OTP UI.
+- Isolated UAT state at verification: one Auth user; zero Auth sessions; one processed webhook receipt; one linked-but-inactive Admin; exactly one recoverable pending Admin.
+- Production remains on its prior deployment and its Auth settings, trusted origins, schema and user records were not modified. No Production deploy/promotion/rollback or release declaration is made.
+
+### Remaining end-to-end acceptance gate
+- The user must open the new Preview, enter the password for the already-created account in the page (never in chat), click **Kirim ulang kode verifikasi**, receive the OTP in the controlled mailbox and enter it directly on the page.
+- Then verify Neon Auth reports the email verified, the session-bound first-Admin bootstrap activates exactly the pre-provisioned Admin, the original provisioning approval and audit chain are completed, and a real session reaches the PKE workspace.
+- Until that final browser action is complete, keep the Admin inactive and do not claim positive Auth lifecycle or product release acceptance.

@@ -1226,3 +1226,38 @@ Local field drafts now partition by authenticated principal and selected Project
 ### Dashboard/export cross-check assessment artifact
 
 Role-level dashboard coverage, open-source cross-check strategy and field-readiness status are consolidated at `docs/UX/Role_Dashboard_Coverage_Export_Crosscheck_OpenSource_FieldReadiness.md`. Dashboard coverage remains partial; export cross-check is design/partial; field readiness is not pass.
+
+
+---
+
+# Current implementation status and execution correction — 17 December 2026
+
+The UX-00 through UX-07 target architecture and acceptance requirements in this master specification remain authoritative. Older statements in the historical implementation sections are not necessarily current; use the current-source execution audit and field checkpoint below for present implementation status.
+
+## Current-source audit
+- The active frontend has 47 React Router route declarations, 26 top-level navigation entries and 40 role metadata entries. Role links are permission-filtered through visiblePageKeys / hasPageAccess, and direct routes use RoleGuard. This is source coverage, not proof of the full role × route × action authorization matrix.
+- Admin Control Center, People & Work / Person 360, PM Control Tower, PM Project 360, My Work, operational pages, partner portals and shared UX state primitives are present in the active source.
+- Responsive CSS includes 1180, 900, 820, 760, 700, 640 and 560 px breakpoints. The mobile sidebar, visible focus rules, navigation semantics, role-aware menu and project picker are in place. Device/browser, screen-reader and comprehensive keyboard acceptance are still open.
+- The active Field Capture implementation has advanced beyond the historical local-only prototype: current source includes principal/Project-scoped IndexedDB drafts and assignment cache, stale-cache disclosure, online assignment revalidation, authenticated evidence upload/checksum verification, idempotent server submission, durable receipt status and maker-checker review UI. This does not establish field/mobile operational readiness; the local browser store remains unencrypted and real device/offline-restart/weak-network tests are open.
+
+## UX revisions shipped in the current source audit
+- Removed false-zero presentation from Admin project progress/blocker summaries, Admin People & Work metrics, My Work queue metrics and PM portfolio metrics when the source is loading, failed, malformed or incomplete.
+- PM progress bars are only exposed as progressbar controls when all required numeric quantity fields are present and verified; missing evidence is expressed as unknown, not a zero-width bar.
+- Invalid freshness and Admin profile timestamps render as unavailable/em dash rather than Invalid Date.
+- Mobile navigation is a semantic labelled nav landmark. The menu button exposes expanded state and controls, selecting a route closes the drawer, the Project selector has a screen-reader label, and the static topbar profile chevron was removed because it had no action.
+- Single-draft Field Capture retry feedback now reports the latest persisted failure reason, not a stale pre-retry error object.
+- Regression contracts were added/extended in Phase L, Phase N and Field Capture review UI contracts. See docs/ux/UX-REVISION_EXECUTION_AUDIT_2026-12-17.md for the source coverage and exact remaining P0/P1 gates.
+
+## Current phase disposition
+| UX phase | Disposition |
+|---|---|
+| UX-00 source inventory / role-navigation | Static source audit completed; dynamic role × route × action + API/RLS tests remain |
+| UX-01 design foundation / shell | Core primitives and responsive shell implemented; full accessibility/device acceptance remains |
+| UX-02 Admin Control Center | Core source implemented and truthful data states hardened; Admin workflow/API/source-freshness acceptance remains |
+| UX-03 PM Project 360 | Core PM cockpit implemented; missing operational integrations and schedule baseline remain |
+| UX-04 core operational workspaces | Broad source exists and Field Capture sync/review is implemented; mobile/offline/retry/device acceptance and stage integrations remain |
+| UX-05 Compliance / Finance / Accounting | Source and permission contracts exist; complete task-based and maker-checker acceptance remains |
+| UX-06 partner portals | Source and scoped identity/grant contracts exist; cross-partner/IDOR and role-based runtime acceptance remains |
+| UX-07 reports / intelligence | Dashboard/report surfaces exist; source provenance, freshness and reproducible export acceptance remains |
+
+**Release decision: PARTIAL, not UX-READY.** Do not mark UX-00–UX-07 complete solely because routes, components, CSS, source contracts or CI pass. UX readiness still requires evidence for the P0 release blockers defined in the current execution audit.

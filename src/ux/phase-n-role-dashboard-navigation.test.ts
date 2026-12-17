@@ -4,6 +4,7 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
  const roleDashboard=read("frontend/src/RoleDashboardPage.tsx");
  const app=read("frontend/src/App.tsx");
  const dashboardCss=read("frontend/src/RoleDashboardPage.css");
+ const rolePermissions=read("frontend/src/role-permissions.ts");
  it("every role dashboard link resolves to an app route or navigation item",()=>{
   const links=[...roleDashboard.matchAll(/to:\s*['"]([^'"]+)['"]/g)].map(m=>m[1]);
   const unique=[...new Set(links)];
@@ -62,4 +63,15 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).not.toContain('<div className="top-user"><div className="avatar avatar-small">');
  });
 
+});
+
+
+describe("UX-02 People & Work route visibility matches Platform Admin scope",()=>{
+ it("uses a dedicated platform-only page key for People & Work",()=>{
+  expect(app).toContain("{ to: '/people-work', key: 'people-work', label: 'People & Work'");
+  expect(app).toContain('<Route path="/people-work" element={<RoleGuard allowedKeys={[\'people-work\']}');
+  expect(app).toContain('<Route path="/access" element={<RoleGuard allowedKeys={[\'access\']}');
+  expect(rolePermissions).toContain("if (pageKey === 'people-work') return user.platformAdmin === true;");
+  expect(rolePermissions).toContain("'notifications', 'access', 'people-work', 'buyer'");
+ });
 });

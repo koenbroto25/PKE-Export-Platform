@@ -307,16 +307,18 @@ try{
  await platformAdminPage.getByRole("heading",{name:"People & Work"}).waitFor({timeout:20000});
  await platformAdminPage.getByRole("button",{name:/Work Overview/}).click();
  await platformAdminPage.getByRole("heading",{name:"Work Overview"}).waitFor({timeout:15000});
- await platformAdminPage.setViewportSize({width:390,height:844});
- const adminWorkLayout=await platformAdminPage.evaluate(()=>({
-  width:document.documentElement.clientWidth,
-  scrollWidth:document.documentElement.scrollWidth,
-  rows:[...document.querySelectorAll(".pke-pw-work-row")].map(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};}),
-  actions:[...document.querySelectorAll(".pke-pw-work-meta button")].map(element=>{const r=element.getBoundingClientRect();return {right:r.right,height:r.height,text:element.textContent?.trim()};})
- }));
- if(adminWorkLayout.width!==390||adminWorkLayout.scrollWidth>390||adminWorkLayout.rows.some(row=>row.left<0||row.right>390||row.width<250)) fail("Admin Work Overview overflows at 390px: "+JSON.stringify(adminWorkLayout));
- if(adminWorkLayout.actions.some(action=>action.height<44||action.right>390)) fail("Admin Work Overview Project action is not a 44px mobile touch target: "+JSON.stringify(adminWorkLayout.actions));
- if(adminWorkLayout.actions.some(action=>/transfer|alih tugas/i.test(action.text||""))) fail("Admin Work Overview unexpectedly exposes a transfer action");
+ for(const width of [320,360,375,390,414,768]){
+  await platformAdminPage.setViewportSize({width,height:844});
+  const adminWorkLayout=await platformAdminPage.evaluate(()=>({
+   width:document.documentElement.clientWidth,
+   scrollWidth:document.documentElement.scrollWidth,
+   rows:[...document.querySelectorAll(".pke-pw-work-row")].map(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};}),
+   actions:[...document.querySelectorAll(".pke-pw-work-meta button")].map(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height,text:element.textContent?.trim()};})
+  }));
+  if(adminWorkLayout.width!==width||adminWorkLayout.scrollWidth>width+1||adminWorkLayout.rows.some(row=>row.left<0||row.right>width+1||row.width<Math.min(250,width-24))) fail("Admin Work Overview overflows at "+width+"px: "+JSON.stringify(adminWorkLayout));
+  if(width<=414&&adminWorkLayout.actions.some(action=>action.height<44||action.left<0||action.right>width+1)) fail("Admin Work Overview Project action is not a 44px mobile touch target at "+width+"px: "+JSON.stringify(adminWorkLayout.actions));
+  if(adminWorkLayout.actions.some(action=>/transfer|alih tugas/i.test(action.text||""))) fail("Admin Work Overview unexpectedly exposes a transfer action");
+ }
  await platformAdminPage.setViewportSize({width:1280,height:900});
 
  const projectGovernance=await demoApi(platformAdminPage,"/api/v1/admin/projects/DEMO-PROJECT-0001/pm-governance");

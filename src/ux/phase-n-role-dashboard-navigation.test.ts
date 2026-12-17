@@ -67,6 +67,8 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
 
 
 describe("UX-02 People & Work route visibility matches Platform Admin scope",()=>{
+ const app=read("frontend/src/App.tsx");
+ const rolePermissions=read("frontend/src/role-permissions.ts");
  it("uses a dedicated platform-only page key for People & Work",()=>{
   expect(app).toContain("{ to: '/people-work', key: 'people-work', label: 'People & Work'");
   expect(app).toContain('<Route path="/people-work" element={<RoleGuard allowedKeys={[\'people-work\']}');

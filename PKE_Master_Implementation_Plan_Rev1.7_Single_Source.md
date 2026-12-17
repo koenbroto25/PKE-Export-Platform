@@ -21049,3 +21049,19 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Added a bounded `waitForInputValue` helper in `scripts/manual-trial-browser-acceptance.mjs` and used it after Task B escalation and comment actions. The test now waits up to 10 seconds for the expected controlled-input value before asserting that Task A's independent draft remains unchanged. A real failure still times out and fails the test.
 - Commit: `fdbbb68477dc410c97e5a34a1f3062e453042db5`.
 - This is deterministic test synchronization only; no product lifecycle logic, database, migration, Auth configuration, or deployment behavior changed. Exact-head CI is required after the subsequent roadmap update.
+
+
+## Rev4.59 — Correct stale-shadow guard for emitted Vercel artifacts (17 December 2026)
+
+### Audit correction
+- The first filesystem-based guard in Rev4.57 was too broad. CI deliberately runs `npx tsc -p api/tsconfig.json` before `npm test`; because that API tsconfig has no separate `outDir`, TypeScript emits fresh JavaScript build artifacts beside the source files. These generated files are current output from the TypeScript source, not tracked stale source shadows.
+- The initial `existsSync` guard therefore produced five false-positive test failures on commits `e913f766` and `e64b96ff`. The failure was in the new guard, not evidence that stale tracked source files had returned.
+- Replaced the physical-file check with a Git index check using `git ls-files --error-unmatch`. The regression now fails only if one of the five critical JavaScript shadows is tracked in the repository, while allowing CI's freshly emitted build artifacts.
+- The explicit-import resolution probe remains unchanged and continues to verify the TypeScript fallback for a test fixture with no generated JavaScript counterpart.
+
+### Commit and validation
+- Corrected guard commit: `663898afc494d5567b75d801ddb058ea28a38308`.
+- The prior 5-test failure is recorded as a false positive from checking generated files; do not suppress or delete tests to make the suite pass. Re-run full CI on the next exact HEAD.
+
+### Safety boundary
+- No production runtime logic, database, migration, Auth configuration, or deployment behavior changed.

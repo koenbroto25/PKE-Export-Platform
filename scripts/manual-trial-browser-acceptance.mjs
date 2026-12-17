@@ -83,7 +83,14 @@ async function assertMobileDashboard(page,label){
    return {left:rect.left,right:rect.right,width:rect.width};
   }));
   const viewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
-  if(viewport.width!==width||viewport.scrollWidth>width+1)fail(label+" dashboard has horizontal overflow at "+width+"px: "+JSON.stringify(viewport));
+  if(viewport.width!==width||viewport.scrollWidth>width+1){
+   const overflowElements=await page.evaluate(()=>[...document.querySelectorAll("body *")].map(element=>{
+    const r=element.getBoundingClientRect();
+    const style=getComputedStyle(element);
+    return {tag:element.tagName,cls:typeof element.className==="string"?element.className:"",text:(element.textContent||"").trim().slice(0,70),left:Math.round(r.left*10)/10,right:Math.round(r.right*10)/10,width:Math.round(r.width*10)/10,position:style.position,overflowX:style.overflowX};
+   }).filter(item=>item.width>0&&(item.left < -0.5 || item.right > document.documentElement.clientWidth+0.5)).sort((a,b)=>b.right-a.right).slice(0,15));
+   fail(label+" dashboard has horizontal overflow at "+width+"px: "+JSON.stringify({viewport,overflowElements}));
+  }
   if(bounds.some(box=>box.width<=0||box.left < -1||box.right > width+1))fail(label+" mobile shortcuts overflow or are not visible at "+width+"px: "+JSON.stringify({bounds,viewport}));
   const navBounds=await navControls.evaluateAll(elements=>elements.map(element=>{
    const rect=element.getBoundingClientRect();

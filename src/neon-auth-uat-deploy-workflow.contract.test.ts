@@ -6,6 +6,23 @@ const workflow = readFileSync(
   "utf8",
 );
 
+const bootstrapUi = readFileSync(
+  new URL("../frontend/src/App.tsx", import.meta.url),
+  "utf8",
+);
+
+describe("isolated Neon Auth UAT bootstrap email loading", () => {
+  it("accepts the provisioned email returned by the pending Admin endpoint", () => {
+    const validation = bootstrapUi.match(/if \\(!\\/(.+?)\\/\\.test\\(pendingEmail\\)\\)/);
+    expect(validation).not.toBeNull();
+
+    const emailPattern = new RegExp(validation?.[1] ?? "");
+    expect(emailPattern.test("uat-admin@example.org")).toBe(true);
+    expect(emailPattern.test("not-an-email")).toBe(false);
+    expect(emailPattern.test("uat admin@example.org")).toBe(false);
+  });
+});
+
 describe("isolated Neon Auth UAT deployment workflow", () => {
   it("keeps source changes as the only automatic deployment trigger", () => {
     expect(workflow).toContain('      - "functions/neon-auth-webhook/**"');

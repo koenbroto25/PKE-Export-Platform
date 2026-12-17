@@ -13,7 +13,7 @@ const bootstrapUi = readFileSync(
 
 describe("isolated Neon Auth UAT bootstrap email loading", () => {
   it("accepts the provisioned email returned by the pending Admin endpoint", () => {
-    const validation = bootstrapUi.match(/if \\(!\\/(.+?)\\/\\.test\\(pendingEmail\\)\\)/);
+    const validation = bootstrapUi.match(/if \(!\/(.+?)\/\.test\(pendingEmail\)\)/);
     expect(validation).not.toBeNull();
 
     const emailPattern = new RegExp(validation?.[1] ?? "");

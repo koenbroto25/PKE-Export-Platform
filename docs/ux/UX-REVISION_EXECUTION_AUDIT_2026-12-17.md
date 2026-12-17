@@ -200,3 +200,31 @@ GitHub Actions:
 
 ### Disposition
 This closes the **automated responsive layout slice** for the tested surfaces and six viewport widths. It does not establish a human accessibility sign-off, full screen-reader semantics, all modules at all widths, field-device/offline recovery, or real UAT identity/permission behavior. Overall UX remains **PARTIAL / NOT RELEASE-READY** pending the remaining P0 gates above. No Vercel deploy, Production/UAT database mutation or migration was performed for this UX test revision.
+
+
+---
+
+## Direct-route authorization UX acceptance — 18 December 2026
+
+**Exact source commit:** `4fa8fbc2eb91c7222dee8b219fae85cbf4b149bc`.
+
+The loopback Manual Trial browser suite now verifies direct URL entry, not only menu visibility:
+- Project Admin direct navigation to `/people-work` must show the RouteGuard denial and must not render an internal page title. The same persona is then required to reach `/access` successfully, preserving Project-scoped Access & Role.
+- Buyer, Supplier and Funder personas are each sent directly to `/port-network` and `/maritime-operations`; both routes must be denied. Their own partner portal is re-opened and must still render afterwards.
+- This supplements the Phase S static 40-role × 31-route matrix with a browser journey over seeded synthetic personas. It is not a full live 40-persona × every route/action test and it is not proof of server/API/RLS authorization.
+
+### Exact-head evidence
+- Unit Tests #5868: **SUCCESS** — 145 test files passed; expanded loopback browser acceptance passed.
+- Dependency Audit Evidence #4209: **SUCCESS**.
+- Backend/frontend typecheck, backend application and Docker build, frontend build: **PASS**.
+- Browser acceptance includes 42 role dashboard renders, Admin/PM lifecycle, Admin Control Center, People Directory/Person 360, PM Project 360, partner portals, Field Capture and operational hand-offs. Responsive geometry checks cover 320/360/375/390/414/768 px. Direct-route negative cases described above passed.
+- Private storage provider PUT → HEAD → GET checksum round-trip passed, with temporary object cleaned.
+
+Links:
+- Unit Tests #5868: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50172902391
+- Dependency Audit Evidence #4209: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50172902511
+
+### UX-02 interpretation
+Static role/page visibility and these selected synthetic direct-route negative cases pass. Remaining UX-02 P0 work is live identity/role state coverage for every route and consequential action, plus API/RLS object-scope negatives. Overall UX remains **PARTIAL / NOT RELEASE-READY** pending those gates, human accessibility sign-off and field-device acceptance.
+
+No Production deployment, Neon Auth mutation, database migration or RLS policy change was performed for this UI test revision.

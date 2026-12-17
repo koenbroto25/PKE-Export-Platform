@@ -175,3 +175,28 @@ The browser acceptance covered 42 role dashboard renders, isolated Buyer Trial t
 
 ### Scope boundary
 No Vercel deployment or Production release was performed for this responsive revision. No Production or UAT database mutation/migration was performed by the UX code changes. The browser workflow used Manual Trial synthetic in-memory mode; it did not verify Neon Auth sessions or live Production data.
+
+
+## Extended workspace responsive acceptance — 18 December 2026
+
+**Validated source commit:** `c16caa5bdf0edb28287b3daf0f52daca8445a811`.
+
+The loopback browser acceptance now measures more than the app shell and task queue:
+- **Admin Control Center:** the mounted dashboard detail drawer and Admin panel are measured at 320, 360, 375, 390, 414 and 768 px; the panel remains inside the viewport and does not create horizontal page overflow.
+- **People Directory / Person 360:** the loaded directory, people list and profile panel are measured at the same phone/tablet widths. The browser test waits for the authorized directory payload and visible layout before asserting geometry.
+- **PM Project 360:** the PM Project Detail route is opened as the appointed PM. The Lifecycle & dependencies disclosure is explicitly expanded before stage-card dimensions are checked; the stage grid and detail page are measured at the same widths. This prevents hidden disclosure content from being misclassified as a broken zero-width card.
+- Existing Dashboard, Admin Work Overview and PM Work Queue assertions remain, including 44 px touch targets and visible keyboard focus checks.
+
+### Exact-head evidence
+- Unit Tests #5863: **SUCCESS**, 145 test files passed, including the expanded loopback browser acceptance.
+- Dependency Audit Evidence #4204: **SUCCESS**.
+- Backend application build, backend API typecheck, frontend typecheck, frontend build and production Docker build: **PASS**.
+- Manual Trial browser: **PASS** — the full synthetic user/role journey completed with all responsive layout assertions for Admin Control Center, People Directory/Person 360, PM Project 360, Dashboard and PM Work Queue.
+- Private storage real-provider PUT → HEAD → GET checksum verification: **PASS**, temporary object cleaned.
+
+GitHub Actions:
+- Unit Tests #5863: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50171761892
+- Dependency Audit Evidence #4204: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50171761678
+
+### Disposition
+This closes the **automated responsive layout slice** for the tested surfaces and six viewport widths. It does not establish a human accessibility sign-off, full screen-reader semantics, all modules at all widths, field-device/offline recovery, or real UAT identity/permission behavior. Overall UX remains **PARTIAL / NOT RELEASE-READY** pending the remaining P0 gates above. No Vercel deploy, Production/UAT database mutation or migration was performed for this UX test revision.

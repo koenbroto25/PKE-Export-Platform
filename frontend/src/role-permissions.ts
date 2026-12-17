@@ -1,7 +1,7 @@
 export type WorkspacePageKey =
   | 'dashboard' | 'projects' | 'contracts' | 'operations' | 'finance' | 'compliance'
   | 'reports' | 'notifications' | 'access' | 'journal-entries' | 'shipment-allocations'
-  | 'cash-advances' | 'payment-instructions' | 'my-work' | 'project-detail' | 'project-edit' | 'project-configuration' | 'project-roles' | 'project-members' | 'buyer' | 'supplier' | 'transporter'
+  | 'cash-advances' | 'payment-instructions' | 'my-work' | 'people-work' | 'project-detail' | 'project-edit' | 'project-configuration' | 'project-roles' | 'project-members' | 'buyer' | 'supplier' | 'transporter'
   | 'warehouse' | 'warehouse_manager' | 'funder' | 'field' | 'p1-workflows' | 'pks-sites' | 'port-network' | 'maritime-operations' | 'training';
 
 export interface WorkspaceAccessUser {
@@ -110,6 +110,8 @@ function hasAuthorizedRoleForPage(user: WorkspaceAccessUser, allowedRoles: Set<s
 }
 
 export function hasPageAccess(pageKey: WorkspacePageKey | string, user: WorkspaceAccessUser): boolean {
+  // People & Work is a platform-wide identity/governance surface, unlike Project-scoped Access & Role.
+  if (pageKey === 'people-work') return user.platformAdmin === true;
   if (pageKey === 'notifications') return true;
   // Platform Admin can enter every internal workspace/project page without
   // being assigned a role in each Project. Partner portals remain identity-
@@ -167,6 +169,6 @@ export function hasPageAccess(pageKey: WorkspacePageKey | string, user: Workspac
 }
 
 export function visiblePageKeys(user: WorkspaceAccessUser): WorkspacePageKey[] {
-  const keys: WorkspacePageKey[] = ['dashboard', 'projects', 'contracts', 'operations', 'finance', 'compliance', 'journal-entries', 'shipment-allocations', 'cash-advances', 'payment-instructions', 'reports', 'notifications', 'access', 'buyer', 'supplier', 'transporter', 'warehouse', 'funder', 'field', 'p1-workflows', 'pks-sites', 'port-network', 'maritime-operations', 'training'];
+  const keys: WorkspacePageKey[] = ['dashboard', 'projects', 'contracts', 'operations', 'finance', 'compliance', 'journal-entries', 'shipment-allocations', 'cash-advances', 'payment-instructions', 'reports', 'notifications', 'access', 'people-work', 'buyer', 'supplier', 'transporter', 'warehouse', 'funder', 'field', 'p1-workflows', 'pks-sites', 'port-network', 'maritime-operations', 'training'];
   return keys.filter(key => hasPageAccess(key, user));
 }

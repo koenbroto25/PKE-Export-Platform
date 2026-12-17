@@ -9,7 +9,10 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
   projectProgress?: Row[]; loading?: boolean; errors?: string[]; freshness?: string | null; refresh?: () => void; allowedPages?: string[]; canOpenProjectDetail?: boolean;
 }) {
   const canOpen = (page: string) => allowedPages.includes(page);
-  const isFiniteValue = (value: unknown) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
+  const isFiniteValue = (value: unknown) =>
+    (typeof value === 'number' || (typeof value === 'string' && value.trim() !== ''))
+    && Number.isFinite(Number(value));
+  const isCountValue = (value: unknown) => isFiniteValue(value) && Number.isInteger(Number(value)) && Number(value) >= 0;
   const projectKnown = Array.isArray(projects);
   const taskKnown = Array.isArray(workItems);
   const projectRows = projects || [];
@@ -67,7 +70,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
         const width = pct === null ? null : Math.max(0, Math.min(100, pct));
         const label = verified ? (pct! >= 100 ? 'Target tercapai' : 'Aktual terverifikasi') : target.status === 'no_accepted_evidence' ? 'Belum ada rekonsiliasi diterima' : target.status === 'unit_mismatch' ? 'Unit bukti tidak cocok' : 'Target atau sumber belum valid';
         const blockers = item.blockers;
-        const blockersVerified = blockers != null && ['workItems', 'blocked', 'overdue', 'unassigned'].every(key => isFiniteValue(blockers[key]));
+        const blockersVerified = blockers != null && ['workItems', 'blocked', 'overdue', 'unassigned'].every(key => isCountValue(blockers[key]));
         const blockerSummary = blockersVerified
           ? `${Number(blockers.blocked)} terhambat · ${Number(blockers.overdue)} terlambat · ${Number(blockers.unassigned)} tanpa PIC`
           : 'Ringkasan blocker belum terverifikasi';

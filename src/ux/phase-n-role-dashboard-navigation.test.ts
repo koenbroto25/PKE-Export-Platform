@@ -75,6 +75,10 @@ describe("UX-02 People & Work route visibility matches Platform Admin scope",()=
   expect(app).toContain('<Route path="/access" element={<RoleGuard allowedKeys={[\'access\']}');
   expect(rolePermissions).toContain("if (pageKey === 'people-work') return user.platformAdmin === true;");
   expect(read("frontend/src/RoleDashboardPage.tsx")).toContain("'/people-work':'people-work'");
+  const dashboardSource = read("frontend/src/RoleDashboardPage.tsx");
+  expect(dashboardSource).toContain("label: \"People\"");
+  expect(dashboardSource).toContain("to: \"/people-work\"");
+  expect(dashboardSource).toContain("page: \"people-work\"");
   expect(read("frontend/src/RoleDashboardPage.tsx")).not.toContain("'/people-work':'access'");
   expect(rolePermissions).toContain("'notifications', 'access', 'people-work', 'buyer'");
  });

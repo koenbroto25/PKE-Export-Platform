@@ -1261,3 +1261,21 @@ The UX-00 through UX-07 target architecture and acceptance requirements in this 
 | UX-07 reports / intelligence | Dashboard/report surfaces exist; source provenance, freshness and reproducible export acceptance remains |
 
 **Release decision: PARTIAL, not UX-READY.** Do not mark UX-00–UX-07 complete solely because routes, components, CSS, source contracts or CI pass. UX readiness still requires evidence for the P0 release blockers defined in the current execution audit.
+
+
+---
+
+## UX-02 current-source route boundary update — 17 December 2026
+
+The current static role × route source matrix is now generated and checked in `docs/UX/UX-02_ROLE_ROUTE_MATRIX_SOURCE_2026-12-17.md`. It covers the canonical 40-role catalogue and 31 authenticated RoleGuard routes (377 role-route allow combinations under an explicitly documented synthetic Project fixture). The executable regression is `src/ux/phase-s-role-route-matrix.test.ts`, registered in the root unit-test script.
+
+Two menu/route mismatches were corrected:
+- People & Work now has a dedicated `people-work` page key and is visible only to `platformAdmin === true`. Project Admin retains Project-scoped Access & Role but no longer sees a Platform Admin-only People & Work menu.
+- Buyer, Supplier, External Provider and Funder-only role assignments no longer enter internal Port Network/Maritime routes from generic document/shipment view permissions alone. Explicitly assigned operational roles, including Shipping Agent and Terminal Representative, keep the routes needed for their assigned scope. Mixed-role users retain the route when they hold an active non-portal operational role.
+
+These changes are **frontend route/navigation gates only**. No API permission, database grant or RLS policy was changed. Server/API/RLS checks remain authoritative.
+
+Updated phase disposition:
+- UX-00 static role × route inventory: COMPLETE for the current canonical catalogue and guarded route table.
+- UX-02 static role/page visibility matrix and tested Platform Admin vs Project Admin boundary: COMPLETE in source.
+- Dynamic browser role × route × action testing, object-scope negative tests and API/RLS verification: PARTIAL / OPEN. Do not mark UX-02 or overall UX release complete until those gates pass.

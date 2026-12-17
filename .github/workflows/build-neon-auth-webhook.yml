@@ -35,7 +35,7 @@ jobs:
           unzip -l function.zip
           sha256sum function.zip
       - name: Upload deployment bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: pke-neon-auth-webhook-function
           path: function.zip

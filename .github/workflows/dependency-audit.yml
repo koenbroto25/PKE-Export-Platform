@@ -40,7 +40,7 @@ jobs:
           node -e "const r=require('./frontend-audit.json'); const v=r.vulnerabilities||{}; console.log(JSON.stringify({metadata:r.metadata?.vulnerabilities,packages:Object.entries(v).map(([name,x])=>({name,severity:x.severity,range:x.range,fixAvailable:x.fixAvailable,via:x.via.map(a=>typeof a==='string'?a:{title:a.title,url:a.url,range:a.range})}))},null,2))"
       - name: Upload audit evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: dependency-audit-evidence
           path: |

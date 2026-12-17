@@ -21258,3 +21258,26 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - The updated workflow files are committed to `main`; exact-head Unit Tests, Dependency Audit, and the build-only Neon Auth bundle workflow must pass on the resulting commit before calling the new CI head green. No warning-cleanup claim is made until those workflow logs are checked.
 - No Production or UAT application deployment, Neon migration, database write, Auth account provisioning, role change, trusted-origin change, or manual acceptance workflow was initiated by this update.
 - Main-only Git workflow is preserved; no additional Git branch was created.
+
+
+## Rev4.67 — Corrected CI warning attribution and artifact action runtime refresh (17 December 2026)
+
+### Correction to Rev4.66
+- Rev4.66 correctly refreshed `actions/setup-node` from v4 to v7 on the six selected non-deployment workflows, retaining explicit application Node.js 22.
+- Follow-up inspection of Dependency Audit workflow #4121 on Rev4.66 HEAD `1254cf684df5eb35764af10d045b1a8081459e00` found both `DEP0040` (`punycode`) and `DEP0169` (`url.parse()`) warnings in the **Upload audit evidence** step, emitted by `actions/upload-artifact@v4`. Thus the Rev4.66 explanation that all observed warnings were attributable to Setup Node.js was incomplete and is superseded by this correction.
+- The dependency audit itself completed successfully and reported zero vulnerabilities at the configured high-severity production threshold; the warnings appeared afterward during evidence artifact upload.
+
+### Change
+- Updated `actions/upload-artifact@v4` to `actions/upload-artifact@v6` in:
+  - `.github/workflows/build-neon-auth-webhook.yml`
+  - `.github/workflows/dependency-audit.yml`
+- The repository's Unit Tests workflow does not upload an artifact and was intentionally not changed for this issue.
+- Verified the official v6.0.0 action metadata uses the Node 24 action runtime. The workflow inputs and artifact names, paths, retention, and upload conditions remain unchanged.
+- Kept the PKE application toolchain on Node.js 22. The six prior `setup-node@v7` updates remain in place.
+- No other workflow action versions, npm dependency versions, application source, or build commands were changed. The separately gated `deploy-neon-auth-webhook-uat.yml` remains unchanged to avoid triggering a live UAT deploy by editing its own push-filtered workflow file.
+
+### Exact-head validation gates
+- On Rev4.66, Unit Tests #5780 was still running at the time of this correction; the completed Dependency Audit #4121 passed with zero high-severity production dependency vulnerabilities, and Build Neon Auth UAT Function Bundle #6 passed.
+- Rev4.67 must receive its own exact-head Unit Tests and Dependency Audit runs. Their logs must be checked for both deprecation codes before reporting warning cleanup as complete.
+- This commit changes CI runner action runtimes only. It does not deploy to Vercel, deploy the Neon Auth UAT function, alter Neon schemas/data/Auth settings, create or link user accounts, or change roles.
+- Main-only Git integration remains in effect; no additional branch was created.

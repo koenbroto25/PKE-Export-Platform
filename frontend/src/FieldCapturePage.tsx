@@ -156,7 +156,23 @@ export default function FieldCapturePage({ projectId, activeUser, manualTrialMod
     }
   };
   const syncOne = async (draft:FieldDraft) => {
-    setBusy(true);try{const status=await syncDraft(draft);await refreshDrafts();await refreshServerSubmissions();onNotice(status==='synced'?'success':status==='conflict'?'error':'info',status==='synced'?'Capture diterima server dan receipt disimpan.':draft.lastError||'Sync gagal; draft lokal tetap disimpan.');}catch(e){onNotice('error',e instanceof Error?e.message:'Sync gagal.')}finally{setBusy(false);}
+    setBusy(true);
+    try {
+      const status = await syncDraft(draft);
+      await refreshDrafts();
+      await refreshServerSubmissions();
+      const latestDrafts = await listFieldDrafts(String(activeUser?.id || ''), projectId);
+      const latestDraft = latestDrafts.find(item => item.id === draft.id);
+      const detail = latestDraft?.lastError || 'Sync gagal; draft lokal tetap disimpan dan dapat dicoba kembali.';
+      onNotice(
+        status === 'synced' ? 'success' : status === 'conflict' ? 'error' : 'info',
+        status === 'synced' ? 'Capture diterima server dan receipt disimpan.' : detail,
+      );
+    } catch (e) {
+      onNotice('error', e instanceof Error ? e.message : 'Sync gagal.');
+    } finally {
+      setBusy(false);
+    }
   };
   const syncAll = async () => {
     if(!online){onNotice('error','Sync semua hanya tersedia saat online.');return;}

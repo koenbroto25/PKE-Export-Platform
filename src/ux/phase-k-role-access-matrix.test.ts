@@ -154,3 +154,29 @@ describe("UX-02 Platform Admin vs Project Admin navigation boundary",()=>{
   expect(visiblePageKeys(platformAdmin)).toContain("people-work");
  });
 });
+
+
+describe("UX-02 partner portal isolation from internal Port and Maritime navigation",()=>{
+ it("does not infer internal Port Network or Maritime access from partner document/shipment read permissions alone",()=>{
+  const buyer=make("buyer",["buyer.shipment.view","documents.view","shipment.view"],{buyerPortalEnabled:true});
+  const supplier=make("supplier",["supplier.view","product.view","documents.view","shipment.view"]);
+  const provider=make("external_provider",["project.view","document.view","document.download","documents.view","documents.create","documents.upload"]);
+  expect(hasPageAccess("buyer",buyer)).toBe(true);
+  for(const partner of [buyer,supplier,provider]){
+   expect(hasPageAccess("port-network",partner)).toBe(false);
+   expect(hasPageAccess("maritime-operations",partner)).toBe(false);
+  }
+ });
+ it("keeps explicitly assigned maritime/terminal external roles and mixed-role users usable",()=>{
+  const agent=make("shipping_agent",["port.view","documents.view","shipping.view","shipment.view","voyage.view","vessel.view","vessel.nominate","hse.action.respond"]);
+  const terminal=make("terminal_representative",["port.view","port.depth.view","port.depth.submit","vessel.port_call.confirm","shipping.view","shipment.view","loading.ticket.create","shipping.laytime.view","hse.action.respond"]);
+  expect(hasPageAccess("port-network",agent)).toBe(true);
+  expect(hasPageAccess("maritime-operations",agent)).toBe(true);
+  expect(hasPageAccess("port-network",terminal)).toBe(true);
+  expect(hasPageAccess("maritime-operations",terminal)).toBe(true);
+  const mixed=make("buyer",["buyer.shipment.view","documents.view","shipment.view"],{buyerPortalEnabled:true});
+  mixed.projectMemberships![0].roleAssignments!.push({roleCode:"shipping_agent",isActive:true,roleIsActive:true});
+  expect(hasPageAccess("port-network",mixed)).toBe(true);
+  expect(hasPageAccess("maritime-operations",mixed)).toBe(true);
+ });
+});

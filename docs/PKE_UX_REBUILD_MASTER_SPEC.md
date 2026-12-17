@@ -1299,3 +1299,12 @@ At main source commit `c16caa5bdf0edb28287b3daf0f52daca8445a811`, the automated 
 Unit Tests #5863 and Dependency Audit Evidence #4204 passed at exact HEAD. Backend build/typecheck, Docker build, frontend typecheck/build, Manual Trial browser journey and private-storage checksum round-trip passed.
 
 This closes only the automated responsive layout slice. It does not replace human keyboard/screen-reader review, device acceptance, live role/action UAT or API/RLS tests. Overall UX remains **PARTIAL / NOT UX-READY**; no Production deployment or database mutation was performed.
+
+
+## Direct-route negative browser acceptance — 18 December 2026
+
+At source commit `4fa8fbc2eb91c7222dee8b219fae85cbf4b149bc`, the Manual Trial browser suite directly navigates:
+- Project Admin → `/people-work` (must be denied), then Project Admin → `/access` (must remain allowed);
+- Buyer, Supplier and Funder → `/port-network` and `/maritime-operations` (both must be denied), followed by re-entry to the appropriate partner portal.
+
+Unit Tests #5868 passed (145 test files); Dependency Audit #4209 passed. This is selected synthetic browser coverage and complements, but does not replace, the static 40-role × 31-route matrix. Full live role × action UAT and API/RLS object-scope negative tests remain open. Overall UX is still PARTIAL / NOT RELEASE-READY.

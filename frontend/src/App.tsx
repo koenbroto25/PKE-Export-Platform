@@ -264,7 +264,7 @@ function App() {
           <div className="topbar-actions">
             <ProjectPicker value={projectId} onChange={handleProjectContextChange} platformAdmin={workspaceUser?.platformAdmin === true} />
             <div className="topbar-divider" />
-            <div className="top-user"><div className="avatar avatar-small">{String(activeUser?.name || activeUser?.email || 'P').slice(0, 1).toUpperCase()}</div><span>{activeUser?.name || activeUser?.email}</span><ChevronDown size={15} /></div>
+            <div className="top-user" aria-label={"Pengguna aktif: " + (activeUser?.name || activeUser?.email || "Pengguna PKE")}><div className="avatar avatar-small" aria-hidden="true">{String(activeUser?.name || activeUser?.email || 'P').slice(0, 1).toUpperCase()}</div><span>{activeUser?.name || activeUser?.email}</span></div>
           </div>
         </header>
         {manualTrialRequested && <div className="manual-trial-banner" role="status">
@@ -326,7 +326,7 @@ function App() {
 function ProjectPicker({ value, onChange, platformAdmin }: { value: string; onChange: (id: string) => void; platformAdmin?: boolean }) {
   const { data } = useLoad<{ projects?: AnyRecord[] }>(() => get('/projects'), []);
   const projects = data?.projects || [];
-  return <label className="project-picker"><span>PROJECT CONTEXT</span><select value={value} onChange={e => onChange(e.target.value)}>
+  return <label className="project-picker"><span>PROJECT CONTEXT</span><select aria-label="Konteks Project" value={value} onChange={e => onChange(e.target.value)}>
     <option value="">{platformAdmin ? 'Platform-wide' : 'Pilih Project'}</option>
     {projects.map(project => <option value={project.id} key={project.id}>{project.name}</option>)}
   </select><ChevronDown size={14} /></label>;

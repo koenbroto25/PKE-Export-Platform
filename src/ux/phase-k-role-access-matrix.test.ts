@@ -167,6 +167,12 @@ describe("UX-02 partner portal isolation from internal Port and Maritime navigat
    expect(hasPageAccess("maritime-operations",partner)).toBe(false);
   }
  });
+ it("preserves explicit legacy Project capability grants when role-assignment metadata is absent",()=>{
+  const legacyPortUser:WorkspaceAccessUser={selectedProjectId:"SIM-PROJECT-001",projectPermissions:["port.view"],projectMemberships:[]};
+  const legacyMaritimeUser:WorkspaceAccessUser={selectedProjectId:"SIM-PROJECT-001",projectPermissions:["voyage.view"],projectMemberships:[]};
+  expect(hasPageAccess("port-network",legacyPortUser)).toBe(true);
+  expect(hasPageAccess("maritime-operations",legacyMaritimeUser)).toBe(true);
+ });
  it("keeps explicitly assigned maritime/terminal external roles and mixed-role users usable",()=>{
   const agent=make("shipping_agent",["port.view","documents.view","shipping.view","shipment.view","voyage.view","vessel.view","vessel.nominate","hse.action.respond"]);
   const terminal=make("terminal_representative",["port.view","port.depth.view","port.depth.submit","vessel.port_call.confirm","shipping.view","shipment.view","loading.ticket.create","shipping.laytime.view","hse.action.respond"]);

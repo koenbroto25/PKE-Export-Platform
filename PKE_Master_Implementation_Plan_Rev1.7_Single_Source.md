@@ -21281,3 +21281,26 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Rev4.67 must receive its own exact-head Unit Tests and Dependency Audit runs. Their logs must be checked for both deprecation codes before reporting warning cleanup as complete.
 - This commit changes CI runner action runtimes only. It does not deploy to Vercel, deploy the Neon Auth UAT function, alter Neon schemas/data/Auth settings, create or link user accounts, or change roles.
 - Main-only Git integration remains in effect; no additional branch was created.
+
+
+## Rev4.68 — Safe Neon Auth UAT workflow trigger and complete setup-node refresh (17 December 2026)
+
+### Exact Rev4.67 acceptance baseline
+- HEAD `74ff44eebbd0ee33cea93c48be4f84a7749174c6`.
+- Unit Tests #5781: **SUCCESS**, 143 files / 1,241 tests passed; backend/API and frontend typechecks/builds passed; loopback Manual Trial browser acceptance verified 42 role dashboard renders and the synthetic Buyer/Supplier/Funder, Field Capture, Transporter/Driver/Checker, Warehouse and QC-to-PM flows; private object-storage PUT/HEAD/GET checksum round-trip passed with no retained test object.
+- Dependency Audit #4122: **SUCCESS**; root and frontend production dependency audit each found zero vulnerabilities at the configured High threshold. Its complete job log contains no `DEP0040` or `DEP0169` warning after moving `actions/upload-artifact` to v6.
+- Build Neon Auth UAT Function Bundle #7: **SUCCESS**; the bundle artifact was generated and uploaded, with no `DEP0040` or `DEP0169` warning.
+- Rev4.67 is the current GitHub `main` branch HEAD before this revision. No Vercel deployment exists for the Rev4.67 commit.
+
+### Remaining workflow runtime and trigger hardening
+- The last workflow still using `actions/setup-node@v4` was `.github/workflows/deploy-neon-auth-webhook-uat.yml`.
+- Removed that workflow file itself from its `push.paths` list. Automatic UAT deployment now triggers only when `functions/neon-auth-webhook/**` source files change; `workflow_dispatch` remains available for an explicitly started run.
+- Updated its `actions/setup-node` reference to v7 while retaining `node-version: 22`, the existing credential gate, isolated UAT Neon branch, and Node.js 24 function runtime.
+- Added `src/neon-auth-uat-deploy-workflow.contract.test.ts` to enforce the source-only automatic trigger, manual dispatch, Node action/runtime versions, credential gate and existing isolated UAT branch target.
+- This workflow-only edit must not execute the UAT deployment workflow. The UAT deploy job is still available for explicit manual dispatch or future webhook function source changes.
+
+### Release boundary
+- This revision changes only workflow trigger safety, workflow action runtime, a static contract test, and this roadmap.
+- It does not deploy the Neon Auth UAT function; create or link Auth accounts; assign roles; alter Neon schemas, Production or UAT data, Auth settings or trusted origins; or deploy/promote/rollback Vercel Production.
+- Unit Tests and Dependency Audit must pass on the exact Rev4.68 HEAD. Confirm that no UAT deployment workflow is triggered by this workflow-only commit.
+- Main-only Git integration remains in force; no additional branch is created.

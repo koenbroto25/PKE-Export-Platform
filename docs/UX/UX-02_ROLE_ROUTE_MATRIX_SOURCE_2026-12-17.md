@@ -1,0 +1,123 @@
+# UX-02 Role × Route Matrix — Current Source, 17 December 2026
+
+**Repository:** koenbroto25/PKE-Export-Platform  
+**Matrix commit baseline:** current main at generation time  
+**Source blobs:**
+- `frontend/src/role-permissions.ts`: `8c164930b8ec7412c55475690c4203e8f6b0eee6`
+- `src/role-catalogue.ts`: `74a8a8e66932ac7d866c4a2ca8762c6c702c93a2`
+- `frontend/src/App.tsx`: `97f5391f64f76bda983690c68d2b5be0402f23e9`
+
+## Purpose and limits
+
+This is a deterministic **static route-visibility matrix** derived from the canonical role catalogue, the current `hasPageAccess` / `visiblePageKeys` rules and the active React Router guard declarations. It is not proof of server/API/RLS authorization, and it does not cover individual buttons or mutation actions. The matrix is now executable in `src/ux/phase-s-role-route-matrix.test.ts`.
+
+The fixture assumes one active Project membership and role assignment for Project roles, the permission list in the canonical role template, no expired/revoked assignment, no permission-loading error, no Manual Trial mode, and a selected Project context named `UX-MATRIX-PROJECT`. Platform Admin is modelled as a platform principal without Project membership or selected Project. The Buyer portal is disabled in the baseline matrix because the app requires `buyerPortalEnabled=true` after identity mapping.
+
+## Route guard inventory
+
+31 authenticated application routes are protected by `RoleGuard`. `/projects/create` is a redirect to `/projects`, not a separate route/component access gate.
+
+| Route | Guard key |
+|---|---|
+| `/` | `dashboard` |
+| `/projects` | `projects` |
+| `/pks-sites` | `pks-sites` |
+| `/port-network` | `port-network` |
+| `/maritime-operations` | `maritime-operations` |
+| `/projects/:id` | `project-detail` |
+| `/projects/:id/edit` | `project-edit` |
+| `/projects/:id/configuration` | `project-configuration` |
+| `/projects/:id/roles` | `project-roles` |
+| `/projects/:id/members` | `project-members` |
+| `/contracts` | `contracts` |
+| `/operations` | `operations` |
+| `/p1-workflows` | `p1-workflows` |
+| `/my-work` | `my-work` |
+| `/training` | `training` |
+| `/field` | `field` |
+| `/finance` | `finance` |
+| `/compliance` | `compliance` |
+| `/journal-entries` | `journal-entries` |
+| `/reports` | `reports` |
+| `/notifications` | `notifications` |
+| `/people-work` | `people-work` |
+| `/access` | `access` |
+| `/shipment-allocations` | `shipment-allocations` |
+| `/cash-advances` | `cash-advances` |
+| `/payment-instructions` | `payment-instructions` |
+| `/buyer` | `buyer` |
+| `/supplier` | `supplier` |
+| `/transporter` | `transporter` |
+| `/warehouse` | `warehouse_manager` |
+| `/funder` | `funder` |
+
+## Canonical role visibility
+
+Each route column is shown as a comma-separated allow-list. Every other guarded route in the preceding table is hidden/denied by the UI for that role under the stated fixture assumptions.
+
+| Role code | Canonical role | Domain | Scope | Permission codes | Allowed direct routes |
+|---|---|---|---|---:|---|
+| `platform_admin` | Platform Administrator | governance | platform | 0 | `/, /projects, /pks-sites, /port-network, /maritime-operations, /projects/:id, /projects/:id/edit, /projects/:id/configuration, /projects/:id/roles, /projects/:id/members, /contracts, /operations, /p1-workflows, /my-work, /field, /finance, /compliance, /journal-entries, /reports, /notifications, /people-work, /access, /shipment-allocations, /cash-advances, /payment-instructions` |
+| `project_admin` | Project Administrator | governance | project | 19 | `/, /projects, /port-network, /projects/:id, /projects/:id/edit, /projects/:id/configuration, /projects/:id/roles, /projects/:id/members, /p1-workflows, /my-work, /finance, /compliance, /journal-entries, /reports, /notifications, /access, /cash-advances` |
+| `pm` | Project Manager | governance | project | 58 | `/, /projects, /pks-sites, /port-network, /maritime-operations, /projects/:id, /projects/:id/edit, /projects/:id/configuration, /projects/:id/roles, /projects/:id/members, /contracts, /operations, /p1-workflows, /my-work, /finance, /compliance, /reports, /notifications, /access, /shipment-allocations, /cash-advances, /supplier, /transporter, /warehouse` |
+| `internal_auditor` | Internal Auditor | governance | project | 17 | `/, /projects, /port-network, /maritime-operations, /projects/:id, /operations, /p1-workflows, /my-work, /finance, /compliance, /journal-entries, /reports, /notifications, /shipment-allocations, /cash-advances, /transporter, /warehouse` |
+| `procurement` | Procurement Officer | procurement | project | 19 | `/, /projects, /contracts, /p1-workflows, /my-work, /notifications` |
+| `pks_site_manager` | PKS Site Manager | procurement | project | 7 | `/, /projects, /my-work, /field, /notifications` |
+| `supplier` | Supplier | procurement | project | 7 | `/, /projects, /p1-workflows, /my-work, /notifications, /supplier` |
+| `buyer` | Buyer | procurement | project | 4 | `/, /projects, /my-work, /notifications` |
+| `contract_manager` | Contract Manager | procurement | project | 14 | `/, /projects, /contracts, /p1-workflows, /my-work, /notifications` |
+| `production_manager` | Production Manager | production_quality | project | 10 | `/, /projects, /operations, /p1-workflows, /my-work, /field, /notifications, /warehouse` |
+| `packing_supervisor` | Packing Supervisor | production_quality | project | 9 | `/, /projects, /operations, /p1-workflows, /my-work, /field, /notifications, /warehouse` |
+| `qc_officer` | Quality Control Officer | production_quality | project | 9 | `/, /projects, /operations, /p1-workflows, /my-work, /field, /notifications, /warehouse` |
+| `qa_manager` | Quality Assurance Manager | production_quality | project | 10 | `/, /projects, /port-network, /operations, /p1-workflows, /my-work, /field, /compliance, /notifications, /warehouse` |
+| `laboratory_officer` | Laboratory Officer | production_quality | project | 7 | `/, /projects, /port-network, /operations, /p1-workflows, /my-work, /field, /notifications` |
+| `hse_officer` | HSE Officer | production_quality | project | 12 | `/, /projects, /port-network, /operations, /p1-workflows, /my-work, /field, /compliance, /notifications` |
+| `warehouse_manager` | Warehouse Manager | warehouse_logistics | project | 11 | `/, /projects, /port-network, /operations, /p1-workflows, /my-work, /field, /notifications, /transporter, /warehouse` |
+| `warehouse_officer` | Warehouse Officer | warehouse_logistics | project | 5 | `/, /projects, /port-network, /operations, /p1-workflows, /my-work, /field, /notifications, /transporter, /warehouse` |
+| `inventory_controller` | Inventory Controller | warehouse_logistics | project | 9 | `/, /projects, /port-network, /operations, /p1-workflows, /my-work, /notifications, /transporter, /warehouse` |
+| `transport_manager` | Transport Manager | warehouse_logistics | project | 12 | `/, /projects, /maritime-operations, /operations, /p1-workflows, /my-work, /field, /notifications, /shipment-allocations, /transporter` |
+| `dispatcher` | Dispatcher | warehouse_logistics | project | 10 | `/, /projects, /operations, /p1-workflows, /my-work, /field, /notifications, /transporter` |
+| `transporter` | Transporter | warehouse_logistics | project | 6 | `/, /projects, /p1-workflows, /my-work, /field, /notifications, /transporter` |
+| `checker` | Checker | warehouse_logistics | project | 6 | `/, /projects, /operations, /p1-workflows, /my-work, /field, /notifications, /transporter` |
+| `driver` | Driver | warehouse_logistics | project | 5 | `/, /projects, /p1-workflows, /my-work, /field, /notifications, /transporter` |
+| `master_of_loading` | Master of Loading | shipping_loading | project | 18 | `/, /projects, /port-network, /maritime-operations, /operations, /p1-workflows, /my-work, /field, /compliance, /notifications, /shipment-allocations, /warehouse` |
+| `loading_supervisor` | Loading Supervisor | shipping_loading | project | 9 | `/, /projects, /maritime-operations, /operations, /p1-workflows, /my-work, /field, /notifications, /shipment-allocations` |
+| `loading_operator` | Loading Operator | shipping_loading | project | 6 | `/, /projects, /maritime-operations, /operations, /p1-workflows, /my-work, /field, /notifications, /shipment-allocations` |
+| `terminal_representative` | Terminal Representative | shipping_loading | project | 9 | `/, /projects, /port-network, /maritime-operations, /operations, /p1-workflows, /my-work, /field, /notifications, /shipment-allocations` |
+| `shipping_agent` | Shipping Agent | shipping_loading | project | 16 | `/, /projects, /port-network, /maritime-operations, /operations, /p1-workflows, /my-work, /field, /notifications, /shipment-allocations` |
+| `marine_surveyor` | Marine Surveyor | shipping_loading | project | 7 | `/, /projects, /port-network, /maritime-operations, /operations, /p1-workflows, /my-work, /field, /notifications, /shipment-allocations` |
+| `ship_master` | Ship Master | shipping_loading | project | 7 | `/, /projects, /port-network, /maritime-operations, /p1-workflows, /my-work, /notifications` |
+| `finance` | Finance Officer | finance | project | 11 | `/, /projects, /projects/:id, /my-work, /finance, /reports, /notifications, /cash-advances` |
+| `accounting` | Accountant | finance | project | 7 | `/, /projects, /projects/:id, /my-work, /journal-entries, /reports, /notifications` |
+| `accounting_checker` | Accounting Checker | finance | project | 3 | `/, /projects, /projects/:id, /my-work, /journal-entries, /notifications` |
+| `cashier` | Cashier | finance | project | 3 | `/, /projects, /my-work, /finance, /reports, /notifications, /cash-advances, /payment-instructions` |
+| `funder` | Project Funder | finance | project | 2 | `/, /projects, /projects/:id, /notifications, /funder` |
+| `document_officer` | Document Officer | governance | project | 9 | `/, /projects, /port-network, /projects/:id, /my-work, /compliance, /notifications` |
+| `external_provider` | External Provider | procurement | project | 7 | `/, /projects, /projects/:id, /my-work, /compliance, /notifications` |
+| `field_manager` | Field Manager | warehouse_logistics | project | 9 | `/, /projects, /projects/:id, /operations, /p1-workflows, /my-work, /field, /notifications, /transporter` |
+| `regulatory_compliance_officer` | Regulatory & Compliance Officer | governance | project | 15 | `/, /projects, /port-network, /maritime-operations, /projects/:id, /operations, /p1-workflows, /my-work, /compliance, /notifications, /shipment-allocations, /warehouse` |
+| `viewer` | Viewer | governance | project | 7 | `/, /projects, /port-network, /maritime-operations, /projects/:id, /operations, /p1-workflows, /my-work, /reports, /notifications, /shipment-allocations, /warehouse` |
+
+## Specific boundaries verified
+
+1. **Platform Admin vs Project Admin:** `people-work` is now a dedicated platform-only page key. Project Admin may access Project-scoped `access` but does not see People & Work. This prevents a menu-to-component access-denied dead end.
+2. **Partner portal vs internal Port/Maritime:** Buyer, Supplier, External Provider and Funder-only assignments do not gain internal Port Network/Maritime route visibility from generic `documents.view` or `shipment.view` permissions alone. Explicitly assigned operational roles such as Shipping Agent and Terminal Representative retain the routes required by their scoped duties. Multi-role users retain a route when at least one non-portal operational role is active.
+3. **Buyer identity:** canonical Buyer permission codes alone do not expose `/buyer`; the page requires a verified `buyerPortalEnabled` flag. The isolated Manual Trial persona has its own exception, separately covered by existing tests.
+4. **Field/My Work:** both require a selected Project, nonempty permission payload, and active selected-Project role assignment; revoked/expired/wrong-Project roles are tested fail-closed.
+5. **Permission retrieval:** while the Project permission call is loading or errored, Project-scoped route access fails closed.
+
+## Remaining UX-02 P0 acceptance gates
+
+- Exercise every role × route on a real browser session, including loading/error/no-Project, revoked/expired role, selected-Project switch and multi-role overlap.
+- Test each consequential action (create, update, assign, review, approve, reject, post, reverse, export, upload, delete) against the page's actual permission checks and API endpoint, not just the route guard.
+- Execute API/RLS negative tests for cross-Project, cross-Buyer, cross-Supplier, direct object-ID and notification/task deep-link access.
+- Validate that actual API responses and component-level controls conform to the matrix; UI route visibility is never treated as the security boundary.
+- Complete manual keyboard/screen-reader and responsive browser/device acceptance for the same role personas.
+
+## Current disposition
+
+**Static source matrix: COMPLETE for the current canonical 40-role catalogue × 31 guarded route entries.**  
+**Dynamic browser role × route × action acceptance: PARTIAL / NOT COMPLETE.**  
+**API/RLS authorization evidence: tracked separately; this document makes no new claim of server-side access verification.**
+
+Generated route-visibility total across role fixtures: 377 role-route allow combinations. This total is a static fixture count, not a live user population or permission grant total.

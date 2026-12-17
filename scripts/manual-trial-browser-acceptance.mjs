@@ -484,12 +484,14 @@ try{
  await createPmTask(taskBTitle);
  const taskA=participantPage.locator(".panel").filter({hasText:taskATitle}).first();
  const taskB=participantPage.locator(".panel").filter({hasText:taskBTitle}).first();
- await participantPage.setViewportSize({width:390,height:844});
- const mobileQueueLayout=await Promise.all([taskA,taskB].map(card=>card.evaluate(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};})));
- const mobileQueueViewport=await participantPage.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
- if(mobileQueueViewport.width!==390||mobileQueueViewport.scrollWidth>390||mobileQueueLayout.some(box=>box.left<0||box.right>390||box.width<250)) fail("PM Work Queue cards overflow or collapse at 390px: "+JSON.stringify({mobileQueueViewport,mobileQueueLayout}));
- const mobileReasonInput=await taskA.locator("input").evaluate(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height};});
- if(mobileReasonInput.width<180||mobileReasonInput.right>390||mobileReasonInput.height<40) fail("PM Work Queue reason input is not usable at mobile width: "+JSON.stringify(mobileReasonInput));
+ for(const width of [320,360,375,390,414,768]){
+  await participantPage.setViewportSize({width,height:844});
+  const mobileQueueLayout=await Promise.all([taskA,taskB].map(card=>card.evaluate(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};})));
+  const mobileQueueViewport=await participantPage.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
+  if(mobileQueueViewport.width!==width||mobileQueueViewport.scrollWidth>width+1||mobileQueueLayout.some(box=>box.left<0||box.right>width+1||box.width<Math.min(250,width-24))) fail("PM Work Queue cards overflow or collapse at "+width+"px: "+JSON.stringify({mobileQueueViewport,mobileQueueLayout}));
+  const mobileReasonInput=await taskA.locator("input").evaluate(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height};});
+  if(mobileReasonInput.width<Math.min(180,width-32)||mobileReasonInput.right>width+1||mobileReasonInput.height<40) fail("PM Work Queue reason input is not usable at "+width+"px: "+JSON.stringify(mobileReasonInput));
+ }
  await participantPage.setViewportSize({width:1280,height:900});
  const reasonLabel="Catatan / alasan blokir / eskalasi / buka kembali";
  await taskA.getByLabel(reasonLabel).fill("Task A draft must stay on A");

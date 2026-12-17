@@ -24,6 +24,7 @@ const FIRST_ADMIN_BOOTSTRAP_141 = readFileSync(join(__dirname, "../migrations/14
 const FIRST_ADMIN_BOOTSTRAP_137 = readFileSync(join(__dirname, "../migrations/137_preserve_first_admin_provisioning_approval_until_bootstrap.sql"), "utf8");
 const FIRST_ADMIN_BOOTSTRAP_138 = readFileSync(join(__dirname, "../migrations/138_fix_first_admin_bootstrap_email_output_ambiguity.sql"), "utf8");
 const UAT_PENDING_ADMIN_EMAIL_139 = readFileSync(join(__dirname, "../migrations/139_uat_pending_admin_email_lookup.sql"), "utf8");
+const UAT_AUTH_RESUME_148 = readFileSync(join(__dirname, "../migrations/148_uat_first_admin_auth_resume_state.sql"), "utf8");
 const PREVIEW_AUTH_WORKFLOW = readFileSync(join(__dirname, "../.github/workflows/persistent-auth-uat-preview.yml"), "utf8");
 const PREVIEW_AUTH_SMOKE = readFileSync(join(__dirname, "../scripts/persistent-auth-uat-preview-smoke.mjs"), "utf8");
 const SERVICE_WORKER = readFileSync(join(__dirname, "../frontend/public/service-worker.js"), "utf8");
@@ -70,13 +71,17 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain('PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"');
     expect(block).toContain('VERCEL_ENV === "preview"');
     expect(block).toContain('VERCEL_GIT_COMMIT_REF === "main"');
-    expect(block).toContain("public.pke_get_pending_first_admin_identity()");
+    expect(block).toContain("public.pke_get_pending_first_admin_auth_state()");
     expect(block).not.toContain("FROM public.users");
     expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("SECURITY DEFINER");
     expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("eligible_count");
-    expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("GRANT EXECUTE ON FUNCTION public.pke_get_pending_first_admin_identity() TO app_runtime_secure");
-    expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("REVOKE ALL ON FUNCTION public.pke_get_pending_first_admin_identity() FROM PUBLIC");
     expect(UAT_PENDING_ADMIN_EMAIL_139).toContain("approver.is_active IS TRUE");
+    expect(UAT_AUTH_RESUME_148).toContain("SECURITY DEFINER");
+    expect(UAT_AUTH_RESUME_148).toContain("eligible_count");
+    expect(UAT_AUTH_RESUME_148).toContain('LEFT JOIN neon_auth."user" AS au');
+    expect(UAT_AUTH_RESUME_148).toContain('COALESCE(au."emailVerified", false)');
+    expect(UAT_AUTH_RESUME_148).toContain("GRANT EXECUTE ON FUNCTION public.pke_get_pending_first_admin_auth_state() TO app_runtime_secure");
+    expect(UAT_AUTH_RESUME_148).toContain("REVOKE ALL ON FUNCTION public.pke_get_pending_first_admin_auth_state() FROM PUBLIC");
     expect(block).toContain("rows.length !== 1");
     expect(block).toContain('Cache-Control", "no-store"');
     expect(APP).toContain("pending-email");

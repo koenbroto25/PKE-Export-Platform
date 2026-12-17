@@ -113,3 +113,25 @@ This source progress is documented in docs/UX/UX-04A_Field_Mobile_Offline_Implem
 - The isolated Neon Auth UAT work is tracked separately and is not a UX release gate for this revision.
 - A green CI run proves automated build/contracts covered by that workflow only; it does not replace visual, device, real-user, RLS or business acceptance.
 - UX status remains **PARTIAL** until the P0 gates have explicit evidence and owner sign-off.
+
+
+---
+
+## UX-02 role × route matrix execution addendum — 17 December 2026
+
+### Completed source-level work
+- Published `docs/UX/UX-02_ROLE_ROUTE_MATRIX_SOURCE_2026-12-17.md`: 40 canonical roles × 31 authenticated RoleGuard routes, with 377 allowed role-route combinations under a synthetic active-Project fixture.
+- Added `src/ux/phase-s-role-route-matrix.test.ts` and registered it in the root test command. The contract freezes the expected route surface for every canonical role and checks the inventory against the live App route declarations.
+- People & Work is now a platform-only page key, so Project Admin can still access Project-scoped Access & Role without seeing the Platform Admin People & Work workspace.
+- Buyer, Supplier, External Provider and Funder-only role assignments are prevented from entering internal Port Network/Maritime routes solely through generic `documents.view` or `shipment.view` permissions. Explicit operational partner roles remain eligible; multi-role access requires at least one active non-portal operational role.
+- Regression tests cover Buyer identity-mapping flag, expired/revoked/wrong-Project Field and My Work access, permission-loading/error fail-closed states, Platform Admin vs Project Admin separation, and partner/internal route separation.
+
+### Interpretation
+This is static source-derived route visibility plus automated deterministic backtesting. It is not live 40-persona UAT, not a full action-level matrix, and not proof of API/RLS object scope. The matrix assumptions (selected Project, active membership, active role, canonical permission template, no Manual Trial) are documented in the matrix file.
+
+### Current remaining UX-02 P0 gates
+1. Real browser persona × route tests using live UAT identities and permission state changes.
+2. Action-level coverage for create/update/assign/review/approve/reject/post/reverse/export/upload/delete.
+3. API/RLS negative tests for cross-Project, cross-Buyer/Supplier, notification/task deep links and direct object IDs.
+4. Human review of Project switching, missing scope, expired role, multi-role context, keyboard focus and screen-reader status.
+5. Exact-head CI for the newly registered Phase S route matrix must finish green before calling the source revision validated.

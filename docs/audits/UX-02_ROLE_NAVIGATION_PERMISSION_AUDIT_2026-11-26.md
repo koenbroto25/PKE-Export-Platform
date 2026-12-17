@@ -69,3 +69,16 @@ Build a source-derived CSV/MD matrix with columns: role code; alias; route; page
 
 ## 6. Conclusion
 The route/permission foundation is meaningful and should be preserved. UX-02 is **PARTIAL**, not PASS: source mapping exists, but exhaustive role × route × action matrix and runtime negative testing remain unexecuted. Next use the matrix to drive UX-03 Admin and UX-04 PM queue/workspace implementation rather than redesigning navigation blindly.
+
+
+---
+
+## Current-source reconciliation — 17 December 2026
+
+This 26 November review is a historical source audit. The current main branch now includes a dedicated role × route matrix and follow-on fixes:
+- `docs/UX/UX-02_ROLE_ROUTE_MATRIX_SOURCE_2026-12-17.md` documents all 40 canonical roles against 31 authenticated RoleGuard route declarations.
+- `src/ux/phase-s-role-route-matrix.test.ts` freezes the expected route visibility for every canonical role and tests stale/revoked/wrong-Project and permission-loading/error cases.
+- People & Work has a dedicated Platform Admin-only route key; Project Admin can reach Project-scoped Access & Role without being exposed to a menu that its component rejects.
+- Buyer/Supplier/External Provider/Funder-only roles do not gain internal Port Network/Maritime visibility from generic document/shipment permissions alone. Specialist operational partner roles remain scoped to their assigned duties.
+
+**Updated disposition:** static role × route source coverage is COMPLETE for the canonical catalogue and current guarded routes; UX-02 remains PARTIAL because dynamic browser identity testing, action-level permissions, partner object scoping and API/RLS negative tests are not yet complete. This source change does not modify server authorization or RLS policy.

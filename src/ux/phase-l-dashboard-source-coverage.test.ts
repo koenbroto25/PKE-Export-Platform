@@ -6,6 +6,7 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
  const pm360=read("frontend/src/PMProject360.tsx");
  const adminControl=read("frontend/src/AdminControlCenter.tsx");
  const uxFoundation=read("frontend/src/UXFoundation.tsx");
+ const adminPeople=read("frontend/src/AdminPeopleWorkCenter.tsx");
  it("loads its dashboard source domains from explicit API endpoints",()=>{
   for(const endpoint of ["/projects","/reports/portfolio","/work-items","/contracts?projectId=","/contract-programs?projectId=","/warehouse-receipts?projectId=","/inventory-lots?projectId=","/truck-trips?projectId=","/shipment-allocations?projectId=","/documents","/document-requirements","/ap-invoices?projectId=","/ar-invoices?projectId=","/cash-advances?projectId=","/journal-entries?projectId=","/reports/project/"])expect(dashboard).toContain(endpoint);
  });
@@ -189,6 +190,26 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(uxFoundation).toContain("<time dateTime={value || undefined}>");
   expect(uxFoundation).toContain(": 'tidak tersedia'");
   expect(uxFoundation).toContain('aria-hidden="true"');
+ });
+
+ it("keeps People & Work Admin metrics unknown when directory or portfolio source is incomplete",()=>{
+  expect(adminPeople).toContain("const [directoryLoaded, setDirectoryLoaded] = useState(false)");
+  expect(adminPeople).toContain("const [portfolioLoaded, setPortfolioLoaded] = useState(false)");
+  expect(adminPeople).toContain("setDirectoryLoaded(Array.isArray(directory.users))");
+  expect(adminPeople).toContain("setPortfolioLoaded(Array.isArray(summary?.projects) && Array.isArray(summary?.workItems))");
+  expect(adminPeople).toContain("const directoryKnown = !loading && !error && directoryLoaded");
+  expect(adminPeople).toContain("const portfolioKnown = !loading && !error && portfolioLoaded");
+  expect(adminPeople).toContain("{directoryKnown ? activePeople : \"—\"}");
+  expect(adminPeople).toContain("{portfolioKnown ? activeProjects : \"—\"}");
+  expect(adminPeople).toContain("{portfolioKnown ? workItems.length : \"—\"}");
+  expect(adminPeople).toContain("{portfolioKnown ? attention : \"—\"}");
+  expect(adminPeople).toContain("Ringkasan pekerjaan belum dapat diverifikasi");
+ });
+
+ it("renders malformed Admin profile dates as an em dash rather than throwing Invalid Date",()=>{
+  expect(adminPeople).toContain("const parsed = new Date(String(value))");
+  expect(adminPeople).toContain("Number.isFinite(parsed.getTime())");
+  expect(adminPeople).toContain(': "—";');
  });
 
 });

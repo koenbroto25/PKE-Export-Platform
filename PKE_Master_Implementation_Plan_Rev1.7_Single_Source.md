@@ -20993,3 +20993,35 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - No Neon Production database schema, migration, business data, Auth configuration or account was changed. Browser interaction used deterministic in-memory Manual Trial data; CI storage round-trip left no test object behind.
 - Admin Work Overview remains monitoring-only. Cross-Project transfer remains disabled pending an independently approved, database-level multi-Project RLS and transactional audit/rollback test.
 - The verification above is pinned to source HEAD `a978994`. The subsequent documentation-only Rev4.54 commit must receive its own exact-head CI result before the latest repository HEAD is called fully green.
+
+
+---
+
+## Rev4.55 — Vitest source-resolution correction and exact-head CI recovery (17 December 2026)
+
+### P0 finding and verified correction
+- The initial Rev4.54 follow-up commit `3698d5f4` added `resolve.extensions` with `.ts` before `.js`. Review confirmed that this setting does not rewrite an explicit `.js` import specifier; it is not, by itself, proof that imports such as `./auth.js` load `auth.ts`.
+- The actual corrective action was to remove stale pre-TypeScript JavaScript shadows that were selected for explicit `.js` imports: `src/auth.js`, `src/schema.js`, `src/db.js`, `src/runtime-security.js`, and `src/index.js`. The corresponding TypeScript sources remain authoritative.
+- Added `src/test/resolution-probe.ts` and `src/test/resolution-probe.test.ts`. The test imports `./resolution-probe.js` while only the TypeScript module exists, then asserts both the exported source marker and filename. The test is included in the mandatory `npm test` script so reintroducing a stale JS shadow causes a regression failure.
+- Corrected the comments in `vitest.config.ts` to state accurately that `resolve.extensions` applies to extensionless imports and does not rewrite explicit `.js` specifiers. The resolution probe and removal of stale shadows provide the explicit-import guard.
+
+### Exact-head validation evidence
+- Source HEAD `7bac4b409656f44b10bcdd0a3f7e4bf1aa4b4a3c`: Unit Tests workflow #49946668432 **SUCCESS**; 143 test files and 1,232 tests passed.
+- The same Unit Tests run completed backend build, Docker image build, frontend typecheck/build, loopback Manual Trial browser acceptance, and private object-storage PUT/HEAD/GET checksum verification with synthetic-object cleanup.
+- Dependency Audit Evidence workflow #49946668402: **SUCCESS** on the same source HEAD.
+- The earlier Docker Hub 401 failure on commit `3698d5f4` did not reproduce in the later successful exact-head workflow; Docker image build completed successfully.
+
+### Remaining JavaScript inventory and cleanup boundary
+- A repository inventory still finds JavaScript files under `app/` and `src/components/`, many with TS/TSX counterparts. They were not mass-deleted because their runtime/import ownership must be established individually. `src/service-worker.js` is a special runtime asset and must not be treated as an ordinary duplicate.
+- Further cleanup requires importer tracing and confirmation of the active application/build entry points. No blanket deletion is authorized by file-extension matching alone.
+
+### Safety and release boundary
+- No Vercel deployment was initiated.
+- No Neon Production database, schema, migration, business data, Auth configuration, or user account was changed.
+- The source-resolution correction is validated in CI with synthetic/local test fixtures. Neon Auth interactive OTP and production/UAT acceptance remain separate gates requiring the authorized owner-controlled process.
+- Commit `359e59d3ffa0e0d5614433a63e5b2638039fb9d9` clarifies the Vitest resolver comments. Because it follows the verified source HEAD above, its exact-head CI must be checked separately before claiming that the current repository HEAD is green.
+
+### Next actions
+1. Verify exact-head CI for the roadmap/comment-only commit.
+2. Trace remaining JS/TSX pairs and classify each as active, legacy, test, or special runtime asset before any removal.
+3. Continue the eight-workstream audit, prioritizing authentication/authorization evidence and complete business-workflow acceptance over cosmetic changes.

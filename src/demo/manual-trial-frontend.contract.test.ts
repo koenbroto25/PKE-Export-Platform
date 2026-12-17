@@ -239,7 +239,10 @@ describe("Manual Trial frontend isolation contract",()=>{
     expect(css).toContain(".nav-link{min-height:44px}");
     expect(browser).toContain('await platformAdminPage.goto(frontUrl+"/contracts");');
     expect(browser).toContain('await platformAdminPage.waitForURL(url=>url.pathname==="/",{timeout:15000});');
-    expect(browser).toContain("mobile Back/Home controls must be visible 44px touch targets");
+    expect(browser).toContain('if(navBounds.length!==2||navBounds.some(box=>box.width<44||box.height<44||box.left < -1||box.right>width+1))fail(label+" Back/Home controls must be visible 44px touch targets at "+width+"px:');
+    expect(browser).toContain("for(const width of [320,360,375,390,414])");
+    expect(browser).toContain("tablet dashboard has horizontal overflow at 768px");
+    expect(browser).toContain("desktop dashboard has horizontal overflow at 1280px");
     expect(browser).toContain("Back control is not reachable with visible keyboard focus");
   });
 

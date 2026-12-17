@@ -5,6 +5,7 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
  const app=read("frontend/src/App.tsx");
  const pm360=read("frontend/src/PMProject360.tsx");
  const adminControl=read("frontend/src/AdminControlCenter.tsx");
+ const uxFoundation=read("frontend/src/UXFoundation.tsx");
  it("loads its dashboard source domains from explicit API endpoints",()=>{
   for(const endpoint of ["/projects","/reports/portfolio","/work-items","/contracts?projectId=","/contract-programs?projectId=","/warehouse-receipts?projectId=","/inventory-lots?projectId=","/truck-trips?projectId=","/shipment-allocations?projectId=","/documents","/document-requirements","/ap-invoices?projectId=","/ar-invoices?projectId=","/cash-advances?projectId=","/journal-entries?projectId=","/reports/project/"])expect(dashboard).toContain(endpoint);
  });
@@ -162,4 +163,24 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   ];
   for(const gap of gaps)expect(dashboard+pm360).toContain(gap);
  });
+ it("keeps Admin project-progress and blocker summaries unknown until every required numeric field is verified",()=>{
+  expect(adminControl).toContain("const isFiniteValue =");
+  expect(adminControl).toContain("[target.targetQuantity, target.actualQuantity, target.remainingQuantity, target.progressPercent].every(isFiniteValue)");
+  expect(adminControl).toContain("const blockersVerified = blockers != null && ['workItems', 'blocked', 'overdue', 'unassigned'].every");
+  expect(adminControl).toContain("Ringkasan blocker belum terverifikasi");
+  expect(adminControl).toContain("{verified && width !== null ? <div className=\"ux-project-progress-track\" role=\"progressbar\"");
+  expect(adminControl).not.toContain("aria-valuenow={verified ? width : 0}");
+  expect(adminControl).not.toContain("Number(item.blockers?.blocked || 0)");
+  expect(adminControl).not.toContain("Number(item.blockers?.overdue || 0)");
+  expect(adminControl).not.toContain("Number(item.blockers?.unassigned || 0)");
+ });
+
+ it("renders malformed or missing freshness timestamps as unavailable, not Invalid Date",()=>{
+  expect(uxFoundation).toContain("const parsed = value ? new Date(value) : null");
+  expect(uxFoundation).toContain("Number.isFinite(parsed.getTime())");
+  expect(uxFoundation).toContain("<time dateTime={value || undefined}>");
+  expect(uxFoundation).toContain(": 'tidak tersedia'");
+  expect(uxFoundation).toContain('aria-hidden="true"');
+ });
+
 });

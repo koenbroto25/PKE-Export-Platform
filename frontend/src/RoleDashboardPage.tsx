@@ -257,7 +257,7 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
     { label: 'Project', to: '/projects', page: 'projects', icon: BriefcaseBusiness },
     { label: 'Panduan', action: 'guide', icon: BookOpen },
     { label: 'Role & Akses', to: '/access', page: 'access', icon: ShieldCheck },
-    { label: 'People', to: '/people-work', page: 'access', icon: Users },
+    { label: 'People', to: '/people-work', page: 'people-work', icon: Users },
     { label: 'Tugas & Workflow', to: '/my-work', page: 'my-work', icon: ClipboardList },
     { label: 'Operasional', to: '/operations', page: 'operations', icon: Truck },
     { label: 'Dokumen', to: '/compliance', page: 'compliance', icon: FileCheck2 },

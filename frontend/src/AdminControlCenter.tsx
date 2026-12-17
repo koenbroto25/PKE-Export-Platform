@@ -9,6 +9,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
   projectProgress?: Row[]; loading?: boolean; errors?: string[]; freshness?: string | null; refresh?: () => void; allowedPages?: string[]; canOpenProjectDetail?: boolean;
 }) {
   const canOpen = (page: string) => allowedPages.includes(page);
+  const isFiniteValue = (value: unknown) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
   const projectKnown = Array.isArray(projects);
   const taskKnown = Array.isArray(workItems);
   const projectRows = projects || [];
@@ -59,13 +60,21 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
     </div>
     <UXPanel title="Progress proyek" subtitle="Progress kuantitas hanya dihitung dari bukti rekonsiliasi yang telah diterima; bukan alokasi atau rencana.">
       {!progressKnown ? <UXStateBadge state="unknown" label="Sumber progress belum dapat diverifikasi"/> : progressRows.length === 0 ? <UXEmpty title="Belum ada progress terverifikasi" description="Progress tampil setelah sumber bukti rekonsiliasi tersedia."/> : <div className="ux-project-progress-list">{progressRows.slice(0, 6).map(item => {
-        const target = item.target || {}; const verified = target.status === 'verified' && Number.isFinite(Number(target.progressPercent));
-        const pct = verified ? Number(target.progressPercent) : 0; const width = verified ? Math.max(0, Math.min(100, pct)) : 0;
-        const label = verified ? (pct >= 100 ? 'Target tercapai' : 'Aktual terverifikasi') : target.status === 'no_accepted_evidence' ? 'Belum ada rekonsiliasi diterima' : target.status === 'unit_mismatch' ? 'Unit bukti tidak cocok' : 'Target atau sumber belum valid';
+        const target = item.target || {};
+        const verified = target.status === 'verified'
+          && [target.targetQuantity, target.actualQuantity, target.remainingQuantity, target.progressPercent].every(isFiniteValue);
+        const pct = verified ? Number(target.progressPercent) : null;
+        const width = pct === null ? null : Math.max(0, Math.min(100, pct));
+        const label = verified ? (pct! >= 100 ? 'Target tercapai' : 'Aktual terverifikasi') : target.status === 'no_accepted_evidence' ? 'Belum ada rekonsiliasi diterima' : target.status === 'unit_mismatch' ? 'Unit bukti tidak cocok' : 'Target atau sumber belum valid';
+        const blockers = item.blockers;
+        const blockersVerified = blockers != null && ['workItems', 'blocked', 'overdue', 'unassigned'].every(key => isFiniteValue(blockers[key]));
+        const blockerSummary = blockersVerified
+          ? `${Number(blockers.blocked)} terhambat · ${Number(blockers.overdue)} terlambat · ${Number(blockers.unassigned)} tanpa PIC`
+          : 'Ringkasan blocker belum terverifikasi';
         return <div className="ux-project-progress" key={item.projectId}>
           <div className="ux-project-progress-head"><div><strong>{item.projectName || 'Proyek'}</strong><span>{target.targetQuantity != null ? 'Target ' + Number(target.targetQuantity).toLocaleString('id-ID') + ' ' + (target.unit || '') : 'Target belum valid'}</span><small className="ux-stage-meta">{label}</small></div><strong>{verified ? pct.toLocaleString('id-ID') + '%' : '—'}</strong></div>
-          <div className="ux-project-progress-track" role="progressbar" aria-label={'Progress kuantitas ' + (item.projectName || 'Proyek')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={verified ? width : 0} aria-valuetext={verified ? pct + ' persen terverifikasi' : label}><span style={{ width: width + '%' }}/></div>
-          <div className="ux-project-progress-foot"><span>{verified ? 'Aktual diterima: ' + Number(target.actualQuantity).toLocaleString('id-ID') + ' ' + target.unit + ' · Sisa: ' + Number(target.remainingQuantity).toLocaleString('id-ID') + ' ' + target.unit : label}</span><span>{Number(item.blockers?.blocked || 0)} terhambat · {Number(item.blockers?.overdue || 0)} terlambat · {Number(item.blockers?.unassigned || 0)} tanpa PIC</span></div>
+          {verified && width !== null ? <div className="ux-project-progress-track" role="progressbar" aria-label={'Progress kuantitas ' + (item.projectName || 'Proyek')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={width} aria-valuetext={pct + ' persen terverifikasi'}><span style={{ width: width + '%' }}/></div> : <UXStateBadge state="unknown" label={label}/>}
+          <div className="ux-project-progress-foot"><span>{verified ? 'Aktual diterima: ' + Number(target.actualQuantity).toLocaleString('id-ID') + ' ' + target.unit + ' · Sisa: ' + Number(target.remainingQuantity).toLocaleString('id-ID') + ' ' + target.unit : label}</span><span>{blockerSummary}</span></div>
         </div>;
       })}</div>}
     </UXPanel>

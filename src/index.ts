@@ -412,17 +412,24 @@ app.get("/api/v1/auth/bootstrap-first-admin/pending-email", async (_req: express
     // Read the pending mailbox through a narrowly granted SECURITY DEFINER
     // function. The app runtime role intentionally cannot bypass table-level RLS.
     const { rows } = await pool.query(
-      "SELECT * FROM public.pke_get_pending_first_admin_identity()",
+      "SELECT * FROM public.pke_get_pending_first_admin_auth_state()",
     );
-    if (rows.length !== 1 || typeof rows[0]?.email !== "string") {
+    if (
+      rows.length !== 1
+      || typeof rows[0]?.email !== "string"
+      || typeof rows[0]?.auth_account_exists !== "boolean"
+      || typeof rows[0]?.email_verified !== "boolean"
+    ) {
       return res.status(409).json({
         code: "BOOTSTRAP_ADMIN_CONFIG_NOT_UNIQUE",
-        error: "Akun Admin UAT pending tidak ditemukan atau lebih dari satu. Periksa provisi sebelum melanjutkan.",
+        error: "Akun Admin UAT pending tidak ditemukan, tidak unik, atau status Auth-nya tidak valid. Periksa provisi sebelum melanjutkan.",
       });
     }
     return res.status(200).set("Cache-Control", "no-store").json({
       email: rows[0].email,
       name: typeof rows[0].name === "string" ? rows[0].name : "",
+      authAccountExists: rows[0].auth_account_exists,
+      emailVerified: rows[0].email_verified,
     });
   } catch (error: any) {
     logger.error("First Admin UAT configuration lookup failed.", { code: error?.code || "UNKNOWN" });

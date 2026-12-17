@@ -324,6 +324,8 @@ try{
  // Audit the Admin Work Overview at mobile width; it is a read-only monitoring surface.
  await platformAdminPage.goto(frontUrl+"/people-work");
  await platformAdminPage.getByRole("heading",{name:"People & Work"}).waitFor({timeout:20000});
+ await platformAdminPage.locator(".pke-pw-layout").waitFor({state:"visible",timeout:20000});
+ await platformAdminPage.locator(".pke-pw-people-list").waitFor({state:"visible",timeout:10000});
  // Responsive audit for People Directory and its adjacent Person 360 profile panel.
  for(const width of [320,360,375,390,414,768]){
   await platformAdminPage.setViewportSize({width,height:844});

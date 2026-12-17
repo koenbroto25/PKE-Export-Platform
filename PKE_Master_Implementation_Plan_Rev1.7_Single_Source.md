@@ -21406,3 +21406,22 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - The user must open the new Preview, enter the password for the already-created account in the page (never in chat), click **Kirim ulang kode verifikasi**, receive the OTP in the controlled mailbox and enter it directly on the page.
 - Then verify Neon Auth reports the email verified, the session-bound first-Admin bootstrap activates exactly the pre-provisioned Admin, the original provisioning approval and audit chain are completed, and a real session reaches the PKE workspace.
 - Until that final browser action is complete, keep the Admin inactive and do not claim positive Auth lifecycle or product release acceptance.
+
+
+---
+
+## UX revision execution checkpoint — 17 December 2026
+
+### Scope completed in this checkpoint
+- Added a source-derived static matrix for the canonical 40 role templates against 31 guarded application routes (377 expected allow combinations under documented synthetic fixture assumptions). Artifact: `docs/UX/UX-02_ROLE_ROUTE_MATRIX_SOURCE_2026-12-17.md`.
+- Added executable Phase S route-matrix coverage and registered it in the root test command.
+- Separated Platform Admin-only People & Work navigation/route from Project-scoped Access & Role; added the missing `people-work` navigation page type.
+- Prevented partner-only Buyer, Supplier, External Provider and Funder role assignments from inheriting internal Port Network/Maritime route visibility through generic document/shipment read permissions alone. Explicit operational specialist roles remain supported; legacy explicit Project capability grants without canonical role metadata remain compatible.
+- Hardened UX source states so missing, failed, malformed or partial sources do not appear as verified zero in Admin Control Center, People & Work, My Work and PM portfolio; PM progress bars are rendered only from verified numeric quantity evidence.
+- Improved responsive app navigation semantics and keyboard focus; expanded loopback browser acceptance widths for Dashboard, Admin Work Overview and PM Work Queue to 320/360/375/390/414/768 px plus desktop checks. Latest E2E result is pending.
+
+### Verification boundary
+The static matrix is not proof of action-level permissions, live account/role state, API authorization or Neon RLS. Dynamic browser role × route × action, cross-Project/partner object-scope negative tests, accessibility walkthrough and field-device offline acceptance remain open. No Production deploy or database/RLS mutation was performed as part of this UX checkpoint.
+
+### Current UX release disposition
+UX-00 static role/page inventory and UX-02 static role/page visibility matrix are complete for the current canonical source. Overall UX remains **PARTIAL / NOT RELEASE-READY** until dynamic UAT, action-level authorization, API/RLS negative tests, human accessibility review and field/mobile acceptance pass. Track detailed phase gates in `docs/ux/UX-REVISION_EXECUTION_AUDIT_2026-12-17.md`.

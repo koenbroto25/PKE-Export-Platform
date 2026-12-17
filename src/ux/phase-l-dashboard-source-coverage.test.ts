@@ -175,6 +175,14 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(adminControl).not.toContain("Number(item.blockers?.unassigned || 0)");
  });
 
+ it("does not show My Work queue metrics as zero while its API is loading or failed",()=>{
+  expect(app).toContain("const rowsKnown = !tasks.loading && !tasks.error && Array.isArray(tasks.data?.workItems)");
+  expect(app).toContain('value={rowsKnown ? number(rows.length, 0) : "—"}');
+  expect(app).toContain('value={rowsKnown ? number(rows.filter(task => task.is_overdue).length, 0) : "—"}');
+  expect(app).toContain('value={rowsKnown ? number(rows.filter(task => task.status === "blocked").length, 0) : "—"}');
+  expect(app).toContain('value={rowsKnown ? number(rows.filter(task => task.status === "submitted").length, 0) : "—"}');
+ });
+
  it("renders malformed or missing freshness timestamps as unavailable, not Invalid Date",()=>{
   expect(uxFoundation).toContain("const parsed = value ? new Date(value) : null");
   expect(uxFoundation).toContain("Number.isFinite(parsed.getTime())");

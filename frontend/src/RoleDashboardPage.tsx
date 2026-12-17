@@ -319,9 +319,12 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
           <div className="dashboard-visual-heading"><div><h3>Progres portfolio PM</h3><p>Aktual kuantitas hanya ditampilkan jika rekonsiliasi diterima dan terverifikasi.</p></div><ChartNoAxesCombined size={19}/></div>
           {pmPortfolioProgressLoading ? <p className="dashboard-visual-empty">Memuat progres proyek…</p> : pmPortfolioRows.length === 0 ? <p className="dashboard-visual-empty">Belum ada proyek pada portfolio PM aktif.</p> : <div className="dashboard-progress-list">{pmPortfolioRows.slice(0, 5).map(project => {
             const progress = pmPortfolioProgress[project.project_id];
-            const verified = progress && !progress.error && progress.target?.status === 'verified' && Number.isFinite(Number(progress.target.progressPercent));
-            const percent = verified ? Math.max(0, Math.min(100, Number(progress.target.progressPercent))) : 0;
-            return <div className="dashboard-progress-row" key={project.project_id}><div><strong>{project.project_name || project.project_id}</strong><span>{verified ? percent.toLocaleString('id-ID') + '% terverifikasi' : 'Progres belum terverifikasi'}</span></div><div className="dashboard-progress-track"><span style={{width: percent + '%'}}/></div></div>;
+            const target = progress?.target;
+            const verified = Boolean(progress && !progress.error && target?.status === 'verified'
+              && [target.targetQuantity, target.actualQuantity, target.remainingQuantity, target.progressPercent]
+                .every(value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))));
+            const percent = verified ? Math.max(0, Math.min(100, Number(target.progressPercent))) : null;
+            return <div className="dashboard-progress-row" key={project.project_id}><div><strong>{project.project_name || project.project_id}</strong><span>{verified && percent !== null ? percent.toLocaleString('id-ID') + '% terverifikasi' : 'Progres belum terverifikasi'}</span></div>{verified && percent !== null ? <div className="dashboard-progress-track" role="progressbar" aria-label={'Progress kuantitas ' + (project.project_name || project.project_id)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={percent + '% terverifikasi'}><span style={{width: percent + '%'}}/></div> : <span className="dashboard-progress-unknown">Menunggu bukti kuantitas diterima</span>}</div>;
           })}</div>}
         </article>}
       </div>

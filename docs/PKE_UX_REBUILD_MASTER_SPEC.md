@@ -1279,3 +1279,14 @@ Updated phase disposition:
 - UX-00 static role × route inventory: COMPLETE for the current canonical catalogue and guarded route table.
 - UX-02 static role/page visibility matrix and tested Platform Admin vs Project Admin boundary: COMPLETE in source.
 - Dynamic browser role × route × action testing, object-scope negative tests and API/RLS verification: PARTIAL / OPEN. Do not mark UX-02 or overall UX release complete until those gates pass.
+
+
+---
+
+## Responsive acceptance checkpoint — 18 December 2026
+
+At main HEAD `d9f4e3c0886a87e1351420f74009cba7e0d213a6`, the small-phone app header was corrected to wrap below 400 px, with bounded Project selector and truncated breadcrumb; mobile Back/Home/menu affordances preserve 44 px controls. PM Work Queue reason inputs/actions meet 44 px minimum touch sizing at tablet and mobile widths through 820 px.
+
+Phase N regression tests cover both responsive conditions. Exact-head Unit Tests #5855 and Dependency Audit #4196 passed; backend/frontend typecheck, frontend production build and loopback Manual Trial browser acceptance passed. Browser acceptance covers synthetic role/portal/operational journeys only, not real identity or API/RLS authority.
+
+Overall UX-00 static inventory is complete; UX-01 responsive app-shell slice and UX-02 static role-route visibility slice pass their source/automated gates. Overall UX-00–UX-07 release status remains **PARTIAL / NOT UX-READY** until live route/action UAT, API/RLS negatives, human accessibility walkthrough, field-device/offline acceptance and operational integration-source gates close. No Production deployment or database mutation was performed.

@@ -377,6 +377,9 @@ try{
  // Responsive audit for the PM Project 360 source-of-truth workspace.
  await pmAppointmentPage.goto(frontUrl+"/projects/DEMO-PROJECT-0001");
  await pmAppointmentPage.getByRole("heading",{name:"PM Project 360"}).waitFor({timeout:20000});
+ const lifecycleDisclosure=pmAppointmentPage.locator(".pm-project-360 .ux-disclosure").filter({hasText:"Buka bila ingin menelusuri tahapan proyek"}).first();
+ await lifecycleDisclosure.locator("summary").click();
+ await lifecycleDisclosure.locator(".ux-stage-grid .ux-stage").first().waitFor({state:"visible",timeout:10000});
  for(const width of [320,360,375,390,414,768]){
   await pmAppointmentPage.setViewportSize({width,height:900});
   const project360Layout=await pmAppointmentPage.evaluate(()=>{

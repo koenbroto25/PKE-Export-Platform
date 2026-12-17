@@ -21033,3 +21033,11 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Commit: `6c19e1bfec98edac41eba0f6252306c143cf46ce`.
 - Exact-head Unit Tests and Dependency Audit must be checked after this source-comment commit and the subsequent roadmap update.
 - No application runtime logic, database, migration, Auth configuration, or deployment behavior changed.
+
+
+## Rev4.57 — Guard against reintroducing critical stale JavaScript shadows (17 December 2026)
+
+- Extended `src/test/resolution-probe.test.ts` with filesystem assertions that fail if any of the five previously removed critical shadows reappears: `src/auth.js`, `src/schema.js`, `src/db.js`, `src/runtime-security.js`, or `src/index.js`.
+- The existing explicit `.js` import probe remains and asserts both the TypeScript source marker and filename. Together, the checks guard the fallback behavior and the specific production-critical shadow files.
+- Commit: `e913f76677252f6d37059827f7f62fda07567879`.
+- This is test-only hardening; no runtime behavior, Production database, migration, Auth configuration, or deployment was changed. Exact-head CI is required after the following roadmap commit.

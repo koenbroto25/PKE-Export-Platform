@@ -21174,3 +21174,11 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Exact-head CI must pass before this change is accepted.
 - A real provider-signed positive-path UAT integration test remains necessary to prove delivery and identity linking end-to-end. The UUID is a compatibility correlation key, not a durable provider-event receipt ledger.
 - Production webhook activation, Auth policy changes, Neon schema changes, user provisioning, Vercel deployment/promotion, and release sign-off remain separately gated.
+
+## Rev4.64 — Webhook contract test aligned with Production compatibility adapter (17 December 2026)
+
+- Rev4.63 Unit Tests #5777 exposed one stale static contract assertion in `src/admin-user-lifecycle.contract.test.ts`: it still required the removed raw `test(verified.eventId)` UUID gate.
+- The new `src/neon-auth-webhook.test.ts` suite itself passed 13/13, including UUIDv8 deterministic mapping, event-type separation, native UUID preservation, and malformed ID rejection.
+- Updated the lifecycle contract test to require the explicit `toStableNeonAuthEventUuid(verified.eventType, verified.eventId)` call. This preserves the test's security intent while matching the new compatibility adapter; it does not weaken signature-verification or authorization assertions.
+- No runtime configuration, database, Auth account, role, migration, or deployment was changed for this test correction.
+- Rev4.64 is accepted only after exact-HEAD Unit Tests and Dependency Audit both pass.

@@ -2532,7 +2532,8 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
       priority: assignDraft.priority || task.priority,
     });
   };
-  const rows = tasks.data?.workItems || [];
+  const rowsKnown = !tasks.loading && !tasks.error && Array.isArray(tasks.data?.workItems);
+  const rows = rowsKnown ? tasks.data!.workItems! : [];
   return <>
     <PageTitle eyebrow="PROJECT WORK QUEUE" title="Tugas & instruksi" subtitle={tasks.data?.scope === "project" ? "Antrean seluruh Project untuk PM; penugasan, tenggat, eskalasi dan review." : "Tugas yang ditugaskan kepada Anda melalui role aktif pada Project ini."} actions={<>{canCreate && <ActionButton onClick={() => setShowCreate(v => !v)}><Plus size={16} /> Instruksi baru</ActionButton>}<ActionButton variant="secondary" onClick={() => tasks.refresh()}><RefreshCw size={16} /> Segarkan</ActionButton></>} />
     {showCreate && canCreate && <Card className="form-panel"><PanelHeading title="Buat tugas / instruksi PM" description="Tugas harus ditujukan ke role aktif dalam Project ini." action={<button className="icon-button" onClick={() => setShowCreate(false)}><X size={18} /></button>} />
@@ -2547,10 +2548,10 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
       </form>
     </Card>}
     <div className="metric-grid four">
-      <Metric label="Total antrean" value={number(rows.length, 0)} icon={ClipboardCheck} tone="blue" />
-      <Metric label="Terlambat" value={number(rows.filter(task => task.is_overdue).length, 0)} icon={Clock3} tone="amber" />
-      <Metric label="Terblokir" value={number(rows.filter(task => task.status === "blocked").length, 0)} icon={CircleAlert} tone="red" />
-      <Metric label="Menunggu review" value={number(rows.filter(task => task.status === "submitted").length, 0)} icon={CheckCircle2} tone="green" />
+      <Metric label="Total antrean" value={rowsKnown ? number(rows.length, 0) : "—"} icon={ClipboardCheck} tone="blue" />
+      <Metric label="Terlambat" value={rowsKnown ? number(rows.filter(task => task.is_overdue).length, 0) : "—"} icon={Clock3} tone="amber" />
+      <Metric label="Terblokir" value={rowsKnown ? number(rows.filter(task => task.status === "blocked").length, 0) : "—"} icon={CircleAlert} tone="red" />
+      <Metric label="Menunggu review" value={rowsKnown ? number(rows.filter(task => task.status === "submitted").length, 0) : "—"} icon={CheckCircle2} tone="green" />
     </div>
     {tasks.loading ? <Loading /> : tasks.error ? <ErrorState message={tasks.error} retry={tasks.refresh} /> : rows.length === 0
       ? <EmptyState title="Belum ada tugas" desc="Tugas yang ditugaskan kepada role atau akun Anda akan muncul di sini." />

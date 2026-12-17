@@ -212,4 +212,16 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(adminPeople).toContain(': "—";');
  });
 
+ it("keeps PM portfolio progress, counts, and blocker totals unknown when the portfolio source is not verified",()=>{
+  expect(dashboard).toContain("const pmPortfolioKnown = !state.loading && !sourceFailed('pmPortfolio') && Array.isArray((data.pmPortfolio as RecordData | undefined)?.projects)");
+  expect(dashboard).toContain("target.targetQuantity, target.actualQuantity, target.remainingQuantity, target.progressPercent");
+  expect(dashboard).toContain("dashboard-progress-unknown");
+  expect(dashboard).toContain("aria-valuenow={percent}");
+  expect(dashboard).not.toContain("aria-valuenow={verified ? width : 0}");
+  expect(dashboard).toContain("!pmPortfolioKnown ? '—'");
+  expect(dashboard).toContain("Portfolio belum dapat diverifikasi");
+  expect(dashboard).toContain("Summary lengkap");
+  expect(dashboard).toContain("['workItems','blocked','overdue','unassigned'].every");
+ });
+
 });

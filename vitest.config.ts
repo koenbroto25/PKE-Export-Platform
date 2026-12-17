@@ -1,10 +1,11 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  // P0 fix: prefer .ts over .js so vitest loads the current TypeScript source
-  // instead of stale pre-TypeScript .js orphan files. Without this, imports
-  // like `from "./auth.js"` resolve to src/auth.js (stale) instead of
-  // src/auth.ts (current), causing tests to run against outdated code.
+  // Prefer TypeScript for extensionless imports in this TS-first backend.
+  // IMPORTANT: resolve.extensions does not rewrite explicit ".js" specifiers.
+  // For explicit imports such as "./auth.js", stale adjacent .js files must
+  // be removed so Vite can fall back to the corresponding .ts source.
+  // src/test/resolution-probe.test.ts guards that fallback behavior.
   resolve: {
     extensions: [".ts", ".js", ".jsx", ".tsx", ".json", ".mjs", ".mts", ".cjs", ".cts"],
   },

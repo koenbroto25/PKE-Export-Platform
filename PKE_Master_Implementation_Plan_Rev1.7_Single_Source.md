@@ -21480,3 +21480,19 @@ Links:
 - Dependency Audit Evidence #4204: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50171761678
 
 The responsive browser slice is complete for the surfaces listed above. Overall UX is still **PARTIAL / NOT RELEASE-READY**: live role × route × action UAT, API/RLS object-scope negatives, human keyboard/screen-reader review, Field Capture mobile/offline/conflict acceptance, local cache privacy/retention and missing operational integrations remain open. No Production deployment or database mutation was performed.
+
+
+## UX-02 direct-route guard acceptance — 18 December 2026
+
+Main source commit: `4fa8fbc2eb91c7222dee8b219fae85cbf4b149bc`.
+
+Manual Trial browser acceptance now checks:
+- Project Admin opening `/people-work` directly is denied; opening `/access` remains allowed for Project-scoped Access & Role.
+- Buyer, Supplier and Funder each opening `/port-network` or `/maritime-operations` directly are denied, while their own partner workspace remains accessible.
+- These checks are part of Unit Tests #5868, which completed successfully with 145 passing test files; Dependency Audit #4209 also succeeded.
+
+Evidence:
+- Unit Tests #5868: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50172902391
+- Dependency Audit Evidence #4209: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50172902511
+
+Interpretation: selected synthetic persona direct-route cases pass; do not equate them with complete live role × route × action coverage or API/RLS authorization proof. Remaining gates include live UAT role changes, write/action-level permission checks, cross-Project/partner API/RLS negative tests, human keyboard/screen-reader review and Field Capture device/offline acceptance. Overall UX remains **PARTIAL / NOT RELEASE-READY**. No Production deployment or database/RLS mutation was performed.

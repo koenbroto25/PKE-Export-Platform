@@ -43,6 +43,12 @@ async function demoApi(page,path,method="GET",body){
  const payload=await response.json().catch(()=>({}));
  return {status:response.status,payload};
 }
+async function waitForInputValue(locator,expected,timeout=10000){
+ await locator.evaluate(async(element,args)=>{
+  const deadline=Date.now()+args.timeout;
+  while(element.value!==args.expected&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,25));
+ },{expected,timeout});
+}
 async function selectProject(page){
  const picker=page.locator(".project-picker select");
  await picker.waitFor({state:"visible",timeout:30000});
@@ -469,10 +475,12 @@ try{
  if(await taskA.getByLabel(reasonLabel).inputValue()!=="Task A draft must stay on A") fail("Task A reason draft changed when Task B was edited");
  if(await taskB.getByLabel(reasonLabel).inputValue()!=="Task B escalation reason") fail("Task B reason draft was not retained on Task B");
  await taskB.getByRole("button",{name:"Eskalasi ke PM"}).click();
+ await waitForInputValue(taskB.getByLabel(reasonLabel),"");
  if(await taskB.getByLabel(reasonLabel).inputValue()!=="") fail("Successful Task B escalation did not clear only its own draft");
  if(await taskA.getByLabel(reasonLabel).inputValue()!=="Task A draft must stay on A") fail("Task B escalation cleared or overwrote Task A draft");
  await taskB.getByLabel(reasonLabel).fill("Task B comment stays on B");
  await taskB.getByRole("button",{name:"Catat komentar"}).click();
+ await waitForInputValue(taskB.getByLabel(reasonLabel),"");
  if(await taskA.getByLabel(reasonLabel).inputValue()!=="Task A draft must stay on A") fail("Task B comment changed Task A draft");
 
  await taskA.getByRole("button",{name:"Akui tugas"}).click();

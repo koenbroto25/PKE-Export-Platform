@@ -237,3 +237,27 @@
  .work-queue-task-card .form-actions button{min-height:44px;flex:1 1 auto}
  .work-queue-task-card .form-field input{min-height:44px}
 }
+
+
+/* Small-phone app header: keep all navigation targets visible without horizontal overflow. */
+@media(max-width:400px){
+ .topbar{
+  height:auto;
+  min-height:60px;
+  flex-wrap:wrap;
+  align-content:center;
+  row-gap:6px;
+  padding:8px 12px;
+ }
+ .topbar-left,.topbar-actions{
+  width:100%;
+  min-width:0;
+  flex:1 1 100%;
+ }
+ .topbar-left{gap:6px}
+ .breadcrumb{flex:1 1 auto;min-width:0}
+ .breadcrumb strong{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .topbar-actions{justify-content:flex-end;gap:8px}
+ .project-picker{min-width:0;max-width:100%;padding:6px 8px}
+ .project-picker select{width:110px;min-width:0;max-width:110px;text-overflow:ellipsis}
+}

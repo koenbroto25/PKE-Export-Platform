@@ -21065,3 +21065,23 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 
 ### Safety boundary
 - No production runtime logic, database, migration, Auth configuration, or deployment behavior changed.
+
+
+## Rev4.60 — CI artifact-aware shadow checks and deterministic Work Queue lifecycle acceptance (17 December 2026)
+
+### Source-shadow guard correction
+- Replaced the working-index check with `git ls-tree -r --name-only HEAD` so the guard inspects committed source only. This avoids confusing CI-generated JavaScript emitted beside TypeScript by `npx tsc -p api/tsconfig.json` with tracked legacy source files.
+- Commit: `a46c2929800603705a03397faa1509b645c0992b`.
+
+### Browser acceptance synchronization
+- A follow-up browser run showed that waiting only for the reason input to clear was insufficient: the UI can clear the task draft before the global `busy` state has finished resetting, and the next action may still be disabled.
+- Added `clickWorkItemAction` to register and await the matching successful Work Item PATCH response before continuing through escalation, comment, acknowledge, start, block, submit, resolve, close, and reopen steps. The existing bounded draft-clear wait remains for task-specific state assertions.
+- This makes the test verify completed server actions rather than merely click dispatch, while still failing on non-2xx responses or missing responses.
+- Commit: `6c2019e6e6bdb6f102269997bf592bdc1d5857b2`.
+
+### Validation status
+- Earlier Unit Tests on `7bac4b4` passed 143 files / 1,232 tests and full browser/storage acceptance. Later intermediate runs exposed the two test-harness issues above; those failures are not being hidden or waived.
+- Exact-head CI must be checked on the next main HEAD after these corrections and this roadmap entry.
+
+### Safety boundary
+- No product runtime logic, Production database, migration, Auth configuration, or deployment behavior was changed.

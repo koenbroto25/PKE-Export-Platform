@@ -49,4 +49,11 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(dashboardCss).toContain(".ux-priority-grid > div");
   expect(dashboardCss).toContain("outline:3px solid");
  });
+ it("provides a semantic mobile navigation landmark and closes the drawer after navigation",()=>{
+  expect(app).toContain('<nav className="sidebar-navigation" id="workspace-navigation" aria-label="Navigasi utama">');
+  expect(app).toContain('aria-controls="workspace-navigation" aria-expanded={mobileOpen}');
+  expect(app).toContain('onClick={() => setMobileOpen(false)} className={({ isActive })');
+  expect(app).toContain('aria-label="Tutup menu" aria-controls="workspace-navigation"');
+ });
+
 });

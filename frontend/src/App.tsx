@@ -522,6 +522,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
+  const [authAccountExists, setAuthAccountExists] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [provisionedEmailLoading, setProvisionedEmailLoading] = useState(true);
@@ -544,6 +545,16 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
           throw new Error('Database UAT belum mengembalikan alamat email Admin pending yang valid.');
         }
         setEmail(pendingEmail);
+        const hasAuthAccount = payload?.authAccountExists === true;
+        const isEmailVerified = payload?.emailVerified === true;
+        setAuthAccountExists(hasAuthAccount);
+        setOtpSent(hasAuthAccount);
+        setEmailVerified(hasAuthAccount && isEmailVerified);
+        if (hasAuthAccount) {
+          setStatusMessage(isEmailVerified
+            ? 'Akun Admin UAT sudah dibuat dan email telah terverifikasi. Masukkan password akun tersebut untuk melanjutkan aktivasi.'
+            : 'Akun Admin UAT sudah dibuat. Masukkan password yang tadi dibuat, lalu gunakan OTP dari email atau kirim ulang kode verifikasi.');
+        }
       } catch (error) {
         if (!controller.signal.aborted) setProvisionedEmailError(error instanceof Error ? error.message : 'Alamat Admin UAT belum dapat dimuat.');
       } finally {
@@ -558,8 +569,12 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
 
   const startEmailPasswordBootstrap = async () => {
     if (busy || !email) return;
-    if (!otpSent && password.length < 8) {
-      onNotice('error', 'Password minimal 8 karakter.');
+    if ((authAccountExists || !otpSent) && password.length < 8) {
+      const message = authAccountExists
+        ? 'Masukkan password akun Admin UAT yang sudah dibuat.'
+        : 'Password minimal 8 karakter.';
+      setStatusMessage(message);
+      onNotice('error', message);
       return;
     }
     setBusy(true);
@@ -576,6 +591,7 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
         });
         const signupError = result?.error?.message || result?.error;
         if (signupError) throw new Error(typeof signupError === 'string' ? signupError : 'Pendaftaran Email + Password ditolak oleh Neon Auth.');
+        setAuthAccountExists(true);
         setOtpSent(true);
         setStatusMessage('Kode verifikasi telah diminta melalui email. Masukkan kode tersebut untuk mengaktifkan sesi Admin.');
         onNotice('info', 'Pendaftaran diterima. Periksa email Admin UAT untuk kode verifikasi.');
@@ -650,10 +666,11 @@ function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'e
     <p>Gunakan Email + Password. Kode verifikasi email hanya untuk memastikan kepemilikan alamat sebelum akun Admin pertama diaktifkan. Google OAuth tidak digunakan.</p>
     <div className="form-grid">
       <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} placeholder={provisionedEmailLoading ? 'Memuat alamat Admin UAT…' : 'Email belum tersedia'} aria-busy={provisionedEmailLoading} /></label>
-      {!otpSent ? <label className="field"><span>Password baru</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} maxLength={128} placeholder="Minimal 8 karakter" /></label> : <label className="field"><span>Kode verifikasi email</span><input type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} required minLength={6} maxLength={8} placeholder="Masukkan kode dari email" /></label>}
+{(!otpSent || authAccountExists) && <label className="field"><span>{authAccountExists ? 'Password akun Admin UAT' : 'Password baru'}</span><input type="password" autoComplete={authAccountExists ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} required minLength={8} maxLength={128} placeholder={authAccountExists ? 'Masukkan password yang tadi dibuat' : 'Minimal 8 karakter'} /></label>}
+      {otpSent && !emailVerified && <label className="field"><span>Kode verifikasi email</span><input type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} required minLength={6} maxLength={8} placeholder="Masukkan kode dari email" /></label>}
       {provisionedEmailError && <p role="alert" className="muted">{provisionedEmailError}</p>}
-      <button type="button" className="primary-button" onClick={startEmailPasswordBootstrap} disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{busy ? 'Memproses…' : otpSent ? 'Verifikasi dan aktifkan Admin' : 'Daftar dengan Email + Password'}</button>
-      {otpSent && <button type="button" className="secondary-button" onClick={resendVerificationCode} disabled={busy}>Kirim ulang kode verifikasi</button>}
+      <button type="button" className="primary-button" onClick={startEmailPasswordBootstrap} disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{busy ? 'Memproses…' : otpSent ? (emailVerified ? 'Masuk & aktifkan Admin' : 'Verifikasi dan aktifkan Admin') : 'Daftar dengan Email + Password'}</button>
+      {otpSent && !emailVerified && <button type="button" className="secondary-button" onClick={resendVerificationCode} disabled={busy}>Kirim ulang kode verifikasi</button>}
       <button type="button" className="secondary-button" onClick={() => navigate('/login')}>Kembali</button>
     </div>
     {statusMessage && <p role="status" aria-live="polite" className="muted">{statusMessage}</p>}

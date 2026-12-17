@@ -135,3 +135,43 @@ This is static source-derived route visibility plus automated deterministic back
 3. API/RLS negative tests for cross-Project, cross-Buyer/Supplier, notification/task deep links and direct object IDs.
 4. Human review of Project switching, missing scope, expired role, multi-role context, keyboard focus and screen-reader status.
 5. Exact-head CI for the newly registered Phase S route matrix must finish green before calling the source revision validated.
+
+
+---
+
+## UX validation closure checkpoint — 18 December 2026
+
+**Validated exact main commit:** `d9f4e3c0886a87e1351420f74009cba7e0d213a6`.
+
+### Responsive defects closed
+- Dashboard topbar horizontal overflow at 320 px was traced to the one-row header and the Project context selector. At `max-width:400px`, topbar now wraps into two controlled rows; breadcrumb text truncates safely and the selector has a bounded width. The Back/Home and mobile-menu controls retain 44 px targets.
+- PM Work Queue reason inputs were only 39 px high at the 768 px tablet breakpoint. The PM task-card input and action controls now receive a 44 px minimum height through `max-width:820px`.
+- Phase N contract coverage now includes small-phone wrapping, assistive-technology labels, navigation drawer behavior and tablet touch-target sizing.
+
+### Exact-head automated evidence
+| Gate | Result | Evidence |
+|---|---|---|
+| Unit Tests #5855 | PASS | 145 test files passed; sandbox full rerun: 1,271 assertions passed |
+| Dependency Audit Evidence #4196 | PASS | Exact commit `d9f4e3c` |
+| Backend TypeScript | PASS | `npx tsc -p api/tsconfig.json` |
+| Frontend TypeScript | PASS | `npm run typecheck --prefix frontend` |
+| Frontend production build | PASS | 1,891 modules transformed; Vite build completed |
+| Loopback Manual Trial browser acceptance | PASS | Dashboard/admin/PM/partner/field and multi-role flows |
+| Private storage round-trip | PASS | Provider PUT → HEAD → GET checksum; temporary test object cleaned |
+
+GitHub Actions:
+- Unit Tests #5855: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50168953345
+- Dependency Audit Evidence #4196: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50168953319
+
+The browser acceptance covered 42 role dashboard renders, isolated Buyer Trial tab, Buyer/Supplier/Funder portal scopes, synthetic Field Capture receipt, assigned Transporter departure, Driver arrival, independent Checker verification, Warehouse receipt quantity tolerance, shared multi-role training, QC-to-PM hand-off and final-logout reset. The responsive assertions ran Dashboard and PM Work Queue at 320/360/375/390/414/768 px plus desktop; the 44 px navigation controls and PM reason input checks passed.
+
+### Current disposition
+- UX-00 static role × route inventory: **COMPLETE** for the current canonical 40-role catalogue and 31 guarded route entries.
+- UX-01 responsive shell and tested responsive navigation controls: **SOURCE + AUTOMATED ACCEPTANCE PASS** for the tested surfaces and widths.
+- UX-02 static role/page visibility and Platform Admin vs Project Admin boundary: **COMPLETE** in source; dynamic route/action and API/RLS checks remain open.
+- Admin/PM/People & Work/My Work truth-state fixes: **IMPLEMENTED + REGRESSION PASS**.
+- Loopback Manual Trial critical journey slice: **PASS** with synthetic in-memory users/data. This is not real UAT identity evidence.
+- Overall UX release readiness remains **PARTIAL / NOT RELEASE-READY**. The exact-head CI/browser pass does not close live role × route × action UAT, cross-Project/partner API/RLS negatives, human screen-reader/accessibility walkthrough, actual field-device offline/restart/weak-network testing, shared-device cache privacy/retention or missing operational integration sources.
+
+### Scope boundary
+No Vercel deployment or Production release was performed for this responsive revision. No Production or UAT database mutation/migration was performed by the UX code changes. The browser workflow used Manual Trial synthetic in-memory mode; it did not verify Neon Auth sessions or live Production data.

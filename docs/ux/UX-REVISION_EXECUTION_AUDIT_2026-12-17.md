@@ -1,0 +1,115 @@
+# PKE UX Revision — Source Audit and Execution Status
+**Audit date:** 17 December 2026  
+**Repository:** koenbroto25/PKE-Export-Platform  
+**Branch:** main  
+**Audit mode:** current-source review, UI/API contract review and automated regression evidence. This is not a live Production, field-device or full assistive-technology acceptance.
+
+## Executive status
+
+The UX rebuild is materially implemented in the active frontend: role-aware navigation, a 40-role dashboard catalog, Admin Control Center, People & Work / Person 360, PM Control Tower, PM Project 360, operational pages, shared UX state components and Field Capture are present in source. The app currently has 47 React Router route declarations (including auth aliases and wildcard declarations) and 26 top-level navigation entries. The dashboard source has 40 role metadata entries; route destinations from the role metadata have been checked against the navigation/page map.
+
+**Overall disposition: PARTIAL — source implementation is ahead of the older checkpoint documents, but product UX is not yet release-ready.** The current work closes several defects in truthful data states and mobile navigation. It does not substitute for the missing dynamic role × route × action matrix, actual device/assistive-technology checks, or cross-role operational acceptance.
+
+## Audit method and scope
+
+Reviewed current active frontend source for:
+- App shell, navigation and route registration;
+- project context and page/permission gating;
+- Role Dashboard source loading and role metadata;
+- Admin Control Center and People & Work;
+- PM Portfolio Control Tower and PM Project 360;
+- My Work task queue;
+- Field Capture draft, upload, sync, receipt and review flow;
+- shared UX primitives, dashboard styles and responsive breakpoints;
+- existing Phase L/Phase N and Field Capture regression contracts.
+
+The audit uses static source and existing automated tests. A successful client-side route render or contract test does not prove API authorization, RLS, actual external-provider status, field-device readiness or human usability.
+
+## Coverage snapshot
+
+| Surface | Source evidence | Current disposition |
+|---|---|---|
+| App routes | 47 route declarations, including auth routes and catch-all | Source inventory found |
+| Top-level navigation | 26 navigation entries, filtered through visiblePageKeys | Implemented |
+| Role dashboard catalog | 40 role metadata definitions | Implemented in source |
+| Role dashboard destinations | 23 distinct role shortcut destinations checked against page map | Static link mapping passes |
+| Permission boundary | RoleGuard, hasPageAccess, visiblePageKeys and project permissions used in navigation/routes | Source implemented; exhaustive runtime matrix open |
+| Shared UX foundation | UXStateBadge, UXPanel, UXMetric, UXEmpty, UXError, UXFreshness, UXLoading, UXDenied, UXConflict, UXDisclosure, UXStepCard | Implemented; adoption consistency still partial |
+| Responsive shell | Source breakpoints include 1180, 900, 820, 760, 700, 640 and 560 px | CSS exists; real-device validation open |
+| Keyboard focus | Visible focus styles and semantic navigation controls in source | Source implemented; screen-reader/keyboard acceptance open |
+
+## Current revision work completed
+
+### 1. Truthful metrics and source states
+- Admin Control Center: target progress is now considered verified only when target quantity, accepted actual quantity, remaining quantity and percentage are all present and finite. An unverified source no longer renders a zero-width progressbar or aria-valuenow=0.
+- Admin Control Center: blocker totals are displayed only when workItems, blocked, overdue and unassigned fields are all present and finite. Otherwise the UI states that the blocker summary is not verified.
+- People & Work: users/projects/work item/attention counts are now guarded by explicit loaded-and-valid states. API failure, loading or malformed payloads no longer render an empty array as a verified zero count.
+- My Work: four task metrics (total, overdue, blocked, awaiting review) show an unknown marker while the task payload is loading, failed or invalid. Zero is reserved for a valid returned workItems array with no matching records.
+- Role Dashboard PM portfolio: progress bars only render when the entire quantity summary is numeric and verified. Unknown progress is explicitly labelled; it is not drawn as a zero-width bar.
+- Role Dashboard PM portfolio: project count, summary count and blocker totals require a valid PM portfolio payload. A missing/error payload no longer appears as an empty portfolio.
+- Shared UXFreshness: malformed timestamps render as unavailable, not Invalid Date; a valid value is represented with a semantic time element.
+- Admin People & Work date formatting: invalid timestamps fall back to an em dash rather than throwing during render.
+- Field Capture single-draft sync: after a failed/conflicted retry, the notice now reads the latest persisted draft error rather than the stale pre-sync error object.
+
+### 2. Navigation and mobile UX
+- Main sidebar menu is now a labelled nav landmark with a stable ID.
+- Mobile menu trigger exposes aria-controls and aria-expanded; close control is typed and has a clear label.
+- Selecting a navigation item closes the mobile drawer.
+- Project selector has an explicit accessible name even when its visual label is hidden at narrow widths.
+- The topbar user identity no longer shows a decorative dropdown chevron with no corresponding action.
+- Existing CSS preserves mobile sidebar behavior and 44 px targets for primary navigation controls; full 44 px minimum target coverage across every form/action is not yet verified.
+
+### 3. Regression coverage added
+- Phase L contracts cover Admin progress/blocker unknown states, malformed freshness, My Work pending/error metrics, Admin People & Work unknown states, invalid date fallback and PM portfolio progress/count states.
+- Phase N contracts cover the mobile navigation landmark/drawer close behavior, Project selector accessible name and removal of the inert profile affordance.
+- Field Capture review UI contract covers showing the latest persisted sync failure detail after retry.
+- These tests are part of the repository's test suite. Exact-head CI outcome must be recorded from the run attached to the final commit before this audit is marked validated.
+
+## UX phase disposition
+
+| Phase | Scope | Current source state | Remaining acceptance / dependency |
+|---|---|---|---|
+| UX-00 | Source inventory and role-navigation audit | Static route, navigation and role metadata cross-check completed for current source | Produce exhaustive role × route × action × endpoint × project-scope matrix; execute dynamic direct-route, expired/revoked membership and API/RLS negative tests |
+| UX-01 | Design system and app shell | Shared UX states, responsive shell, focus styles and navigation landmark implemented | Normalize all controls, contrast, labels, focus order, reduced motion and 320 px behavior; human keyboard and screen-reader review |
+| UX-02 | Admin Control Center / People & Work | Admin portfolio, blocker, project progress, user directory and Person 360 components exist; unknown/zero defects fixed in this revision | Validate authoritative aggregation/freshness, Admin vs Project Admin permissions, API failures and end-to-end Admin tasks |
+| UX-03 | PM Control Tower / Project 360 | Appointment portfolio, project details, progress/evidence/lifecycle/next-action surfaces exist | Production/QA/lab/port/loading/survey/voyage/finance sources are not all authoritative/available; schedule health must remain unknown without an approved dated baseline; cross-role PM workflow acceptance open |
+| UX-04 | Core operational workspaces | Projects, contracts, work queue, workflow center, operations, warehouse, maritime, shipment and Field Capture routes exist | Field device/offline-restart/weak-network conflict and role/device E2E remain open; some production/quality/customs/loading/reconciliation integration gaps remain |
+| UX-05 | Compliance, Finance and Accounting | Compliance, invoices, cash advances, FX, journals, reports and payment-instruction pages exist with permission contracts | Verify complete maker-checker and role action matrix, document expiry/review journeys, finance P07 boundaries and source freshness |
+| UX-06 | Partner portals | Buyer, Supplier, Transporter, Warehouse and Funder surfaces and grant/identity boundaries exist | Complete partner identity/visibility/IDOR negative scenarios and human acceptance across all personas |
+| UX-07 | Reporting and intelligence | Role dashboard KPIs, operational readiness, export cross-check and reports exist | Every KPI requires source, cut-off, status and verified provenance; external regulatory/market context must remain clearly advisory; complete report export and data-freshness acceptance |
+
+## Field Capture: corrected implementation assessment
+
+The older Field UX checkpoint described a local-only prototype. Current source now includes:
+- IndexedDB v3 local drafts and assignment cache partitioned by principal and Project;
+- offline cache timestamps and an explicit stale-assignment warning;
+- task assignment revalidation at sync time;
+- authenticated evidence upload, checksum/size verification and server receipt linkage;
+- idempotent server submission and recoverable interrupted-sync states;
+- conflict/failed statuses and maker-checker review UI.
+
+This source progress is documented in docs/UX/UX-04A_Field_Mobile_Offline_Implementation_Checkpoint.md. Field/mobile readiness remains **NOT PASS** because real device tests, offline restart and weak-network fault injection are unproven, and the browser IndexedDB store is not encrypted. Logout currently does not automatically clear local drafts; do not silently delete unsynced evidence without an approved retention/data-loss policy.
+
+## Open P0/P1 gates before UX release
+
+### P0 — release blockers
+1. Run the complete role × route × action matrix for platform admin, project admin, PM, project roles and partner identities. Test direct URLs, wrong Project, revoked/expired roles and multi-role overlap.
+2. Run real browser viewport testing at 320, 360/375, 414, 768, 1024, 1280 and 1440 px for Dashboard, Admin Control Center, People & Work, PM Project 360, My Work and Field Capture.
+3. Verify keyboard-only navigation, focus order, visible focus, modal/disclosure semantics, screen-reader names/status changes and high-contrast/contrast behavior.
+4. Verify data freshness/provenance and unknown/partial/stale/error/zero states for every dashboard metric and summary source.
+5. Complete Admin and PM critical journeys using real UAT identities: PM appointment, assign work, accept/reject evidence, blocker handling, Project switch, task completion and audit history.
+6. Complete Field Capture offline/restart/weak-network/duplicate retry and local-data retention acceptance on mobile devices.
+7. Validate all critical writes and reads against API/RLS negative tests; UI visibility alone is not authorization proof.
+
+### P1 — completeness and polish
+1. Resolve integration dependencies for production batches, packing, QC/lab/QA release, customs/permit authorities, quantity reconciliation, loading/survey/laytime and real external voyage/AIS data.
+2. Finish consistent status badges, empty states, help text, table overflow, responsive filters, date/time formatting and bulk-action feedback in lower-priority workspaces.
+3. Provide documented owner-approved retention/encryption behavior for local field drafts on shared devices.
+4. Validate analytics/report exports for source cut-off, role scope and reproducible report generation.
+
+## Safety and release boundary
+
+- This is a source/contract audit and UI-only revision; no Production deploy, data migration or database mutation was performed as part of UX changes.
+- The isolated Neon Auth UAT work is tracked separately and is not a UX release gate for this revision.
+- A green CI run proves automated build/contracts covered by that workflow only; it does not replace visual, device, real-user, RLS or business acceptance.
+- UX status remains **PARTIAL** until the P0 gates have explicit evidence and owner sign-off.

@@ -21348,3 +21348,29 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 ### Rev4.70 scope
 - This revision only records the already completed Rev4.69 acceptance evidence in this roadmap. No application source, workflow, configuration, database, Auth state, or deployment changes are included.
 - Exact-head Unit Tests and Dependency Audit are required again for this documentation-only HEAD. Production remains unchanged and release is not declared.
+
+
+## Rev4.71 — Repair Neon Auth UAT Preview trusted-origin rejection (17 December 2026)
+
+### User-reported UAT failure and root cause
+- After the Rev4.70 pending-Admin email validation fix, the provisioned Admin email loaded correctly in the isolated UAT Preview. The user could enter a password and submit, but the UI displayed a generic email/password rejection.
+- Correlated the user's submission window with Vercel Preview runtime logs and Neon Auth logs on the isolated branch `br-silent-shadow-b3oyv0t0`.
+- Neon Auth recorded `Invalid origin: https://pke-export-platform-m4bzr8c5j-apphubsite.vercel.app` and returned HTTP 403 for `POST /:database/auth/sign-up/email`. The generated Vercel Preview origin was missing from that UAT branch's trusted-origin allowlist. This is the confirmed cause; it was not evidence of a wrong password or missing provisioned Admin.
+- The generic frontend error text obscured the provider's actual 403 origin rejection. Do not interpret this message as proof that the user's password is incorrect.
+
+### UAT-only configuration correction
+- Added only `https://pke-export-platform-m4bzr8c5j-apphubsite.vercel.app` to the trusted origins of the isolated Neon Auth UAT branch `br-silent-shadow-b3oyv0t0`.
+- Read back the Neon Auth configuration and confirmed the exact Preview origin is now present.
+- Reconfirmed email/password sign-up remains enabled, email verification remains required via OTP, and the signed Neon Auth webhook remains enabled.
+- No Production Neon Auth configuration, Production trusted origins, Vercel Production deployment, database schema, user identity, password, or role was changed.
+
+### Remaining acceptance gate
+- The user's next submission must establish that Neon Auth accepts the trusted Preview origin and requests an email-verification OTP.
+- Positive lifecycle remains unproven until the user enters the OTP in the UAT page, Neon Auth verifies the mailbox, the signed `user.created` webhook produces a durable UAT receipt, the guarded first-Admin bootstrap links the correct Auth subject to the pre-provisioned pending Admin, and a real session can authenticate to PKE.
+- At the time of this configuration check, the UAT branch still had zero Auth users, zero sessions and zero webhook receipts, with exactly one eligible pending Admin. No account creation or activation was performed by this correction.
+- Production remains unchanged. Main-only Git workflow remains in effect. No release declaration is made.
+
+### Evidence / validation
+- UAT Neon Auth configuration readback confirms the newly added Preview origin is trusted.
+- The previous failure is directly supported by Neon Auth `better_auth` error logs and `sign_up` HTTP 403 records for the same Preview origin and user submission window.
+- The frontend email-validation fix and regression contract are in the main history; exact-head CI was checked after those changes. This configuration-only correction does not alter application source or CI test expectations.

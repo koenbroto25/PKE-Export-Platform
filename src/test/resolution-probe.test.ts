@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 
 // This test deterministically proves which file vitest loads when an
@@ -16,11 +15,18 @@ import { describe, expect, it } from "vitest";
 import { RESOLUTION_PROBE_SOURCE, RESOLUTION_PROBE_FILE } from "./resolution-probe.js";
 
 describe("Vitest module resolution for explicit .js imports", () => {
-  it.each(["../auth.js", "../schema.js", "../db.js", "../runtime-security.js", "../index.js"])(
-    "keeps critical stale JavaScript shadow absent: %s",
-    (relativePath) => {
-      const staleShadowPath = fileURLToPath(new URL(relativePath, import.meta.url));
-      expect(existsSync(staleShadowPath)).toBe(false);
+  it.each(["auth.js", "schema.js", "db.js", "runtime-security.js", "index.js"])(
+    "does not track a stale JavaScript source shadow: %s",
+    (fileName) => {
+      // CI intentionally emits current JavaScript beside TypeScript before
+      // running tests; only a tracked source shadow is a stale repository file.
+      const tracked = spawnSync("git", ["ls-files", "--error-unmatch", `src/${fileName}`], {
+        cwd: process.cwd(),
+        encoding: "utf8",
+      });
+      expect(tracked.error).toBeUndefined();
+      expect(tracked.status).toBe(1);
+      expect(tracked.stdout).toBe("");
     },
   );
 

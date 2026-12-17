@@ -141,3 +141,16 @@ describe("Phase K role dashboard and workspace access matrix",()=>{
   expect(hasPageAccess("access",admin)).toBe(true);
   expect(hasPageAccess("finance",admin)).toBe(true);
  });
+
+
+describe("UX-02 Platform Admin vs Project Admin navigation boundary",()=>{
+ it("keeps People & Work platform-only while preserving Project-scoped Access & Role",()=>{
+  const projectAdmin=make("project_admin",["project.members.view","project.roles.manage"]);
+  const platformAdmin:WorkspaceAccessUser={platformAdmin:true,selectedProjectId:"",projectPermissions:[],projectMemberships:[]};
+  expect(hasPageAccess("access",projectAdmin)).toBe(true);
+  expect(hasPageAccess("people-work",projectAdmin)).toBe(false);
+  expect(visiblePageKeys(projectAdmin)).not.toContain("people-work");
+  expect(hasPageAccess("people-work",platformAdmin)).toBe(true);
+  expect(visiblePageKeys(platformAdmin)).toContain("people-work");
+ });
+});

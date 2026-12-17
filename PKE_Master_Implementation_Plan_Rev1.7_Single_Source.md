@@ -21182,3 +21182,51 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Updated the lifecycle contract test to require the explicit `toStableNeonAuthEventUuid(verified.eventType, verified.eventId)` call. This preserves the test's security intent while matching the new compatibility adapter; it does not weaken signature-verification or authorization assertions.
 - No runtime configuration, database, Auth account, role, migration, or deployment was changed for this test correction.
 - Rev4.64 is accepted only after exact-HEAD Unit Tests and Dependency Audit both pass.
+
+## Rev4.65 — Exact-head acceptance and remaining release blockers (17 December 2026)
+
+### Exact-head acceptance
+- Source HEAD accepted for engineering CI: `9dd9b498636d457de9134aea30ec1a451689ede6`.
+- Unit Tests workflow #5778: **SUCCESS** on this exact HEAD.
+  - 143 test files passed; 1,241 Vitest tests passed.
+  - Backend API typecheck, backend build and Docker image build passed.
+  - Frontend typecheck and production build passed.
+  - P22 lifecycle backtest, P23 UX matrix, P19 assurance contracts, migration release checks, P24 AI readiness, P25 Security Matrix and P27 Vertical Slice Matrix passed their configured CI steps.
+  - Loopback Playwright Manual Trial passed: 42 role dashboard renders; Buyer/Supplier/Funder scopes; synthetic Field Capture receipt; Transporter/Driver/Checker hand-offs; Warehouse receipt tolerance; QC-to-PM hand-off; final reset.
+  - Private Neon Object Storage PUT/HEAD/GET checksum verification passed; CI confirmed no retained test object.
+- Dependency Audit Evidence workflow #4119: **SUCCESS** on the same HEAD. Root and frontend production dependency audits each reported zero vulnerabilities at the configured high severity threshold.
+- Rev4.63's first Unit Test run #5777 failed only because one static lifecycle contract still asserted the removed raw UUID guard. Rev4.64 updated that assertion to require the deterministic compatibility helper. The subsequent exact-head run #5778 passed; no test was deleted or skipped.
+
+### Runtime and data-safety observations
+- Production application smoke checks on the currently deployed Vercel custom domain returned HTTP 200 for `/`, `/login`, `/api/v1/health/live`, and `/api/v1/health`; the readiness endpoint reported `database=connected`.
+- Unauthenticated requests to `/api/v1/me`, `/api/v1/projects`, and `/api/v1/admin/provisioning/status` returned HTTP 401 with `AUTHENTICATION_REQUIRED`.
+- Vercel runtime error aggregation reported no runtime errors in the selected prior 24-hour window; no Production error logs were found in the sampled 50-minute window.
+- Read-only Neon Production checks returned successfully. No long-running query was reported. A read-only query against the historical recovery branch `recovery-restore-rehearsal-20261208` confirmed branch state `ready`, `restore_status=restored`, source snapshot `snap-tiny-river-b3n5palp`, 185 public tables, 88 migration ledger rows at snapshot time, 24 PKE users, 3 Projects and zero unvalidated foreign keys. This is historical restore-rehearsal evidence, not a current RTO/RPO certification.
+- No Vercel deployment/promotion/rollback, Neon schema migration, user creation, role assignment, Production business-data mutation, Neon branch creation/deletion, or Auth trusted-origin modification was performed.
+
+### Persistent Auth — blockers confirmed
+- The existing UAT Neon Auth branch is ready, but read-only aggregate checks show 0 Neon Auth users, 1 pending PKE user, and 0 durable webhook receipts. Therefore the positive lifecycle (provisioned account → OTP → signed `user.created` → identity link → login/session refresh/revocation) has not been proven. The unprovisioned negative-path check remains fail-closed.
+- Production has 24 active PKE users and only 1 linked Neon Auth identity. The remaining 23 active PKE users have no linked Neon Auth identity; the aggregate check found 0 pending PKE users in Production. No automatic email-based identity matching or account linking is permitted.
+- The existing Production Auth configuration keeps signup disabled and OTP verification enabled. The current Production deployment is on an older commit than this GitHub HEAD; therefore the Rev4.63 webhook compatibility change is not yet running in Production.
+- Rev4.63 adds deterministic, event-type-namespaced UUIDv8 compatibility keys for verified opaque provider event IDs when using the existing Production UUID linker. It does not create a durable event-receipt ledger or prove real provider delivery/identity linking.
+
+### Governance, backup and release constraints
+- GitHub `main` remains the only Git branch and is still reported as unprotected. The available GitHub connector can read branch-protection state but does not expose a branch-protection write operation; no setting was represented as changed.
+- Neon project subscription is `free_v3`. Neon's protected-branch feature is documented as available on paid Launch/Scale plans, so no Neon protected-branch setting was attempted. See https://neon.com/docs/guides/protected-branches.
+- A manual Production snapshot exists from 7 December, and its restore rehearsal branch is ready. Production and UAT have no configured automatic snapshot schedule in the current audit. Recovery-time objectives and a full current restore sign-off remain open.
+- Runtime warning cleanup remains: Node.js `punycode` deprecation and legacy `url.parse()` warning surfaced in CI logs. These did not fail CI but should be traced to their owning packages before dependency changes.
+- P25 source readiness remains 1 PASS / 7 PARTIAL / 2 BLOCKED. P27 remains 4 PASS / 11 PARTIAL / 2 OUT OF SCOPE. CI passing does not promote those product-readiness states.
+
+### Remaining release gate
+1. Obtain an owner-authorized UAT Admin identity and complete the positive Neon Auth lifecycle using the existing UAT branch and trusted exact Preview origin; do not create a real account from guessed or unrelated contact data.
+2. Reconcile Production Auth identity onboarding for the 23 unlinked active PKE accounts through verified identity proof and an approved Admin workflow; never auto-match by email.
+3. Enable required GitHub `main` protection/status checks through an authorized repository-settings interface.
+4. Complete real persistent multi-role browser acceptance, including Field Capture mobile offline/recovery and the remaining P27 operational slices.
+5. Complete and document a current isolated restore rehearsal with explicit integrity checks and recovery objectives; evaluate automatic snapshots within plan limits.
+6. Clean the two dependency/runtime warnings after identifying owning packages and rerun the same exact-head checks.
+7. Only after the above gates and owner approval, schedule a Vercel Production deployment/promotion and perform post-deployment smoke. No release is declared in this revision.
+
+### Safety invariant
+- Continue main-only Git integration and use existing Neon Production and UAT branches only.
+- Keep Production schema/data/Auth configuration unchanged until separately approved.
+- Any future failed exact-head CI, browser acceptance, or runtime smoke blocks release; never bypass a failing check to make the status green.

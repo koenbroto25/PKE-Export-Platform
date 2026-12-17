@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // This test deterministically proves which file vitest loads when an
@@ -14,6 +16,14 @@ import { describe, expect, it } from "vitest";
 import { RESOLUTION_PROBE_SOURCE, RESOLUTION_PROBE_FILE } from "./resolution-probe.js";
 
 describe("Vitest module resolution for explicit .js imports", () => {
+  it.each(["../auth.js", "../schema.js", "../db.js", "../runtime-security.js", "../index.js"])(
+    "keeps critical stale JavaScript shadow absent: %s",
+    (relativePath) => {
+      const staleShadowPath = fileURLToPath(new URL(relativePath, import.meta.url));
+      expect(existsSync(staleShadowPath)).toBe(false);
+    },
+  );
+
   it("loads the .ts file when no stale .js file exists", () => {
     // When src/auth.js (stale) was deleted, vitest correctly resolves
     // `from "./auth.js"` to src/auth.ts (current TypeScript source).

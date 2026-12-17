@@ -21230,3 +21230,31 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - Continue main-only Git integration and use existing Neon Production and UAT branches only.
 - Keep Production schema/data/Auth configuration unchanged until separately approved.
 - Any future failed exact-head CI, browser acceptance, or runtime smoke blocks release; never bypass a failing check to make the status green.
+
+
+## Rev4.66 — CI deprecation warning attribution and setup-node runtime refresh (17 December 2026)
+
+### Exact baseline and investigation
+- Starting `main` HEAD: `a64da19100785d56192029536f143d47750e6ceb` (Rev4.65).
+- Unit Tests workflow #5779 and Dependency Audit workflow #4120 both passed on the exact starting HEAD. The Unit Tests job passed 143 test files / 1,241 tests; the dependency audit reported zero vulnerabilities at the configured high-severity production threshold.
+- The Node.js `DEP0040` (`punycode`) and `DEP0169` (`url.parse()`) warnings were traced in the GitHub Actions log to the **Setup Node.js** step. Both appeared before the first `npm ci` command. They were therefore not evidence of the PKE application code calling the deprecated APIs.
+- An isolated, non-persistent Node 22 environment checked out the same source HEAD and ran root `npm ci`, `npm test` (143 files / 1,241 tests), root `npm run build`, frontend `npm ci`, and frontend `npm run build` with `NODE_OPTIONS=--trace-deprecation`. The app test/build steps passed and did not reproduce either Node deprecation warning. The frontend production build transformed 1,891 modules and completed successfully.
+- The latest official `actions/setup-node` major line is v7 (release v7.2.0); its action metadata uses the Node 24 action runtime. The workflow's explicit `node-version: 22` remains unchanged, so the Node version used by PKE builds/tests is still 22. Official reference: https://github.com/actions/setup-node/releases/tag/v7.2.0.
+
+### CI workflow update
+- Updated `actions/setup-node@v4` to `actions/setup-node@v7` in:
+  - `.github/workflows/unit-tests.yml`
+  - `.github/workflows/dependency-audit.yml`
+  - `.github/workflows/build-neon-auth-webhook.yml`
+  - `.github/workflows/neon-auth-uat-webhook-acceptance.yml`
+  - `.github/workflows/persistent-auth-uat-preview.yml`
+  - `.github/workflows/pke-acceptance-database.yml`
+- The explicit Node 22 version inputs, npm cache configuration, workflow triggers, permissions, secrets scopes, and test commands were not changed.
+- Deliberately left `.github/workflows/deploy-neon-auth-webhook-uat.yml` on v4 for this commit: its push-path filter includes edits to its own workflow file, so changing it directly would automatically invoke the persistent UAT function deployment when the Neon credential is present. That workflow requires a separately controlled update that cannot accidentally trigger deployment.
+- `actions/checkout@v4` was left unchanged; the observed warnings were emitted in the Setup Node.js step, not attributed to checkout.
+
+### Validation and release boundary
+- Isolated backend tests/build and frontend production build passed at the starting Rev4.65 source.
+- The updated workflow files are committed to `main`; exact-head Unit Tests, Dependency Audit, and the build-only Neon Auth bundle workflow must pass on the resulting commit before calling the new CI head green. No warning-cleanup claim is made until those workflow logs are checked.
+- No Production or UAT application deployment, Neon migration, database write, Auth account provisioning, role change, trusted-origin change, or manual acceptance workflow was initiated by this update.
+- Main-only Git workflow is preserved; no additional Git branch was created.

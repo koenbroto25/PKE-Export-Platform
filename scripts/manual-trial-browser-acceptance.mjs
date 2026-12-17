@@ -274,6 +274,18 @@ try{
  await platformAdminPage.getByText("Komposisi proyek",{exact:true}).waitFor({timeout:15000});
  await platformAdminPage.getByText("Progress proyek",{exact:true}).waitFor({timeout:15000});
  await platformAdminPage.getByText("50%",{exact:true}).first().waitFor({timeout:15000});
+ // Responsive audit for the full Admin Control Center inside the detail drawer.
+ for(const width of [320,360,375,390,414,768]){
+  await platformAdminPage.setViewportSize({width,height:900});
+  const adminCenterLayout=await platformAdminPage.evaluate(()=>{
+   const panel=document.querySelector(".admin-control-center")?.getBoundingClientRect();
+   return {width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,
+    panel:panel?{left:panel.left,right:panel.right,width:panel.width}:null};
+  });
+  if(adminCenterLayout.width!==width||adminCenterLayout.scrollWidth>width+1||!adminCenterLayout.panel||adminCenterLayout.panel.left < -1||adminCenterLayout.panel.right>width+1)
+   fail("Admin Control Center overflows at "+width+"px: "+JSON.stringify(adminCenterLayout));
+ }
+ await platformAdminPage.setViewportSize({width:1280,height:900});
  const demoDirectory=await demoApi(platformAdminPage,"/api/v1/demo/users");
  const secondaryPmId=demoDirectory.payload.users?.find(user=>user.personaKey==="pm_secondary")?.id;
  if(!secondaryPmId)fail("secondary synthetic PM persona is missing from the current role directory");
@@ -312,6 +324,19 @@ try{
  // Audit the Admin Work Overview at mobile width; it is a read-only monitoring surface.
  await platformAdminPage.goto(frontUrl+"/people-work");
  await platformAdminPage.getByRole("heading",{name:"People & Work"}).waitFor({timeout:20000});
+ // Responsive audit for People Directory and its adjacent Person 360 profile panel.
+ for(const width of [320,360,375,390,414,768]){
+  await platformAdminPage.setViewportSize({width,height:844});
+  const peopleLayout=await platformAdminPage.evaluate(()=>{
+   const bounds=selector=>{const r=document.querySelector(selector)?.getBoundingClientRect();return r?{left:r.left,right:r.right,width:r.width}:null;};
+   return {width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,
+    layout:bounds(".pke-pw-layout"),list:bounds(".pke-pw-people-list"),profile:bounds(".pke-pw-profile")};
+  });
+  if(peopleLayout.width!==width||peopleLayout.scrollWidth>width+1||!peopleLayout.layout||peopleLayout.layout.left < -1||peopleLayout.layout.right>width+1||
+     [peopleLayout.list,peopleLayout.profile].some(box=>box&&(box.left < -1||box.right>width+1||box.width<Math.min(240,width-24))))
+   fail("People Directory / Person 360 overflows or collapses at "+width+"px: "+JSON.stringify(peopleLayout));
+ }
+ await platformAdminPage.setViewportSize({width:1280,height:900});
  await platformAdminPage.getByRole("button",{name:/Work Overview/}).click();
  await platformAdminPage.getByRole("heading",{name:"Work Overview"}).waitFor({timeout:15000});
  for(const width of [320,360,375,390,414,768]){
@@ -347,6 +372,22 @@ try{
  if(replayedProject.status!==200||replayedProject.payload.idempotentReplay!==true||replayedProject.payload.project?.id!==createdProject.payload.project.id)fail("PM Project idempotency replay failed");
  const conflictProject=await demoApi(pmAppointmentPage,"/api/v1/pm/projects","POST",{...projectPayload,targetQuantity:126});
  if(conflictProject.status!==409)fail("PM Project idempotency payload conflict was not rejected");
+ // Responsive audit for the PM Project 360 source-of-truth workspace.
+ await pmAppointmentPage.goto(frontUrl+"/projects/DEMO-PROJECT-0001");
+ await pmAppointmentPage.getByRole("heading",{name:"PM Project 360"}).waitFor({timeout:20000});
+ for(const width of [320,360,375,390,414,768]){
+  await pmAppointmentPage.setViewportSize({width,height:900});
+  const project360Layout=await pmAppointmentPage.evaluate(()=>{
+   const panel=document.querySelector(".pm-project-360")?.getBoundingClientRect();
+   const stages=[...document.querySelectorAll(".pm-project-360 .ux-stage")].map(element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};});
+   return {width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,
+    panel:panel?{left:panel.left,right:panel.right,width:panel.width}:null,stages};
+  });
+  if(project360Layout.width!==width||project360Layout.scrollWidth>width+1||!project360Layout.panel||project360Layout.panel.left < -1||project360Layout.panel.right>width+1||
+     project360Layout.stages.some(box=>box.left < -1||box.right>width+1||box.width<Math.min(220,width-24)))
+   fail("PM Project 360 lifecycle overflows or collapses at "+width+"px: "+JSON.stringify(project360Layout));
+ }
+ await pmAppointmentPage.setViewportSize({width:1280,height:900});
  await signOut(pmAppointmentPage);
  await pmAppointmentPage.close();
  const buyerProbePage=await browser.newPage();

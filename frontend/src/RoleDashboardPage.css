@@ -133,6 +133,7 @@
 .role-dashboard-home .dashboard-progress-row span{font-size:10px;color:var(--muted,#687d8e)}
 .role-dashboard-home .dashboard-progress-track{height:9px;border-radius:999px;background:#edf1f4;overflow:hidden}
 .role-dashboard-home .dashboard-progress-track span{display:block;height:100%;border-radius:inherit;background:#4b8290}
+.role-dashboard-home .dashboard-progress-unknown{display:flex;align-items:center;min-height:9px;font-size:10px;color:var(--muted,#687d8e)}
 .role-dashboard-home .dashboard-source-note{display:flex;align-items:center;gap:7px;margin:12px 0 0;color:var(--muted,#687d8e);font-size:11px}
 .role-dashboard-home .dashboard-guide-panel{display:grid;gap:10px}
 .role-dashboard-home .dashboard-detail-drawer{border:1px solid var(--border,#e5ebf0);border-radius:15px;background:var(--surface,#fff);overflow:hidden}

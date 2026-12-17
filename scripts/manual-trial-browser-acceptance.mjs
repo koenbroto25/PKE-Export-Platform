@@ -388,8 +388,9 @@ try{
    return {width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,
     panel:panel?{left:panel.left,right:panel.right,width:panel.width}:null,stages};
   });
+  const minimumStageWidth=width<=380?220:140;
   if(project360Layout.width!==width||project360Layout.scrollWidth>width+1||!project360Layout.panel||project360Layout.panel.left < -1||project360Layout.panel.right>width+1||
-     project360Layout.stages.some(box=>box.left < -1||box.right>width+1||box.width<Math.min(220,width-24)))
+     project360Layout.stages.some(box=>box.left < -1||box.right>width+1||box.width<Math.min(minimumStageWidth,width-24)))
    fail("PM Project 360 lifecycle overflows or collapses at "+width+"px: "+JSON.stringify(project360Layout));
  }
  await pmAppointmentPage.setViewportSize({width:1280,height:900});

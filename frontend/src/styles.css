@@ -231,8 +231,8 @@
 @media(prefers-reduced-motion:reduce){
  .nav-link,.workspace-nav-button{transition:none}
 }
-/* PM Work Queue: larger mobile controls without increasing desktop density. */
-@media(max-width:560px){
+/* PM Work Queue: tablet and mobile controls use comfortable touch targets. */
+@media(max-width:820px){
  .work-queue-task-card .form-actions{justify-content:stretch;align-items:stretch}
  .work-queue-task-card .form-actions button{min-height:44px;flex:1 1 auto}
  .work-queue-task-card .form-field input{min-height:44px}

@@ -103,6 +103,11 @@ const FIELD_CAPTURE_ROLES = new Set([
   'marine_surveyor','terminal_representative','shipping_agent'
 ]);
 
+const PARTNER_PORTAL_ONLY_ROLES = new Set(['buyer', 'supplier', 'external_provider', 'funder']);
+function hasNonPortalOperationalRole(user: WorkspaceAccessUser): boolean {
+  return activeProjectRoleCodes(user).some(roleCode => !PARTNER_PORTAL_ONLY_ROLES.has(roleCode));
+}
+
 const FINANCE_PAGE_ROLES = new Set(["pm", "project_admin", "finance", "internal_auditor", "cashier"]);
 const REPORT_PAGE_ROLES = new Set(["pm", "project_admin", "internal_auditor", "finance", "accounting", "cashier", "viewer"]);
 function hasAuthorizedRoleForPage(user: WorkspaceAccessUser, allowedRoles: Set<string>): boolean {
@@ -121,8 +126,8 @@ export function hasPageAccess(pageKey: WorkspacePageKey | string, user: Workspac
     return true;
   }
   if (pageKey === 'training') return user.manualTrialMode === true && (user.isAdmin === true || user.platformAdmin === true || hasActiveProjectMembership(user));
-  if (pageKey === 'port-network') return user.platformAdmin === true || hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['port-network'], user);
-  if (pageKey === 'maritime-operations') return Boolean(user.selectedProjectId) && (user.platformAdmin === true || hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['maritime-operations'], user));
+  if (pageKey === 'port-network') return user.platformAdmin === true || (hasNonPortalOperationalRole(user) && hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['port-network'], user));
+  if (pageKey === 'maritime-operations') return Boolean(user.selectedProjectId) && (user.platformAdmin === true || (hasNonPortalOperationalRole(user) && hasAnyProjectPermission(PAGE_PERMISSION_REQUIREMENTS['maritime-operations'], user)));
   if (pageKey === 'access') return user.platformAdmin === true || hasAnyProjectPermission(['project.members.view', 'project.members.manage', 'project.roles.manage'], user);
   if (pageKey === 'project-detail') return hasProjectPermission('project.view', user);
   if (pageKey === 'project-edit') return hasProjectPermission('project.update', user);

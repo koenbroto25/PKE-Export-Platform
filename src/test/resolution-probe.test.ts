@@ -20,13 +20,13 @@ describe("Vitest module resolution for explicit .js imports", () => {
     (fileName) => {
       // CI intentionally emits current JavaScript beside TypeScript before
       // running tests; only a tracked source shadow is a stale repository file.
-      const tracked = spawnSync("git", ["ls-files", "--error-unmatch", `src/${fileName}`], {
+      const tracked = spawnSync("git", ["ls-tree", "-r", "--name-only", "HEAD", "--", `src/${fileName}`], {
         cwd: process.cwd(),
         encoding: "utf8",
       });
       expect(tracked.error).toBeUndefined();
-      expect(tracked.status).toBe(1);
-      expect(tracked.stdout).toBe("");
+      expect(tracked.status).toBe(0);
+      expect(tracked.stdout.trim()).toBe("");
     },
   );
 

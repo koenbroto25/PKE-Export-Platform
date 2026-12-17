@@ -179,3 +179,43 @@ export async function verifyNeonAuthWebhook(
 
   return { eventId, eventType, timestamp, payload: event };
 }
+
+/**
+ * Converts a verified Neon Auth provider event identifier to the UUID-shaped
+ * correlation value required by the existing Production identity-link RPC.
+ *
+ * Native UUID event IDs are preserved. Opaque provider IDs are mapped to a
+ * deterministic, event-type-namespaced UUIDv8 so webhook retries produce the
+ * same value. This is a backwards-compatible database correlation key, not an
+ * authentication token or a substitute for a durable provider-event receipt.
+ */
+export function toStableNeonAuthEventUuid(eventType: string, eventId: string): string {
+  if (!/^[a-z][a-z0-9_.-]{0,99}$/.test(eventType)) {
+    throw new Error("Neon Auth webhook event type is invalid.");
+  }
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(eventId)) {
+    throw new Error("Neon Auth webhook event id is invalid.");
+  }
+
+  const nativeUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (nativeUuidPattern.test(eventId)) return eventId.toLowerCase();
+
+  const digest = crypto.createHash("sha256")
+    .update("pke:neon-auth-event:v1|", "utf8")
+    .update(eventType, "utf8")
+    .update("|", "utf8")
+    .update(eventId, "utf8")
+    .digest();
+  const bytes = Buffer.from(digest.subarray(0, 16));
+  // RFC 9562 UUIDv8 custom format with RFC variant bits.
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join("-");
+}

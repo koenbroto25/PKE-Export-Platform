@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import * as schema from "./schema.js";
 import { requireAuth, requireAdmin, verifyNeonAuthSessionToken } from "./auth.js";
-import { verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
+import { toStableNeonAuthEventUuid, verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
 import { internalServerErrorPayload, requestRejectedPayload } from "./http-errors.js";
 import { normalizePostgresSslMode, roleFromDatabaseUrl, validateRuntimeRoleState } from "./runtime-security.js";
 import { privateStorage as productionPrivateStorage, type PrivateStorageAdapter } from "./storage.js";
@@ -370,21 +370,20 @@ app.post("/api/v1/webhooks/neon-auth", async (req: express.Request, res: express
       return res.status(200).json({ ok: true, receiptState, linkState });
     }
 
-    // Production has not received the UAT-only migrations. Preserve its legacy
-    // UUID linker without adding any dependency on the UAT receipt table.
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(verified.eventId)) {
-      logger.error("Neon Auth provider event id requires the UAT receipt migration.", { eventIdFormat: "opaque_non_uuid" });
-      return res.status(503).json({ error: "This environment requires the provider event receipt migration before accepting this event." });
-    }
+    // Production keeps its existing UUID-backed linker until the UAT receipt
+    // lifecycle is approved separately. Convert opaque signed provider event IDs
+    // into deterministic UUIDv8 correlation keys instead of rejecting valid events.
+    const databaseEventId = toStableNeonAuthEventUuid(verified.eventType, verified.eventId);
     const { rows } = await pool.query(
       "SELECT * FROM public.pke_link_neon_auth_identity_from_webhook($1::uuid, $2::text, $3::text, $4::uuid)",
       [
         authUser.id,
         authUser.email,
         typeof authUser.name === "string" ? authUser.name : null,
-        verified.eventId,
+        databaseEventId,
       ],
     );
+    logger.info("Neon Auth identity webhook accepted by the Production UUID linker.", { providerEventIdFormat: databaseEventId === verified.eventId.toLowerCase() ? "native_uuid" : "derived_uuid_v8" });
     return res.status(200).json({ ok: true, linkState: rows[0]?.link_state || "processed" });
   } catch (error: any) {
     logger.error("Neon Auth webhook identity synchronization failed:", { code: error?.code || "UNKNOWN" });

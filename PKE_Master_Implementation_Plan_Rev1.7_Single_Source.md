@@ -21155,3 +21155,22 @@ Implementation head: `c066ea86d077abfc54f637ee5f84166969419f04`.
 - No automatic Vercel deployment, promotion, rollback, or environment-variable change.
 - Prefer bounded, read-only diagnostics and isolated synthetic fixtures. Any action that creates an account, changes a role/grant, alters a trusted origin, or changes a database schema must have a clearly identified target and an explicit release gate.
 - Any failing exact-head CI, browser acceptance, or runtime check blocks release status. Do not suppress failures or call the product production-proven until the release gates above are evidenced.
+
+## Rev4.63 — Production webhook event-ID compatibility hardening (17 December 2026)
+
+### Exact-head baseline
+- Starting HEAD: `bb6b8d307421f5324a83adc834ef6a41cc6e27a2` (Rev4.62).
+- Unit Tests #5776: SUCCESS on exact HEAD; 143 test files / 1,237 tests passed, including loopback Manual Trial browser acceptance and private object-storage PUT/HEAD/GET checksum verification.
+- Dependency Audit #4117: SUCCESS on exact HEAD.
+
+### Production Neon Auth event-ID compatibility
+- Source inspection identified a compatibility mismatch: the signed webhook verifier accepts opaque provider event IDs (including `evt_...`), while the legacy Production identity-link function requires a UUID-shaped event correlation value and the API previously returned HTTP 503 for otherwise valid opaque IDs.
+- Added `toStableNeonAuthEventUuid`: native UUID event IDs are preserved; opaque IDs become deterministic, event-type-namespaced UUIDv8 values using SHA-256. Conversion occurs only after webhook signature and payload verification.
+- The Production handler now passes this stable compatibility UUID to its existing UUID-backed linker, retaining the current Production schema and avoiding dependency on UAT-only receipt migrations.
+- Added regression tests for deterministic retries, UUIDv8 format/variant bits, event-type namespace separation, native UUID preservation, and malformed input rejection.
+- This code change does not apply a database migration, mutate user records, assign roles, change provider configuration, or activate a Production webhook event.
+
+### Remaining verification gates
+- Exact-head CI must pass before this change is accepted.
+- A real provider-signed positive-path UAT integration test remains necessary to prove delivery and identity linking end-to-end. The UUID is a compatibility correlation key, not a durable provider-event receipt ledger.
+- Production webhook activation, Auth policy changes, Neon schema changes, user provisioning, Vercel deployment/promotion, and release sign-off remain separately gated.

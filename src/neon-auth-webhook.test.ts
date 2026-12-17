@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
+import { toStableNeonAuthEventUuid, verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
 
 const kid = "test-ed25519-key";
 const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
@@ -123,6 +123,31 @@ describe("Neon Auth detached webhook signature verification", () => {
       ...options,
       jwksUrl: "http://auth.example.test/jwks",
     })).rejects.toThrow(/HTTPS/i);
+  });
+
+
+  it("maps opaque provider event IDs to stable UUIDv8 compatibility keys", () => {
+    const first = toStableNeonAuthEventUuid("user.created", modernEventId);
+    const retry = toStableNeonAuthEventUuid("user.created", modernEventId);
+    expect(first).toBe(retry);
+    expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  it("keeps event types in separate namespaces for opaque provider IDs", () => {
+    expect(toStableNeonAuthEventUuid("user.created", modernEventId))
+      .not.toBe(toStableNeonAuthEventUuid("user.before_create", modernEventId));
+  });
+
+  it("preserves a provider event ID that is already a UUID", () => {
+    const uuid = "550E8400-E29B-41D4-A716-446655440000";
+    expect(toStableNeonAuthEventUuid("user.created", uuid)).toBe(uuid.toLowerCase());
+  });
+
+  it("rejects malformed provider event IDs before creating a compatibility key", () => {
+    expect(() => toStableNeonAuthEventUuid("user.created", "contains spaces"))
+      .toThrow(/event id is invalid/i);
+    expect(() => toStableNeonAuthEventUuid("USER.CREATED", modernEventId))
+      .toThrow(/event type is invalid/i);
   });
 
   it("rejects malformed event identifiers", async () => {

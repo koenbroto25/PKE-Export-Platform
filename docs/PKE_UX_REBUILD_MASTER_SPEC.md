@@ -1290,3 +1290,12 @@ At main HEAD `d9f4e3c0886a87e1351420f74009cba7e0d213a6`, the small-phone app hea
 Phase N regression tests cover both responsive conditions. Exact-head Unit Tests #5855 and Dependency Audit #4196 passed; backend/frontend typecheck, frontend production build and loopback Manual Trial browser acceptance passed. Browser acceptance covers synthetic role/portal/operational journeys only, not real identity or API/RLS authority.
 
 Overall UX-00 static inventory is complete; UX-01 responsive app-shell slice and UX-02 static role-route visibility slice pass their source/automated gates. Overall UX-00–UX-07 release status remains **PARTIAL / NOT UX-READY** until live route/action UAT, API/RLS negatives, human accessibility walkthrough, field-device/offline acceptance and operational integration-source gates close. No Production deployment or database mutation was performed.
+
+
+## Extended responsive workspace acceptance — 18 December 2026
+
+At main source commit `c16caa5bdf0edb28287b3daf0f52daca8445a811`, the automated browser layout matrix was expanded to the Admin Control Center, People Directory/Person 360 and PM Project 360, in addition to Dashboard, Admin Work Overview and PM Work Queue. The expanded surfaces passed viewport and horizontal-overflow assertions at 320, 360, 375, 390, 414 and 768 px. PM stage-card measurement explicitly expands the Lifecycle & dependencies disclosure first.
+
+Unit Tests #5863 and Dependency Audit Evidence #4204 passed at exact HEAD. Backend build/typecheck, Docker build, frontend typecheck/build, Manual Trial browser journey and private-storage checksum round-trip passed.
+
+This closes only the automated responsive layout slice. It does not replace human keyboard/screen-reader review, device acceptance, live role/action UAT or API/RLS tests. Overall UX remains **PARTIAL / NOT UX-READY**; no Production deployment or database mutation was performed.

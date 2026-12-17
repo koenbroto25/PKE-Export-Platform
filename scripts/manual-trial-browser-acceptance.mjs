@@ -69,6 +69,12 @@ async function signOut(page){
  await page.waitForURL(url=>url.pathname==="/login",{timeout:15000});
 }
 
+async function assertDirectRouteDenied(page,path,label){
+ await page.goto(frontUrl+path);
+ await page.getByText(/Akses tidak diizinkan/).waitFor({state:"visible",timeout:20000});
+ if(await page.locator(".main-area h1").count())fail(label+" rendered an internal page title after direct entry to "+path);
+}
+
 async function assertMobileDashboard(page,label){
  const dashboard=page.locator(".role-dashboard");
  await dashboard.waitFor({state:"visible",timeout:20000});
@@ -173,6 +179,11 @@ try{
    const dashboardText = await participantPage.locator(".role-dashboard").innerText();
    if (!dashboardText.trim()) fail("empty role dashboard for persona " + persona.personaKey);
    renderedRoleDashboards += 1;
+   if(persona.personaKey==="project_admin"){
+     await assertDirectRouteDenied(participantPage,"/people-work","Project Admin");
+     await participantPage.goto(frontUrl+"/access");
+     await participantPage.getByRole("heading",{name:"Pengguna & akses"}).waitFor({timeout:20000});
+   }
    await signOut(participantPage);
  }
  if (renderedRoleDashboards !== personaDirectory.users.length-1) fail("not all currently assigned role dashboards rendered in browser");
@@ -441,6 +452,14 @@ try{
      await participantPage.getByText("SD-EXPORT-READINESS",{exact:true}).waitFor({timeout:15000});
      await participantPage.getByText("SD-REPORTS/SD-PROJECT-001/SD-REPORT-001.json",{exact:true}).waitFor({timeout:15000});
    }
+   // Partner-only identities must remain blocked from internal Port/Maritime even by direct URL.
+   for(const internalPath of ["/port-network","/maritime-operations"]){
+     await assertDirectRouteDenied(participantPage,internalPath,partner.role);
+   }
+   await participantPage.goto(frontUrl+"/"+partner.role);
+   if(partner.role==="buyer") await participantPage.getByRole("heading",{name:"Buyer Project Overview"}).waitFor({timeout:15000});
+   else if(partner.role==="supplier") await participantPage.getByRole("heading",{name:"Workspace Supplier / PKS"}).waitFor({timeout:15000});
+   else await participantPage.getByRole("heading",{name:"Workspace Funder"}).waitFor({timeout:15000});
    await participantPage.getByRole("link",{name:/Simulation & Training Center/}).click();
    const exactRow=participantPage.locator(".training-step-row").filter({hasText:partner.rowText}).first();
    await exactRow.waitFor({state:"visible"});

@@ -194,3 +194,16 @@ The 17 December UX revision also hardens dashboard/Admin/PM/People & Work/My Wor
 - Field Capture server sync/review source: IMPLEMENTED; actual field/mobile/offline-restart/weak-network acceptance remains NOT PASS.
 - Local field evidence privacy: IndexedDB is not encrypted in current source and logout does not automatically clear local drafts; shared-device retention policy/security acceptance remains open.
 - Overall product UX readiness remains PARTIAL until the P0 evidence requirements in docs/ux/UX-REVISION_EXECUTION_AUDIT_2026-12-17.md pass.
+
+
+## 20. Responsive acceptance evidence — 18 December 2026
+
+At exact main commit `d9f4e3c0886a87e1351420f74009cba7e0d213a6):
+- 320 px horizontal overflow in the Dashboard/Admin header was corrected by wrapping the topbar below 400 px and bounding the Project context selector.
+- PM Work Queue reason input and action touch targets were raised from below 40 px at 768 px to a 44 px minimum through the 820 px breakpoint.
+- Phase N contract suite and full source suite passed; sandbox repeat: 145 files / 1,271 assertions PASS.
+- Backend/frontend typecheck and frontend production build passed.
+- Unit Tests #5855 and Dependency Audit Evidence #4196 passed at exact HEAD.
+- Loopback Manual Trial browser acceptance passed the 42-role dashboard render and synthetic operational journeys; it is not a substitute for live Neon Auth users or server/API/RLS authorization proof.
+
+The current revision improves responsive usability but does not close Field Capture device/offline restart/weak-network acceptance or local IndexedDB privacy. Overall UX remains PARTIAL / NOT RELEASE-READY pending live role/action UAT, API/RLS negative tests, human keyboard/screen-reader walkthrough and outstanding operational data integrations.

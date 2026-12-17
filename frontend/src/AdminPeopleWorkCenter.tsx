@@ -16,7 +16,13 @@ type Profile = {
 };
 type Portfolio = { projects?: Row[]; workItems?: Row[]; dataFreshness?: string };
 
-const dateLabel = (value: unknown) => value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(new Date(String(value))) : "—";
+const dateLabel = (value: unknown) => {
+  if (!value) return "—";
+  const parsed = new Date(String(value));
+  return Number.isFinite(parsed.getTime())
+    ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(parsed)
+    : "—";
+};
 const statusLabel = (value: unknown) => String(value || "unknown").replaceAll("_", " ").replaceAll("-", " ");
 
 export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
@@ -28,6 +34,8 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [directoryLoaded, setDirectoryLoaded] = useState(false);
+  const [portfolioLoaded, setPortfolioLoaded] = useState(false);
   const [revision, setRevision] = useState(0);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -42,13 +50,17 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
     let alive = true;
     setLoading(true);
     setError("");
+    setDirectoryLoaded(false);
+    setPortfolioLoaded(false);
     Promise.all([
       get<{ users?: Row[] }>("/users"),
       get<Portfolio>("/admin/portfolio-summary"),
     ]).then(([directory, summary]) => {
       if (!alive) return;
-      setUsers(directory.users || []);
+      setUsers(Array.isArray(directory.users) ? directory.users : []);
       setPortfolio(summary);
+      setDirectoryLoaded(Array.isArray(directory.users));
+      setPortfolioLoaded(Array.isArray(summary?.projects) && Array.isArray(summary?.workItems));
       if (!selectedUserId && directory.users?.[0]?.id) setSelectedUserId(String(directory.users[0].id));
     }).catch(reason => {
       if (alive) setError(reason instanceof Error ? reason.message : "Data People & Work tidak dapat dimuat.");
@@ -72,8 +84,10 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
   }, [activeUser?.platformAdmin, selectedUserId, revision]);
 
   const userById = useMemo(() => new Map(users.map(user => [String(user.id), user])), [users]);
-  const workItems = portfolio?.workItems || [];
-  const projects = portfolio?.projects || [];
+  const directoryKnown = !loading && !error && directoryLoaded;
+  const portfolioKnown = !loading && !error && portfolioLoaded;
+  const workItems = portfolioKnown ? portfolio!.workItems! : [];
+  const projects = portfolioKnown ? portfolio!.projects! : [];
   const activePeople = users.filter(user => user.is_active === true).length;
   const activeProjects = projects.filter(project => project.status === "active").length;
   const overdue = workItems.filter(item => item.is_overdue === true).length;
@@ -101,10 +115,10 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
     </header>
 
     <section className="pke-pw-metrics">
-      <article><span><Users size={16}/> Pengguna aktif</span><strong>{loading ? "—" : activePeople}</strong><small>{users.length} identitas terdaftar</small></article>
-      <article><span><BriefcaseBusiness size={16}/> Proyek aktif</span><strong>{loading ? "—" : activeProjects}</strong><small>{projects.length} proyek dalam cakupan Admin</small></article>
-      <article><span><ClipboardList size={16}/> Pekerjaan</span><strong>{loading ? "—" : workItems.length}</strong><small>Work item dari registry proyek</small></article>
-      <article className={attention > 0 ? "is-attention" : ""}><span><CircleAlert size={16}/> Perlu perhatian</span><strong>{loading ? "—" : attention}</strong><small>{overdue} terlambat · {blocked} terhambat</small></article>
+      <article><span><Users size={16}/> Pengguna aktif</span><strong>{directoryKnown ? activePeople : "—"}</strong><small>{directoryKnown ? users.length + " identitas terdaftar" : "Directory belum dapat diverifikasi"}</small></article>
+      <article><span><BriefcaseBusiness size={16}/> Proyek aktif</span><strong>{portfolioKnown ? activeProjects : "—"}</strong><small>{portfolioKnown ? projects.length + " proyek dalam cakupan Admin" : "Portfolio belum dapat diverifikasi"}</small></article>
+      <article><span><ClipboardList size={16}/> Pekerjaan</span><strong>{portfolioKnown ? workItems.length : "—"}</strong><small>{portfolioKnown ? "Work item dari registry proyek" : "Work item belum dapat diverifikasi"}</small></article>
+      <article className={portfolioKnown && attention > 0 ? "is-attention" : ""}><span><CircleAlert size={16}/> Perlu perhatian</span><strong>{portfolioKnown ? attention : "—"}</strong><small>{portfolioKnown ? overdue + " terlambat · " + blocked + " terhambat" : "Ringkasan pekerjaan belum dapat diverifikasi"}</small></article>
     </section>
 
     <nav className="pke-pw-tabs" aria-label="People and Work sections">

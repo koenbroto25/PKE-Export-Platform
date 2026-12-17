@@ -216,11 +216,11 @@ function App() {
         <div className="brand">
           <div className="brand-mark"><Boxes size={21} strokeWidth={2.3} /></div>
           <div><strong>PKE<span>CTRL</span></strong><small>EXPORT INTELLIGENCE</small></div>
-          <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Tutup menu"><X size={18} /></button>
+          <button type="button" className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Tutup menu" aria-controls="workspace-navigation"><X size={18} /></button>
         </div>
         <div className="sidebar-label">NAVIGASI WORKSPACE</div>
         <div className="sidebar-menu-search"><Search size={15}/><input value={navSearch} onChange={e => setNavSearch(e.target.value)} placeholder="Cari menu…" aria-label="Cari menu navigasi"/>{navSearch && <button type="button" onClick={() => setNavSearch("")} aria-label="Hapus pencarian"><X size={14}/></button>}</div>
-        <div className="sidebar-navigation">
+        <nav className="sidebar-navigation" id="workspace-navigation" aria-label="Navigasi utama">
         {['WORKSPACE', 'PROJECT OPERATIONS', 'CONTROL & INTELLIGENCE', 'ADMINISTRATION', 'PARTNER PORTALS'].map(group => {
           const allowedKeys = visiblePageKeys(workspaceUser || {});
           const groupItems = navItems.filter(item => item.group === group && allowedKeys.includes(item.key) && (!navSearch.trim() || item.label.toLowerCase().includes(navSearch.trim().toLowerCase())));
@@ -233,14 +233,14 @@ function App() {
               </button>
               {(!collapsedNavGroups[group] || navSearch.trim()) && groupItems.map(item => {
                   const Icon = item.icon;
-                  return <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'nav-active' : ''}`}>
+                  return <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-link ${isActive ? 'nav-active' : ''}`}>
                     <Icon size={18} /><span>{item.label}</span>{item.key === 'notifications' ? <span className="nav-dot" /> : null}
                   </NavLink>;
                 })}
             </div>
           );
         })}
-        </div>
+        </nav>
         <div className="sidebar-bottom">
           <div className="environment"><span className="status-dot" /> {manualTrialRequested ? 'SIMULATION · In-memory synthetic data' : 'Authenticated session active'}</div>
           <div className="profile-row">
@@ -254,7 +254,7 @@ function App() {
       <main className="main-area">
         <header className="topbar">
           <div className="topbar-left">
-            <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Buka menu"><Menu size={20} /></button>
+            <button type="button" className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Buka menu" aria-controls="workspace-navigation" aria-expanded={mobileOpen}><Menu size={20} /></button>
             <div className="workspace-nav-controls" role="group" aria-label="Navigasi halaman">
               <button type="button" className="workspace-nav-button" onClick={() => { if (typeof window.history.state?.idx === "number" && window.history.state.idx > 0) navigate(-1); else navigate("/"); }} aria-label="Kembali ke halaman sebelumnya" title="Kembali"><ArrowLeft size={17}/></button>
               <button type="button" className="workspace-nav-button" onClick={() => navigate('/')} aria-label="Kembali ke beranda dashboard" title="Beranda"><Home size={17}/></button>

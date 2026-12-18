@@ -21624,3 +21624,23 @@ This closes only the automated keyboard focus/reduced-motion checks on the teste
 
 ### Still open
 The automated keyboard/focus and reduced-motion slice is verified, but no WCAG certification or human screen-reader, high-contrast, magnification, end-to-end form validation, all-route keyboard order or complete color-contrast review is claimed. Live role-change UAT, isolated real API/RLS acceptance, and real Field Capture device/offline/privacy acceptance remain open. Overall UX remains **PARTIAL / NOT RELEASE-READY**. No Production deployment, Neon Auth state change, DB migration or backend authorization/RLS policy change was performed.
+
+
+---
+
+## Rev4.78 — Urgency-first visual work cockpit (18 December 2026)
+
+### UX objective
+Move the first dashboard viewport from generic metrics to an actionable work cockpit. The app should reduce the effort required to discover, understand and complete work; it must not make staff navigate through reports and menus to find their next responsibility.
+
+### Implemented in this revision
+- Added a role/permission-scoped “Yang perlu ditangani sekarang” slider, driven only by the existing authorized task queue.
+- Urgent tasks are sorted by overdue/critical, blocked, then high-priority or due within 24 hours. Closed tasks are excluded.
+- Each visual card explains why it is urgent, shows the due date when available, and links to the authoritative My Work queue.
+- The entire urgent panel is omitted when no urgent task exists. Unknown/loading/failed queue data is not converted into a zero count.
+- Preserved icon-first quick navigation and the existing detail-dashboard progressive disclosure.
+- No API, DB, RLS, transaction, permission or production behavior changed.
+
+### Validation status
+- Source implementation and styling added. Automated classification/order/suppression tests and exact-head CI are required before merge.
+- Overall UX/release readiness remains PARTIAL; no production deployment or live UAT is claimed.

@@ -105,11 +105,18 @@ const FIELD_CAPTURE_ROLES = new Set([
 
 const PARTNER_PORTAL_ONLY_ROLES = new Set(['buyer', 'supplier', 'external_provider', 'funder']);
 function hasNonPortalOperationalRole(user: WorkspaceAccessUser): boolean {
+  const memberships = (user.projectMemberships || []).filter(membership =>
+    membership.isActive === true && (!user.selectedProjectId || membership.projectId === user.selectedProjectId)
+  );
+  const assignmentMetadataPresent = memberships.some(membership =>
+    Array.isArray(membership.roleAssignments) && membership.roleAssignments.length > 0
+  );
   const roleCodes = activeProjectRoleCodes(user);
-  // Preserve explicitly granted legacy capabilities when no canonical role assignment is present.
-  // If roles are present, a partner-only assignment cannot inherit an internal workspace from
-  // generic document/shipment permissions; at least one active operational role is required.
-  return roleCodes.length === 0 || roleCodes.some(roleCode => !PARTNER_PORTAL_ONLY_ROLES.has(roleCode));
+  // Preserve explicitly granted legacy capabilities only when the active Project has
+  // no canonical role-assignment metadata at all. If assignments exist but are inactive,
+  // revoked or expired, do not fall through to the legacy permission-only allowance.
+  if (assignmentMetadataPresent) return roleCodes.some(roleCode => !PARTNER_PORTAL_ONLY_ROLES.has(roleCode));
+  return memberships.length === 0 || roleCodes.some(roleCode => !PARTNER_PORTAL_ONLY_ROLES.has(roleCode));
 }
 
 const FINANCE_PAGE_ROLES = new Set(["pm", "project_admin", "finance", "internal_auditor", "cashier"]);
@@ -143,8 +150,9 @@ export function hasPageAccess(pageKey: WorkspacePageKey | string, user: Workspac
     const externalOnly = new Set(['supplier.view', 'buyer.requirement.view', 'buyer.shipment.view', 'documents.view', 'shipment.view', 'product.view', 'logistics.view', 'record_truck_trips', 'verify_checkpoints']);
     return PAGE_PERMISSION_REQUIREMENTS.compliance.some(permission => permission !== 'project.view' && !externalOnly.has(permission) && permissions.has(permission));
   }
-  if (pageKey === 'field') return Boolean(user.selectedProjectId) && (user.projectPermissions || []).length > 0 && activeProjectRoleCodes(user).some(roleCode => FIELD_CAPTURE_ROLES.has(roleCode));
-  if (pageKey === 'my-work') return Boolean(user.selectedProjectId) && (user.projectPermissions || []).length > 0 && activeProjectRoleCodes(user).some(roleCode => roleCode !== "funder");
+  const projectPermissionsResolved = Boolean(user.selectedProjectId) && !user.projectPermissionsLoading && !user.projectPermissionsError;
+  if (pageKey === 'field') return projectPermissionsResolved && (user.projectPermissions || []).length > 0 && activeProjectRoleCodes(user).some(roleCode => FIELD_CAPTURE_ROLES.has(roleCode));
+  if (pageKey === 'my-work') return projectPermissionsResolved && (user.projectPermissions || []).length > 0 && activeProjectRoleCodes(user).some(roleCode => roleCode !== "funder");
   if (pageKey === 'projects') return user.platformAdmin === true || user.globalPmAppointed === true || hasActiveProjectMembership(user);
   if (pageKey === 'funder') return activeProjectRoleCodes(user).includes('funder') && hasProjectPermission('funder.view', user);
   if (pageKey === 'pks-sites') return user.platformAdmin === true || hasProjectPermission('pks.site.view', user);

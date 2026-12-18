@@ -84,6 +84,9 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(browserAcceptance).toContain('getAttribute("aria-expanded")!=="false"');
   expect(browserAcceptance).toContain('getByRole("navigation",{name:"Navigasi utama"})');
   expect(browserAcceptance).toContain('getByRole("link",{name:/Ringkasan/})');
+  expect(browserAcceptance).toContain('const originalUrl=page.url()');
+  expect(browserAcceptance).toContain('await page.goto(originalUrl)');
+  expect(browserAcceptance).toContain('await page.locator(".role-dashboard").waitFor({state:"visible",timeout:20000})');
   expect(browserAcceptance).toContain('drawer did not close after selecting a route');
   expect(browserAcceptance).toContain('menuBounds.width<44||menuBounds.height<44');
   expect(app).toContain('const mobileDrawerWasOpen = useRef(false)');

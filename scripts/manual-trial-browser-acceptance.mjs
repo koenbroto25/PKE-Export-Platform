@@ -291,12 +291,15 @@ try{
    renderedRoleDashboards += 1;
    if(persona.personaKey==="project_admin"){
      await assertDirectRouteDenied(participantPage,"/people-work","Project Admin");
-     // Access & Role is intentionally Project-scoped: no Project means neither
-     // a visible menu item nor direct-route entry is allowed.
+     // Clear the persona setup's inherited Project context. Access & Role is
+     // intentionally Project-scoped: no Project means neither menu nor direct route.
+     const projectPicker=participantPage.locator(".project-picker select");
+     await projectPicker.selectOption("");
+     await participantPage.waitForFunction(()=>document.querySelector(".project-picker select")?.value==="");
      const accessLink=participantPage.getByRole("link",{name:"Akses & Role"});
      if(await accessLink.isVisible())fail("Project-scoped Access & Role appeared without a selected Project");
      await assertDirectRouteDenied(participantPage,"/access","Project Admin without selected Project");
-     // Select an authorized Project before asserting its navigation entry.
+     // Select an authorized Project before asserting the navigation entry.
      await selectProject(participantPage);
      try {
       // Wait for the permission-filtered navigation item instead of sampling the sidebar

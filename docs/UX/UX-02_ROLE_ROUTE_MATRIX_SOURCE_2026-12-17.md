@@ -182,3 +182,12 @@ The synthetic browser acceptance script traverses by keyboard from the active na
 Exact source/test/browser commit `ba37f27be9b0ade8918ae025c7af7012f098110a` passed Unit Tests #5975 (146 files / 1,294 tests), Dependency Audit Evidence #4316, backend/frontend build and typecheck, Docker build, browser acceptance (42 role dashboard renders) and private-storage checksum round-trip. Evidence: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50271896246 and https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50271896205.
 
 This remains automated synthetic acceptance and does not replace human WCAG review, screen-reader/magnification/high-contrast checks, all-route keyboard tests or full color-contrast verification. These remain PARTIAL / OPEN.
+
+
+## 12. Global select focus and logout name — 18 December 2026
+
+A final consistency pass added `select:focus-visible` across all native select controls and an explicit accessible name for the workspace logout icon control. Phase N contracts verify the CSS rule and semantic name. The existing real keyboard acceptance still traverses to the Project selector and checks its visible focus ring, minimum target size and reduced-motion response.
+
+Exact commit `0fa0bb69021e2eee206dc752558c17d2d8cbc6b6` passed Unit Tests #5981 (146 files / 1,295 tests), Dependency Audit Evidence #4322, backend/frontend builds and typechecks, Docker build, browser acceptance (42 role dashboards) and private storage checksum round-trip. Evidence: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50273119435 and https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50273119361.
+
+Human screen-reader, high-contrast/magnification, complete color-contrast and all-route keyboard review remain PARTIAL / OPEN.

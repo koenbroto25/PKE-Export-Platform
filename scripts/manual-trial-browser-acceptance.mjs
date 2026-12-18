@@ -173,6 +173,15 @@ async function assertMobileDashboard(page,label){
   return style.visibility!=="hidden"&&node.getClientRects().length>0;
  }).length);
  if(closedDrawerFocusable>0)fail(label+" closed mobile navigation must not expose keyboard-focusable drawer controls: "+closedDrawerFocusable);
+ await mobileMenu.click();
+ await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="true");
+ await page.setViewportSize({width:1280,height:900});
+ await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="false");
+ const desktopResizeFocus=await page.evaluate(()=>({
+  triggerDisplay:getComputedStyle(document.querySelector(".mobile-menu")).display,
+  activeNavigation:document.querySelector(".sidebar .nav-active")===document.activeElement,
+ }));
+ if(desktopResizeFocus.triggerDisplay!=="none"||!desktopResizeFocus.activeNavigation)fail(label+" widening the viewport must close the mobile drawer and restore focus to the visible active navigation: "+JSON.stringify(desktopResizeFocus));
  await page.locator("body").click({position:{x:1,y:1}});
  let keyboardReachedBack=false;
  for(let i=0;i<100;i++){

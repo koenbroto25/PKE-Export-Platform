@@ -158,6 +158,10 @@ describe("UX-02 People & Work route visibility matches Platform Admin scope",()=
   expect(browserAcceptance).toContain('page.emulateMedia({reducedMotion:"reduce"})');
   expect(browserAcceptance).toContain("reduced-motion preference must suppress loader animation and control transitions");
  });
+ it("provides explicit accessible name and visible keyboard focus for global select controls",()=>{
+  expect(app).toContain('aria-label="Keluar dari akun"');
+  expect(styles).toContain("select:focus-visible{outline:3px solid #3c8ca0;outline-offset:2px;border-radius:6px}");
+ });
  it("gives icon-only allocation and refresh controls accessible names",()=>{
   expect(app).toContain('aria-label="Tutup form alokasi pengiriman"');
   expect(app).toContain('aria-label="Muat ulang permohonan cash advance"');

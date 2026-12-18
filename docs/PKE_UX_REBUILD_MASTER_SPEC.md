@@ -1334,3 +1334,37 @@ The dashboard is a work-control surface, not a report gallery or a mirror of dat
 - Project scope and role visibility are preserved; no permission or API/RLS behavior is relaxed.
 - Slider reflows on mobile and is operable by keyboard, touch and trackpad.
 - Automated tests cover classification, ordering, suppression, and no false zero on source failure.
+
+
+### Company-wide operating model — mandatory expansion
+
+The same simple interaction grammar must work for every employee and external partner, while the visible work remains role- and assignment-specific.
+
+1. **One personal work home.** The landing view answers “What is mine to do next?” and combines only work items the signed-in user is allowed to see. PM may have an authorized team view; individual contributors default to their own assignments. Multi-role users see a clear scope switch, not an unexplained union of permissions.
+2. **Urgency is a filter, not a permanent dashboard section.** The urgent slider appears only when verified task facts meet a configured urgency rule. Otherwise it is absent. Normal work remains available in My Work, but does not compete for attention on the landing page.
+3. **Every card has a reason.** A card must state the concrete trigger (overdue, blocked, critical priority, approaching due date, rejected/returned, or dependency affecting a milestone), the accountable owner, due date, and next permitted action. Never display a vague “attention required” without evidence.
+4. **Progressive detail.** The top screen uses icons, concise labels, visual status and compact cards. Long explanations, audit history, raw fields, analytics and configuration stay in contextual detail drawers/pages. No horizontal scroll on the whole page; only the card rail itself may slide.
+5. **One authoritative work item.** A task is created/updated in its domain workflow and appears in the user's work home by reference. Dashboard cards must not create shadow tasks, duplicate data entry or a second completion state.
+6. **Action completion must reduce manual work.** Where the backend supports it, the card opens the exact record and permitted action, prefills known context, requests only missing evidence, validates once, and writes one authoritative result. Re-entering Project, supplier, lot, quantity or document data already present is prohibited unless reconfirmation is required for control purposes.
+7. **Ownership and hand-off are explicit.** Each actionable item has one accountable next owner, an accepted/awaiting acknowledgement state where applicable, a due date or explicit no-deadline reason, and a traceable hand-off. Reassignment never silently changes authority.
+8. **No noise.** Do not show zero-value KPI tiles, empty alerts, generic “all good” banners, repeated reminders, low-value activity feeds or readiness panels without a user decision. Successful/no-action states collapse to a quiet visual confirmation.
+9. **Trust before polish.** Urgency is derived only from authoritative workflow fields and validated rules. Unknown date, missing owner, stale source, failed request or insufficient permission is not converted into a false red alert or a false zero. Source/freshness and simulation/production context remain visible where decision-relevant.
+10. **Mobile is a work tool.** Field roles receive large tap targets, short forms, camera/evidence capture, offline draft/sync status and a clear retry/recovery path. Admin/PM retain desktop portfolio/control views without forcing field users through desktop tables.
+
+### Company-wide priority contract
+
+Initial deterministic order for the current task queue:
+- P0: overdue or explicit critical/emergency priority.
+- P1: blocked work that prevents the next valid hand-off.
+- P2: high/important priority or due within 24 hours.
+- Normal: available in the full work queue, omitted from the landing urgency rail.
+
+The initial code only implements the subset supported by current task payload fields (overdue, critical, blocked, high/important, due within 24 hours). Milestone critical-path impact, dependency age, approval SLA, risk severity, customer impact and owner capacity require explicit backend facts and policy before they may affect ranking.
+
+### Role journey acceptance
+
+For each canonical role, acceptance must trace one real job from arrival → understand assignment → open authoritative record → perform permitted action → submit evidence → receive server result → see next owner/status. A role dashboard is not accepted merely because it renders a menu or KPI. Test representative journeys for Admin, PM, procurement, contract, site/production, quality/lab/HSE, warehouse, transport/driver/checker, port/shipping, compliance, finance/accounting, auditor, buyer, supplier, funder and document roles; then extend coverage to every active role code.
+
+### Measures of simpler work
+
+Measure before/after with task completion time, number of screens/navigation steps, repeated field entries, duplicate records, hand-off delay, overdue work age, failed submissions/retries and percentage of cards that lead to a completed authoritative action. Do not optimize for click reduction if it weakens review, evidence or maker-checker controls.

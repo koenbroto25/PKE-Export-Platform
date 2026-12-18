@@ -28,6 +28,14 @@
 
 
 
+
+
+## OWNER DIRECTIVE — ABSOLUTE NO-BRANCH POLICY (19 DECEMBER 2026)
+
+> **DILARANG MEMBUAT BRANCH BARU DENGAN ALASAN APA PUN.** Seluruh pekerjaan PKE wajib dilakukan langsung pada branch `main`. Larangan ini berlaku untuk semua orang, AI/LLM, agent, automation, CI/CD, dan proses manual; tanpa pengecualian untuk fitur, bugfix, UX, testing, eksperimen, hotfix, paralel workstream, release, atau sementara. Dilarang membuat branch baru melalui GitHub UI/API, Git CLI, automation, atau mekanisme lain. Jangan membuat branch untuk menghindari konflik atau menggantikan branch yang sudah ada. Jika ada konflik, selesaikan secara hati-hati langsung di `main`; jangan membuat branch. Pekerjaan paralel wajib memakai pembagian file/tanggung jawab dan koordinasi commit pada `main`, tanpa branch tambahan.
+>
+> Branch non-`main` yang sudah ada sebelum directive ini adalah branch historis/peninggalan dan bukan izin untuk membuat branch lain. Jangan membuat branch pengganti. Audit dan rekonsiliasi branch lama dengan `main` secara aman; jangan menghapus branch yang belum ditinjau atau memiliki pekerjaan yang belum diamankan.
+
 ## 0. Pengendalian dokumen, sumber, dan cara membaca
 
 
@@ -21902,7 +21910,7 @@ These rules override visual convenience:
 3. Reuse the current React/Vite architecture and established components. No wholesale rewrite or new UI framework.
 4. Keep the single Master Implementation Plan as the only active design/status/execution record. Update the relevant section/ledger with facts and evidence; do not create another Markdown status plan or duplicate roadmap.
 5. Build a source-to-screen traceability table in test code or the Master Plan, not a second standalone document.
-6. Use small, coherent commits on a dedicated feature branch. Do not parallel-edit the same files without a clear ownership boundary. Keep main untouched.
+6. **ABSOLUTE NO-BRANCH POLICY:** work directly on `main`; never create a branch for any reason. Use small, coherent commits and coordinate file ownership before parallel edits. Do not create a branch to isolate or stage work.
 7. For missing APIs/source fields, first prove absence and document exact endpoint/data-contract gap. Implement frontend behavior only against verified contracts. Backend/API/DB/RLS changes require separate explicit scope/approval.
 8. Every action must use the existing authoritative domain workflow. Do not create mock success, client-only status, local fake counts or duplicate task storage.
 9. Add tests for classification, deduplication, source failures, permission scope, Project switching, route/action access, empty states, forms, idempotency/retry and hand-off as applicable.
@@ -21972,7 +21980,7 @@ You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The 
 - First produce a concise source-grounded requirement-to-code map in the Master Plan. Do not start a broad rewrite before this audit.
 
 **Implementation**
-- Work on a dedicated feature branch from current main. Keep changes small and coherent; implement phases in the fixed order and obey exit gates.
+- Work directly on `main`. **Do not create a branch for any reason.** Keep changes small and coherent; implement phases in the fixed order and obey exit gates.
 - Build one consistent, icon-first, role-aware work experience. The landing page is a personal work cockpit; urgent cards are conditional, evidence-backed, ordered and actionable. No urgency means no urgency panel.
 - Integrate existing authoritative sources; no shadow task store, fake data, fake success, invented endpoint, guessed permissions or client-only authoritative status.
 - Optimize actual work: prefill known data, remove duplicate entry, show one next action, assign explicit owner and make hand-offs traceable.
@@ -22017,7 +22025,7 @@ You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The 
 ### Verified repository disposition
 
 - The controlling UX specification and third-party implementation contract are incorporated above in this single Master Implementation Plan (UX FINAL PRODUCT BLUEPRINT v1.0, Sections A–P).
-- The document update is isolated on branch `ux/final-operating-model-blueprint-20261218` and proposed through [PR #31](https://github.com/koenbroto25/PKE-Export-Platform/pull/31). The PR is **DRAFT** and is not merged.
+- The document update was initially staged on the legacy branch `ux/final-operating-model-blueprint-20261218` and proposed through [PR #31](https://github.com/koenbroto25/PKE-Export-Platform/pull/31). This branch is historical and must not be used as a precedent for new branches.
 - The blueprint branch was created from the then-current `main` baseline. At hand-off, the branch was reported as 3 commits ahead and 0 behind; its blueprint commit was `87e830791aa7894f76074c8ccaf4e8b7a95d7d98`. Re-check live refs before implementation because main may advance.
 - PR #30, the narrower Rev4.78 urgency-rail slice, remains **DRAFT** and is not accepted as the complete product UX.
 - No application source, database schema/data, Neon Auth, RLS, API contract, Vercel deployment, or Production transaction was changed as part of this design-document update.
@@ -22025,7 +22033,7 @@ You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The 
 ### Execution sequence and authority
 
 1. The implementation LLM must read this entire Master Plan and audit current `main`, open PRs, canonical roles, routes, permissions, APIs, existing UX and tests before coding.
-2. It must create a dedicated implementation branch from the latest approved `main`, reconcile the blueprint branch/PR #31 without blindly overwriting newer work, and keep all implementation changes reviewable in small commits.
+2. It must work directly on `main`; creating any new branch is prohibited. Reconcile the legacy blueprint branch/PR #31 without blindly overwriting newer work, and keep all changes reviewable in small commits.
 3. Implement in the fixed Phase 0–7 order and satisfy each exit gate. Parallel work is allowed only across independently owned files/contracts; integration and exact-head validation remain mandatory.
 4. Update this same Master Plan's relevant specification and Section 32 Living Execution Ledger after each coherent phase. No separate UX plan, status report, traceability Markdown, or execution log is permitted.
 5. ChatGPT performs independent review of source diff, requirement traceability, role-by-role end-to-end workflows, permissions, accessibility, source failure states, tests and exact-head CI. A CI green badge alone is not UX-READY.
@@ -22041,4 +22049,10 @@ You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The 
 - Third-party implementation prompt: **DOCUMENTED**.
 - Implementation Phase 0 audit: **NOT STARTED / NOT VERIFIED in this hand-off**.
 - UX implementation completion: **NOT CLAIMED**.
-- Main merge / Production release: **NOT AUTHORIZED**.
+- Main merge for this documentation update: **OWNER EXPLICITLY REQUESTED on 19 December 2026; execute PR #31 merge after no-branch directive is recorded**. Production release: **NOT AUTHORIZED**.
+
+
+### Owner directive recorded — 19 December 2026
+- **No new branches under any circumstances.** All future PKE changes must be committed directly to `main`; see the absolute policy at the start of this document.
+- The previous blueprint instruction to create a dedicated feature branch is superseded and replaced. Any remaining legacy branch is historical only and must not be used to create further branches.
+- Owner has explicitly instructed that this documentation update be merged to `main` now. This is approval for this documentation merge only; it does not authorize Production database changes, deployment, or unrelated merges.

@@ -21645,3 +21645,13 @@ Move the first dashboard viewport from generic metrics to an actionable work coc
 - Source implementation, responsive styling, and deterministic classification/order/suppression regression tests added. Exact-head CI remains required before merge.
 - Local execution was unavailable in this environment; no test pass is claimed.
 - Overall UX/release readiness remains PARTIAL; no production deployment or live UAT is claimed.
+
+
+### Company-wide UX operating contract (Rev4.78 expansion)
+- All roles receive one work-oriented home; visible work is constrained by verified assignment, active Project and permissions.
+- The urgent slider is conditional and hidden when no verified urgency exists. Normal work stays in the authoritative My Work queue.
+- No shadow task records, duplicate completion states or unnecessary re-entry of data already held by the platform.
+- Every actionable card must explain its trigger and provide a permitted route to the authoritative workflow.
+- Future priority inputs such as critical-path impact, approval SLA, risk/customer impact and dependency age remain unimplemented until authoritative source fields and policy are proven.
+- Acceptance must test end-to-end job journeys for every canonical role, not just dashboard rendering.
+- Track task completion time, navigation steps, repeated data entry, hand-off delay, overdue age and successful authoritative action completion.

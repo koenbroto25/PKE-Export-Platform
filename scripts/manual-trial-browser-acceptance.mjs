@@ -71,13 +71,15 @@ async function signOut(page){
 
 async function assertDirectRouteDenied(page,path,label){
  const originalUrl=page.url();
+ const originalPath=new URL(originalUrl).pathname;
  try {
   await page.goto(frontUrl+path);
   await page.getByText(/Akses tidak diizinkan/).waitFor({state:"visible",timeout:20000});
   if(await page.locator(".main-area h1").count())fail(label+" rendered an internal page title after direct entry to "+path);
  } finally {
   await page.goto(originalUrl);
-  await page.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+  await page.waitForFunction((expectedPath)=>location.pathname===expectedPath&&document.querySelector(".app-frame")!==null,originalPath,{timeout:20000});
+  await page.locator(".sidebar").waitFor({state:"attached",timeout:10000});
   await page.waitForFunction(()=>document.querySelector(".sidebar")?.inert===false,{timeout:5000});
  }
 }

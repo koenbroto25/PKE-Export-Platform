@@ -171,3 +171,14 @@ The acceptance script now clears the inherited DEMO Project context before asser
 Exact-head commit 13f2945c283119fe93b239b3ee324cd8da87bc32 passed Unit Tests #5959 (146 files / 1,290 tests), Dependency Audit Evidence #4300, frontend/backend typecheck/build, Docker build, loopback Manual Trial browser acceptance and private storage PUT/HEAD/GET SHA-256 verification. Links: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424459 and https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424485.
 
 This closes the explicit no-Project route behavior for the synthetic Project Admin browser persona. Dynamic live all-role/action acceptance, API/RLS object-scope negatives and human accessibility remain PARTIAL / OPEN.
+
+
+## 11. Keyboard and reduced-motion regression evidence — 18 December 2026
+
+The Project scope selector previously removed its native outline but had no `:focus-visible` replacement. The current source adds a visible 3px selector focus ring, focus-within container cue and 44px minimum selector target. Global `prefers-reduced-motion: reduce` now suppresses long-running animations and transitions and disables smooth scroll behavior. Icon-only close/refresh actions in App.tsx now have accessible names.
+
+The synthetic browser acceptance script traverses by keyboard from the active navigation link until the Project selector, checks the focus-visible ring and target height, and emulates the reduced-motion preference to inspect loader/control animation durations. Phase N source contracts pin these behaviors.
+
+Exact source/test/browser commit `ba37f27be9b0ade8918ae025c7af7012f098110a` passed Unit Tests #5975 (146 files / 1,294 tests), Dependency Audit Evidence #4316, backend/frontend build and typecheck, Docker build, browser acceptance (42 role dashboard renders) and private-storage checksum round-trip. Evidence: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50271896246 and https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50271896205.
+
+This remains automated synthetic acceptance and does not replace human WCAG review, screen-reader/magnification/high-contrast checks, all-route keyboard tests or full color-contrast verification. These remain PARTIAL / OPEN.

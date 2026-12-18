@@ -682,7 +682,7 @@ describe("UX-02 canonical role × guarded route matrix",()=>{
 
  it("keeps the route inventory in exact parity with every guarded App route and its permission key",()=>{
   const app=read("frontend/src/App.tsx");
-  const guarded=[...app.matchAll(/<Route\\s+path="([^"]+)"\\s+element=\\{<RoleGuard\\s+allowedKeys=\\{\\[([^\\]]*)\\]\\}/g)];
+  const guarded=[...app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{<RoleGuard\s+allowedKeys=\{\[(.*?)\]\}/g)];
   const actual=new Map(guarded.map(match=>[
    match[1],
    [...match[2].matchAll(/['"]([^'"]+)['"]/g)].map(([,key])=>key),

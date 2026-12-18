@@ -105,18 +105,20 @@ const FIELD_CAPTURE_ROLES = new Set([
 
 const PARTNER_PORTAL_ONLY_ROLES = new Set(['buyer', 'supplier', 'external_provider', 'funder']);
 function hasNonPortalOperationalRole(user: WorkspaceAccessUser): boolean {
-  const memberships = (user.projectMemberships || []).filter(membership =>
-    membership.isActive === true && (!user.selectedProjectId || membership.projectId === user.selectedProjectId)
+  const matchingMemberships = (user.projectMemberships || []).filter(membership =>
+    !user.selectedProjectId || membership.projectId === user.selectedProjectId
   );
-  const assignmentMetadataPresent = memberships.some(membership =>
+  const activeMemberships = matchingMemberships.filter(membership => membership.isActive === true);
+  const assignmentMetadataPresent = matchingMemberships.some(membership =>
     Array.isArray(membership.roleAssignments) && membership.roleAssignments.length > 0
   );
   const roleCodes = activeProjectRoleCodes(user);
-  // Preserve explicitly granted legacy capabilities only when the active Project has
-  // no canonical role-assignment metadata at all. If assignments exist but are inactive,
-  // revoked or expired, do not fall through to the legacy permission-only allowance.
+  // Preserve explicitly granted legacy capabilities only when there is no canonical
+  // assignment metadata and no inactive membership record for the selected Project.
+  // Existing assignments that are inactive, revoked or expired must fail closed.
+  if (matchingMemberships.length > 0 && activeMemberships.length === 0) return false;
   if (assignmentMetadataPresent) return roleCodes.some(roleCode => !PARTNER_PORTAL_ONLY_ROLES.has(roleCode));
-  return memberships.length === 0 || roleCodes.some(roleCode => !PARTNER_PORTAL_ONLY_ROLES.has(roleCode));
+  return matchingMemberships.length === 0 || activeMemberships.length > 0;
 }
 
 const FINANCE_PAGE_ROLES = new Set(["pm", "project_admin", "finance", "internal_auditor", "cashier"]);

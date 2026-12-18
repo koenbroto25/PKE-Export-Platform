@@ -105,6 +105,21 @@ async function assertMobileDashboard(page,label){
   if(navBounds.length!==2||navBounds.some(box=>box.width<44||box.height<44||box.left < -1||box.right>width+1))fail(label+" Back/Home controls must be visible 44px touch targets at "+width+"px: "+JSON.stringify(navBounds));
  }
  await page.setViewportSize({width:390,height:844});
+ const mobileMenu=page.getByRole("button",{name:"Buka menu"});
+ if(!await mobileMenu.isVisible())fail(label+" mobile menu trigger is not visible at 390px");
+ if(await mobileMenu.getAttribute("aria-expanded")!=="false")fail(label+" mobile menu must start collapsed");
+ const menuBounds=await mobileMenu.boundingBox();
+ if(!menuBounds||menuBounds.width<44||menuBounds.height<44)fail(label+" mobile menu trigger must be a 44px touch target");
+ await mobileMenu.click();
+ await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="true");
+ const navigation=page.getByRole("navigation",{name:"Navigasi utama"});
+ await navigation.waitFor({state:"visible",timeout:5000});
+ const homeLink=navigation.getByRole("link",{name:/Ringkasan/});
+ await homeLink.waitFor({state:"visible",timeout:5000});
+ await homeLink.click();
+ await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="false");
+ const drawerOpen=await page.locator(".sidebar").evaluate(element=>element.classList.contains("sidebar-open"));
+ if(drawerOpen)fail(label+" mobile navigation drawer did not close after selecting a route");
  await page.locator("body").click({position:{x:1,y:1}});
  let keyboardReachedBack=false;
  for(let i=0;i<100;i++){

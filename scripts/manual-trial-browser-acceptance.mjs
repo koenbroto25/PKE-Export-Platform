@@ -108,6 +108,35 @@ async function assertRoleDashboardResponsive(page,label){
  }
  await page.setViewportSize({width:1280,height:900});
  await page.waitForFunction(()=>document.querySelector(".sidebar")?.inert===false,{timeout:5000});
+
+ // Keyboard-only traversal must reach the Project scope selector and expose a visible focus ring.
+ const activeNavigation=page.locator(".sidebar .nav-active").first();
+ if(await activeNavigation.count()!==1)fail(label+" active navigation link is missing for selector focus acceptance");
+ await activeNavigation.focus();
+ let projectSelectorFocus=null;
+ for(let i=0;i<120;i++){
+  await page.keyboard.press("Tab");
+  const focusState=await page.evaluate(()=>({
+   projectSelector:document.activeElement===document.querySelector(".project-picker select"),
+   visible:document.activeElement?.matches(":focus-visible")===true,
+   outline:document.activeElement instanceof HTMLElement?getComputedStyle(document.activeElement).outlineWidth:"0px",
+  }));
+  if(focusState.projectSelector){projectSelectorFocus=focusState;break;}
+ }
+ if(!projectSelectorFocus||!projectSelectorFocus.visible||projectSelectorFocus.outline==="0px")fail(label+" Project selector must be keyboard reachable with a visible focus ring: "+JSON.stringify(projectSelectorFocus));
+ const pickerBounds=await page.locator(".project-picker").boundingBox();
+ if(!pickerBounds||pickerBounds.height<44)fail(label+" Project selector must retain a 44px minimum touch target: "+JSON.stringify(pickerBounds));
+
+ // The application-wide reduced-motion preference must suppress long loader animation and UI transitions.
+ await page.emulateMedia({reducedMotion:"reduce"});
+ const reducedMotion=await page.evaluate(()=>{
+  const loader=document.createElement("div");loader.className="loader";document.body.append(loader);
+  const nav=document.createElement("button");nav.className="workspace-nav-button";document.body.append(nav);
+  const result={animation:parseFloat(getComputedStyle(loader).animationDuration)||0,transition:parseFloat(getComputedStyle(nav).transitionDuration)||0};
+  loader.remove();nav.remove();return result;
+ });
+ if(reducedMotion.animation>0.0001||reducedMotion.transition>0.0001)fail(label+" reduced-motion preference must suppress loader animation and control transitions: "+JSON.stringify(reducedMotion));
+ await page.emulateMedia({reducedMotion:"no-preference"});
 }
 
 async function assertMobileDashboard(page,label){

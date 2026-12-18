@@ -1308,3 +1308,29 @@ At source commit `4fa8fbc2eb91c7222dee8b219fae85cbf4b149bc`, the Manual Trial br
 - Buyer, Supplier and Funder → `/port-network` and `/maritime-operations` (both must be denied), followed by re-entry to the appropriate partner portal.
 
 Unit Tests #5868 passed (145 test files); Dependency Audit #4209 passed. This is selected synthetic browser coverage and complements, but does not replace, the static 40-role × 31-route matrix. Full live role × action UAT and API/RLS object-scope negative tests remain open. Overall UX is still PARTIAL / NOT RELEASE-READY.
+
+
+---
+
+## Rev4.78 — Urgency-first, visual work cockpit (18 December 2026)
+
+### Product decision
+The dashboard is a work-control surface, not a report gallery or a mirror of database tables. Its first screen must answer: what needs attention now, why it matters, who owns the next step, and where the user can continue.
+
+### Mandatory interaction model
+- Role-aware icon-first launcher: concise icon + plain-language label; show only destinations authorized for the active role and selected Project.
+- Urgency-first work cards: render only when the current authorized work queue contains genuinely urgent work. Hide the entire section when there is no urgency; do not fill empty space with generic notices or low-value reminders.
+- Priority order: overdue/critical → blocked → high priority / due within 24 hours. Keep source order stable within equal priority. Do not infer urgency from missing dates or unknown states.
+- Slider: horizontal snap cards with touch/trackpad scrolling, keyboard reachable links, readable reason and due date; never hide the only route to the full queue.
+- Every card explains the reason for its urgency and links to the authoritative task workspace. Do not create shadow task data or client-side workflow mutations.
+- Unknown, failed, loading, and empty data states are distinct. Failed or unknown queue data must not be represented as zero urgent tasks.
+- Detailed metrics, role administration and readiness panels remain in the secondary “Detail dashboard” disclosure.
+
+### Acceptance criteria
+- No urgency data means the urgency panel is not rendered.
+- Closed/completed/cancelled/rejected tasks never appear as urgent.
+- Overdue/critical/blocked/high-priority/due-within-24-hours tasks rank deterministically.
+- A task's card shows urgency reason, deadline when present, and a working route to My Work.
+- Project scope and role visibility are preserved; no permission or API/RLS behavior is relaxed.
+- Slider reflows on mobile and is operable by keyboard, touch and trackpad.
+- Automated tests cover classification, ordering, suppression, and no false zero on source failure.

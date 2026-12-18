@@ -5,6 +5,7 @@ import { hasPageAccess, visiblePageKeys, type WorkspaceAccessUser } from "../../
 import { CANONICAL_ROLE_TEMPLATES } from "../role-catalogue";
 
 const read=(path:string)=>readFileSync(join(process.cwd(),path),"utf8");
+const browserAcceptance=read("scripts/manual-trial-browser-acceptance.mjs");
 const ROUTES = [
   {
     "path": "/",
@@ -775,4 +776,16 @@ describe("UX-02 canonical role × guarded route matrix",()=>{
   shippingAgent.projectMemberships![0].roleAssignments!.push({roleCode:"buyer",isActive:true,roleIsActive:true});
   expect(hasPageAccess("maritime-operations",shippingAgent)).toBe(true);
  });
+ it("restores denied direct-route attempts to the originating partner or dashboard route",()=>{
+  const start=browserAcceptance.indexOf("async function assertDirectRouteDenied");
+  const end=browserAcceptance.indexOf("\n}\n",start)+3;
+  const helper=browserAcceptance.slice(start,end);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(helper).toContain("const originalPath=new URL(originalUrl).pathname");
+  expect(helper).toContain("location.pathname===expectedPath");
+  expect(helper).toContain('document.querySelector(".app-frame")!==null');
+  expect(helper).toContain('document.querySelector(".sidebar")?.inert===false');
+  expect(helper).not.toContain('locator(".role-dashboard")');
+ });
+
 });

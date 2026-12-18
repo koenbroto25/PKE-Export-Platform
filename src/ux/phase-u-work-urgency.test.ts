@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { getWorkUrgency } from "../../frontend/src/work-urgency";
 
 describe("urgency-first work dashboard", () => {
@@ -23,7 +24,7 @@ describe("urgency-first work dashboard", () => {
     expect(getWorkUrgency({ status: "open", priority: "normal" }, now)).toBeNull();
   });
   it("keeps the visual priority section conditional and links to the authoritative queue", () => {
-    const source = require("node:fs").readFileSync("frontend/src/RoleDashboardPage.tsx", "utf8");
+    const source = readFileSync("frontend/src/RoleDashboardPage.tsx", "utf8");
     expect(source).toContain("{urgentWorkItems.length > 0 && canViewWork");
     expect(source).toContain('to="/my-work">Tindak lanjuti');
     expect(source).toContain("sourceFailed('workItems')");

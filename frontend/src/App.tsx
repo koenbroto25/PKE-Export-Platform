@@ -161,7 +161,11 @@ function App() {
     };
     syncDrawerInertState();
     mobileViewport.addEventListener("change", syncDrawerInertState);
-    return () => mobileViewport.removeEventListener("change", syncDrawerInertState);
+    window.addEventListener("resize", syncDrawerInertState, { passive: true });
+    return () => {
+      mobileViewport.removeEventListener("change", syncDrawerInertState);
+      window.removeEventListener("resize", syncDrawerInertState);
+    };
   }, [mobileOpen]);
 
   const activeNavGroup = navItems.find(item => item.to === location.pathname)?.group;

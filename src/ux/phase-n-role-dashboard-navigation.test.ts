@@ -92,7 +92,7 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).toContain('event.key !== "Tab"');
   expect(app).toContain('document.querySelector<HTMLElement>(".mobile-menu")?.focus()');
   expect(styles).toContain('visibility:hidden;transition:transform .22s ease;width:275px');
-  expect(styles).toContain('visibility:visible;transition:transform .22s ease,visibility 0s');
+  expect(styles).toContain('.sidebar-open{transform:translateX(0);visibility:visible}');
   expect(browserAcceptance).toContain('initialDrawerFocus.label!=="Tutup menu"');
   expect(browserAcceptance).toContain('Shift+Tab must remain trapped inside the open navigation drawer');
   expect(browserAcceptance).toContain('Tab from the last drawer control must wrap to the close control');

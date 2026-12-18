@@ -70,9 +70,16 @@ async function signOut(page){
 }
 
 async function assertDirectRouteDenied(page,path,label){
- await page.goto(frontUrl+path);
- await page.getByText(/Akses tidak diizinkan/).waitFor({state:"visible",timeout:20000});
- if(await page.locator(".main-area h1").count())fail(label+" rendered an internal page title after direct entry to "+path);
+ const originalUrl=page.url();
+ try {
+  await page.goto(frontUrl+path);
+  await page.getByText(/Akses tidak diizinkan/).waitFor({state:"visible",timeout:20000});
+  if(await page.locator(".main-area h1").count())fail(label+" rendered an internal page title after direct entry to "+path);
+ } finally {
+  await page.goto(originalUrl);
+  await page.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+  await page.waitForFunction(()=>document.querySelector(".sidebar")?.inert===false,{timeout:5000});
+ }
 }
 
 async function assertRoleDashboardResponsive(page,label){

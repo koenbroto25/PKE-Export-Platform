@@ -240,6 +240,10 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(pm360).toContain("aria-valuenow={progressWidth}");
   expect(pm360).not.toContain("Number(progressSummary.target.progressPercent)||0");
   expect(adminControl).toContain("safeFormatNumber(target.targetQuantity, 2)");
+  expect(adminControl).toContain("const activeProjects = isCountValue(activeProjectsSource) ? Number(activeProjectsSource) : '—'");
+  expect(adminControl).toContain("isFiniteValue(p.target_quantity)");
+  expect(adminControl).toContain("safeFormatNumber(p.target_quantity, 2)");
+  expect(adminControl).toContain("safeDateTime(t.due_at)");
   expect(adminControl).toContain("isFiniteValue(target.targetQuantity)");
  });
 

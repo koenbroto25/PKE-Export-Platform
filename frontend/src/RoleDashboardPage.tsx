@@ -225,13 +225,13 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
   const roleCards = roles.map((role: string) => ROLE_META[role] || { label: labelRole(role), focus: 'Ikuti permission aktif dan tugas yang diberikan pada Project ini.', outputs: 'Data yang dapat diakses mengikuti assignment aktif.', links: [] });
   const data = state.data;
   const workItemRows: RecordData[] | null = Array.isArray((data.workItems as RecordData | undefined)?.workItems) ? (data.workItems as RecordData).workItems : null;
+  const sourceFailed = (key: keyof DashboardData) => state.errors.some(error => error.startsWith(String(key) + ':'));
   const urgentWorkItems = !state.loading && !sourceFailed('workItems') && Array.isArray(workItemRows)
     ? workItemRows.map((item, index) => ({ item, index, urgency: getWorkUrgency(item) }))
         .filter((entry): entry is { item: RecordData; index: number; urgency: WorkUrgency } => entry.urgency !== null)
         .sort((a, b) => b.urgency.score - a.urgency.score || a.index - b.index)
         .slice(0, 8)
     : [];
-  const sourceFailed = (key: keyof DashboardData) => state.errors.some(error => error.startsWith(String(key) + ':'));
   const pmPortfolioKnown = !state.loading && !sourceFailed('pmPortfolio') && Array.isArray((data.pmPortfolio as RecordData | undefined)?.projects);
   const workStatusKnown = Array.isArray(workItemRows) && workItemRows.every(item => typeof item.status === 'string' && item.status.trim().length > 0);
   const workStatusBreakdown = workStatusKnown ? Object.entries(workItemRows!.reduce((acc:Record<string,number>, item) => { const status=String(item.status).trim().toLowerCase(); acc[status]=(acc[status]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1]) : [];
@@ -306,9 +306,9 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
     {urgentWorkItems.length > 0 && canViewWork && <section className="dashboard-urgency" aria-label="Pekerjaan mendesak">
       <div className="dashboard-section-heading"><div><div className="eyebrow">PRIORITAS OTOMATIS</div><h2>Yang perlu ditangani sekarang</h2><p>Diurutkan berdasarkan tenggat, status terblokir, dan prioritas tugas. Bagian ini hilang otomatis jika tidak ada pekerjaan mendesak.</p></div><Link to="/my-work">Buka semua tugas <ArrowRight size={15}/></Link></div>
       <div className="dashboard-urgency-slider" role="list" aria-label="Daftar pekerjaan berdasarkan urgensi">
-        {urgentWorkItems.map(({ item, urgency }) => {
+        {urgentWorkItems.map(({ item, urgency, index }) => {
           const UrgencyIcon = urgency.icon === 'blocked' ? ShieldAlert : urgency.icon === 'clock' ? Clock3 : AlertTriangle;
-          return <article className={`dashboard-urgency-card dashboard-urgency-card--${urgency.level}`} key={String(item.id || item.title)}>
+          return <article className={`dashboard-urgency-card dashboard-urgency-card--${urgency.level}`} key={String(item.id || item.title || index)}>
             <div className="dashboard-urgency-card-top"><span className="dashboard-urgency-icon"><UrgencyIcon size={20}/></span><span className={`dashboard-urgency-label dashboard-urgency-label--${urgency.level}`}>{urgency.label}</span></div>
             <strong>{String(item.title || item.name || 'Pekerjaan tanpa judul')}</strong>
             <p>{urgency.reason}{item.owner_role_code ? ` · ${String(item.owner_role_code).replace(/_/g, ' ')}` : ''}</p>

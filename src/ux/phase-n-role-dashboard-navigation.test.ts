@@ -65,6 +65,7 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).toContain('className="skip-to-content"');
   expect(browserAcceptance).toContain('page.keyboard.press("Tab")');
   expect(browserAcceptance).toContain('document.activeElement?.id==="main-content"');
+  expect(browserAcceptance).toContain('document.activeElement?.matches(":focus-visible")===true');
   expect(browserAcceptance).toContain('skipState.visible');
  });
  it("checks mobile drawer expansion, semantic navigation and automatic close in the browser",()=>{

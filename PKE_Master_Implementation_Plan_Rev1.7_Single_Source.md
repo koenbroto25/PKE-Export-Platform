@@ -21548,3 +21548,32 @@ The prior browser scenario had inherited the seeded DEMO Project from persona se
 
 ### Remaining UX gates
 This closes the selected synthetic browser case only. Full dynamic live role × route × action testing, API/RLS cross-Project and cross-partner negative tests, direct task/notification object-ID checks, human keyboard/screen-reader review and Field Capture real-device/offline/privacy acceptance remain open. Overall UX remains PARTIAL / NOT RELEASE-READY. No Production deployment, Neon Auth state change, database migration or backend authorization/RLS policy change was part of this UX-only revision.
+
+
+---
+
+## Rev4.75 — Real API/RLS cross-Project and notification recipient acceptance (18 December 2026)
+
+### Finding and implementation
+The continued UX/API boundary review confirmed that source-level filters and RLS policies existed, but a dedicated real-handler negative acceptance slice was missing for work-item object IDs and recipient inbox isolation. This revision adds a new test to `src/integration/acceptance-api-smoke.test.ts` using synthetic identities and a synthetic work item in the isolated acceptance database:
+- A PM can read an event for its work item in its own Project.
+- The same item ID requested through the second SD-176 Project route returns no events; a cross-Project task list does not disclose the item; a cross-Project mutation cannot find/update it.
+- A viewer with no membership/role assignment cannot read the work item or event history.
+- Notifications for a PM and a separate viewer are visible only in the respective recipient inboxes.
+- Persistent event count is checked after the API reads to detect unintended mutation.
+
+`src/project-work-items.contract.test.ts` now also checks these integration scenarios and pins the acceptance runner's database host, `pke_acceptance` database name, runtime/owner DB roles, and non-Vercel execution guard. The regular `npm test` suite validates that the acceptance scenario remains present; it does not execute the database-backed scenario.
+
+### Exact-head CI evidence
+- Source/test commit: `10b9c4e40e34266d8aad9b7c585b455a5c849dc9`.
+- Unit Tests #5967: **SUCCESS** — 146 test files / 1,292 tests passed.
+- Backend build, backend API typecheck, production Docker build, frontend typecheck and frontend production build: **PASS**.
+- Loopback Manual Trial browser acceptance: **PASS** — 42 dashboard renders and existing synthetic partner/operational journeys.
+- Private object storage provider PUT → HEAD → GET with SHA-256 verification: **PASS**, temporary object removed.
+- Dependency Audit Evidence #4308: **SUCCESS**.
+- [Unit Tests #5967](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50269021611) · [Dependency Audit #4308](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50269021618) · [Source commit](https://github.com/koenbroto25/PKE-Export-Platform/commit/10b9c4e40e34266d8aad9b7c585b455a5c849dc9).
+
+### Database-backed acceptance status and next gate
+The real API/RLS scenario is **implemented but NOT YET EXECUTED**. The only approved runner is the manual `PKE Isolated Database Acceptance` workflow, which requires an explicit `confirm_acceptance_database=true` input and validates the dedicated `pke_acceptance` database/host and the `app_runtime_secure` / `neondb_owner` roles before running. It is deliberately separate from ordinary Unit Tests. No workflow-dispatch action is available in this session, so no run is claimed. Do not promote this gate to PASS until that workflow completes successfully.
+
+No Production database, Neon Auth state, migration or RLS policy was changed by this revision. Overall release readiness remains **PARTIAL / NOT RELEASE-READY** until the real acceptance workflow, remaining API/RLS object-scope tests, human keyboard/screen-reader review and Field Capture real-device/offline acceptance are complete.

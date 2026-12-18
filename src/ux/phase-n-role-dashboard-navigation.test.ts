@@ -90,7 +90,9 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).toContain('document.querySelector<HTMLElement>(".sidebar.sidebar-open")');
   expect(app).toContain('if (event.key === "Escape")');
   expect(app).toContain('event.key !== "Tab"');
-  expect(app).toContain('document.querySelector<HTMLElement>(".mobile-menu")?.focus()');
+  expect(app).toContain('const mobileTrigger = document.querySelector<HTMLElement>(".mobile-menu")');
+  expect(app).toContain('window.getComputedStyle(mobileTrigger).display !== "none"');
+  expect(app).toContain('document.querySelector<HTMLElement>(".sidebar .nav-active")');
   expect(app).toContain('const mobileViewport = window.matchMedia("(max-width: 820px)")');
   expect(app).toContain('mobileViewport.addEventListener("change", closeDrawerOnDesktopResize)');
   expect(app).toContain('document.querySelector<HTMLElement>(".sidebar .nav-active")');

@@ -293,3 +293,18 @@
 @media (prefers-reduced-motion: reduce) {
   .skip-to-content { transition: none; }
 }
+
+
+/* Accessibility hardening: keep the Project scope selector keyboard-visible and honor reduced motion globally. */
+.project-picker{min-height:44px}
+.project-picker select{min-height:32px}
+.project-picker:focus-within{border-color:#3c8ca0;box-shadow:0 0 0 3px rgba(60,140,160,.16)}
+.project-picker select:focus-visible{outline:3px solid #3c8ca0;outline-offset:3px;border-radius:4px}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{
+  scroll-behavior:auto!important;
+  animation-duration:.01ms!important;
+  animation-iteration-count:1!important;
+  transition-duration:.01ms!important;
+ }
+}

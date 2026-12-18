@@ -289,6 +289,21 @@ try{
    renderedRoleDashboards += 1;
    if(persona.personaKey==="project_admin"){
      await assertDirectRouteDenied(participantPage,"/people-work","Project Admin");
+     const accessNavigationState=await participantPage.evaluate(()=>{
+      const sidebar=document.querySelector(".sidebar");
+      const stored=(()=>{try{return JSON.parse(sessionStorage.getItem("pke.manual-trial.session")||"null");}catch{return null;}})();
+      return {
+       pathname:location.pathname,
+       viewport:innerWidth,
+       role:stored?.user?.role,
+       sidebarClass:sidebar?.className,
+       sidebarInert:sidebar instanceof HTMLElement?sidebar.inert:null,
+       sidebarVisibility:sidebar?getComputedStyle(sidebar).visibility:null,
+       links:[...(sidebar?.querySelectorAll("a")||[])].map(link=>({text:(link.textContent||"").trim(),href:link.getAttribute("href"),visible:link.getClientRects().length>0&&getComputedStyle(link).visibility!=="hidden"})),
+       groups:[...(sidebar?.querySelectorAll(".nav-group")||[])].map(group=>({title:group.querySelector(".nav-group-toggle")?.textContent?.trim(),expanded:group.querySelector(".nav-group-toggle")?.getAttribute("aria-expanded")})),
+      };
+     });
+     if(!accessNavigationState.links.some(link=>link.text==="Akses & Role"&&link.visible))fail("Project Admin navigation link is not visible after direct-route restoration: "+JSON.stringify(accessNavigationState));
      const accessLink=participantPage.getByRole("link",{name:"Akses & Role"});
      await accessLink.waitFor({state:"visible",timeout:10000});
      await accessLink.click();

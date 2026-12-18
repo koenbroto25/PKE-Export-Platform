@@ -162,7 +162,9 @@ async function assertMobileDashboard(page,label){
  await page.setViewportSize({width:1280,height:900});
  const desktop=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
  if(desktop.width!==1280||desktop.scrollWidth>1281)fail(label+" desktop dashboard has horizontal overflow at 1280px: "+JSON.stringify(desktop));
- await page.evaluate(()=>{(document.activeElement instanceof HTMLElement?document.activeElement:null)?.blur();window.scrollTo(0,0);});
+ await page.reload({waitUntil:"domcontentloaded"});
+ await page.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+ await page.setViewportSize({width:1280,height:900});
  await page.keyboard.press("Tab");
  const skipState=await page.locator(".skip-to-content").evaluate(element=>{
   const rect=element.getBoundingClientRect();

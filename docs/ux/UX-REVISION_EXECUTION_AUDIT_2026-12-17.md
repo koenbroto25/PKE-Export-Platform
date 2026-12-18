@@ -263,3 +263,18 @@ No Production deployment, Neon Auth mutation, database migration or RLS policy c
 - Unit Tests #5948: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50264403505; Dependency Audit #4289: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50264403549; source commit: https://github.com/koenbroto25/PKE-Export-Platform/commit/dff6fabc69351a2aa7bb7da36d2cede08b3a38c7.
 
 The above closes the exact-head source/contract/synthetic-browser validation slice. It does not close live API/RLS object-scope negatives, dynamic live role × route × action coverage, human keyboard/screen-reader acceptance, or Field Capture real-device/offline/privacy acceptance. Overall UX remains PARTIAL / NOT RELEASE-READY.
+
+
+## Latest exact-head follow-up — Project selector reset and direct Access URL (18 December 2026)
+
+The Project Admin browser acceptance was tightened again after the seeded persona setup was found to retain the DEMO Project. The test now explicitly clears the Project selector, accepts the context-switch confirmation, verifies Akses & Role stays hidden, and attempts the direct /access route before selecting the Project again. This preserves the rule that the route is Project-scoped; it does not widen access.
+
+Exact source/test/browser commit 13f2945c283119fe93b239b3ee324cd8da87bc32 passed:
+- Unit Tests #5959: 146 files / 1,290 tests; backend + frontend typecheck/build and Docker build PASS.
+- Loopback Manual Trial browser acceptance PASS, including selected Project clearing, direct /access denial, restore after Project re-selection and existing role/partner/operational journeys.
+- Private storage PUT → HEAD → GET SHA-256 round-trip PASS with cleanup.
+- Dependency Audit Evidence #4300 PASS.
+
+Evidence: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424459 and https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424485.
+
+This is synthetic browser acceptance. Full live role × route × action, server/API/RLS object-scope negatives, human accessibility and real mobile/offline acceptance remain open. Overall UX remains PARTIAL / NOT RELEASE-READY.

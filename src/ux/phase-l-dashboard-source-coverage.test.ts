@@ -8,6 +8,7 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
  const adminControl=read("frontend/src/AdminControlCenter.tsx");
  const uxFoundation=read("frontend/src/UXFoundation.tsx");
  const adminPeople=read("frontend/src/AdminPeopleWorkCenter.tsx");
+ const fieldCapture=read("frontend/src/FieldCapturePage.tsx");
  it("loads its dashboard source domains from explicit API endpoints",()=>{
   for(const endpoint of ["/projects","/reports/portfolio","/work-items","/contracts?projectId=","/contract-programs?projectId=","/warehouse-receipts?projectId=","/inventory-lots?projectId=","/truck-trips?projectId=","/shipment-allocations?projectId=","/documents","/document-requirements","/ap-invoices?projectId=","/ar-invoices?projectId=","/cash-advances?projectId=","/journal-entries?projectId=","/reports/project/"])expect(dashboard).toContain(endpoint);
  });
@@ -228,6 +229,27 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(dashboard).toContain("Portfolio belum dapat diverifikasi");
   expect(dashboard).toContain("Summary lengkap");
   expect(dashboard).toContain("['workItems','blocked','overdue','unassigned'].every");
+ });
+
+ it("uses unknown-safe numeric formatters for role dashboard and PM Project 360 values",()=>{
+  expect(dashboard).toContain("const fmt = (value: unknown) => safeFormatNumber(value, 0)");
+  expect(dashboard).toContain("safeDateTime(task.due_at)");
+  expect(pm360).toContain("import { finiteNumber, formatNumber as safeFormatNumber } from './formatters';");
+  expect(pm360).toContain("const targetQuantity = finiteNumber(target?.targetQuantity)");
+  expect(pm360).toContain("const quantityVerified = target?.status === 'verified'");
+  expect(pm360).toContain("aria-valuenow={progressWidth}");
+  expect(pm360).not.toContain("Number(progressSummary.target.progressPercent)||0");
+  expect(adminControl).toContain("safeFormatNumber(target.targetQuantity, 2)");
+  expect(adminControl).toContain("isFiniteValue(target.targetQuantity)");
+ });
+
+ it("formats Field Capture cache, server receipt and local draft timestamps without Invalid Date",()=>{
+  expect(fieldCapture).toContain("import { formatDateTime as safeDateTime } from './formatters';");
+  for(const value of ["taskCacheAt","s.captured_at","s.server_received_at","s.last_review_at","d.capturedAt","d.gpsCapturedAt","d.serverReceivedAt"]){
+   expect(fieldCapture).toContain("safeDateTime("+value+")");
+  }
+  expect(fieldCapture).not.toContain("new Date(taskCacheAt).toLocaleString()");
+  expect(fieldCapture).not.toContain("new Date(d.capturedAt).toLocaleString()");
  });
 
 });

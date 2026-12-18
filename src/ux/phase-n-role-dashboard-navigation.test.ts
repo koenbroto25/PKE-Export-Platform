@@ -59,6 +59,14 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).toContain('aria-label="Tutup menu" aria-controls="workspace-navigation"');
  });
 
+ it("provides a first-focus skip link to the workspace main landmark",()=>{
+  expect(app).toContain('<a className="skip-to-content" href="#main-content">Lewati navigasi dan ke konten</a>');
+  expect(app).toContain('<main className="main-area" id="main-content" tabIndex={-1}>');
+  expect(app).toContain('className="skip-to-content"');
+  expect(browserAcceptance).toContain('page.keyboard.press("Tab")');
+  expect(browserAcceptance).toContain('document.activeElement?.id==="main-content"');
+  expect(browserAcceptance).toContain('skipState.visible');
+ });
  it("checks mobile drawer expansion, semantic navigation and automatic close in the browser",()=>{
   expect(browserAcceptance).toContain('getByRole("button",{name:"Buka menu"})');
   expect(browserAcceptance).toContain('getAttribute("aria-expanded")!=="false"');

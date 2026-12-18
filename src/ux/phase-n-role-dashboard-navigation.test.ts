@@ -70,6 +70,10 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).toContain('<a className="skip-to-content" href="#main-content">Lewati navigasi dan ke konten</a>');
   expect(app).toContain('<main className="main-area" id="main-content" tabIndex={-1}>');
   expect(app).toContain('className="skip-to-content"');
+  expect(styles).toContain(".skip-to-content:focus-visible");
+  expect(styles).toContain("opacity: 0");
+  expect(styles).toContain("opacity: 1");
+  expect(styles).toContain("pointer-events: none");
   expect(browserAcceptance).toContain('page.keyboard.press("Tab")');
   expect(browserAcceptance).toContain('document.activeElement?.id==="main-content"');
   expect(browserAcceptance).toContain('document.activeElement?.matches(":focus-visible")===true');

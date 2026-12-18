@@ -391,7 +391,7 @@ function App() {
         </div>
         <footer className="app-footer"><span>PKE Export Intelligence & Project Control</span><span>Single-company workspace · IDR base currency</span></footer>
       </main>
-      {notice && <div className={`toast toast-${notice.kind}`}><span>{notice.kind === 'success' ? <CheckCircle2 size={18} /> : notice.kind === 'error' ? <CircleAlert size={18} /> : <Activity size={18} />}</span>{notice.text}<button onClick={() => setNotice(null)} aria-label="Tutup notifikasi"><X size={15} /></button></div>}
+      {notice && <div className={`toast toast-${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} aria-live={notice.kind === 'error' ? 'assertive' : 'polite'} aria-atomic="true"><span aria-hidden="true">{notice.kind === 'success' ? <CheckCircle2 size={18} /> : notice.kind === 'error' ? <CircleAlert size={18} /> : <Activity size={18} />}</span>{notice.text}<button type="button" onClick={() => setNotice(null)} aria-label="Tutup notifikasi"><X size={15} /></button></div>}
     </div>
   );
 }

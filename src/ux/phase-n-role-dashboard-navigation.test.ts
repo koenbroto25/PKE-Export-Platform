@@ -147,6 +147,22 @@ describe("UX-02 People & Work route visibility matches Platform Admin scope",()=
   expect(styles).toContain(".work-queue-task-card .form-actions button{min-height:44px;flex:1 1 auto}");
   expect(styles).toContain(".work-queue-task-card .form-field input{min-height:44px}");
  });
+ it("provides keyboard-visible Project scope focus, 44px selector target, and global reduced-motion behavior",()=>{
+  expect(styles).toContain(".project-picker{min-height:44px}");
+  expect(styles).toContain(".project-picker select:focus-visible{outline:3px solid #3c8ca0;outline-offset:3px;border-radius:4px}");
+  expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
+  expect(styles).toContain("animation-duration:.01ms!important");
+  expect(styles).toContain("transition-duration:.01ms!important");
+  expect(browserAcceptance).toContain("Project selector must be keyboard reachable with a visible focus ring");
+  expect(browserAcceptance).toContain("Project selector must retain a 44px minimum touch target");
+  expect(browserAcceptance).toContain('page.emulateMedia({reducedMotion:"reduce"})');
+  expect(browserAcceptance).toContain("reduced-motion preference must suppress loader animation and control transitions");
+ });
+ it("gives icon-only allocation and refresh controls accessible names",()=>{
+  expect(app).toContain('aria-label="Tutup form alokasi pengiriman"');
+  expect(app).toContain('aria-label="Muat ulang permohonan cash advance"');
+  expect(app).toContain('aria-label="Muat ulang kewajiban biaya"');
+ });
  it("wraps the app header on narrow phones while preserving 44px navigation controls",()=>{
   expect(styles).toContain("@media(max-width:400px)");
   expect(styles).toContain(".topbar{");

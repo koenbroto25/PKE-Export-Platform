@@ -114,9 +114,12 @@ function hasNonPortalOperationalRole(user: WorkspaceAccessUser): boolean {
     Array.isArray(membership.roleAssignments) && membership.roleAssignments.length > 0
   );
   const roleCodes = activeProjectRoleCodes(user);
+  const legacyRoleCode = String(user.role || '').toLowerCase().replace(/[\\s-]+/g, '_');
   // Preserve explicitly granted legacy capabilities only when the account has no
-  // membership/assignment metadata. A known membership on another Project, or an
-  // inactive/revoked/expired assignment on this Project, must fail closed.
+  // membership/assignment metadata and is not a known partner-only principal. A known
+  // membership on another Project, or an inactive/revoked/expired assignment here,
+  // must fail closed rather than falling through to the legacy capability allowance.
+  if (PARTNER_PORTAL_ONLY_ROLES.has(legacyRoleCode) && !assignmentMetadataPresent) return false;
   if (allMemberships.length > 0 && matchingMemberships.length === 0) return false;
   if (matchingMemberships.length > 0 && activeMemberships.length === 0) return false;
   if (assignmentMetadataPresent) return roleCodes.some(roleCode => !PARTNER_PORTAL_ONLY_ROLES.has(roleCode));

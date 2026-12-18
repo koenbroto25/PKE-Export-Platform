@@ -210,6 +210,7 @@ function App() {
 
   return (
     <div className="app-frame">
+      <a className="skip-to-content" href="#main-content">Lewati navigasi dan ke konten</a>
       <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
           <div className="brand-mark"><Boxes size={21} strokeWidth={2.3} /></div>
@@ -249,7 +250,7 @@ function App() {
         </div>
       </aside>
       {mobileOpen && <button className="mobile-scrim" onClick={() => setMobileOpen(false)} aria-label="Tutup menu" />}
-      <main className="main-area">
+      <main className="main-area" id="main-content" tabIndex={-1}>
         <header className="topbar">
           <div className="topbar-left">
             <button type="button" className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Buka menu" aria-controls="workspace-navigation" aria-expanded={mobileOpen}><Menu size={20} /></button>

@@ -228,3 +228,26 @@ Links:
 Static role/page visibility and these selected synthetic direct-route negative cases pass. Remaining UX-02 P0 work is live identity/role state coverage for every route and consequential action, plus API/RLS object-scope negatives. Overall UX remains **PARTIAL / NOT RELEASE-READY** pending those gates, human accessibility sign-off and field-device acceptance.
 
 No Production deployment, Neon Auth mutation, database migration or RLS policy change was performed for this UI test revision.
+
+
+---
+
+## Role lifecycle and assistive-technology follow-up — 18 December 2026
+
+### Source corrections
+- Port/Maritime legacy-permission fallback now distinguishes a genuinely legacy principal with no membership metadata from a known membership/assignment that exists but is inactive, revoked, expired, role-disabled or belongs to another Project. The latter cases fail closed.
+- A known partner-only legacy principal (Buyer, Supplier, External Provider or Funder) cannot obtain internal Port/Maritime route visibility through generic document/shipment permissions alone when structured assignment metadata is absent.
+- Field Capture and My Work visibility now requires a selected Project and a resolved, non-error Project permission state. Stale client permission arrays do not keep these routes visible during a permission lookup or source failure.
+- Toast feedback is exposed as an accessible live announcement: success/info use polite status semantics; errors use assertive alert semantics. Decorative icons are hidden from assistive technology.
+
+### Regression tests added
+- Phase K role-access contracts cover expired, revoked, inactive, role-disabled, cross-Project membership, known partner-only legacy role and Field/My Work loading/error states.
+- Phase N navigation contracts cover status and error toast announcement semantics.
+- Existing Phase S static source matrix remains the canonical 40 role × 31 guarded-route baseline. The new lifecycle contracts supplement, rather than replace, that matrix and do not claim server/API/RLS authorization.
+
+### Updated disposition
+- Source-level role lifecycle UX: improved; exact-head CI validation pending in the workflow associated with the current main commit.
+- Dynamic browser role-change coverage across all roles/routes/actions: still open.
+- API/RLS cross-Project/cross-partner and consequential-action negative tests: still open.
+- Human keyboard/screen-reader acceptance and mobile Field Capture device/offline acceptance: still open.
+- Overall UX: **PARTIAL / NOT RELEASE-READY**.

@@ -90,3 +90,7 @@ The static visibility matrix and this focused role-lifecycle patch remain **PART
 
 ### Exact-head regression validation — 18 December 2026
 The current-source role-lifecycle patch and its regression tests passed Unit Tests #5948 (146 files / 1,289 tests). Dependency Audit Evidence #4289 also passed. The browser acceptance script passed with explicit Project Admin scope checks: People & Work is denied, Access & Role is hidden until a Project is selected, then the project-scoped page is available. This is synthetic browser acceptance; API/RLS negative cases and live role-change tests remain open.
+
+
+### Latest exact-head no-Project Access acceptance — 18 December 2026
+Unit Tests #5959 passed (146 files / 1,290 tests) and Dependency Audit Evidence #4300 passed on commit 13f2945c283119fe93b239b3ee324cd8da87bc32. The browser script explicitly clears the seeded Project selector and accepts the context-switch confirmation before asserting both menu hiding and direct /access route denial. It then selects the authorized Project and confirms scoped Access works. Browser journey and private-storage PUT/HEAD/GET checksum round-trip passed. This remains synthetic UI evidence; live API/RLS object-scope negative tests and live role changes remain open.

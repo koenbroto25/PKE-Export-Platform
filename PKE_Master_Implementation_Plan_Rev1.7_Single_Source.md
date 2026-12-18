@@ -21577,3 +21577,27 @@ The continued UX/API boundary review confirmed that source-level filters and RLS
 The real API/RLS scenario is **implemented but NOT YET EXECUTED**. The only approved runner is the manual `PKE Isolated Database Acceptance` workflow, which requires an explicit `confirm_acceptance_database=true` input and validates the dedicated `pke_acceptance` database/host and the `app_runtime_secure` / `neondb_owner` roles before running. It is deliberately separate from ordinary Unit Tests. No workflow-dispatch action is available in this session, so no run is claimed. Do not promote this gate to PASS until that workflow completes successfully.
 
 No Production database, Neon Auth state, migration or RLS policy was changed by this revision. Overall release readiness remains **PARTIAL / NOT RELEASE-READY** until the real acceptance workflow, remaining API/RLS object-scope tests, human keyboard/screen-reader review and Field Capture real-device/offline acceptance are complete.
+
+
+---
+
+## Rev4.76 — Project selector keyboard focus, target size and reduced-motion accessibility (18 December 2026)
+
+### UX findings corrected
+- The Project scope `<select>` used `outline: 0` without a corresponding keyboard focus treatment. Added a visible 3px `:focus-visible` ring, a focus-within container cue and a 44px minimum selector container height.
+- Added global `prefers-reduced-motion: reduce` handling for scrolling, animation duration/iteration and transition duration. Existing loader animation and control transitions now respect the OS/browser preference.
+- Added accessible names to the icon-only close-allocation-form, refresh-cash-advance and refresh-cost-obligation controls.
+- Extended `scripts/manual-trial-browser-acceptance.mjs` so keyboard traversal must reach the Project selector with visible focus; it checks the 44px minimum target and emulates reduced motion to assert loader animation and navigation transition durations are suppressed.
+- Added Phase N regression contracts for the CSS behavior, browser assertions and accessible names.
+
+### Exact-head validation
+- Source/test/browser commit: `ba37f27be9b0ade8918ae025c7af7012f098110a`.
+- Unit Tests #5975: **SUCCESS** — 146 test files / 1,294 tests passed.
+- Dependency Audit Evidence #4316: **SUCCESS**.
+- Backend application build/API typecheck, production Docker build, frontend typecheck/build: **PASS**.
+- Loopback Manual Trial browser acceptance: **PASS** — 42 role dashboard renders and synthetic partner/operational journeys, with the new selector keyboard-focus and reduced-motion assertions executed inside the role dashboard responsive check.
+- Private object storage provider PUT → HEAD → GET and SHA-256 verification: **PASS**, test object cleaned.
+- [Unit Tests #5975](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50271896246) · [Dependency Audit #4316](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50271896205) · [Source commit](https://github.com/koenbroto25/PKE-Export-Platform/commit/ba37f27be9b0ade8918ae025c7af7012f098110a).
+
+### Remaining accessibility and release gates
+This closes only the automated keyboard focus/reduced-motion checks on the tested workspace personas. It does not constitute a WCAG conformance audit or human review with screen readers, magnification/high-contrast settings, every route, all form validation states or all lazy-loaded modules. Manual keyboard/screen-reader review, contrast verification across the complete design system, live role-change UAT, isolated real API/RLS acceptance and Field Capture real-device/offline/privacy acceptance remain open. Overall UX remains **PARTIAL / NOT RELEASE-READY**. No Production deployment, Neon Auth state change, DB migration or backend authorization/RLS policy change was performed.

@@ -320,3 +320,14 @@ Evidence: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/502718
 
 ### Not closed by automation
 No human screen-reader walkthrough, high-contrast/magnification review, full design-system contrast audit, every-form validation review or all-route manual keyboard acceptance has been signed off. Overall UX remains **PARTIAL / NOT RELEASE-READY**.
+
+
+## Global native-select focus and logout accessible name — 18 December 2026
+
+The follow-up pass applied the visible keyboard focus rule to all native `<select>` controls across the workspace and gave the workspace logout icon control an explicit accessible name (`Keluar dari akun`), rather than relying solely on a tooltip. Phase N source contracts cover these behaviors.
+
+Exact commit `0fa0bb69021e2eee206dc752558c17d2d8cbc6b6` passed Unit Tests #5981 (146 files / 1,295 tests) and Dependency Audit Evidence #4322. Backend/frontend typecheck/build, Docker build, loopback Manual Trial browser acceptance (42 role dashboard renders, Project selector keyboard focus and reduced-motion checks) and private-storage PUT/HEAD/GET checksum round-trip passed.
+
+Evidence: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50273119435 and https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50273119361.
+
+Human screen-reader, contrast, magnification, all-route keyboard and form-state review remain open. This is automated evidence, not a WCAG conformance sign-off. Overall UX remains **PARTIAL / NOT RELEASE-READY**.

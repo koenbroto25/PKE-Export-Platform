@@ -164,4 +164,10 @@ describe("UX-02 People & Work route visibility matches Platform Admin scope",()=
   expect(app).toContain('type="button" onClick={() => setNotice(null)} aria-label="Tutup notifikasi"');
  });
 
+ it("checks Project Admin Access direct-route denial before selecting a Project",()=>{
+  expect(browserAcceptance).toContain('await assertDirectRouteDenied(participantPage,"/access","Project Admin without selected Project")');
+  expect(browserAcceptance).toContain('if(await accessLink.isVisible())fail("Project-scoped Access & Role appeared without a selected Project")');
+  expect(browserAcceptance).toContain('await selectProject(participantPage)');
+ });
+
 });

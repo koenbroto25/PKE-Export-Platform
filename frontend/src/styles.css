@@ -261,3 +261,32 @@
  .project-picker{min-width:0;max-width:100%;padding:6px 8px}
  .project-picker select{width:110px;min-width:0;max-width:110px;text-overflow:ellipsis}
 }
+
+
+/* Keyboard access: expose a skip link before the workspace navigation. */
+.skip-to-content {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 1000;
+  transform: translateY(calc(-100% - 18px));
+  padding: 10px 14px;
+  border: 2px solid #3c8ca0;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #102b43;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 6px 22px rgba(16, 43, 67, .18);
+}
+.skip-to-content:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid #3c8ca0;
+  outline-offset: 3px;
+}
+.main-area:focus {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skip-to-content { transition: none; }
+}

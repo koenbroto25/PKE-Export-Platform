@@ -86,3 +86,7 @@ Phase N navigation contracts verify accessible toast announcement semantics. The
 - Complete independent keyboard/screen-reader and field-device/offline acceptance.
 
 The static visibility matrix and this focused role-lifecycle patch remain **PARTIAL** until these dynamic and server-side gates pass.
+
+
+### Exact-head regression validation — 18 December 2026
+The current-source role-lifecycle patch and its regression tests passed Unit Tests #5948 (146 files / 1,289 tests). Dependency Audit Evidence #4289 also passed. The browser acceptance script passed with explicit Project Admin scope checks: People & Work is denied, Access & Role is hidden until a Project is selected, then the project-scoped page is available. This is synthetic browser acceptance; API/RLS negative cases and live role-change tests remain open.

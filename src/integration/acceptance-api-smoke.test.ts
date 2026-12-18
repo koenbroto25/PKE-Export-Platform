@@ -962,19 +962,19 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const workItemId = randomUUID();
     const dedupeKey = "SD-RLS-WORK-ITEM-" + randomUUID();
     await owner.query(
-      \`INSERT INTO public.project_work_items
+      `INSERT INTO public.project_work_items
        (id,project_id,work_item_type,title,description,priority,status,owner_role_code,assignee_user_id,created_by,dedupe_key)
-       VALUES ($1::uuid,$2::uuid,'task','SD cross-Project RLS acceptance task','Synthetic RLS acceptance row','normal','open','pm',$3::uuid,$3::uuid,$4)\`,
+       VALUES ($1::uuid,$2::uuid,'task','SD cross-Project RLS acceptance task','Synthetic RLS acceptance row','normal','open','pm',$3::uuid,$3::uuid,$4)`,
       [workItemId, projectId, pmPkeUserId, dedupeKey],
     );
     const createdEvent = await owner.query(
-      \`INSERT INTO public.project_work_item_events
+      `INSERT INTO public.project_work_item_events
        (work_item_id,project_id,event_type,actor_user_id,reason,payload)
        VALUES ($1::uuid,$2::uuid,'created',$3::uuid,'SD RLS acceptance fixture',$4::jsonb)
-       RETURNING id\`,
+       RETURNING id`,
       [workItemId, projectId, pmPkeUserId, JSON.stringify({ namespace: "SD-", acceptance: true })],
     );
-    const ownEvents = await request(\`/api/v1/projects/\${projectId}/work-items/\${workItemId}/events\`, pmToken);
+    const ownEvents = await request(`/api/v1/projects/${projectId}/work-items/${workItemId}/events`, pmToken);
     expect(ownEvents.status, JSON.stringify(ownEvents.body)).toBe(200);
     expect(ownEvents.body.events.map((event: any) => event.id)).toContain(createdEvent.rows[0].id);
 
@@ -983,45 +983,45 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
     const foreignProjectId = "d0000000-0000-4000-8000-000000000002";
     const foreignProject = await owner.query("SELECT id FROM public.projects WHERE id=$1::uuid", [foreignProjectId]);
     expect(foreignProject.rowCount).toBe(1);
-    const crossProjectList = await request(\`/api/v1/projects/\${foreignProjectId}/work-items\`, pmToken);
+    const crossProjectList = await request(`/api/v1/projects/${foreignProjectId}/work-items`, pmToken);
     expect(crossProjectList.status, JSON.stringify(crossProjectList.body)).toBe(200);
     expect(crossProjectList.body.workItems.map((item: any) => item.id)).not.toContain(workItemId);
-    const crossProjectEvents = await request(\`/api/v1/projects/\${foreignProjectId}/work-items/\${workItemId}/events\`, pmToken);
+    const crossProjectEvents = await request(`/api/v1/projects/${foreignProjectId}/work-items/${workItemId}/events`, pmToken);
     expect(crossProjectEvents.status, JSON.stringify(crossProjectEvents.body)).toBe(200);
     expect(crossProjectEvents.body.events).toHaveLength(0);
-    const crossProjectMutation = await request(\`/api/v1/projects/\${foreignProjectId}/work-items/\${workItemId}\`, pmToken, {
+    const crossProjectMutation = await request(`/api/v1/projects/${foreignProjectId}/work-items/${workItemId}`, pmToken, {
       method: "PATCH", body: { action: "block", reason: "SD cross-Project access must be denied" },
     });
     expect(crossProjectMutation.status).toBe(404);
 
     const viewerAuthId = randomUUID();
     const viewer = await owner.query(
-      \`INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id)
+      `INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id)
        VALUES ($1,'SD-RLS-UNASSIGNED-VIEWER','viewer'::public.user_role,true,$2::uuid)
-       RETURNING id\`,
-      [\`sd-rls-unassigned-\${viewerAuthId}@example.invalid\`, viewerAuthId],
+       RETURNING id`,
+      [`sd-rls-unassigned-${viewerAuthId}@example.invalid`, viewerAuthId],
     );
     const viewerUserId = viewer.rows[0].id as string;
     const viewerToken = await createTestJwt(viewerAuthId, "viewer", false);
-    const unassignedTasks = await request(\`/api/v1/projects/\${projectId}/work-items\`, viewerToken);
+    const unassignedTasks = await request(`/api/v1/projects/${projectId}/work-items`, viewerToken);
     expect(unassignedTasks.status, JSON.stringify(unassignedTasks.body)).toBe(200);
     expect(unassignedTasks.body.workItems.map((item: any) => item.id)).not.toContain(workItemId);
-    const unassignedEvents = await request(\`/api/v1/projects/\${projectId}/work-items/\${workItemId}/events\`, viewerToken);
+    const unassignedEvents = await request(`/api/v1/projects/${projectId}/work-items/${workItemId}/events`, viewerToken);
     expect(unassignedEvents.status, JSON.stringify(unassignedEvents.body)).toBe(200);
     expect(unassignedEvents.body.events).toHaveLength(0);
 
     const pmNotification = await owner.query(
-      \`INSERT INTO public.user_notifications
+      `INSERT INTO public.user_notifications
        (event_id,project_id,work_item_id,recipient_user_id,created_by,title,message,priority,category)
        VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$4::uuid,'SD recipient isolation: PM','Synthetic PM-only notification','normal','task_update')
-       RETURNING id\`,
+       RETURNING id`,
       [randomUUID(), projectId, workItemId, pmPkeUserId],
     );
     const viewerNotification = await owner.query(
-      \`INSERT INTO public.user_notifications
+      `INSERT INTO public.user_notifications
        (event_id,project_id,work_item_id,recipient_user_id,created_by,title,message,priority,category)
        VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,'SD recipient isolation: viewer','Synthetic viewer-only notification','normal','task_update')
-       RETURNING id\`,
+       RETURNING id`,
       [randomUUID(), projectId, workItemId, viewerUserId, pmPkeUserId],
     );
     const pmInbox = await request("/api/v1/notifications", pmToken);

@@ -186,3 +186,62 @@ describe("UX-02 partner portal isolation from internal Port and Maritime navigat
   expect(hasPageAccess("maritime-operations",mixed)).toBe(true);
  });
 });
+
+
+describe("UX permission lifecycle must fail closed for stale or revoked Project roles",()=>{
+ it("denies internal Port and Maritime navigation when the only operational assignment is expired",()=>{
+  const expired=make("shipping_agent",["port.view","documents.view","shipping.view","shipment.view","voyage.view"]);
+  expired.projectMemberships![0].roleAssignments![0].expiresAt="2000-01-01T00:00:00.000Z";
+  expect(hasPageAccess("port-network",expired)).toBe(false);
+  expect(hasPageAccess("maritime-operations",expired)).toBe(false);
+ });
+
+ it("denies internal Port and Maritime navigation when the only operational assignment is revoked or inactive",()=>{
+  const revoked=make("shipping_agent",["port.view","documents.view","shipping.view","shipment.view","voyage.view"]);
+  revoked.projectMemberships![0].roleAssignments![0].revokedAt="2026-12-01T00:00:00.000Z";
+  const inactive=make("shipping_agent",["port.view","documents.view","shipping.view","shipment.view","voyage.view"]);
+  inactive.projectMemberships![0].roleAssignments![0].isActive=false;
+  const roleDisabled=make("shipping_agent",["port.view","documents.view","shipping.view","shipment.view","voyage.view"]);
+  roleDisabled.projectMemberships![0].roleAssignments![0].roleIsActive=false;
+  for(const user of [revoked,inactive,roleDisabled]){
+   expect(hasPageAccess("port-network",user)).toBe(false);
+   expect(hasPageAccess("maritime-operations",user)).toBe(false);
+  }
+ });
+
+ it("does not reuse the legacy capability fallback when membership exists only on another Project",()=>{
+  const wrongProject:WorkspaceAccessUser={
+   selectedProjectId:"SIM-PROJECT-001",
+   projectPermissions:["port.view","documents.view","shipping.view","shipment.view","voyage.view"],
+   projectMemberships:[{isActive:true,projectId:"SIM-PROJECT-002",roleAssignments:[{roleCode:"shipping_agent",isActive:true,roleIsActive:true}]}],
+  };
+  expect(hasPageAccess("port-network",wrongProject)).toBe(false);
+  expect(hasPageAccess("maritime-operations",wrongProject)).toBe(false);
+ });
+
+ it("keeps the legacy permission-only fallback only for principals without membership metadata",()=>{
+  const legacyPort:WorkspaceAccessUser={selectedProjectId:"SIM-PROJECT-001",projectPermissions:["port.view"],projectMemberships:[]};
+  const legacyMaritime:WorkspaceAccessUser={selectedProjectId:"SIM-PROJECT-001",projectPermissions:["voyage.view"],projectMemberships:[]};
+  expect(hasPageAccess("port-network",legacyPort)).toBe(true);
+  expect(hasPageAccess("maritime-operations",legacyMaritime)).toBe(true);
+ });
+
+ it("hides Field Capture and My Work while Project permissions are loading or failed",()=>{
+  const loading=make("driver",["operations.view","project.tasks.view"],{projectPermissionsLoading:true});
+  const failed=make("driver",["operations.view","project.tasks.view"],{projectPermissionsError:"permission source unavailable"});
+  for(const user of [loading,failed]){
+   expect(hasPageAccess("field",user)).toBe(false);
+   expect(hasPageAccess("my-work",user)).toBe(false);
+  }
+  const resolved=make("driver",["operations.view","project.tasks.view"]);
+  expect(hasPageAccess("field",resolved)).toBe(true);
+  expect(hasPageAccess("my-work",resolved)).toBe(true);
+ });
+
+ it("denies Field Capture and My Work when the selected Project membership is inactive",()=>{
+  const inactive=make("driver",["operations.view","project.tasks.view"]);
+  inactive.projectMemberships![0].isActive=false;
+  expect(hasPageAccess("field",inactive)).toBe(false);
+  expect(hasPageAccess("my-work",inactive)).toBe(false);
+ });
+});

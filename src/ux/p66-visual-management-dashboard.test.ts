@@ -66,7 +66,10 @@ describe("P66 visual management dashboard contract", () => {
     expect(adminDashboard).toContain("target.status === 'verified'");
     expect(adminDashboard).toContain("projectProgress");
     expect(pmProject360).toContain("Verified quantity & delivery blockers");
-    expect(pmProject360).toContain("progressSummary.target?.progressPercent");
+    expect(pmProject360).toContain("const progressPercent = finiteNumber(target?.progressPercent)");
+    expect(pmProject360).toContain("const quantityVerified = target?.status === 'verified'");
+    expect(pmProject360).toContain("aria-valuenow={progressWidth}");
+    expect(pmProject360).not.toContain("Number(progressSummary.target.progressPercent)||0");
     expect(pmProject360).toContain("Schedule health: UNCONFIGURED");
     expect(app).toContain("get('/projects/'+encodeURIComponent(id)+'/progress-summary')");
     expect(app).toContain("progressAuthorized={canTasks && canOperations}");

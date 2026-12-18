@@ -294,6 +294,7 @@ try{
      // Clear the persona setup's inherited Project context. Access & Role is
      // intentionally Project-scoped: no Project means neither menu nor direct route.
      const projectPicker=participantPage.locator(".project-picker select");
+     participantPage.once("dialog",dialog=>dialog.accept());
      await projectPicker.selectOption("");
      await participantPage.waitForFunction(()=>document.querySelector(".project-picker select")?.value==="");
      const accessLink=participantPage.getByRole("link",{name:"Akses & Role"});

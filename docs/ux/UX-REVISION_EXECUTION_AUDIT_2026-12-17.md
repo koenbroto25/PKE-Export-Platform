@@ -246,8 +246,20 @@ No Production deployment, Neon Auth mutation, database migration or RLS policy c
 - Existing Phase S static source matrix remains the canonical 40 role × 31 guarded-route baseline. The new lifecycle contracts supplement, rather than replace, that matrix and do not claim server/API/RLS authorization.
 
 ### Updated disposition
-- Source-level role lifecycle UX: improved; exact-head CI validation pending in the workflow associated with the current main commit.
+- Source-level role lifecycle UX: improved; exact-head validation PASS on dff6fabc69351a2aa7bb7da36d2cede08b3a38c7 (Unit Tests #5948, Dependency Audit #4289).
 - Dynamic browser role-change coverage across all roles/routes/actions: still open.
 - API/RLS cross-Project/cross-partner and consequential-action negative tests: still open.
 - Human keyboard/screen-reader acceptance and mobile Field Capture device/offline acceptance: still open.
 - Overall UX: **PARTIAL / NOT RELEASE-READY**.
+
+
+### Exact-head validation — 18 December 2026
+- Main code/test/browser acceptance commit: dff6fabc69351a2aa7bb7da36d2cede08b3a38c7.
+- Unit Tests #5948: SUCCESS, 146 test files / 1,289 tests passed.
+- Backend application build, backend API typecheck, production Docker build, frontend typecheck and frontend production build: PASS.
+- Manual Trial loopback browser acceptance: PASS. The current script verifies 42 role dashboard renders and the synthetic operational journeys; the Project Admin test checks that /people-work is denied, Access & Role remains hidden without a selected Project, and becomes available only after selecting the authorized fixture Project.
+- Private storage provider PUT → HEAD → GET SHA-256 round-trip: PASS, temporary object cleaned.
+- Dependency Audit Evidence #4289: SUCCESS.
+- Unit Tests #5948: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50264403505; Dependency Audit #4289: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50264403549; source commit: https://github.com/koenbroto25/PKE-Export-Platform/commit/dff6fabc69351a2aa7bb7da36d2cede08b3a38c7.
+
+The above closes the exact-head source/contract/synthetic-browser validation slice. It does not close live API/RLS object-scope negatives, dynamic live role × route × action coverage, human keyboard/screen-reader acceptance, or Field Capture real-device/offline/privacy acceptance. Overall UX remains PARTIAL / NOT RELEASE-READY.

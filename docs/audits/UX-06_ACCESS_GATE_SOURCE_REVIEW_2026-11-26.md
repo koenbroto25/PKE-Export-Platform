@@ -94,3 +94,9 @@ The current-source role-lifecycle patch and its regression tests passed Unit Tes
 
 ### Latest exact-head no-Project Access acceptance — 18 December 2026
 Unit Tests #5959 passed (146 files / 1,290 tests) and Dependency Audit Evidence #4300 passed on commit 13f2945c283119fe93b239b3ee324cd8da87bc32. The browser script explicitly clears the seeded Project selector and accepts the context-switch confirmation before asserting both menu hiding and direct /access route denial. It then selects the authorized Project and confirms scoped Access works. Browser journey and private-storage PUT/HEAD/GET checksum round-trip passed. This remains synthetic UI evidence; live API/RLS object-scope negative tests and live role changes remain open.
+
+
+### API/RLS negative acceptance added — 18 December 2026
+A new isolated acceptance scenario was added to `src/integration/acceptance-api-smoke.test.ts` for (1) a work-item ID requested through a different Project URL, (2) cross-Project mutation, (3) work-item/event reads by a user with no active Project role, and (4) per-recipient notification inbox isolation. The paired source contract checks the test is present and that `scripts/test-db/run-acceptance.mjs` pins the host/database (`pke_acceptance`), roles (`app_runtime_secure` / `neondb_owner`) and rejects Vercel.
+
+Exact regular CI on commit `10b9c4e40e34266d8aad9b7c585b455a5c849dc9`: Unit Tests #5967 PASS (146 files / 1,292 tests), Dependency Audit #4308 PASS, browser acceptance PASS, private-storage checksum round-trip PASS. The database-backed acceptance has **not yet been executed**; it requires the dedicated manual `PKE Isolated Database Acceptance` workflow with an explicit boolean confirmation. No Production mutation or RLS migration was performed. Until that separate workflow passes, API/RLS live negative acceptance remains OPEN.

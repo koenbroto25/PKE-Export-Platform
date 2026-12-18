@@ -207,8 +207,18 @@ try{
    renderedRoleDashboards += 1;
    if(persona.personaKey==="project_admin"){
      await assertDirectRouteDenied(participantPage,"/people-work","Project Admin");
-     await participantPage.goto(frontUrl+"/access");
-     await participantPage.getByRole("heading",{name:"Pengguna & akses"}).waitFor({timeout:20000});
+     const accessLink=participantPage.getByRole("link",{name:"Akses & Role"});
+     await accessLink.waitFor({state:"visible",timeout:10000});
+     await accessLink.click();
+     try {
+       await participantPage.getByRole("heading",{name:"Pengguna & akses"}).waitFor({timeout:20000});
+     } catch(error) {
+       const diagnostic=await participantPage.evaluate(()=>{
+         const stored=(()=>{try{return JSON.parse(sessionStorage.getItem("pke.manual-trial.session")||"null");}catch{return null;}})();
+         return {pathname:location.pathname,heading:[...document.querySelectorAll("h1,h2,h3")].map(x=>x.textContent?.trim()).filter(Boolean),body:document.querySelector(".page-content")?.innerText?.slice(0,1000),role:stored?.user?.role,selectedProject:sessionStorage.getItem("pke.manual-trial.projectId")};
+       });
+       fail("Project Admin Access & Role destination failed after its visible navigation link was activated: "+JSON.stringify(diagnostic)+"; "+String(error));
+     }
    }
    await signOut(participantPage);
  }

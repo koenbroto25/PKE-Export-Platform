@@ -297,3 +297,26 @@ The paired `src/project-work-items.contract.test.ts` contract keeps this test li
 
 ### Explicit remaining gate
 The new database-backed cross-Project/recipient-isolation test is **implemented, not yet executed**. It requires the separate manual `PKE Isolated Database Acceptance` workflow (`confirm_acceptance_database=true`). That workflow verifies its target as `pke_acceptance` before using owner/runtime roles and does not run against Production. No dispatch capability was available in this session, so there is no live API/RLS PASS claim. Overall UX remains **PARTIAL / NOT RELEASE-READY**.
+
+
+## Accessibility hardening — Project selector and reduced motion (18 December 2026)
+
+### Source changes
+- Restored a visible keyboard focus indicator for `.project-picker select`, which previously had `outline: 0` without a replacement focus-visible ring.
+- The Project selector container now has a minimum 44px height, with focus-within border/shadow feedback.
+- Added global `prefers-reduced-motion: reduce` treatment for scroll behavior, animations and transitions.
+- Named icon-only actions for closing the Shipment Allocation form and refreshing Cash Advance / Cost Obligation records.
+- Extended the loopback browser check to tab from the active navigation link through the workspace to Project selector, require `:focus-visible` and a nonzero outline, assert the 44px selector target, and emulate reduced motion while checking loader/control durations.
+
+### Validation
+Exact source/test/browser commit `ba37f27be9b0ade8918ae025c7af7012f098110a` passed:
+- Unit Tests #5975: 146 files / 1,294 tests.
+- Dependency Audit Evidence #4316: PASS.
+- Backend/frontend typecheck and build, Docker build: PASS.
+- Browser acceptance: PASS — 42 role dashboards, existing role/partner/operational journeys and the new keyboard focus / reduced-motion assertions.
+- Private storage PUT → HEAD → GET SHA-256 round-trip: PASS, temporary object removed.
+
+Evidence: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50271896246 and https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50271896205.
+
+### Not closed by automation
+No human screen-reader walkthrough, high-contrast/magnification review, full design-system contrast audit, every-form validation review or all-route manual keyboard acceptance has been signed off. Overall UX remains **PARTIAL / NOT RELEASE-READY**.

@@ -1,4 +1,4 @@
-﻿import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
+﻿import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Activity, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Bell, Boxes, BriefcaseBusiness,
@@ -85,6 +85,7 @@ function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
 function App() {
   const session = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileDrawerWasOpen = useRef(false);
   const [navSearch, setNavSearch] = useState('');
   const [collapsedNavGroups, setCollapsedNavGroups] = useState<Record<string, boolean>>({ 'WORKSPACE': false, 'PROJECT OPERATIONS': true, 'CONTROL & INTELLIGENCE': true, 'ADMINISTRATION': false, 'PARTNER PORTALS': false });
   const [notice, setNotice] = useState<{ kind: 'success' | 'error' | 'info'; text: string } | null>(null);
@@ -153,6 +154,51 @@ function App() {
 
   const activeNavGroup = navItems.find(item => item.to === location.pathname)?.group;
   useEffect(() => { if (activeNavGroup) setCollapsedNavGroups(current => ({ ...current, [activeNavGroup]: false })); }, [activeNavGroup]);
+  useEffect(() => {
+    if (!mobileOpen) {
+      if (mobileDrawerWasOpen.current) {
+        mobileDrawerWasOpen.current = false;
+        document.querySelector<HTMLElement>(".mobile-menu")?.focus();
+      }
+      return;
+    }
+    if (!window.matchMedia("(max-width: 820px)").matches) return;
+    mobileDrawerWasOpen.current = true;
+    const sidebar = document.querySelector<HTMLElement>(".sidebar.sidebar-open");
+    const focusableElements = () => Array.from(
+      sidebar?.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+      ) ?? []
+    ).filter(element => element.getClientRects().length > 0);
+    const initialTarget = sidebar?.querySelector<HTMLElement>(".sidebar-close") ?? focusableElements()[0];
+    initialTarget?.focus();
+
+    const onDrawerKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMobileOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = focusableElements();
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const focusOutsideDrawer = !sidebar?.contains(document.activeElement);
+      if (event.shiftKey && (document.activeElement === first || focusOutsideDrawer)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || focusOutsideDrawer)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onDrawerKeyDown);
+    return () => document.removeEventListener("keydown", onDrawerKeyDown);
+  }, [mobileOpen]);
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
   useEffect(() => { if (projectId) sessionStorage.setItem(projectStorageKey, projectId); else sessionStorage.removeItem(projectStorageKey); }, [projectStorageKey, projectId]);
   useEffect(() => { const active = document.querySelector('.nav-active'); if (active && typeof (active as any).scrollIntoView === 'function') (active as any).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [location.pathname]);

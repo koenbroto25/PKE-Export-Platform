@@ -137,6 +137,15 @@ async function assertMobileDashboard(page,label){
  await page.setViewportSize({width:1280,height:900});
  const desktop=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
  if(desktop.width!==1280||desktop.scrollWidth>1281)fail(label+" desktop dashboard has horizontal overflow at 1280px: "+JSON.stringify(desktop));
+ await page.evaluate(()=>{(document.activeElement instanceof HTMLElement?document.activeElement:null)?.blur();window.scrollTo(0,0);});
+ await page.keyboard.press("Tab");
+ const skipState=await page.locator(".skip-to-content").evaluate(element=>{
+  const rect=element.getBoundingClientRect();
+  return {focused:document.activeElement===element,visible:element.matches(":focus-visible"),left:rect.left,top:rect.top,width:rect.width,height:rect.height};
+ });
+ if(!skipState.focused||!skipState.visible||skipState.left<0||skipState.top<0||skipState.width<100||skipState.height<30)fail(label+" skip link is not the first visible keyboard target: "+JSON.stringify(skipState));
+ await page.keyboard.press("Enter");
+ await page.waitForFunction(()=>document.activeElement?.id==="main-content");
 }
 let browser;
 try{

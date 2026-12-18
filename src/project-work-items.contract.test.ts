@@ -161,7 +161,7 @@ describe("Project work item task engine contract", () => {
     expect(acceptance).toContain('foreignProjectId = "d0000000-0000-4000-8000-000000000002"');
     expect(acceptance).toContain('crossProjectEvents.body.events).toHaveLength(0)');
     expect(acceptance).toContain('crossProjectMutation.status).toBe(404)');
-    expect(acceptance).toContain('unassignedTasks.body.workItems.map((item: any) => item.id)).not.toContain(workItemId)');
+    expect(acceptance).toContain('expect(unassignedTasks.body.workItems.map((item: any) => item.id)).not.toContain(workItemId)');
     expect(acceptance).toContain('unassignedEvents.body.events).toHaveLength(0)');
     expect(acceptance).toContain('pmInboxIds).not.toContain(viewerNotification.rows[0].id)');
     expect(acceptance).toContain('viewerInboxIds).not.toContain(pmNotification.rows[0].id)');

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { UXPanel, UXMetric, UXStateBadge, UXFreshness, UXEmpty, UXError } from './UXFoundation';
-import { formatNumber as safeFormatNumber } from './formatters';
+import { formatDateTime as safeDateTime, formatNumber as safeFormatNumber } from './formatters';
 import './UXFoundation.css';
 
 type Row = Record<string, any>;
@@ -25,10 +25,12 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
   const unassigned = tasks.filter(t => !t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status));
   const uniqueExceptions = Array.from(new Map(tasks.filter(t => t.is_overdue === true || t.status === 'blocked' || (!t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status))).map(t => [String(t.id || t.title || JSON.stringify(t)), t])).values())
     .sort((a, b) => Number(b.is_overdue === true) - Number(a.is_overdue === true) || Number(b.status === 'blocked') - Number(a.status === 'blocked'));
-  const activeProjects = portfolio?.activeProjects ?? (projectKnown && projectRows.every(p => typeof p.status === 'string') ? projectRows.filter(p => p.status === 'active').length : '—');
-  const volumeKnown = projectKnown && projectRows.length > 0 && projectRows.every(p => p.target_quantity != null && Number.isFinite(Number(p.target_quantity)) && typeof p.settlement_unit === 'string' && p.settlement_unit.trim()) && new Set(projectRows.map(p => p.settlement_unit.trim())).size === 1;
-  const volume = portfolio?.contractVolume ?? (volumeKnown ? projectRows.reduce((sum, p) => sum + Number(p.target_quantity), 0) : '—');
-  const unit = portfolio?.contractVolumeUnit || (volumeKnown ? projectRows[0].settlement_unit : '');
+  const activeProjectsSource = portfolio?.activeProjects ?? (projectKnown && projectRows.every(p => typeof p.status === 'string') ? projectRows.filter(p => p.status === 'active').length : '—');
+  const activeProjects = isCountValue(activeProjectsSource) ? Number(activeProjectsSource) : '—';
+  const volumeKnown = projectKnown && projectRows.length > 0 && projectRows.every(p => isFiniteValue(p.target_quantity) && typeof p.settlement_unit === 'string' && p.settlement_unit.trim()) && new Set(projectRows.map(p => p.settlement_unit.trim())).size === 1;
+  const volumeSource = portfolio?.contractVolume ?? (volumeKnown ? projectRows.reduce((sum, p) => sum + Number(p.target_quantity), 0) : null);
+  const volume = isFiniteValue(volumeSource) ? Number(volumeSource) : '—';
+  const unit = volume !== '—' ? (portfolio?.contractVolumeUnit || (volumeKnown ? projectRows[0].settlement_unit : '')) : '';
   const statusKnown = projectKnown && projectRows.every(p => typeof p.status === 'string' && p.status.trim());
   const statusCounts = statusKnown ? Object.entries(projectRows.reduce((out: Record<string, number>, p) => { const key = String(p.status).trim().toLowerCase(); out[key] = (out[key] || 0) + 1; return out; }, {})).sort((a, b) => b[1] - a[1]) : [];
   return <div className="admin-control-center admin-control-center--refined" aria-label="Admin Control Center">
@@ -37,8 +39,8 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
       {loading && <div className="muted">Memuat ringkasan…</div>}
       <div className="ux-metric-grid">
         <UXMetric label="Semua proyek" value={projectKnown ? projectRows.length : '—'} detail="Dalam cakupan akses Admin" state={projectKnown ? 'available' : 'unknown'}/>
-        <UXMetric label="Proyek aktif" value={activeProjects ?? '—'} detail="Status proyek" state={activeProjects !== '—' ? 'available' : 'unknown'}/>
-        <UXMetric label="Target kontrak" value={Number.isFinite(Number(volume)) ? Number(volume).toLocaleString('id-ID') + ' ' + unit : '—'} detail="Agregat hanya untuk unit yang sama" state={volume !== '—' ? 'available' : 'unknown'}/>
+        <UXMetric label="Proyek aktif" value={activeProjects} detail="Status proyek" state={activeProjects !== '—' ? 'available' : 'unknown'}/>
+        <UXMetric label="Target kontrak" value={volume !== '—' ? safeFormatNumber(volume, 2) + ' ' + unit : '—'} detail="Agregat hanya untuk unit yang sama" state={volume !== '—' ? 'available' : 'unknown'}/>
         <UXMetric label="Perlu perhatian" value={taskKnown ? uniqueExceptions.length : '—'} detail={taskKnown ? overdue.length + ' terlambat · ' + blocked.length + ' terhambat · ' + unassigned.length + ' tanpa PIC' : 'Data pekerjaan belum tersedia'} state={taskKnown ? (uniqueExceptions.length ? 'partial' : 'available') : 'unknown'}/>
       </div>
       <UXFreshness source="Data proyek" value={freshness}/>
@@ -48,7 +50,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
         {!taskKnown ? <UXStateBadge state="unknown" label="Data pekerjaan belum dapat diverifikasi"/> : uniqueExceptions.length === 0 ? <UXEmpty title="Tidak ada pengecualian" description="Tidak ditemukan pekerjaan yang memerlukan perhatian pada data yang dimuat."/> : <div className="ux-exception-list">{uniqueExceptions.slice(0, 7).map(t => {
           const reasons = [t.is_overdue === true ? 'Terlambat' : null, t.status === 'blocked' ? 'Terhambat' : null, !t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status) ? 'Belum ada PIC' : null].filter(Boolean);
           return <div className={'ux-exception ' + (t.is_overdue === true || t.status === 'blocked' ? 'ux-exception-critical' : '')} key={t.id || t.title}>
-            <div className="ux-exception-copy"><strong>{t.title || 'Pekerjaan tanpa judul'}</strong><span>{reasons.join(' · ')} · {t.project_name || 'Proyek tidak diketahui'}</span><small>{t.assignee_name || 'Belum ada penanggung jawab'}{t.due_at ? ' · Tenggat ' + t.due_at : ''}</small></div>
+            <div className="ux-exception-copy"><strong>{t.title || 'Pekerjaan tanpa judul'}</strong><span>{reasons.join(' · ')} · {t.project_name || 'Proyek tidak diketahui'}</span><small>{t.assignee_name || 'Belum ada penanggung jawab'}{t.due_at ? ' · Tenggat ' + safeDateTime(t.due_at) : ''}</small></div>
             {canOpen('my-work') ? <Link className="ux-action-link" to="/my-work">Tinjau →</Link> : <span className="ux-stage-meta">Akses tidak tersedia</span>}
           </div>;
         })}</div>}
@@ -84,7 +86,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
     </UXPanel>
     <UXPanel title="Daftar proyek" subtitle="Pilih proyek untuk membuka detail dan pengelolaan lanjutan.">
       {!projectKnown ? <UXStateBadge state="unknown" label="Daftar proyek belum dapat diverifikasi"/> : projectRows.length === 0 ? <UXEmpty title="Belum ada proyek" description="API mengembalikan nol proyek pada cakupan Admin."/> : <div className="admin-project-list">{projectRows.slice(0, 8).map((p, index) => <div className="admin-project-row" key={p.id || p.name || index}>
-        <div><strong>{p.name || 'Proyek tanpa nama'}</strong><small>{p.status || 'Status belum diketahui'} · Target {p.target_quantity ?? '—'} {p.settlement_unit || ''}</small></div>
+        <div><strong>{p.name || 'Proyek tanpa nama'}</strong><small>{p.status || 'Status belum diketahui'} · Target {isFiniteValue(p.target_quantity) ? safeFormatNumber(p.target_quantity, 2) : '—'} {p.settlement_unit || ''}</small></div>
         {typeof p.id === 'string' && p.id ? canOpenProjectDetail && selectedProjectId === String(p.id) ? <Link className="ux-action-link" to={'/projects/' + encodeURIComponent(p.id)}>Buka detail →</Link> : canOpen('projects') ? <Link className="ux-action-link" to="/projects">Pilih proyek →</Link> : <span className="ux-stage-meta">Akses tidak tersedia</span> : null}
       </div>)}</div>}
     </UXPanel>

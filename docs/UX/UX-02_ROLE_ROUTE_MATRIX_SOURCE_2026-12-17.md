@@ -151,3 +151,14 @@ Executable regression coverage: src/ux/phase-k-role-access-matrix.test.ts. The c
 ### Current disposition
 
 Static canonical route matrix remains COMPLETE for the 40 × 31 baseline. Focused lifecycle state coverage is now added at source/unit level. Dynamic browser role changes, all-route expiry/revocation, action-level permission matrices, API/RLS negative tests and human accessibility/device acceptance remain PARTIAL / OPEN.
+
+
+## 9. Exact-head regression evidence — 18 December 2026
+
+The role lifecycle follow-up in Section 8 is included in exact-head CI on source/test/browser acceptance commit dff6fabc69351a2aa7bb7da36d2cede08b3a38c7:
+- Unit Tests #5948: PASS — 146 files / 1,289 tests.
+- Dependency Audit Evidence #4289: PASS.
+- Browser acceptance verifies selected Project Admin direct-route behavior and that Project-scoped Access & Role remains hidden until a Project is selected.
+- The new role lifecycle cases pass for expired/revoked/inactive/role-disabled assignments, wrong-Project membership, known partner-only legacy identities and permission-loading/error states.
+
+This remains UI-route visibility and synthetic test evidence. The document's stated dynamic API/RLS, action-level, live role-change and human accessibility acceptance gates remain PARTIAL / OPEN.

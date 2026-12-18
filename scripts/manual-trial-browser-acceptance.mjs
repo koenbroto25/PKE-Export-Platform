@@ -306,6 +306,7 @@ try{
         viewport:innerWidth,
         role:stored?.user?.role,
         selectedProject:document.querySelector(".project-picker select")?.value||"",
+        identity:stored?.user?.id||null,
         sidebarClass:sidebar?.className,
         sidebarInert:sidebar instanceof HTMLElement?sidebar.inert:null,
         sidebarVisibility:sidebar?getComputedStyle(sidebar).visibility:null,
@@ -313,7 +314,10 @@ try{
         groups:[...(sidebar?.querySelectorAll(".nav-group")||[])].map(group=>({title:group.querySelector(".nav-group-toggle")?.textContent?.trim(),expanded:group.querySelector(".nav-group-toggle")?.getAttribute("aria-expanded")})),
        };
       });
-      fail("Project Admin Akses & Role link did not appear after permission loading completed: "+JSON.stringify(accessNavigationState)+"; "+String(error));
+      const permissionProbe=accessNavigationState.selectedProject
+       ? await demoApi(participantPage,"/api/v1/projects/"+encodeURIComponent(accessNavigationState.selectedProject)+"/my-permissions")
+       : null;
+      fail("Project Admin Akses & Role link did not appear after permission loading completed: "+JSON.stringify({accessNavigationState,permissionProbe})+"; "+String(error));
      }
      await accessLink.click();
      try {

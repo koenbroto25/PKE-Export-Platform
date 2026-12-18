@@ -158,11 +158,16 @@ function App() {
     if (!mobileOpen) {
       if (mobileDrawerWasOpen.current) {
         mobileDrawerWasOpen.current = false;
-        document.querySelector<HTMLElement>(".mobile-menu")?.focus();
+        const mobileTrigger = document.querySelector<HTMLElement>(".mobile-menu");
+        const restoreTarget = mobileTrigger && window.getComputedStyle(mobileTrigger).display !== "none"
+          ? mobileTrigger
+          : document.querySelector<HTMLElement>(".sidebar .nav-active");
+        restoreTarget?.focus();
       }
       return;
     }
-    if (!window.matchMedia("(max-width: 820px)").matches) return;
+    const mobileViewport = window.matchMedia("(max-width: 820px)");
+    if (!mobileViewport.matches) return;
     mobileDrawerWasOpen.current = true;
     const sidebar = document.querySelector<HTMLElement>(".sidebar.sidebar-open");
     const focusableElements = () => Array.from(
@@ -196,8 +201,15 @@ function App() {
         first.focus();
       }
     };
+    const closeDrawerOnDesktopResize = () => {
+      if (!mobileViewport.matches) setMobileOpen(false);
+    };
     document.addEventListener("keydown", onDrawerKeyDown);
-    return () => document.removeEventListener("keydown", onDrawerKeyDown);
+    mobileViewport.addEventListener("change", closeDrawerOnDesktopResize);
+    return () => {
+      document.removeEventListener("keydown", onDrawerKeyDown);
+      mobileViewport.removeEventListener("change", closeDrawerOnDesktopResize);
+    };
   }, [mobileOpen]);
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
   useEffect(() => { if (projectId) sessionStorage.setItem(projectStorageKey, projectId); else sessionStorage.removeItem(projectStorageKey); }, [projectStorageKey, projectId]);

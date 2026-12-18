@@ -8,7 +8,7 @@
 
 **Revision:** 4.77 (18 December 2026 — global native-select keyboard focus and accessible logout control verified on exact HEAD; UX Final Product Blueprint v1.0 appended as controlling design baseline)  
 
-**Tanggal dokumen:** 16 December 2026  
+**Tanggal dokumen:** 18 December 2026  
 
 **Repository:** `D:\PKE`  
 

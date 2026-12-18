@@ -21601,3 +21601,26 @@ No Production database, Neon Auth state, migration or RLS policy was changed by 
 
 ### Remaining accessibility and release gates
 This closes only the automated keyboard focus/reduced-motion checks on the tested workspace personas. It does not constitute a WCAG conformance audit or human review with screen readers, magnification/high-contrast settings, every route, all form validation states or all lazy-loaded modules. Manual keyboard/screen-reader review, contrast verification across the complete design system, live role-change UAT, isolated real API/RLS acceptance and Field Capture real-device/offline/privacy acceptance remain open. Overall UX remains **PARTIAL / NOT RELEASE-READY**. No Production deployment, Neon Auth state change, DB migration or backend authorization/RLS policy change was performed.
+
+
+---
+
+## Rev4.77 — Global select keyboard focus and explicit logout accessible name (18 December 2026)
+
+### Additional UX correction
+- Added a global `select:focus-visible` treatment so native select controls across forms and lazy-loaded workspaces receive a visible keyboard focus ring, not only the Project selector.
+- Added an explicit accessible name to the workspace logout icon button (`Keluar dari akun`) rather than relying only on its `title` tooltip.
+- Existing Rev4.76 checks continue to verify keyboard traversal to the Project selector, nonzero visible focus outline, 44px selector target, and reduced-motion behavior.
+- Phase N contracts pin the global native-select focus rule and the accessible logout name.
+
+### Exact-head CI
+- Source/test commit: `0fa0bb69021e2eee206dc752558c17d2d8cbc6b6`.
+- Unit Tests #5981: **SUCCESS** — 146 test files / 1,295 tests passed.
+- Dependency Audit Evidence #4322: **SUCCESS**.
+- Backend application/API typecheck, frontend typecheck and build, production Docker build: **PASS**.
+- Loopback Manual Trial browser acceptance: **PASS** — 42 role dashboard renders and the keyboard/reduced-motion acceptance checks; synthetic partner/operational journeys passed.
+- Private object storage PUT → HEAD → GET and SHA-256 verification: **PASS**, temporary object removed.
+- [Unit Tests #5981](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50273119435) · [Dependency Audit #4322](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50273119361) · [Source commit](https://github.com/koenbroto25/PKE-Export-Platform/commit/0fa0bb69021e2eee206dc752558c17d2d8cbc6b6).
+
+### Still open
+The automated keyboard/focus and reduced-motion slice is verified, but no WCAG certification or human screen-reader, high-contrast, magnification, end-to-end form validation, all-route keyboard order or complete color-contrast review is claimed. Live role-change UAT, isolated real API/RLS acceptance, and real Field Capture device/offline/privacy acceptance remain open. Overall UX remains **PARTIAL / NOT RELEASE-READY**. No Production deployment, Neon Auth state change, DB migration or backend authorization/RLS policy change was performed.

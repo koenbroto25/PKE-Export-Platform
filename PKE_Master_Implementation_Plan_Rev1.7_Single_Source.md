@@ -21642,5 +21642,6 @@ Move the first dashboard viewport from generic metrics to an actionable work coc
 - No API, DB, RLS, transaction, permission or production behavior changed.
 
 ### Validation status
-- Source implementation and styling added. Automated classification/order/suppression tests and exact-head CI are required before merge.
+- Source implementation, responsive styling, and deterministic classification/order/suppression regression tests added. Exact-head CI remains required before merge.
+- Local execution was unavailable in this environment; no test pass is claimed.
 - Overall UX/release readiness remains PARTIAL; no production deployment or live UAT is claimed.

@@ -319,7 +319,7 @@ function App() {
           <div className="profile-row">
             <div className="avatar">{String(activeUser?.name || activeUser?.email || 'P').slice(0, 1).toUpperCase()}</div>
             <div className="profile-meta"><strong>{activeUser?.name || 'Pengguna PKE'}</strong><small>{activeUser?.email}</small><br /><small style={{ opacity: 0.7 }}>{roleSummary}</small></div>
-            <button className="icon-button" onClick={signOut} title="Keluar"><LogOut size={17} /></button>
+            <button type="button" className="icon-button" onClick={signOut} title="Keluar" aria-label="Keluar dari akun"><LogOut size={17} /></button>
           </div>
         </div>
       </aside>

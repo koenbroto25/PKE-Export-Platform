@@ -21518,7 +21518,13 @@ The continued UX-02 audit found a client-side visibility edge case in the legacy
 - Existing Phase S matrix remains the 40 canonical roles × 31 guarded routes static baseline. These targeted lifecycle cases supplement it; neither the static matrix nor client-side tests prove API/RLS authorization.
 
 ### Validation and release disposition
-- Source/unit and exact-head acceptance are tracked on this revision's current main commit. Do not mark Rev4.73 validated until both Unit Tests and Dependency Audit pass on the exact final documentation/source head.
+- Exact final source/test/browser commit: dff6fabc69351a2aa7bb7da36d2cede08b3a38c7.
+- Unit Tests #5948: SUCCESS — 146 test files / 1,289 tests passed; backend application and API typecheck, production Docker build, frontend typecheck and frontend production build passed.
+- Loopback Manual Trial browser acceptance: PASS — 42 role dashboard renders and synthetic Buyer/Supplier/Funder, Field Capture receipt, Transporter/Driver/independent Checker, Warehouse tolerance, shared training, QC-to-PM hand-off, logout reset; selected Project Admin direct-route/Project-scoped Access checks passed as part of the script.
+- Private storage provider PUT → HEAD → GET SHA-256 verification: PASS; temporary test object cleaned.
+- Dependency Audit Evidence #4289: SUCCESS. Unit Tests run #5948: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50264403505; Dependency Audit #4289: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50264403549.
+- The first lifecycle test run exposed a double-escaped whitespace normalizer; it was corrected and retested. The first browser follow-up exposed a test that expected Project-scoped Access without a selected Project; the acceptance script now asserts that Access remains hidden without a Project and selects the authorized test Project before validating the route.
+- These results validate source, automated contracts and synthetic browser journeys only. Live API/RLS object authorization, full live role × route × action UAT, human accessibility review and Field Capture device/offline acceptance remain open.
 - No backend authorization, database schema, migration, Neon Auth state, RLS policy, Production deployment or Vercel promotion was changed by this UX-only revision.
 - Remaining P0 gates: live role-change browser coverage across every route/action; cross-Project/cross-Buyer/Supplier and direct object-ID API/RLS negative tests; keyboard-only and screen-reader human review; and mobile Field Capture offline/restart/weak-network/privacy acceptance.
 

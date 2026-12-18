@@ -22006,3 +22006,39 @@ You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The 
 - This blueprint does not claim Rev4.78 code is production-ready or CI-verified.
 - The final UX target is the whole-company operating model above, not merely the current urgency slider.
 - Main remains unchanged by this design hand-off. No Production database, auth, deployment or transaction has been touched.
+
+
+---
+
+## Document-control addendum — UX blueprint hand-off (18 December 2026)
+
+**Classification:** DESIGN / HAND-OFF — this entry records the approved design baseline and execution boundary; it is not evidence that the UX implementation phases are complete.
+
+### Verified repository disposition
+
+- The controlling UX specification and third-party implementation contract are incorporated above in this single Master Implementation Plan (UX FINAL PRODUCT BLUEPRINT v1.0, Sections A–P).
+- The document update is isolated on branch `ux/final-operating-model-blueprint-20261218` and proposed through [PR #31](https://github.com/koenbroto25/PKE-Export-Platform/pull/31). The PR is **DRAFT** and is not merged.
+- The blueprint branch was created from the then-current `main` baseline. At hand-off, the branch was reported as 3 commits ahead and 0 behind; its blueprint commit was `87e830791aa7894f76074c8ccaf4e8b7a95d7d98`. Re-check live refs before implementation because main may advance.
+- PR #30, the narrower Rev4.78 urgency-rail slice, remains **DRAFT** and is not accepted as the complete product UX.
+- No application source, database schema/data, Neon Auth, RLS, API contract, Vercel deployment, or Production transaction was changed as part of this design-document update.
+
+### Execution sequence and authority
+
+1. The implementation LLM must read this entire Master Plan and audit current `main`, open PRs, canonical roles, routes, permissions, APIs, existing UX and tests before coding.
+2. It must create a dedicated implementation branch from the latest approved `main`, reconcile the blueprint branch/PR #31 without blindly overwriting newer work, and keep all implementation changes reviewable in small commits.
+3. Implement in the fixed Phase 0–7 order and satisfy each exit gate. Parallel work is allowed only across independently owned files/contracts; integration and exact-head validation remain mandatory.
+4. Update this same Master Plan's relevant specification and Section 32 Living Execution Ledger after each coherent phase. No separate UX plan, status report, traceability Markdown, or execution log is permitted.
+5. ChatGPT performs independent review of source diff, requirement traceability, role-by-role end-to-end workflows, permissions, accessibility, source failure states, tests and exact-head CI. A CI green badge alone is not UX-READY.
+6. The owner retains approval authority. No merge to `main`, deployment, Production database/auth/schema/RLS/API mutation, or business transaction is authorized by this document update.
+
+### Next action
+
+**Implementation LLM:** begin Phase 0 source audit against the latest `main`; record requirement-to-code/API/permission/test mapping and conflicts in this Master Plan before broad implementation. Preserve the current main branch and report the exact branch/head SHA plus evidence. ChatGPT then independently validates the submitted branch/PR.
+
+### Acceptance status
+
+- UX Final Product Blueprint: **DOCUMENTED**.
+- Third-party implementation prompt: **DOCUMENTED**.
+- Implementation Phase 0 audit: **NOT STARTED / NOT VERIFIED in this hand-off**.
+- UX implementation completion: **NOT CLAIMED**.
+- Main merge / Production release: **NOT AUTHORIZED**.

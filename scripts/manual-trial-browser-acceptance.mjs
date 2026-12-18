@@ -75,6 +75,31 @@ async function assertDirectRouteDenied(page,path,label){
  if(await page.locator(".main-area h1").count())fail(label+" rendered an internal page title after direct entry to "+path);
 }
 
+async function assertRoleDashboardResponsive(page,label){
+ await page.locator(".role-dashboard").waitFor({state:"visible",timeout:20000});
+ const widths=[320,360,375,390,414,768,1280];
+ for(const width of widths){
+  await page.setViewportSize({width,height:width<600?844:900});
+  const state=await page.evaluate(()=>{
+   const dashboard=document.querySelector(".role-dashboard");
+   const shortcutElements=[...document.querySelectorAll(".dashboard-icon-grid > .dashboard-icon-tile")];
+   const shortcuts=shortcutElements.map(element=>{
+    const rect=element.getBoundingClientRect();
+    return {left:rect.left,right:rect.right,width:rect.width,height:rect.height};
+   });
+   return {
+    viewport:document.documentElement.clientWidth,
+    scrollWidth:document.documentElement.scrollWidth,
+    dashboardWidth:dashboard?.getBoundingClientRect().width||0,
+    shortcuts,
+   };
+  });
+  if(state.viewport!==width||state.scrollWidth>width+1)fail(label+" role dashboard overflows at "+width+"px: "+JSON.stringify(state));
+  if(state.shortcuts.some(box=>box.width<44||box.height<44||box.left < -1||box.right>width+1))fail(label+" has inaccessible or clipped shortcuts at "+width+"px: "+JSON.stringify(state.shortcuts));
+ }
+ await page.setViewportSize({width:1280,height:900});
+}
+
 async function assertMobileDashboard(page,label){
  const dashboard=page.locator(".role-dashboard");
  await dashboard.waitFor({state:"visible",timeout:20000});
@@ -204,6 +229,7 @@ try{
    }
    const dashboardText = await participantPage.locator(".role-dashboard").innerText();
    if (!dashboardText.trim()) fail("empty role dashboard for persona " + persona.personaKey);
+   await assertRoleDashboardResponsive(participantPage,"Role "+persona.personaKey);
    renderedRoleDashboards += 1;
    if(persona.personaKey==="project_admin"){
      await assertDirectRouteDenied(participantPage,"/people-work","Project Admin");

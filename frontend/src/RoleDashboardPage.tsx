@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, AlertCircle, AlertTriangle, ArrowRight, BookOpen, Boxes, BriefcaseBusiness, ChartNoAxesCombined, ClipboardList, Clock3, FileCheck2, RefreshCw, ShieldAlert, ShieldCheck, Ship, Truck, Users, Wallet } from 'lucide-react';
 import { get, post, patch } from './api';
+import { getWorkUrgency, type WorkUrgency } from './work-urgency';
 import './RoleDashboardPage.css';
 import AdminControlCenter from './AdminControlCenter';
 import { hasPageAccess, hasProjectPermission, type WorkspaceAccessUser } from './role-permissions';
@@ -45,22 +46,6 @@ const ROLE_LINK_PAGE_KEYS: Record<string,string> = {
 
 
 
-type WorkUrgency = { level: 'critical' | 'high'; score: number; reason: string; label: string; icon: typeof AlertTriangle };
-function getWorkUrgency(item: RecordData, now = Date.now()): WorkUrgency | null {
-  const status = String(item.status || '').trim().toLowerCase().replace(/[ -]+/g, '_');
-  if (['completed', 'complete', 'done', 'cancelled', 'canceled', 'rejected', 'closed', 'approved'].includes(status)) return null;
-  const priority = String(item.priority || '').trim().toLowerCase();
-  const due = item.due_at ? Date.parse(String(item.due_at)) : NaN;
-  const overdue = item.is_overdue === true || (Number.isFinite(due) && due < now);
-  const blocked = ['blocked', 'on_hold', 'waiting_blocker'].includes(status);
-  const critical = ['critical', 'urgent', 'emergency'].includes(priority);
-  const high = ['high', 'important'].includes(priority);
-  const hoursLeft = Number.isFinite(due) ? (due - now) / 3600000 : Infinity;
-  if (overdue || critical) return { level: 'critical', score: 100 + (overdue ? 20 : 0) + (critical ? 10 : 0), reason: overdue ? 'Tenggat terlewati' : 'Prioritas kritis', label: overdue ? 'Terlambat' : 'Kritis', icon: AlertTriangle };
-  if (blocked) return { level: 'critical', score: 90, reason: 'Pekerjaan terblokir dan perlu tindak lanjut', label: 'Terblokir', icon: ShieldAlert };
-  if (high || hoursLeft <= 24) return { level: 'high', score: 70 + (high ? 10 : 0) + (hoursLeft <= 24 ? 5 : 0), reason: high ? 'Prioritas tinggi' : 'Tenggat dalam 24 jam', label: 'Prioritas tinggi', icon: Clock3 };
-  return null;
-}
 
 const ROLE_META: Record<string, { label: string; focus: string; outputs: string; links: Array<{ label: string; to: string }> }> = {
   platform_admin: { label: 'Platform Administrator', focus: 'Governance platform, onboarding akun, provisioning Project, dan penunjukan PM.', outputs: 'Akun dan Project tertata; perubahan governance dapat ditelusuri.', links: [{ label: 'Kelola Project', to: '/projects' }, { label: 'Akses & role', to: '/access' }] },
@@ -322,7 +307,7 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
       <div className="dashboard-section-heading"><div><div className="eyebrow">PRIORITAS OTOMATIS</div><h2>Yang perlu ditangani sekarang</h2><p>Diurutkan berdasarkan tenggat, status terblokir, dan prioritas tugas. Bagian ini hilang otomatis jika tidak ada pekerjaan mendesak.</p></div><Link to="/my-work">Buka semua tugas <ArrowRight size={15}/></Link></div>
       <div className="dashboard-urgency-slider" role="list" aria-label="Daftar pekerjaan berdasarkan urgensi">
         {urgentWorkItems.map(({ item, urgency }) => {
-          const UrgencyIcon = urgency.icon;
+          const UrgencyIcon = urgency.icon === 'blocked' ? ShieldAlert : urgency.icon === 'clock' ? Clock3 : AlertTriangle;
           return <article className={`dashboard-urgency-card dashboard-urgency-card--${urgency.level}`} key={String(item.id || item.title)}>
             <div className="dashboard-urgency-card-top"><span className="dashboard-urgency-icon"><UrgencyIcon size={20}/></span><span className={`dashboard-urgency-label dashboard-urgency-label--${urgency.level}`}>{urgency.label}</span></div>
             <strong>{String(item.title || item.name || 'Pekerjaan tanpa judul')}</strong>

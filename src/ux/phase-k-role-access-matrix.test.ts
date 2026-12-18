@@ -245,7 +245,7 @@ describe("UX permission lifecycle must fail closed for stale or revoked Project 
   expect(hasPageAccess("my-work",inactive)).toBe(false);
  });
  it("does not preserve legacy internal-route capability fallback for known partner-only principals",()=>{
-  for(const role of ["buyer","supplier","external_provider","funder"]){
+  for(const role of ["buyer","Supplier","External Provider","Funder"]){
    const partner:WorkspaceAccessUser={
     role,selectedProjectId:"SIM-PROJECT-001",
     projectPermissions:["port.view","documents.view","shipment.view","shipping.view","voyage.view"],

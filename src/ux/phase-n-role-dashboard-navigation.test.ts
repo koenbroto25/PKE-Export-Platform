@@ -97,6 +97,7 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(browserAcceptance).toContain('Shift+Tab must remain trapped inside the open navigation drawer');
   expect(browserAcceptance).toContain('Tab from the last drawer control must wrap to the close control');
   expect(browserAcceptance).toContain('Escape must close the mobile drawer and restore focus to its trigger');
+  expect(browserAcceptance).toContain('closed mobile navigation must not expose keyboard-focusable drawer controls');
  });
  it("labels the Project selector for assistive technology and does not advertise an inert profile dropdown",()=>{
   expect(app).toContain('<select aria-label="Konteks Project"');

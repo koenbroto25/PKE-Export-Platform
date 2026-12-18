@@ -152,6 +152,18 @@ function App() {
     })();
   }, [buyerTrialLaunchRequested, user?.id, navigate, notify]);
 
+  useEffect(() => {
+    const sidebar = document.querySelector<HTMLElement>(".sidebar");
+    if (!sidebar) return;
+    const mobileViewport = window.matchMedia("(max-width: 820px)");
+    const syncDrawerInertState = () => {
+      sidebar.inert = mobileViewport.matches && !mobileOpen;
+    };
+    syncDrawerInertState();
+    mobileViewport.addEventListener("change", syncDrawerInertState);
+    return () => mobileViewport.removeEventListener("change", syncDrawerInertState);
+  }, [mobileOpen]);
+
   const activeNavGroup = navItems.find(item => item.to === location.pathname)?.group;
   useEffect(() => { if (activeNavGroup) setCollapsedNavGroups(current => ({ ...current, [activeNavGroup]: false })); }, [activeNavGroup]);
   useEffect(() => {

@@ -21496,3 +21496,30 @@ Evidence:
 - Dependency Audit Evidence #4209: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50172902511
 
 Interpretation: selected synthetic persona direct-route cases pass; do not equate them with complete live role × route × action coverage or API/RLS authorization proof. Remaining gates include live UAT role changes, write/action-level permission checks, cross-Project/partner API/RLS negative tests, human keyboard/screen-reader review and Field Capture device/offline acceptance. Overall UX remains **PARTIAL / NOT RELEASE-READY**. No Production deployment or database/RLS mutation was performed.
+
+
+---
+
+## Rev4.73 — UX role lifecycle fail-closed and accessible feedback hardening (18 December 2026)
+
+### Scope and finding
+The continued UX-02 audit found a client-side visibility edge case in the legacy permission compatibility rule: an account with stale explicit Project capability values could fall through to the legacy Port/Maritime allowance when assignment metadata existed but the current assignment was expired, revoked or belonged to another Project. Field Capture/My Work visibility also needed to respect permission-loading/error state rather than relying on a previously populated permission array.
+
+### Source changes
+- Port/Maritime legacy capability fallback is preserved only when the principal has no membership metadata and is not a known partner-only legacy principal. Known Buyer, Supplier, External Provider and Funder identities cannot inherit internal Port/Maritime route visibility from generic document/shipment permissions alone.
+- If membership metadata exists only for another Project, the selected Project does not inherit that role. If assignment metadata exists for the selected Project, at least one current operational role assignment is required; inactive, role-disabled, revoked and expired assignments fail closed.
+- Field Capture and My Work visibility requires a selected Project, resolved Project permission loading, no permission error, a non-empty permission payload and a current permitted Project role assignment.
+- Workspace toast notifications announce success/info through polite status semantics and errors through assertive alert semantics.
+- Compatibility is retained for a genuine legacy principal that has explicit Project capability grants but no membership/assignment metadata.
+
+### Regression coverage
+- Phase K now covers expired, revoked, inactive and role-disabled operational assignments; inactive membership; membership only on another Project; known partner-only legacy identities including case/space normalization; selected Project permission loading/error; and retained legacy compatibility.
+- Phase N now checks accessible toast role/live-region semantics.
+- Existing Phase S matrix remains the 40 canonical roles × 31 guarded routes static baseline. These targeted lifecycle cases supplement it; neither the static matrix nor client-side tests prove API/RLS authorization.
+
+### Validation and release disposition
+- Source/unit and exact-head acceptance are tracked on this revision's current main commit. Do not mark Rev4.73 validated until both Unit Tests and Dependency Audit pass on the exact final documentation/source head.
+- No backend authorization, database schema, migration, Neon Auth state, RLS policy, Production deployment or Vercel promotion was changed by this UX-only revision.
+- Remaining P0 gates: live role-change browser coverage across every route/action; cross-Project/cross-Buyer/Supplier and direct object-ID API/RLS negative tests; keyboard-only and screen-reader human review; and mobile Field Capture offline/restart/weak-network/privacy acceptance.
+
+**UX status remains PARTIAL / NOT RELEASE-READY.**

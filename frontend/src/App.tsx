@@ -13,6 +13,7 @@ import AdminControlCenter from './AdminControlCenter';
 import PMProject360 from './PMProject360';
 import { UXEmpty, UXMetric } from './UXFoundation';
 import { hasAnyProjectPermission, hasPageAccess, hasProjectPermission, visiblePageKeys } from './role-permissions';
+import { formatCurrencyIDR as idr, formatDateTime as dateTime, formatNumber as number } from './formatters';
 const RoleDashboardPage = lazy(() => import('./RoleDashboardPage'));
 const P1WorkflowWorkbench = lazy(() => import('./P1WorkflowWorkbench'));
 const MasterDataChangeRequests = lazy(() => import('./MasterDataChangeRequests'));
@@ -58,9 +59,6 @@ const navItems: { to: string; key: PageKey; label: string; icon: typeof LayoutDa
   { to: '/funder', key: 'funder', label: 'Funder', icon: Flag, group: 'PARTNER PORTALS' },
 ];
 
-const idr = (value: unknown) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value || 0));
-const number = (value: unknown, digits = 2) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: digits }).format(Number(value || 0));
-const dateTime = (value: unknown) => value ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(String(value))) : '—';
 const shortId = (value: unknown) => typeof value === 'string' ? `${value.slice(0, 8)}…` : '—';
 
 function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {

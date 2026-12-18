@@ -788,4 +788,15 @@ describe("UX-02 canonical role × guarded route matrix",()=>{
   expect(helper).not.toContain('locator(".role-dashboard")');
  });
 
+ it("waits for Project Admin permissions to resolve before asserting the Access & Role navigation entry",()=>{
+  const start=browserAcceptance.indexOf('const accessLink=participantPage.getByRole("link",{name:"Akses & Role"})');
+  const end=browserAcceptance.indexOf("await accessLink.click();",start)+ "await accessLink.click();".length;
+  const accessCheck=browserAcceptance.slice(start,end);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(accessCheck).toContain('await accessLink.waitFor({state:"visible",timeout:15000})');
+  expect(accessCheck).toContain("permission-filtered navigation item");
+  expect(accessCheck).toContain("selectedProject");
+  expect(accessCheck).toContain("Project Admin Akses & Role link did not appear");
+ });
+
 });

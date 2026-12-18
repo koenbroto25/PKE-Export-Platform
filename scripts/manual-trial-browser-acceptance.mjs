@@ -98,6 +98,7 @@ async function assertRoleDashboardResponsive(page,label){
   if(state.shortcuts.some(box=>box.width<44||box.height<44||box.left < -1||box.right>width+1))fail(label+" has inaccessible or clipped shortcuts at "+width+"px: "+JSON.stringify(state.shortcuts));
  }
  await page.setViewportSize({width:1280,height:900});
+ await page.waitForFunction(()=>document.querySelector(".sidebar")?.inert===false,{timeout:5000});
 }
 
 async function assertMobileDashboard(page,label){
@@ -185,6 +186,7 @@ async function assertMobileDashboard(page,label){
  await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="true");
  await page.setViewportSize({width:1280,height:900});
  await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="false");
+ await page.waitForFunction(()=>document.querySelector(".sidebar")?.inert===false,{timeout:5000});
  const desktopResizeFocus=await page.evaluate(()=>({
   triggerDisplay:getComputedStyle(document.querySelector(".mobile-menu")).display,
   activeNavigation:document.querySelector(".sidebar .nav-active")===document.activeElement,

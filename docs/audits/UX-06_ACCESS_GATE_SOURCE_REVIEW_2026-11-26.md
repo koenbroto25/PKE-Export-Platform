@@ -49,3 +49,40 @@ Source blobs:
 Do not change permission behavior based on this static review alone. The next safe code task is test coverage and source-level API scope mapping, followed by minimal UX improvements with executable regression validation. This file does not claim runtime test results.
 
 No code, Neon, Vercel deployment, main-branch, merge or rebase operations were performed.
+
+
+---
+
+## Current-source follow-up — Project role lifecycle and legacy permission fallback (18 December 2026)
+
+The following source-level corrections supersede the older summary where it implied that role expiry/revocation had already been fully covered by the UI gates:
+
+1. **Partner-only legacy identities:** the permission-only compatibility fallback for Port/Maritime is now denied when the known legacy principal role is Buyer, Supplier, External Provider or Funder, even when a Project has no structured role-assignment array.
+2. **Known membership scope:** when membership records exist, a membership only on another Project cannot be treated as "no membership metadata" for the selected Project.
+3. **Inactive assignment:** if assignment metadata exists on the selected Project, the UI now requires at least one current operational assignment. Inactive, disabled, revoked and expired assignments cannot fall through to the legacy permission-only allowance.
+4. **Field Capture / My Work:** these menu/route gates now require a selected Project and resolved, non-error Project permission state before using role assignments. Previously cached permission arrays cannot keep these entries visible while the current permission lookup is loading or failed.
+5. **Accessible action feedback:** app toasts expose role=status with polite live announcement for success/info and role=alert with assertive live announcement for errors. Decorative status icons are hidden from assistive technology.
+
+### Added regression coverage
+
+Phase K role-access contracts now explicitly exercise:
+- expired operational assignment;
+- revoked assignment;
+- assignment-level inactive state;
+- role-catalogue inactive state;
+- membership only on a different Project;
+- legacy permission-only fallback for principals with no membership metadata;
+- legacy labels with case/space normalization for partner-only identities;
+- Field/My Work while permission state is loading or failed;
+- inactive selected Project membership.
+
+Phase N navigation contracts verify accessible toast announcement semantics. These are deterministic source/unit contracts, not proof that server API/RLS authorization is correct. The API remains the security boundary.
+
+### Remaining P0 work
+
+- Execute the full 40 canonical roles × 31 guarded routes under live/seeded browser identities, including expired, revoked and multi-role states.
+- Exercise consequential actions and API/RLS negative cases for cross-Project, cross-Buyer/Supplier, notification/task deep links and direct object IDs.
+- Verify menu visibility and RouteGuard behavior after a role change during an open browser session, not only at initial login.
+- Complete independent keyboard/screen-reader and field-device/offline acceptance.
+
+The static visibility matrix and this focused role-lifecycle patch remain **PARTIAL** until these dynamic and server-side gates pass.

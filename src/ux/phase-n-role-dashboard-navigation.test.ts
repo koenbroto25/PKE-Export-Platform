@@ -59,6 +59,13 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).toContain('aria-label="Tutup menu" aria-controls="workspace-navigation"');
  });
 
+ it("checks responsive dashboard layout and shortcut hit targets for every seeded role persona",()=>{
+  expect(browserAcceptance).toContain("async function assertRoleDashboardResponsive(page,label)");
+  expect(browserAcceptance).toContain("const widths=[320,360,375,390,414,768,1280]");
+  expect(browserAcceptance).toContain("await assertRoleDashboardResponsive(participantPage,\"Role \"+persona.personaKey)");
+  expect(browserAcceptance).toContain("box.width<44||box.height<44");
+  expect(browserAcceptance).toContain("state.scrollWidth>width+1");
+ });
  it("provides a first-focus skip link to the workspace main landmark",()=>{
   expect(app).toContain('<a className="skip-to-content" href="#main-content">Lewati navigasi dan ke konten</a>');
   expect(app).toContain('<main className="main-area" id="main-content" tabIndex={-1}>');

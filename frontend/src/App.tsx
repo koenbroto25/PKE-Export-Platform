@@ -1931,7 +1931,7 @@ function ShipmentAllocationPage({ projectId, activeUser, onNotice }: { projectId
   return <>
     <PageTitle eyebrow="P06 OPERASI" title="Alokasi Pengiriman" subtitle="Alokasi stok dari reservasi ke shipment dengan pelacakan kuantitas dan idempotensi." actions={canUpdateShipping && canReadInventory ? <ActionButton onClick={() => setOpen(true)}><Plus size={15} /> Alokasi Baru</ActionButton> : undefined} />
     <div className="metric-grid three"><Metric label="Total alokasi" value={number(allocations.data?.shipmentAllocations?.length || 0, 0)} icon={Ship} tone="navy" /><Metric label="Kuantitas dialokasi" value={number((allocations.data?.shipmentAllocations || []).reduce((s, a) => s + Number(a.allocated_quantity || 0), 0), 2)} foot="MT" icon={Boxes} tone="blue" /><Metric label="Status aktif" value={number((allocations.data?.shipmentAllocations || []).filter(a => a.status === 'active').length, 0)} icon={CheckCircle2} tone="green" /></div>
-    {open && canUpdateShipping && canReadInventory && <Card className="form-panel"><PanelHeading title="Alokasi Pengiriman Baru" action={<button className="icon-button" onClick={() => setOpen(false)}><X size={18} /></button>} /><form className="form-grid" onSubmit={save}>
+    {open && canUpdateShipping && canReadInventory && <Card className="form-panel"><PanelHeading title="Alokasi Pengiriman Baru" action={<button type="button" className="icon-button" onClick={() => setOpen(false)} aria-label="Tutup form alokasi pengiriman"><X size={18} /></button>} /><form className="form-grid" onSubmit={save}>
       <FormField label="Proyek"><select value={form.projectId} onChange={e => setForm(v => ({ ...v, projectId: e.target.value }))} required><ProjectOptions /></select></FormField>
       <FormField label="Lot ID"><select value={form.lotId} onChange={e => setForm(v => ({ ...v, lotId: e.target.value }))} required>{(lots.data?.inventoryLots || []).map(l => <option key={l.id} value={l.id}>{shortId(l.id)} ({l.quantity} {l.unit})</option>)}</select></FormField>
       <FormField label="Kuantitas dialokasikan"><input type="number" step="0.01" min="0.01" value={form.allocatedQuantity} onChange={e => setForm(v => ({ ...v, allocatedQuantity: e.target.value }))} required /></FormField>
@@ -2021,7 +2021,7 @@ function CashAdvancesPage({ projectId, onNotice }: { projectId: string; onNotice
     <Card>
       <PanelHeading title="Permohonan Cash Advance"
         description={advances.data?.canViewAll ? "Daftar permohonan Project; Finance dapat memberi keputusan independen." : "Hanya permohonan yang dibuat oleh akun ini yang ditampilkan."}
-        action={<button className="icon-button" onClick={advances.refresh}><RefreshCw size={16} /></button>} />
+        action={<button type="button" className="icon-button" onClick={advances.refresh} aria-label="Muat ulang permohonan cash advance"><RefreshCw size={16} /></button>} />
       {advances.loading ? <Loading /> : advances.error ? <ErrorState message={advances.error} retry={advances.refresh} /> :
         !projectId ? <div className="empty-state"><CircleAlert size={24} /><div className="empty-title">Project belum dipilih</div></div> :
         <DataTable rows={advances.data?.cashAdvances || []} columns={[
@@ -3591,7 +3591,7 @@ function FinanceReadinessPanel({ projectId, canCreateFinance, canUpdateFinance, 
       <PanelHeading
         title="Cost obligations"
         description="Draft kewajiban biaya; keputusan persetujuan dicatat terpisah dengan maker-checker."
-        action={<>{canCreateFinance && <ActionButton onClick={() => setCreateOpen(v => !v)}><Plus size={15} /> Catat kewajiban</ActionButton>}<button className="icon-button" onClick={obligations.refresh}><RefreshCw size={16} /></button></>}
+        action={<>{canCreateFinance && <ActionButton onClick={() => setCreateOpen(v => !v)}><Plus size={15} /> Catat kewajiban</ActionButton>}<button type="button" className="icon-button" onClick={obligations.refresh} aria-label="Muat ulang kewajiban biaya"><RefreshCw size={16} /></button></>}
       />
       <Metric label="Catatan kewajiban" value={number(obligationRows.length, 0)} foot="Project aktif" icon={Wallet} tone="amber" />
       {createOpen && canCreateFinance && <form className="form-grid" onSubmit={saveObligation}>

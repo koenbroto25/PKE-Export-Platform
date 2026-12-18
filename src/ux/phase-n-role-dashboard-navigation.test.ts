@@ -5,6 +5,7 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
  const app=read("frontend/src/App.tsx");
  const styles=read("frontend/src/styles.css");
  const dashboardCss=read("frontend/src/RoleDashboardPage.css");
+ const browserAcceptance=read("scripts/manual-trial-browser-acceptance.mjs");
  const rolePermissions=read("frontend/src/role-permissions.ts");
  it("every role dashboard link resolves to an app route or navigation item",()=>{
   const links=[...roleDashboard.matchAll(/to:\s*['"]([^'"]+)['"]/g)].map(m=>m[1]);
@@ -58,6 +59,14 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).toContain('aria-label="Tutup menu" aria-controls="workspace-navigation"');
  });
 
+ it("checks mobile drawer expansion, semantic navigation and automatic close in the browser",()=>{
+  expect(browserAcceptance).toContain('getByRole("button",{name:"Buka menu"})');
+  expect(browserAcceptance).toContain('getAttribute("aria-expanded")!=="false"');
+  expect(browserAcceptance).toContain('getByRole("navigation",{name:"Navigasi utama"})');
+  expect(browserAcceptance).toContain('getByRole("link",{name:/Ringkasan/})');
+  expect(browserAcceptance).toContain('drawer did not close after selecting a route');
+  expect(browserAcceptance).toContain('menuBounds.width<44||menuBounds.height<44');
+ });
  it("labels the Project selector for assistive technology and does not advertise an inert profile dropdown",()=>{
   expect(app).toContain('<select aria-label="Konteks Project"');
   expect(app).toContain('className="top-user" aria-label={"Pengguna aktif: "');

@@ -91,6 +91,9 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(app).toContain('if (event.key === "Escape")');
   expect(app).toContain('event.key !== "Tab"');
   expect(app).toContain('document.querySelector<HTMLElement>(".mobile-menu")?.focus()');
+  expect(app).toContain('const mobileViewport = window.matchMedia("(max-width: 820px)")');
+  expect(app).toContain('mobileViewport.addEventListener("change", closeDrawerOnDesktopResize)');
+  expect(app).toContain('document.querySelector<HTMLElement>(".sidebar .nav-active")');
   expect(styles).toContain('visibility:hidden;transition:transform .22s ease;width:275px');
   expect(styles).toContain('.sidebar-open{transform:translateX(0);visibility:visible}');
   expect(browserAcceptance).toContain('initialDrawerFocus.label!=="Tutup menu"');
@@ -98,6 +101,7 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(browserAcceptance).toContain('Tab from the last drawer control must wrap to the close control');
   expect(browserAcceptance).toContain('Escape must close the mobile drawer and restore focus to its trigger');
   expect(browserAcceptance).toContain('closed mobile navigation must not expose keyboard-focusable drawer controls');
+  expect(browserAcceptance).toContain('widening the viewport must close the mobile drawer and restore focus to the visible active navigation');
  });
  it("labels the Project selector for assistive technology and does not advertise an inert profile dropdown",()=>{
   expect(app).toContain('<select aria-label="Konteks Project"');

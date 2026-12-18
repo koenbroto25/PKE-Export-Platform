@@ -156,4 +156,12 @@ describe("UX-02 People & Work route visibility matches Platform Admin scope",()=
   expect(styles).toContain(".workspace-nav-button,.mobile-menu{width:44px;height:44px;min-width:44px}");
  });
 
+ it("announces workspace toast feedback with polite status and assertive error semantics",()=>{
+  expect(app).toContain('role={notice.kind === \'error\' ? \'alert\' : \'status\'}');
+  expect(app).toContain('aria-live={notice.kind === \'error\' ? \'assertive\' : \'polite\'}');
+  expect(app).toContain('aria-atomic="true"');
+  expect(app).toContain('<span aria-hidden="true">{notice.kind ===');
+  expect(app).toContain('type="button" onClick={() => setNotice(null)} aria-label="Tutup notifikasi"');
+ });
+
 });

@@ -168,11 +168,22 @@ async function assertMobileDashboard(page,label){
  await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="false");
  const drawerOpen=await page.locator(".sidebar").evaluate(element=>element.classList.contains("sidebar-open"));
  if(drawerOpen)fail(label+" mobile navigation drawer did not close after selecting a route");
- const closedDrawerFocusable=await page.locator(".sidebar").evaluate(element=>[...element.querySelectorAll("a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])")].filter(node=>{
-  const style=getComputedStyle(node);
-  return style.visibility!=="hidden"&&node.getClientRects().length>0;
- }).length);
- if(closedDrawerFocusable>0)fail(label+" closed mobile navigation must not expose keyboard-focusable drawer controls: "+closedDrawerFocusable);
+ const closedDrawerFocusable=await page.locator(".sidebar").evaluate(element=>({
+  sidebarVisibility:getComputedStyle(element).visibility,
+  sidebarClass:element.className,
+  focusable:[...element.querySelectorAll("a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])")].filter(node=>{
+   const style=getComputedStyle(node);
+   return style.visibility!=="hidden"&&node.getClientRects().length>0;
+  }).map(node=>({
+   tag:node.tagName,
+   className:typeof node.className==="string"?node.className:"",
+   label:node.getAttribute("aria-label"),
+   text:(node.textContent||"").trim().slice(0,60),
+   visibility:getComputedStyle(node).visibility,
+   rects:node.getClientRects().length,
+  })),
+ }));
+ if(closedDrawerFocusable.focusable.length>0)fail(label+" closed mobile navigation must not expose keyboard-focusable drawer controls: "+JSON.stringify(closedDrawerFocusable));
  await mobileMenu.click();
  await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="true");
  await page.setViewportSize({width:1280,height:900});

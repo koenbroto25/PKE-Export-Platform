@@ -135,11 +135,34 @@ async function assertMobileDashboard(page,label){
  if(await mobileMenu.getAttribute("aria-expanded")!=="false")fail(label+" mobile menu must start collapsed");
  const menuBounds=await mobileMenu.boundingBox();
  if(!menuBounds||menuBounds.width<44||menuBounds.height<44)fail(label+" mobile menu trigger must be a 44px touch target");
- await mobileMenu.click();
+ await mobileMenu.focus();
+ await page.keyboard.press("Enter");
  await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="true");
  const navigation=page.getByRole("navigation",{name:"Navigasi utama"});
  await navigation.waitFor({state:"visible",timeout:5000});
  const homeLink=navigation.getByRole("link",{name:/Ringkasan/});
+ await homeLink.waitFor({state:"visible",timeout:5000});
+ const initialDrawerFocus=await page.evaluate(()=>({
+  label:document.activeElement?.getAttribute("aria-label"),
+  inside:document.querySelector(".sidebar")?.contains(document.activeElement)===true,
+ }));
+ if(initialDrawerFocus.label!=="Tutup menu"||!initialDrawerFocus.inside)fail(label+" keyboard-opened drawer must move focus to its close control: "+JSON.stringify(initialDrawerFocus));
+ await page.keyboard.press("Shift+Tab");
+ const reverseWrap=await page.evaluate(()=>({
+  inside:document.querySelector(".sidebar")?.contains(document.activeElement)===true,
+  close:document.activeElement?.getAttribute("aria-label")==="Tutup menu",
+ }));
+ if(!reverseWrap.inside||reverseWrap.close)fail(label+" Shift+Tab must remain trapped inside the open navigation drawer");
+ await page.keyboard.press("Tab");
+ const forwardWrap=await page.evaluate(()=>document.activeElement?.getAttribute("aria-label"));
+ if(forwardWrap!=="Tutup menu")fail(label+" Tab from the last drawer control must wrap to the close control: "+String(forwardWrap));
+ await page.keyboard.press("Escape");
+ await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="false");
+ const escapeRestore=await page.evaluate(()=>document.activeElement?.matches(".mobile-menu")===true);
+ if(!escapeRestore)fail(label+" Escape must close the mobile drawer and restore focus to its trigger");
+ await mobileMenu.click();
+ await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="true");
+ await navigation.waitFor({state:"visible",timeout:5000});
  await homeLink.waitFor({state:"visible",timeout:5000});
  await homeLink.click();
  await page.waitForFunction(()=>document.querySelector(".mobile-menu")?.getAttribute("aria-expanded")==="false");

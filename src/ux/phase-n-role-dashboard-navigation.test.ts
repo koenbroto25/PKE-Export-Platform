@@ -88,6 +88,8 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(browserAcceptance).toContain('menuBounds.width<44||menuBounds.height<44');
   expect(app).toContain('const mobileDrawerWasOpen = useRef(false)');
   expect(app).toContain('sidebar.inert = mobileViewport.matches && !mobileOpen');
+  expect(app).toContain('window.addEventListener("resize", syncDrawerInertState, { passive: true })');
+  expect(app).toContain('window.removeEventListener("resize", syncDrawerInertState)');
   expect(app).toContain('document.querySelector<HTMLElement>(".sidebar.sidebar-open")');
   expect(app).toContain('if (event.key === "Escape")');
   expect(app).toContain('event.key !== "Tab"');
@@ -106,6 +108,7 @@ describe("Phase N role-dashboard navigation route coverage",()=>{
   expect(browserAcceptance).toContain('Escape must close the mobile drawer and restore focus to its trigger');
   expect(browserAcceptance).toContain('closed mobile navigation must be hidden and inert, and must reject programmatic focus');
   expect(browserAcceptance).toContain('focusStayedOutside:!element.contains(document.activeElement)');
+  expect(browserAcceptance).toContain('document.querySelector(".sidebar")?.inert===false');
   expect(browserAcceptance).toContain('widening the viewport must close the mobile drawer and restore focus to the visible active navigation');
  });
  it("labels the Project selector for assistive technology and does not advertise an inert profile dropdown",()=>{

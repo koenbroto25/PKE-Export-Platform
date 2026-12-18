@@ -21529,3 +21529,22 @@ The continued UX-02 audit found a client-side visibility edge case in the legacy
 - Remaining P0 gates: live role-change browser coverage across every route/action; cross-Project/cross-Buyer/Supplier and direct object-ID API/RLS negative tests; keyboard-only and screen-reader human review; and mobile Field Capture offline/restart/weak-network/privacy acceptance.
 
 **UX status remains PARTIAL / NOT RELEASE-READY.**
+
+
+---
+
+## Rev4.74 — UX-02 explicit no-Project Access deep-link acceptance (18 December 2026)
+
+### Additional correction
+The prior browser scenario had inherited the seeded DEMO Project from persona setup. A valid no-Project state test must first clear the Project selector and accept the explicit Project-context-switch confirmation. The browser script now clears the selection, asserts that Akses & Role is not visible, tries the direct /access URL and expects RouteGuard denial, then selects the authorized Project and confirms the scoped Access page becomes available again.
+
+### Exact-head validation
+- Source/test/browser acceptance commit: 13f2945c283119fe93b239b3ee324cd8da87bc32.
+- Unit Tests #5959: SUCCESS — 146 test files / 1,290 tests passed. Backend build/typecheck, Docker build, frontend typecheck and production build passed.
+- Loopback Manual Trial browser acceptance: PASS, including 42 role dashboard renders, selected Project Admin direct route denial without Project, denied People & Work route for Project Admin, restore of Project-scoped Access after Project re-selection and the existing synthetic operational/partner journeys.
+- Private storage PUT → HEAD → GET and SHA-256 verification: PASS; test object cleaned.
+- Dependency Audit Evidence #4300: SUCCESS.
+- [Unit Tests #5959](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424459) · [Dependency Audit #4300](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424485) · [Source commit](https://github.com/koenbroto25/PKE-Export-Platform/commit/13f2945c283119fe93b239b3ee324cd8da87bc32).
+
+### Remaining UX gates
+This closes the selected synthetic browser case only. Full dynamic live role × route × action testing, API/RLS cross-Project and cross-partner negative tests, direct task/notification object-ID checks, human keyboard/screen-reader review and Field Capture real-device/offline/privacy acceptance remain open. Overall UX remains PARTIAL / NOT RELEASE-READY. No Production deployment, Neon Auth state change, database migration or backend authorization/RLS policy change was part of this UX-only revision.

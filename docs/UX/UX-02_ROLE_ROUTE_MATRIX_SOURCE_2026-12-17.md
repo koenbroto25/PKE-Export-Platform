@@ -134,3 +134,20 @@ Exact source commit `4fa8fbc2eb91c7222dee8b219fae85cbf4b149bc` passed Unit Tests
 - https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50172902511
 
 These are selected synthetic browser checks, not full live role × route × action UAT and not API/RLS object authorization evidence. Complete the remaining negative tests for wrong Project, cross-Buyer/Supplier, direct object IDs, task/notification deep links and consequential write actions before UX-02 can be promoted beyond PARTIAL.
+
+
+## 8. Role-state hardening follow-up — 18 December 2026
+
+The 40 × 31 static baseline assumes all assignments are active. Focused role-lifecycle contracts now also cover states outside that baseline:
+
+- Expired, revoked, inactive and role-disabled assignment metadata cannot preserve internal Port or Maritime route visibility through the legacy capability fallback.
+- A membership recorded only on a different Project cannot be used to infer operational access for the selected Project.
+- The permission-only legacy compatibility allowance remains available only when there is no membership metadata and the legacy principal is not a known partner-only identity. Buyer, Supplier, External Provider and Funder labels are normalized before the deny check.
+- Field Capture and My Work are hidden while the selected Project permission fetch is loading or failed, even if a previous permission array is still present in the client model.
+- The tests also preserve intentional compatibility for a legacy principal with explicit Project capability grants but no membership/assignment metadata.
+
+Executable regression coverage: src/ux/phase-k-role-access-matrix.test.ts. The changes are UI/route-visibility safeguards; they do not alter backend permission policies and do not establish API/RLS authorization.
+
+### Current disposition
+
+Static canonical route matrix remains COMPLETE for the 40 × 31 baseline. Focused lifecycle state coverage is now added at source/unit level. Dynamic browser role changes, all-route expiry/revocation, action-level permission matrices, API/RLS negative tests and human accessibility/device acceptance remain PARTIAL / OPEN.

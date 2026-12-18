@@ -291,9 +291,11 @@ try{
    renderedRoleDashboards += 1;
    if(persona.personaKey==="project_admin"){
      await assertDirectRouteDenied(participantPage,"/people-work","Project Admin");
+     // Access & Role is intentionally Project-scoped. Select an authorized Project
+     // before asserting its navigation entry; an empty Project context must remain denied.
+     await selectProject(participantPage);
      const accessLink=participantPage.getByRole("link",{name:"Akses & Role"});
      try {
-      // Restoring the SPA document reloads the selected Project permission context.
       // Wait for the permission-filtered navigation item instead of sampling the sidebar
       // while /my-permissions is still loading and temporarily hides project actions.
       await accessLink.waitFor({state:"visible",timeout:15000});

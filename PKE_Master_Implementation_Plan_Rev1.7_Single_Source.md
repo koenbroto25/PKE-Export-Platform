@@ -21624,3 +21624,385 @@ This closes only the automated keyboard focus/reduced-motion checks on the teste
 
 ### Still open
 The automated keyboard/focus and reduced-motion slice is verified, but no WCAG certification or human screen-reader, high-contrast, magnification, end-to-end form validation, all-route keyboard order or complete color-contrast review is claimed. Live role-change UAT, isolated real API/RLS acceptance, and real Field Capture device/offline/privacy acceptance remain open. Overall UX remains **PARTIAL / NOT RELEASE-READY**. No Production deployment, Neon Auth state change, DB migration or backend authorization/RLS policy change was performed.
+
+---
+
+# UX FINAL PRODUCT BLUEPRINT v1.0 — ONE OPERATING MODEL FOR THE WHOLE COMPANY
+**Decision date:** 18 December 2026  
+**Status:** DESIGN BASELINE FOR IMPLEMENTATION — not evidence of implementation or release readiness  
+**Authority:** This section is the controlling UX product direction. It consolidates and supersedes conflicting or fragmented UX proposals in older sections. The Master Implementation Plan remains the single source of truth; do not create a parallel UX plan, status ledger, or execution report.  
+**Product promise:** **PKE — App for Simpler but Effective Work.**
+
+## A. Product decision: design the work, not the screens
+
+PKE is a role-aware operating system for export-project work. Its purpose is to make each employee and authorized external partner understand and complete the next valid piece of work with less navigation, less repeated data entry, fewer hand-off delays and stronger evidence.
+
+The app is successful only when it improves the real work process. A visually attractive dashboard, route, form, KPI, or passing component test is not by itself a successful UX outcome.
+
+Every screen and interaction must answer at least one of these needs:
+1. What is my scope and current Project?
+2. What is my responsibility?
+3. What needs attention now, and what verified fact makes it urgent?
+4. What is the next action I am authorized to perform?
+5. What information/evidence is needed, and what is already known?
+6. Who owns the next hand-off, by when, and how do I know it was accepted?
+7. What is the authoritative result and where is its history/evidence?
+
+If an element does not help a user make a decision, complete work, understand a result, or satisfy a control requirement, remove it from the primary screen or place it in contextual detail.
+
+### A1. Non-negotiable product principles
+- **Simple first, effective always:** fewer steps and clearer decisions, without removing required controls.
+- **Role- and assignment-aware:** users see only work, data and actions allowed by verified identity, active role, Project membership, assignment and backend policy.
+- **One source of truth:** dashboard cards link to existing authoritative domain records. No shadow task, duplicate status, parallel approval or second completion state.
+- **Urgency earns attention:** only evidence-backed urgent items appear on the landing attention rail. No artificial alerts, filler panels, empty boxes or generic “all good” messages.
+- **Visual by default:** icons, short labels, visual status, compact charts and sliding cards first; prose is reserved for explanation, evidence, data entry, validation and decision detail.
+- **Progressive disclosure:** summary → card → detail → authoritative transaction/evidence. Do not expose every field at once.
+- **Prefill, don't re-ask:** reuse authorized data already in the system. Ask only for missing, changed or legally/control-required confirmation.
+- **One clear next action:** each work card/detail context has one primary permitted action; secondary actions are subordinate.
+- **Trustworthy state:** unknown, unavailable, stale, partial, denied, simulated, offline and verified are distinct. Never turn missing data into zero, success or a red alert.
+- **Controls remain controls:** authorization, RLS, maker-checker, approvals, evidence, audit, financial semantics and irreversible-action confirmation are not UX clutter and must not be bypassed.
+
+## B. Canonical information architecture
+
+### B1. Global app shell
+Every authenticated workspace uses the same shell:
+- Persistent compact top bar: PKE mark, current Project/scope selector, active role/scope indicator, notification indicator only when actionable, profile/session.
+- A visible Home icon returns to the user's work home.
+- A visible Back icon returns to the prior in-app context, with a safe fallback to Home; browser history remains supported.
+- Project context is explicit: platform-wide vs selected Project. Project switch invalidates prior Project-scoped queries and pending stale detail; never briefly show the old Project's data under the new Project.
+- No user should need to know API names, table names, internal workflow codes or module architecture to navigate.
+- On desktop, navigation may use a compact icon rail with labels/tooltips. On mobile, use a compact bottom navigation or accessible menu with the same destinations. Do not create two inconsistent information architectures.
+
+### B2. Main icon launcher
+The Home screen presents a restrained icon-first launcher. The exact entries are generated from actual permissions and active role, not a hard-coded universal menu. Canonical destination families are:
+1. **My Work** — assignments, approvals, reviews and hand-offs for the signed-in person.
+2. **Projects** — permitted Project list, Project context and Project 360.
+3. **People & Team** — people, assignments, ownership and team view; only where authorized.
+4. **Operations** — production, quality, field, warehouse, transport, port/loading and shipment workflows, split by role.
+5. **Contracts & Supply** — procurement, supplier commitments, contract and PKS/site work.
+6. **Documents & Compliance** — document completeness, versions, evidence, regulatory checks and expiry.
+7. **Finance** — authorized finance/accounting/cash/settlement workflows; preserve P07 Finance v1.2 semantics and maker-checker.
+8. **Reports** — visual operational, project, quality, logistics and financial reports within the user's data scope.
+9. **Administration** — access, role governance, project setup and platform health, only for authorized Admin roles.
+10. **Guides & Training** — contextual help and required training, not a generic promotional panel.
+
+Do not show an icon when its destination has no authorized route/action for the current role. Do not show disabled icons as decoration. Use consistent recognizable icons and short Indonesian labels, with text labels always available to assist recognition and accessibility. A destination can contain multiple pages; do not create a new route solely to make the launcher look full.
+
+### B3. Landing-page order
+The default landing page order is fixed:
+1. **Context strip:** active Project, role, and scope.
+2. **Urgent Work rail:** rendered only when verified actionable urgency exists.
+3. **Primary work shortcuts:** My Work and the 3–6 most relevant authorized work destinations.
+4. **Visual progress/report snapshot:** only if it supports a current decision for this role and has authoritative source/freshness.
+5. **Detail Dashboard disclosure:** optional, collapsed by default, containing non-immediate metrics, history and analysis.
+6. No empty-state panels, placeholder charts, zero KPI cards or generic activity feed to fill space.
+
+## C. Urgent Work rail — canonical interaction and ranking
+
+### C1. Visual interaction
+- The rail is a horizontal row of compact text-in-box cards. Each card has a category icon, short title, severity, one-sentence reason, owner/role, deadline or age, and a clear action/link.
+- Cards can be swiped horizontally on mobile, trackpad-scrolled on desktop, and traversed using keyboard. Use snap points, visible focus, and an accessible list/region label.
+- A card opens the authoritative record or exact permitted action. Do not make the card itself a second workflow form.
+- Keep only the rail horizontally scrollable; the page itself must never overflow horizontally.
+- Show a factual count only when the source is complete and authorized. Do not display a count when source coverage is partial or failed.
+- No urgent items = do not render the entire rail, heading, empty container, counter, or “no urgent tasks” message. Normal tasks remain accessible in My Work.
+- Loading, partial, stale and failed source states must be represented truthfully. A failed queue is not an empty queue.
+
+### C2. Urgency classes and initial ranking
+Use explicit severity classes with stable ordering:
+- **P0 — Critical:** overdue work that remains actionable; explicit critical/emergency severity; a verified safety/quality/compliance/financial control hold requiring action; a confirmed dependency that blocks a committed critical milestone.
+- **P1 — Blocked / decision required:** work is blocked by a named dependency, returned/rejected for correction, waiting for a decision/approval beyond its configured SLA, or a verified discrepancy prevents the next hand-off.
+- **P2 — Due soon / high priority:** high/important priority; deadline inside the configured warning window (initial default 24 hours); hand-off awaiting acknowledgement inside SLA warning window.
+- **Normal:** valid work without a verified urgency signal. Keep in My Work, never elevate merely to fill the Home screen.
+
+The current Rev4.78 classifier implements only a small safe subset using task fields already present (overdue, explicit critical priority, blocked status, high/important priority and due within 24 hours). It does **not** yet implement cross-module risk, SLA, critical-path or dependency ranking. Do not pretend it does. Expand only after the authoritative source field, freshness, severity policy, owner, route and permission are mapped and tested.
+
+### C3. Deterministic scoring contract
+- P0 always ranks above P1, P1 above P2, and Normal is excluded from the rail.
+- Within a class, order by impact/severity, then age/overdue duration, then due date, then stable source order. The exact score and tie-break must be documented and tested.
+- Never infer urgency from missing/invalid dates, missing owner, stale cache alone, vague free text, or a client-side guess.
+- Suppress closed/completed/cancelled/finally rejected/approved items unless a new actionable follow-up record exists.
+- Deduplicate the same underlying exception surfaced by multiple modules using a stable source identity/correlation key. Preserve multiple legitimate actions when they are genuinely different.
+- If a user lacks permission to perform the next action, do not present it as their actionable item. It may appear as read-only context only if their role is allowed to see it.
+
+### C4. Mandatory card content
+Each card must answer:
+- What happened? (short factual title)
+- Why is it urgent? (specific rule and source fact)
+- What is the impact? (only when supported)
+- Who owns the next step?
+- When is it due / how long has it been waiting?
+- What can I do now? (one permitted action)
+- Where is the evidence/source record?
+If any critical field is unavailable, show “belum ditetapkan/tidak tersedia” only where useful and route to the record to resolve it. Do not invent an owner or deadline.
+
+## D. Unified Work Center — the bridge from dashboard to real work
+
+### D1. One actionable inbox, not a new task database
+Create a unified view over existing authoritative work sources: assigned tasks, approval/review queues, hand-off acknowledgements, blockers, discrepancies, missing evidence and due-date exceptions. The Work Center is an aggregation/read model, not a new transaction authority. Reuse current task/approval/domain APIs and identifiers. If an authoritative source or endpoint does not exist, document the gap and do not fabricate synthetic production data or shadow records.
+
+### D2. Work item lifecycle
+Use existing domain state transitions; present a consistent interaction model:
+1. New/assigned → visible to the accountable user.
+2. Accepted/acknowledged where required → ownership is explicit.
+3. In progress → current owner can perform authorized action and attach evidence.
+4. Submitted → server confirms durable receipt and returns a reference.
+5. Review/verification → independent checker where required.
+6. Approved/rejected/returned/blocked → authoritative result and reason.
+7. Handed off → next owner and acknowledgement state are visible.
+8. Closed → hidden from active attention; available in history/audit.
+Do not add or rename backend states to fit a UI diagram. Map source-domain states to display labels; unsupported transitions are not clickable.
+
+### D3. Work item detail
+The detail view uses a consistent compact structure:
+- Header: task/record title, Project, current status, owner and due date.
+- Why this is assigned: source rule, assignment and expected result.
+- Required inputs/evidence: checklist of only required items, with existing values prefilled and provenance visible.
+- Main action: one primary permitted action; secondary actions are contextual.
+- Validation: inline, field-specific, actionable and connected to server errors.
+- Result: accepted/failed/pending receipt state, reference ID and next owner.
+- History: event timeline and audit links; never replace authoritative audit trail with a UI-only history.
+No form should ask for Project, supplier, lot, quantity, document or person again if the active record already supplies the verified value, except when explicit reconfirmation is required.
+
+### D4. Hand-off contract
+Every hand-off that requires action must have:
+- source record and Project;
+- sending owner and receiving owner/role;
+- reason and required next outcome;
+- due/SLA where defined;
+- evidence/reference;
+- acknowledgement or explicit declined/returned result;
+- traceable event.
+No silent reassignment, invisible ownership, or unacknowledged completion.
+
+## E. Role experience model — canonical role catalogue, one grammar, distinct jobs
+
+Do not design 40 unrelated applications and do not force all roles into one generic dashboard. Build one reusable interaction grammar with role-specific workspaces and domain cards. The canonical role catalogue and route/permission source in the repository are authoritative; every active role code in that catalogue must be included in the role-by-role acceptance matrix. New roles inherit no permissions by default.
+
+### E1. Platform Admin
+Purpose: platform governance and operational assurance.
+Home priorities: identity/access anomalies, Project provisioning, Project Admin/PM assignment, platform/API/storage/queue health, security events, integration failures, unresolved governance exceptions.
+Primary actions: provision/activate/deactivate identity, review access, appoint/revoke PM, inspect platform health, assign governance follow-up. Sensitive actions require confirmation/reason and audit.
+Must not become an unrestricted Project transaction operator by virtue of platform role.
+
+### E2. Project Admin
+Purpose: administer one or more assigned Projects.
+Home priorities: Project setup gaps, missing/invalid membership, PM appointment, access review, overdue governance tasks, Project master-data exceptions.
+Primary actions: manage Project membership/roles within grant, configure Project, review readiness and route unresolved issues.
+Must remain distinct from Platform Admin; no platform-wide people/security capability unless explicitly authorized.
+
+### E3. Project Manager
+Purpose: coordinate end-to-end Project delivery, not manually reproduce every functional role.
+Project 360 header: identity, buyer/contract, product/spec, target quantity/unit, destination, shipment window, assigned PM/team, lifecycle, data freshness and overall status where sourced.
+Lifecycle view: Contract → Supply/Procurement → Production → QA → Warehouse → Allocation → Transport → Port/Terminal → Loading → Survey/Tally → Export Documents → Shipment → Finance/Settlement.
+For each integrated stage show source-backed status, plan vs actual dates, accountable owner, dependency, evidence, quantity/variance, blocker, next permitted action and hand-off acknowledgement. Missing integrations must say unavailable/not integrated, never appear complete.
+PM priority: critical-path blockers, overdue milestones, unassigned work, pending hand-offs, quality/quantity discrepancies, document readiness/expiry and approval waiting states within PM permission.
+PM can coordinate/assign/escalate only within actual policy; must not override domain approval, QC release, finance checker or legal clearance.
+
+### E4. Functional role workspaces
+The same pattern applies for every active role, grouped by job family:
+- **Procurement / Contract / PKS / Supplier / Buyer:** demand, contract/supply commitment, assigned submissions, amendments, supplier delivery, returned/missing evidence and buyer acknowledgement. External users see only explicitly granted Project/contract/shipment data.
+- **Production / Packing / QC / QA / Laboratory / HSE:** production batches, packing instructions, sample/custody, inspection, test results, quality holds/releases, HSE checks and evidence. Safety/quality holds are not bypassed by PM/Admin convenience.
+- **Warehouse / Inventory / Field / Checker:** receiving, lot/bin/custody, availability/hold/reservation, pick/dispatch, count variance, field assignments, capture evidence and independent verification.
+- **Transport Manager / Dispatcher / Transporter / Driver:** assigned trips, vehicle/driver, dispatch readiness, checkpoints, delays/deviations, delivery evidence and offline capture. Driver view is assignment-only and mobile-first.
+- **Master of Loading / Loading Supervisor / Operator / Terminal Representative / Shipping Agent / Marine Surveyor / Ship Master:** terminal/berth readiness, shift, loading/tally, survey, downtime, quantity variance, vessel/voyage/port call and source freshness. External/open AIS or route context is not transaction proof.
+- **Finance / Accounting / Accounting Checker / Cashier / Funder:** preserve distinct commitment, obligation, invoice, payment instruction, approved, posted, paid, FX and settlement meanings. Maintain P07 Finance v1.2, maker-checker and exact authority; funder sees only approved projections/grants.
+- **Document Officer / Regulatory Compliance / External Provider / Internal Auditor / Viewer:** document completeness/version/expiry, source/legal reference, evidence chain, audit trail, read-only projection and scoped submissions. No broad access by convenience.
+- **People/Training and other canonical role codes:** show only their assigned responsibility, review queue and permitted actions. Do not infer permission from a role title.
+
+For each role, acceptance must test one real job journey: arrive → identify scope → see assigned/urgent work → open source record → perform permitted action → attach/confirm required evidence → receive server result → see next owner/status. Dashboard rendering alone is not role acceptance.
+
+## F. Admin Control Center and PM Project 360
+
+### F1. Admin Control Center
+Use a compact visual control tower with only actionable exception cards:
+1. identity/access/governance exceptions;
+2. Project provisioning and PM appointment;
+3. overdue/unassigned governance work;
+4. integration/platform health only from verified health sources;
+5. Project portfolio distribution only when it supports a decision;
+6. sensitive governance history on demand.
+Each exception has severity, Project/scope, source, age, owner, due/SLA, evidence/freshness, impact and permitted next action. Admin health must not show “connected/healthy” without a timestamped authoritative health check. Keep detailed Access and People administration in dedicated pages.
+
+### F2. PM Project 360
+The first viewport shows only:
+- Project identity and lifecycle;
+- target vs verified actual quantity with unit/source;
+- critical progress/milestone signal;
+- unresolved blocker count only when source-complete;
+- next critical hand-offs and their owners.
+The lifecycle/dependency board is the primary visual. Evidence snapshot and PM next-action checklist are secondary, contextual and concise. Full history, raw fields and detailed reports stay behind drill-down. No duplicated task list or shadow Project status.
+
+## G. Reports — full visual, decision-oriented
+
+Reports are not long text pages. Default to visual summaries:
+- progress bars/phase timeline;
+- status distribution and trend;
+- quantity reconciliation (target, produced, QC-released, received, loaded, shipped) only where each number has an authoritative source and compatible unit/basis;
+- exception distribution by severity/age/owner;
+- document readiness/completeness;
+- logistics timeline and variance;
+- finance summary only with approved P07 definitions and appropriate access.
+Every chart must state Project/scope, reporting period, unit, source/freshness and whether values are verified, estimated or simulated. Selecting a visual element drills into the underlying records. Do not display unsupported chart series, fake zeros or decorative charts. Text explanation appears only for key insight, caveat and recommended next decision, not as a wall of prose.
+
+## H. Forms and data-entry reduction
+
+1. Open the authoritative record first; prefill all known authorized values.
+2. Divide long forms into short contextual sections or progressive steps; show progress only when genuinely multi-step.
+3. Hide irrelevant fields until a preceding answer makes them applicable.
+4. Use sensible defaults only when deterministic and safe; never preselect a legal/financial approval or irreversible choice.
+5. Validate inline and on server; preserve user input after recoverable errors.
+6. Clearly distinguish Save Draft, Submit for Review, Approve, Reject/Return, Post/Pay/Release; never merge them into one ambiguous button.
+7. Confirm irreversible/sensitive actions and explain their effect.
+8. Prevent duplicate submissions with server idempotency where available. Client button disabling alone is insufficient.
+9. Show server receipt/reference and next owner. “Saved” is not “submitted”; “uploaded” is not “verified”; “approved” is not “paid”.
+10. Measure repeated entry and remove it where safe.
+
+## I. Mobile and Field Work
+
+Field/driver/warehouse/inspection users need a mobile-first assignment surface:
+- assignment and Project identity bound to authenticated server context;
+- large, readable actions and 44px minimum touch targets;
+- short checklists, camera/evidence capture, timestamp and optional location with permission/accuracy disclosure;
+- clear online/offline/local-draft/server-received/sync-failed/conflict states;
+- safe retry and idempotency, server receipt and conflict resolution;
+- account/Project isolation, logout cleanup and approved local retention/encryption policy;
+- no claim that local draft is official evidence until server acceptance.
+Real-device, weak-network, app restart, permission-denied, account-switch and duplicate retry tests are mandatory. Existing Field Capture checkpoints show that some capabilities are partial; do not mark field UX complete based on a local draft UI.
+
+## J. Accessibility, responsive design and usability
+
+- WCAG 2.2 AA is the target baseline; document any exception and remediation.
+- Keyboard-only traversal, visible focus, semantic landmarks/headings, accessible names, form labels/errors, async announcements, contrast not relying on color alone, 200% zoom/reflow and reduced motion.
+- Desktop, tablet and mobile layouts; test 320, 360, 375, 390, 414, 768, 1024 and 1440 px.
+- Minimum 44×44 CSS px for primary touch controls.
+- Card rails keyboard and screen-reader operable; no trap, hover-only content or unlabeled icon action.
+- No page-level horizontal overflow; data tables need a deliberate responsive alternative.
+- Human screen-reader and magnification/contrast review is required in addition to automated checks.
+
+## K. Trust, security and business invariants
+
+These rules override visual convenience:
+- Frontend visibility is not authorization. Backend API and Neon RLS remain authoritative.
+- Preserve Project/tenant boundaries and partner data grants.
+- Do not change role catalogue, permission codes, grants, RLS, API auth or session lifecycle merely to make a screen work.
+- Preserve maker-checker and separation of duties.
+- Preserve audit trail, evidence provenance, source timestamps and document versioning.
+- Preserve P07 Finance v1.2 semantics; no finance-engine redesign.
+- No automatic approval, payment, posting, legal/customs clearance, QC release or irreversible state transition by AI or UI heuristic.
+- External/public data (including open map/route/AIS context) is context only unless the domain has a verified licensed/authoritative source contract.
+- Do not use Production DB data as fixtures; use synthetic isolated test fixtures.
+- No Neon Production migration, seed, write, auth lifecycle change, Vercel deployment, or production transaction as part of this UX execution without explicit owner approval.
+- No main merge without explicit owner approval. CI success does not grant merge or deploy authority.
+
+## L. Technical implementation contract
+
+1. Start from current main and read this complete Master Plan, the canonical role catalogue, route matrix, existing UX specs/checkpoints, relevant API contracts and actual source. Treat older UX documents as historical inputs subordinate to this final blueprint.
+2. Audit before editing: map each requirement to existing route/component/API/data source/permission/test. Identify duplication, dead ends, placeholder UI and missing authoritative endpoints.
+3. Reuse the current React/Vite architecture and established components. No wholesale rewrite or new UI framework.
+4. Keep the single Master Implementation Plan as the only active design/status/execution record. Update the relevant section/ledger with facts and evidence; do not create another Markdown status plan or duplicate roadmap.
+5. Build a source-to-screen traceability table in test code or the Master Plan, not a second standalone document.
+6. Use small, coherent commits on a dedicated feature branch. Do not parallel-edit the same files without a clear ownership boundary. Keep main untouched.
+7. For missing APIs/source fields, first prove absence and document exact endpoint/data-contract gap. Implement frontend behavior only against verified contracts. Backend/API/DB/RLS changes require separate explicit scope/approval.
+8. Every action must use the existing authoritative domain workflow. Do not create mock success, client-only status, local fake counts or duplicate task storage.
+9. Add tests for classification, deduplication, source failures, permission scope, Project switching, route/action access, empty states, forms, idempotency/retry and hand-off as applicable.
+10. Update existing browser acceptance to exercise real user journeys with synthetic fixtures. Build/typecheck and run exact-head CI; inspect job logs, not only workflow title.
+11. When tests fail, find root cause, fix, rerun exact affected suite and full required gates. Never lower assertions, skip tests, change snapshots to hide a regression, or label an unrun test PASS.
+12. After each coherent phase, provide a concise evidence report in the Master Plan: commit SHA, files, tests and exact workflow URLs, open gaps and next step.
+13. Do not merge, deploy or mutate Production as part of the implementation without owner approval.
+
+## M. Phased delivery — fixed order and exit gates
+
+**Phase 0 — Product/source audit (no broad code changes):** reconcile this blueprint with current source, role catalogue (all active canonical roles), route/action matrix, APIs, design primitives and existing test coverage. Produce a requirement map and conflict list inside the Master Plan. Exit: no unresolved product ambiguity for Phase 1; no guessed endpoint or permission.
+
+**Phase 1 — Foundation and shell:** consistent Home/Back, Project/scope context, icon launcher, responsive shell, shared status/freshness/error/empty/permission states, accessible card and detail primitives. Exit: route/context regression, responsive and keyboard tests pass.
+
+**Phase 2 — Work Center and urgency:** authoritative source adapters, dedupe, priority contract, role/Project scoping, urgent rail suppression, My Work drilldown, ownership and hand-off. Exit: P0/P1/P2 tests, no false zero, no duplicate tasks, exact permitted actions.
+
+**Phase 3 — Admin Control Center:** governance and platform health exception journeys, PM appointment/access workflows and negative permission tests. Exit: Platform Admin vs Project Admin separation proven.
+
+**Phase 4 — PM Project 360:** source-backed lifecycle, dependencies, quantity/evidence snapshot, blocker/owner/next action, workstream drilldowns. Exit: every displayed milestone and quantity traceable; missing integrations explicit.
+
+**Phase 5 — Role workspaces:** implement and validate all active role codes by functional domain, then one end-to-end journey per role. Admin/PM cannot be used as proxies for other roles. Exit: role × Project × route × action matrix and representative browser journey coverage.
+
+**Phase 6 — Forms, field/mobile, reports:** prefill/data-entry reduction, offline/device workflows, visual reports and drilldown. Exit: real-device acceptance, report provenance and no repeated data entry for fields already available.
+
+**Phase 7 — Human usability and final assurance:** time-on-task baseline vs new flow, task success, navigation count, repeated-entry count, error/retry rate, hand-off latency, accessibility walkthrough, API/RLS negative tests and full regression. Exit: no open P0/P1 UX/security/workflow issue; all P0 gates pass; residual P2 gaps documented and accepted.
+
+Phases may be developed in parallel only when they have independent file/API ownership and explicit integration contracts. Phase order and exit criteria cannot be skipped for speed.
+
+## N. Measurable success criteria
+
+Capture baseline before redesign and compare on the same synthetic/approved UAT scenarios:
+- task completion rate: no regression; target ≥95% for validated routine journeys;
+- median steps/navigation actions: reduce by ≥30% for selected high-frequency journeys where controls permit;
+- repeated data entry: eliminate avoidable duplicate entry; target 0 repeated fields in the agreed golden journeys;
+- correct next-owner assignment and hand-off visibility: 100% for tested workflows;
+- urgent rail precision: every displayed card has a verified urgency reason and permitted action; no false urgency in acceptance fixtures;
+- false zero/false success: 0 in failure/partial/unknown-state tests;
+- role/scope negative tests: 100% deny unauthorized routes/actions and cross-Project object access in the tested matrix;
+- no duplicate authoritative submissions in idempotency/retry scenarios;
+- responsive, keyboard and accessibility gates pass; no S1/S2 UX/security/workflow regressions.
+Targets are acceptance thresholds, not claims about current performance. If a baseline cannot be measured, instrument or define the test scenario before claiming improvement.
+
+## O. Definition of Done — no partial completion disguised as final
+
+A UX phase is DONE only when all apply:
+1. Requirement mapped to actual source and canonical role/permission.
+2. Functional action completes the real authoritative workflow, not just navigation/render.
+3. Correct user sees it; unauthorized user cannot access route, object or action.
+4. Empty/loading/partial/stale/offline/denied/error states are truthful.
+5. Existing data is reused; no unnecessary repeated entry.
+6. Evidence, audit and maker-checker semantics remain intact.
+7. Responsive, keyboard, screen-reader and touch behavior are tested to the phase scope.
+8. Automated tests, typecheck, build and exact-head browser/CI evidence pass.
+9. No unexplained regression, skipped test or unresolved P0/P1 issue.
+10. Master Plan ledger is updated with exact commit and reproducible evidence.
+
+Overall UX is **UX-READY** only after all phase exit gates and human/API/RLS/device acceptance relevant to the shipped scope pass. CI PASS alone is not UX-READY. UX-READY is not Production deployment authorization.
+
+## P. Third-party LLM execution contract — controlling implementation prompt
+
+You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The owner has appointed ChatGPT as Chief UX/Product Architect and independent validator. Your job is execution against this exact **UX FINAL PRODUCT BLUEPRINT v1.0** in the repository's single authoritative Master Implementation Plan. You do not redefine the product.
+
+**Before coding**
+- Read the entire PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md, especially this blueprint, the current living execution ledger, safety invariants, P07 Finance v1.2, canonical role catalogue and current source/API contracts.
+- Inspect current main, current branch/PRs, actual route and permission source, role catalogue, dashboard/work center, Admin Control Center, PM Project 360, field capture and browser tests.
+- Treat older UX specs as historical context. If any conflict exists, latest direct owner instruction and this final blueprint govern; record the conflict in the Master Plan and ask for clarification only when an actual owner decision is unavoidable.
+- First produce a concise source-grounded requirement-to-code map in the Master Plan. Do not start a broad rewrite before this audit.
+
+**Implementation**
+- Work on a dedicated feature branch from current main. Keep changes small and coherent; implement phases in the fixed order and obey exit gates.
+- Build one consistent, icon-first, role-aware work experience. The landing page is a personal work cockpit; urgent cards are conditional, evidence-backed, ordered and actionable. No urgency means no urgency panel.
+- Integrate existing authoritative sources; no shadow task store, fake data, fake success, invented endpoint, guessed permissions or client-only authoritative status.
+- Optimize actual work: prefill known data, remove duplicate entry, show one next action, assign explicit owner and make hand-offs traceable.
+- Preserve all permissions, Project isolation, RLS/API authority, maker-checker, audit/evidence, P07 Finance semantics and all Production safety constraints.
+- Update only the existing Master Implementation Plan for design/status/decision/execution records. Do not create parallel Markdown plans or reports.
+- Add/extend automated tests and browser acceptance for every implemented requirement. Test negative permission cases and source failure states.
+- No schema/migration/seed/Production data, Neon Auth lifecycle changes, Vercel deployment or Production transaction. No main merge. Obtain explicit owner approval for any such scope.
+
+**Validation and reporting**
+- Run frontend/backend typecheck and builds, required unit/security suites, dependency audit, browser journeys and exact-head GitHub Actions. Inspect job/step results and test counts.
+- Test all active canonical role codes; do not claim “all roles” from a dashboard-render count alone. Exercise at least one complete real workflow journey per role or explicitly list the untested role.
+- Verify desktop/mobile sizes, keyboard, screen reader, zoom, contrast, reduced motion, field/offline and idempotent retry for the applicable phase.
+- For every claimed PASS, give commit SHA, exact test/workflow URL, job/step result and scope. Mark unrun/unavailable as NOT RUN, never PASS.
+- Fix failures before moving the phase to DONE. Do not weaken tests or hide failures.
+- Update the Master Plan ledger at the end of every implementation session. Report blockers with exact source/API/permission/test evidence and a safe next action.
+- Keep PR open for independent review. Do not merge/deploy. ChatGPT will independently validate the diff, test evidence, role coverage, permission behavior and adherence to this blueprint before the owner decides final approval.
+
+**Required final hand-off**
+1. Exact branch and head SHA.
+2. Requirement-to-file/API/test map.
+3. Completed phases and acceptance evidence.
+4. Role-by-role tested journey matrix, with explicit gaps.
+5. CI/build/security/browser/accessibility/device evidence and links.
+6. Remaining blockers and risk.
+7. Confirmation that no Production DB, auth, deployment, merge or unauthorized transaction was changed.
+
+**Absolute stop conditions:** any conflict with owner-approved business semantics; need for Production mutation; unknown authorization/RLS behavior; invented data/API; bypass of approval/evidence/audit; financial semantics change; security regression; failed critical acceptance. Stop only the unsafe part, complete independent safe work, and document the precise blocker in the Master Plan.
+
+## Current UX work disposition after this decision
+- PR #30 (Rev4.78 urgency rail) is retained as **DRAFT / NOT MERGEABLE AS A FINAL PRODUCT DELIVERY**. It is a narrow implementation slice, not the final UX design. It must be re-evaluated against this blueprint and may be amended, split or superseded after source audit.
+- This blueprint does not claim Rev4.78 code is production-ready or CI-verified.
+- The final UX target is the whole-company operating model above, not merely the current urgency slider.
+- Main remains unchanged by this design hand-off. No Production database, auth, deployment or transaction has been touched.

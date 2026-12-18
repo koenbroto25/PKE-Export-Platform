@@ -278,3 +278,22 @@ Exact source/test/browser commit 13f2945c283119fe93b239b3ee324cd8da87bc32 passed
 Evidence: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424459 and https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424485.
 
 This is synthetic browser acceptance. Full live role × route × action, server/API/RLS object-scope negatives, human accessibility and real mobile/offline acceptance remain open. Overall UX remains PARTIAL / NOT RELEASE-READY.
+
+
+## API/RLS negative acceptance follow-up — 18 December 2026
+
+### New isolated real-API test scenario
+`src/integration/acceptance-api-smoke.test.ts` now includes one focused scenario covering cross-Project work-item reads/events/mutations, an unassigned viewer's task visibility, and notification recipient isolation. It seeds synthetic data using the acceptance owner DB connection, accesses endpoints through the production API handler using signed test JWTs, and expects empty/404 outcomes for mismatched Project/object scope. This is not a Unit Test or browser-only assertion: it is part of the separate isolated database acceptance suite.
+
+The paired `src/project-work-items.contract.test.ts` contract keeps this test linked to the regular unit suite and asserts that the runner is pinned to `pke_acceptance`, the approved host and owner/runtime roles, and is not allowed under Vercel.
+
+### Exact-head regular CI
+- Commit `10b9c4e40e34266d8aad9b7c585b455a5c849dc9`.
+- Unit Tests #5967: SUCCESS — 146 files / 1,292 tests.
+- Dependency Audit Evidence #4308: SUCCESS.
+- Backend/frontend typecheck and build, Docker build, loopback Manual Trial browser acceptance, and private storage SHA-256 round-trip: PASS.
+- Unit run: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50269021611
+- Audit run: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50269021618
+
+### Explicit remaining gate
+The new database-backed cross-Project/recipient-isolation test is **implemented, not yet executed**. It requires the separate manual `PKE Isolated Database Acceptance` workflow (`confirm_acceptance_database=true`). That workflow verifies its target as `pke_acceptance` before using owner/runtime roles and does not run against Production. No dispatch capability was available in this session, so there is no live API/RLS PASS claim. Overall UX remains **PARTIAL / NOT RELEASE-READY**.

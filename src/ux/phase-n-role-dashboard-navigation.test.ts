@@ -127,6 +127,7 @@ describe("UX-02 People & Work route visibility matches Platform Admin scope",()=
  const app=read("frontend/src/App.tsx");
  const styles=read("frontend/src/styles.css");
  const rolePermissions=read("frontend/src/role-permissions.ts");
+ const browserAcceptance=read("scripts/manual-trial-browser-acceptance.mjs");
  it("uses a dedicated platform-only page key for People & Work",()=>{
   expect(app).toContain("{ to: '/people-work', key: 'people-work', label: 'People & Work'");
   expect(app).toContain('<Route path="/people-work" element={<RoleGuard allowedKeys={[\'people-work\']}');

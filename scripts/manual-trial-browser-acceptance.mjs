@@ -146,6 +146,8 @@ async function assertMobileDashboard(page,label){
  if(!skipState.focused||!skipState.visible||skipState.left<0||skipState.top<0||skipState.width<100||skipState.height<30)fail(label+" skip link is not the first visible keyboard target: "+JSON.stringify(skipState));
  await page.keyboard.press("Enter");
  await page.waitForFunction(()=>document.activeElement?.id==="main-content");
+ const mainFocusVisible=await page.evaluate(()=>document.activeElement?.matches(":focus-visible")===true);
+ if(!mainFocusVisible)fail(label+" skipped main landmark does not retain visible keyboard focus");
 }
 let browser;
 try{

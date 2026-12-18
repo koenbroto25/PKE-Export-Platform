@@ -680,6 +680,19 @@ describe("UX-02 canonical role × guarded route matrix",()=>{
   expect(actual).toEqual(EXPECTED_ROUTES);
  });
 
+ it("keeps the route inventory in exact parity with every guarded App route and its permission key",()=>{
+  const app=read("frontend/src/App.tsx");
+  const guarded=[...app.matchAll(/<Route\\s+path="([^"]+)"\\s+element=\\{<RoleGuard\\s+allowedKeys=\\{\\[([^\\]]*)\\]\\}/g)];
+  const actual=new Map(guarded.map(match=>[
+   match[1],
+   [...match[2].matchAll(/['"]([^'"]+)['"]/g)].map(([,key])=>key),
+  ]));
+  expect(guarded).toHaveLength(ROUTES.length);
+  expect(actual.size).toBe(ROUTES.length);
+  expect([...actual.keys()].sort()).toEqual(ROUTES.map(route=>route.path).sort());
+  for(const route of ROUTES)expect(actual.get(route.path),route.path).toEqual([...route.keys]);
+ });
+
  it("keeps the route inventory synchronized with the active App router",()=>{
   const app=read("frontend/src/App.tsx");
   for(const route of ROUTES){
@@ -706,13 +719,27 @@ describe("UX-02 canonical role × guarded route matrix",()=>{
   expect(visiblePageKeys(buyer)).toContain("buyer");
  });
 
- it("fails closed for expired/revoked assignments, wrong Project and permission-loading states",()=>{
+ it("fails closed for expired/revoked/inactive assignments, wrong Project and permission-loading states",()=>{
   const driver=userForRole("driver",["record_truck_trips","verify_checkpoints","dispatch.view","dispatch.update","hse.action.respond"]);
   expect(hasPageAccess("field",driver)).toBe(true);
   expect(hasPageAccess("my-work",driver)).toBe(true);
   driver.projectMemberships![0].roleAssignments![0].revokedAt=new Date().toISOString();
   expect(hasPageAccess("field",driver)).toBe(false);
   expect(hasPageAccess("my-work",driver)).toBe(false);
+
+  const expired=userForRole("driver",["record_truck_trips","verify_checkpoints","dispatch.view"]);
+  expired.projectMemberships![0].roleAssignments![0].expiresAt=new Date(Date.now()-60_000).toISOString();
+  expect(hasPageAccess("field",expired)).toBe(false);
+  expect(hasPageAccess("my-work",expired)).toBe(false);
+
+  const inactiveRole=userForRole("driver",["record_truck_trips","verify_checkpoints","dispatch.view"]);
+  inactiveRole.projectMemberships![0].roleAssignments![0].roleIsActive=false;
+  expect(hasPageAccess("field",inactiveRole)).toBe(false);
+
+  const inactiveMembership=userForRole("driver",["record_truck_trips","verify_checkpoints","dispatch.view"]);
+  inactiveMembership.projectMemberships![0].isActive=false;
+  expect(hasPageAccess("field",inactiveMembership)).toBe(false);
+
   const wrongProject=userForRole("driver",["record_truck_trips","verify_checkpoints","dispatch.view"]);
   wrongProject.selectedProjectId="OTHER-PROJECT";
   expect(hasPageAccess("field",wrongProject)).toBe(false);

@@ -162,3 +162,12 @@ The role lifecycle follow-up in Section 8 is included in exact-head CI on source
 - The new role lifecycle cases pass for expired/revoked/inactive/role-disabled assignments, wrong-Project membership, known partner-only legacy identities and permission-loading/error states.
 
 This remains UI-route visibility and synthetic test evidence. The document's stated dynamic API/RLS, action-level, live role-change and human accessibility acceptance gates remain PARTIAL / OPEN.
+
+
+## 10. Exact-head no-Project direct-route evidence — 18 December 2026
+
+The acceptance script now clears the inherited DEMO Project context before asserting that a Project Admin cannot use either the Akses & Role menu item or the direct /access route. It accepts the app's explicit Project-switch confirmation, tests the empty context, then reselects the authorized Project and verifies normal scoped Access is restored.
+
+Exact-head commit 13f2945c283119fe93b239b3ee324cd8da87bc32 passed Unit Tests #5959 (146 files / 1,290 tests), Dependency Audit Evidence #4300, frontend/backend typecheck/build, Docker build, loopback Manual Trial browser acceptance and private storage PUT/HEAD/GET SHA-256 verification. Links: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424459 and https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50266424485.
+
+This closes the explicit no-Project route behavior for the synthetic Project Admin browser persona. Dynamic live all-role/action acceptance, API/RLS object-scope negatives and human accessibility remain PARTIAL / OPEN.

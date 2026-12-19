@@ -22056,3 +22056,47 @@ You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The 
 - **No new branches under any circumstances.** All future PKE changes must be committed directly to `main`; see the absolute policy at the start of this document.
 - The previous blueprint instruction to create a dedicated feature branch is superseded and replaced. Any remaining legacy branch is historical only and must not be used to create further branches.
 - Owner has explicitly instructed that this documentation update be merged to `main` now. This is approval for this documentation merge only; it does not authorize Production database changes, deployment, or unrelated merges.
+
+
+---
+
+## Phase 0 UX source audit — 19 December 2026 (ChatGPT independent read-only audit)
+
+**Audit baseline:** repository `koenbroto25/PKE-Export-Platform`, `main` commit `0b39485533537dcff034df0a5254eac603cac003`. Scope: frontend source, route/permission source, role dashboard, Admin Control Center, PM Project 360, UX primitives, package scripts, open PRs, branch inventory, and latest Actions runs. This is a source audit, not runtime/browser acceptance.
+
+### Verified source-to-screen map
+
+| Blueprint requirement | Current source / evidence | Phase 0 finding |
+|---|---|---|
+| Global shell, Home/Back, Project context | `frontend/src/App.tsx` — persistent topbar Back/Home controls, ProjectPicker, responsive sidebar/drawer, nav search, focus handling and route-level RoleGuard | Foundation exists. Navigation still presents a dense multi-group menu; the icon-first launcher / simplified primary navigation is not yet demonstrated. |
+| Role-aware navigation and route access | `frontend/src/role-permissions.ts`, `App.tsx` — `visiblePageKeys`, `hasPageAccess`, `hasProjectPermission`, per-route RoleGuard | UI gating is present and uses active Project role assignments/permissions. Backend/API authorization remains the authority; frontend guards alone are not a security proof. Full role × route × action × Project matrix is not yet evidenced. |
+| Role workspaces | `frontend/src/RoleDashboardPage.tsx` — `ROLE_META` contains 40 presentation role keys and per-role focus/output/links | 40 UI role descriptors are verified. They are not yet reconciled against the authoritative backend canonical role catalogue; do not call this “all canonical roles” until reconciled. Some descriptors explicitly disclose incomplete operational/dashboard coverage. |
+| Admin Control Center | `frontend/src/AdminControlCenter.tsx`, mounted from `RoleDashboardPage.tsx` for Platform Admin | Portfolio, exceptions, project status composition, source freshness and safe unknown values exist. Needs journey-level validation of PM appointment, governance and action completion; current card counts are not proof of completed workflows. |
+| PM Project 360 | `frontend/src/PMProject360.tsx` | Lifecycle stages and evidence/source-aware metrics exist. Source verification is conservative and unknown values are not represented as zero. Several stages explicitly say the underlying operational data is not confirmed; this must remain visible rather than implying complete lifecycle integration. |
+| Shared state primitives | `frontend/src/UXFoundation.tsx`, `UXFoundation.css` | Available/partial/stale/unavailable/blocked/unknown, empty/error/loading/denied/conflict/freshness and progressive disclosure primitives exist. Adoption consistency across all pages is not yet measured. |
+| Authoritative work / urgency | `RoleDashboardPage.tsx` loads Project `/work-items` when permitted; Admin Control Center derives overdue/blocked/unassigned exceptions from those records. Draft PR #30 contains a narrower urgency-first slice but remains DRAFT and is not merged. | A real source adapter and exception summary exist. No proof yet of the blueprint's complete unified Work Center, deduplication across source domains, deterministic P0/P1/P2 urgency contract, one primary authorized action, or complete hand-off lifecycle. |
+| Responsive/accessibility shell | `App.tsx` includes mobile drawer inert state, focus management, Escape/Tab handling, skip link, and responsive menu behavior. | Useful foundations exist. No fresh viewport/device/screen-reader/keyboard acceptance was executed in this audit. |
+| Build/test commands | `frontend/package.json`: `build` = `tsc -b && vite build`; `typecheck` = `tsc --noEmit`. | Commands are defined. This audit did not execute them locally; do not claim a new local build/typecheck PASS. |
+| Frontend test inventory | `frontend/src` contains `role-permissions.platform-admin.test.ts`; broader test suite and CI are in repository root. | The inspected frontend source folder exposes one explicit colocated test file. This is not a complete repository test inventory; route/browser coverage needs a dedicated inventory before Phase 1 exit. |
+
+### Current repository and CI disposition
+
+- Only open PR discovered: [PR #30 — urgency-first visual work dashboard](https://github.com/koenbroto25/PKE-Export-Platform/pull/30), still **DRAFT**, head `ux/urgency-first-work-dashboard-20261218`, base `main`. It remains a candidate implementation slice, not an approved complete UX delivery.
+- Branch search returned `main` plus two legacy non-main refs: `ux/final-operating-model-blueprint-20261218` and `ux/urgency-first-work-dashboard-20261218`. No branch was created in this audit. Legacy refs require preservation/diff review before any cleanup; no deletion was attempted.
+- On baseline `0b39485533537dcff034df0a5254eac603cac003`, Unit Tests run #5985 and Dependency Audit Evidence run #4326 both report `completed/success`: [Unit Tests #5985](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50367749371), [Dependency Audit #4326](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50367749262). These are documentation-commit CI runs, not UX browser, accessibility, role-matrix or end-to-end workflow evidence.
+- Frontend root is `frontend/`; package is React 19 + Vite 6 + TypeScript 5.7 + React Router 7. Existing UI is a single large `App.tsx` plus focused workspace components rather than a page/component directory hierarchy. No framework replacement is justified by this audit.
+
+### Conflicts, gaps and safe decisions
+
+1. **Canonical role reconciliation is still open.** The 40 `ROLE_META` entries are UI descriptors only. Before implementing role workspaces, compare them with the backend canonical role registry, active role assignments, permissions and API routes. Any missing or legacy role must be explicitly classified.
+2. **Navigation simplification is the first low-risk UX opportunity.** Keep the existing React/Vite stack, route contracts and permission guards. Rework only presentation/navigation after the role-route inventory is complete; do not replace route authorization or invent routes.
+3. **Work Center / urgency is not complete.** Keep PR #30 draft pending source audit and independent review. Do not merge it as the final product UX. Verify work-item schema, API response shape, owner/handoff actions, duplicate identity and priority evidence before extending it.
+4. **Admin and PM surfaces are real components, not end-to-end proof.** Test PM appointment and project provisioning with approved isolated/synthetic acceptance only; test Admin governance and PM project journeys without Production writes.
+5. **Source failure semantics are a positive foundation.** Preserve unknown/partial/unavailable distinctions and source freshness. Do not add client-only counts, fabricated empty states, mock success, or duplicate work records.
+6. **No endpoint, permission or canonical role may be inferred from a label.** Backend route and policy inventory is the next audit dependency. Any missing integration remains explicit and is not implemented by guessing.
+
+### Phase 0 exit status
+
+**PARTIAL — source surfaces and frontend permission/navigation structure mapped; canonical backend role catalogue, API/action matrix, full test inventory and role-by-role acceptance remain unverified.** Phase 0 is therefore **NOT DONE**. No broad UX code changes are authorized by this audit. Next safe step: inspect backend canonical role registry and route/policy contracts, then reconcile the route/action/test matrix in this same Master Plan before Phase 1 shell/navigation implementation.
+
+**Side effects:** documentation-only update to this Master Plan on existing `main`; no new branch, no PR merge, no Production database/schema/Auth/RLS/API mutation, no Vercel deployment, and no business transaction.

@@ -34,6 +34,9 @@ describe("urgency-first work dashboard", () => {
     expect(workPage).toContain("navigate(`/my-work#work-item-${encodeURIComponent(workItemId)}`)");
     expect(workPage).toContain("onOpenTask(String(item.projectId), String(item.workItemId))");
     expect(workPage).toContain("item.workItemId && item.projectId");
+    const adminCenter = readFileSync("frontend/src/AdminControlCenter.tsx", "utf8");
+    expect(adminCenter).toContain("`/my-work#work-item-${encodeURIComponent(String(t.id))}`");
+    expect(adminCenter).toContain("t.id ?");
     expect(source).toContain("sourceFailed('workItems')");
   });
 });

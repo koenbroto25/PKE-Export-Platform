@@ -22237,3 +22237,21 @@ This is a source-level triage record, not a declaration that the full endpoint m
 - No new branch was created. No legacy branch was deleted, no PR was merged, and no Production DB/Auth/RLS/API/deployment mutation was performed.
 
 **Current phase disposition:** Rev4.78 urgency-first dashboard source slice is implemented on `main`; final exact-head CI after the resolved-status correction and documentation update is pending verification. Phase 0 API action matrix remains PARTIAL. Overall UX remains PARTIAL / NOT UX-READY.
+
+
+### Exact-head CI closure and endpoint-scan refinement (19 December 2026)
+
+**CI results rechecked**
+- Unit Tests #6001 completed **SUCCESS**, 44/44 steps: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50428101149
+- Unit Tests #6002 completed **SUCCESS** on the documentation-updated main checkpoint, 44/44 steps: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50428129431
+- These results close the previously pending unit-workflow checks. Dependency Audit Evidence #4343 was already confirmed **SUCCESS** on the same latest documentation checkpoint: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50428129471
+
+**Endpoint scan refinement**
+- Re-read the current src/index.ts on main (264 HTTP registrations). A broad textual scan that recognizes the global API middleware plus alternate permission/database guard families found only the two health endpoints without an inline guard token; both are intentionally outside the authenticated business API surface and expose liveness/readiness only.
+- This is a triage signal, not proof that 262 business endpoints are fully authorized: text matching cannot validate control-flow reachability, object ownership, SQL predicates, RLS policies, idempotency, evidence requirements, or maker-checker separation. The earlier 89-route conservative review queue remains a handler-by-handler review obligation and is not a vulnerability count.
+- No endpoint code, permission policy, database object, Auth setting, RLS policy, or deployment was modified by this scan.
+
+**Disposition**
+- Exact-head CI for the current UX source/spec slice is green.
+- Phase 0 remains **PARTIAL** until the route-by-route matrix is evidenced with relevant contract tests and database/RLS authority where applicable.
+- Overall UX remains **PARTIAL / NOT UX-READY**. Continue the API/action matrix and role-journey acceptance without relaxing production security or creating branches.

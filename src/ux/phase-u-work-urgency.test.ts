@@ -26,7 +26,10 @@ describe("urgency-first work dashboard", () => {
   it("keeps the visual priority section conditional and links to the authoritative queue", () => {
     const source = readFileSync("frontend/src/RoleDashboardPage.tsx", "utf8");
     expect(source).toContain("{urgentWorkItems.length > 0 && canViewWork");
-    expect(source).toContain('to="/my-work">Tindak lanjuti');
+    expect(source).toContain('to={item.id ? `/my-work#work-item-${encodeURIComponent(String(item.id))}` : \'/my-work\'}');
+    const workPage = readFileSync("frontend/src/App.tsx", "utf8");
+    expect(workPage).toContain('id={`work-item-${task.id}`}');
+    expect(workPage).toContain("target?.scrollIntoView({ block: 'start' })");
     expect(source).toContain("sourceFailed('workItems')");
   });
 });

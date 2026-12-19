@@ -22790,3 +22790,51 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 Finish exact-head CI #6044 and #4385, inspect browser and storage results, then continue the Admin/PM action-level golden journeys and role-family work through Phase 8. Keep all work on `main`, do not deploy, and do not change Production DB/Auth/RLS/schema/data.
 
 **Overall status: PARTIAL / NOT UX-READY.**
+
+
+---
+
+## UX execution correction — Admin Control Tower destination revalidated (19 December 2026)
+
+### Correction to the previous checkpoint
+The prior checkpoint incorrectly classified the Admin Export Control Tower link as dead after an exact GitHub code-search query returned zero results. A direct read of the active source disproved that conclusion:
+- `frontend/src/RoleDashboardPage.tsx` contains the target section `id="p17-admin-export-control-tower"`, rendered for Platform Admin.
+- Existing regression `src/ux/phase-n-role-dashboard-navigation.test.ts` explicitly asserts both the AdminControlCenter link and its RoleDashboardPage target.
+- Therefore the link is valid in the current Admin dashboard composition and must remain. The attempted removal was incorrect; it has been reverted. This correction supersedes the immediately preceding “remove false Admin Control Tower affordance” disposition.
+
+### Regression failure and repair
+- Unit Tests #6044 (run `50449762286`) and #6045 (run `50449768556`) failed in the offline security/unit-test step because the existing Phase N contract expected the valid Admin Control Tower link. This was caused by the incorrect source change, not by a newly discovered application defect.
+- The incorrect “unavailable” assertions were removed from `src/ux/phase-u-work-urgency.test.ts`.
+- The valid link was restored in `frontend/src/AdminControlCenter.tsx`.
+- The unsupported statement was removed from UX Master Spec §6.4. The specification still requires real routes and permission checks; no dead-link claim remains.
+
+### Repair commits
+- Restore verified Admin Control Tower link: `e7c4767e0a0c0460f64b9483c677156d26981c29`.
+- Remove incorrect regression assertions: `e080586159bbd79b2e4b1f2b5c6b440fee077b22`.
+- Correct UX Master Spec: `1bb6a2fa4762790328472149ac4a0524401a03bd`.
+
+### Exact-head CI
+- Unit Tests #6048, run `50449872389`, on current main HEAD `1bb6a2fa4762790328472149ac4a0524401a03bd`: **IN PROGRESS**.
+- Dependency Audit Evidence #4389, run `50449872245`, on the same HEAD: **IN PROGRESS**.
+- Do not carry forward the failures from #6044/#6045 as current-head status, and do not claim the repair passed until #6048 and #4389 complete.
+- The branch inventory still returns exactly one branch, `main`. No branch was created.
+
+### Current UX disposition
+- Phase 0: PARTIAL — static 40 × 31 route visibility is covered; action/API/permission/RLS traceability and role journeys remain incomplete.
+- Phase 1: PARTIAL / NOT ACCEPTED — canonical Work Item lifecycle source exists; universal domain-event orchestration and live source-to-task hand-off are not proven.
+- Phase 2: PARTIAL — dashboard urgency, notification and Admin exception exact-item navigation fixes remain; full role/device/keyboard acceptance is open. The P17 Admin Control Tower anchor is valid and restored.
+- Phase 3: PARTIAL — Admin and PM journeys require complete browser/API/action acceptance.
+- Phase 4: NOT COMPLETE — all active role-family journeys and partner isolation remain open.
+- Phase 5: NOT COMPLETE — contextual data reuse and draft recovery remain open.
+- Phase 6: NOT ACCEPTED — Field Capture real-device/offline/cache-security acceptance remains open.
+- Phase 7: PARTIAL / NOT ACCEPTED — reporting provenance, freshness and reproducible export remain open.
+- Phase 8: NOT COMPLETE — independent acceptance and release dossier remain open.
+
+### Next execution
+1. Verify #6048 and #4389 on exact main HEAD; fix any remaining failure before further UX changes.
+2. Continue Admin golden journey action trace and browser acceptance.
+3. Continue PM Project 360 task lifecycle and notification hand-off acceptance.
+4. Complete all role/partner journeys, contextual forms, Field Capture, reporting and independent release acceptance through Phase 8.
+5. Keep the current guardrails: main only, no deployment, no Production DB/Auth/RLS/schema/data changes, and no unrelated migration work.
+
+**Overall status: PARTIAL / NOT UX-READY.** This correction preserves a valid feature link and records the failed attempt honestly; it does not close the wider UX programme.

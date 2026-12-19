@@ -22255,3 +22255,54 @@ This is a source-level triage record, not a declaration that the full endpoint m
 - Exact-head CI for the current UX source/spec slice is green.
 - Phase 0 remains **PARTIAL** until the route-by-route matrix is evidenced with relevant contract tests and database/RLS authority where applicable.
 - Overall UX remains **PARTIAL / NOT UX-READY**. Continue the API/action matrix and role-journey acceptance without relaxing production security or creating branches.
+
+
+---
+
+## UX Rev4.79 — final company operating model and execution contract (19 December 2026)
+
+**Source of truth:** `docs/PKE_UX_REBUILD_MASTER_SPEC.md`, section `FINAL COMPANY OPERATING MODEL & EXECUTION CONTRACT — Rev4.79`. The UX specification defines product behavior and acceptance; this master plan remains the execution/status ledger.
+
+**Product outcome:** PKE must be an operating system for company work — App for Simpler but Effective Work. It must remove avoidable navigation, repeated input, manual coordination and duplicate reporting while preserving security, evidence, maker-checker and accountability. A rendered page, task record or green CI alone is not proof of this outcome.
+
+### Product contracts now locked
+- One role/assignment/Project-scoped personal work home; explicit platform, Project, team and personal context; consistent Back/Home behavior.
+- Visual icon-first launcher with concise labels and progressive disclosure. Hide irrelevant menu destinations; do not show empty urgency panels, decorative alerts or zero-value KPI tiles.
+- Conditional horizontal urgency rail only for verified actionable items. Priority: overdue/explicit critical; verified blocking dependency; high/important or due within 24 hours. Every card must explain its reason, owner, due/SLA source, object context and next permitted action. Unknown/failed/stale data must not become false zero or false urgency.
+- Unified Work Orchestration must connect authoritative domain events to one canonical action, deduplication/idempotency, permission-checked owner resolution, dependency, acknowledgement, evidence, approval, source-state transition, next hand-off and audit trail. A visual inbox alone does not satisfy this requirement.
+- One-time data entry through authorized canonical references and contextual prefill. Ask only for missing information; retain policy-required reconfirmation and maker-checker.
+- Admin Control Center, PM Project 360, other employee workspaces and separate partner portals must be validated as real work journeys, not dashboard rendering.
+- Field/mobile capture requires protected local data, durable and idempotent sync, truthful server receipts, conflict handling and real-device/offline acceptance.
+- Management reports must derive from operational records/events with metric definition, unit, period, scope, provenance, freshness and drill-through. Suppress empty/non-actionable panels.
+- AI may summarize, draft, classify and recommend within authorized scope. Sensitive/irreversible decisions remain subject to existing human approval and permission controls.
+
+### Mandatory execution order and exit gates
+| Phase | Priority | Required evidence before exit |
+|---|---|---|
+| 0. Source & workflow truth | P0 | Complete requirement-to-source-to-test matrix for all active role codes and critical journeys; route/API/action/permission/Project-object/RLS tracing; baseline manual journey; branch/PR delta reconciliation; explicit unknowns |
+| 1. Work orchestration foundation | P0 | At least one cross-module golden journey from source event to unique action, correct eligible owner, acknowledgement, evidence/review, server-confirmed source transition and next hand-off; duplicate/retry and unauthorized-access negatives pass |
+| 2. Home, navigation & urgency cockpit | P0 | Role-aware icon-first home, Back/Home, quiet state and conditional urgent rail pass desktop/mobile/keyboard; every card maps to an authoritative permitted action |
+| 3. Admin & PM golden journeys | P0 | PM appointment/governance and Project 360 workflows are server-backed, audited, scoped and browser-verified |
+| 4. All active role journeys | P0 | Each current canonical role has a golden journey; both sides of critical hand-offs pass; partner and cross-Project isolation is tested |
+| 5. Data reuse & contextual forms | P1 | No avoidable repeated data entry in validated golden journeys; drafts, field-level validation and server result/recovery are correct |
+| 6. Field/mobile/offline | P1 | Real-device, weak/no-network, restart, account/Project switch, secure cache, retry, conflict and server-receipt evidence |
+| 7. Visual reporting & management | P1 | Every key metric is source-derived, defined and drill-through permission checked; no parallel manual report is needed |
+| 8. Independent acceptance/release | P0 gate | Full regression, exact-head CI, role journeys, API/RLS negatives, human accessibility, device/offline, measured usability and explicit Product Owner approval |
+
+### Mandatory implementation controls
+- **DILARANG MEMBUAT BRANCH BARU DENGAN ALASAN APA PUN.** All development and documentation changes are performed directly on `main`. No feature branch, worktree branch or alternate development lane.
+- Parallelize only disjoint files and documented interfaces. Never allow simultaneous edits to the same file. Re-fetch current file content/SHA before each sequential update.
+- The UX spec is the product contract; this master plan is the only execution/status ledger. Keep requirement, status, owner, commit SHA, tests, evidence, blockers and next bounded assignment synchronized.
+- LLM implementers must execute bounded tasks with exact paths, contracts, tests and acceptance criteria. No free-form UX redesign or implementation before requirement-to-source mapping.
+- Prefer existing API/schema. Missing API/schema/workflow is a blocker; no migration or Production-affecting change without explicit Product Owner authorization.
+- Never merge a diverged PR or delete a legacy branch until each unique file/commit is reconciled and its work preserved or proven obsolete. No blind merge, force-push or destructive cleanup.
+- No Production DB/Auth/RLS/business transaction/deployment action is authorized by this UX plan. Obtain explicit owner approval and independent release evidence.
+- Do not mark a phase complete on UI presence, synthetic fixture, source scan, or CI alone. Require end-to-end outcome and negative security tests.
+
+### 19 December 2026 repository checkpoint
+- UX product contract Rev4.79 was added to `docs/PKE_UX_REBUILD_MASTER_SPEC.md` on `main` by commit `ac46a21147a8254675d2fb93b7999ecccc75fac8`; the file was re-fetched and the addendum verified.
+- Documentation commit CI was observed as Unit Tests #6004 (queued) and Dependency Audit Evidence #4345 (in progress) at the last check. Their outcomes are not yet confirmed; do not infer success from earlier runs.
+- Existing branch comparison after the UX spec update shows `ux/urgency-first-work-dashboard-20261218` diverged (13 commits ahead / 20 behind) and `ux/final-operating-model-blueprint-20261218` diverged (5 ahead / 20 behind). PR #30 remains a Draft with `mergeable: false`; its unique urgency implementation is already present in main, but exact latest-source parity and all deltas must be rechecked before closing/removing anything.
+- The merged PR #31 is already closed/merged; it contributed the final operating-model blueprint to the master plan. Do not reopen or recreate it.
+- Phase 0 remains PARTIAL: the canonical role/route static coverage is not the same as a complete API/action/permission/RLS matrix and end-to-end journey coverage. Overall UX remains PARTIAL / NOT UX-READY.
+- Next action: finish current-main Phase 0 mapping and legacy PR/branch reconciliation; then execute the first bounded P0 orchestration golden journey. Preserve this sequence and do not stop at an audit report.

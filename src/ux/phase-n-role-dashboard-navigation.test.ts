@@ -194,3 +194,15 @@ describe("UX-02 People & Work route visibility matches Platform Admin scope",()=
  });
 
 });
+
+
+describe("Notification summary truthful loading and failure state",()=>{
+ const app=read("frontend/src/App.tsx");
+ it("does not display an unread count of zero before the notification source is verified",()=>{
+  expect(app).toContain("const unreadCount = notifications.data?.unreadCount;");
+  expect(app).toContain("notifications.loading || Boolean(notifications.error) || typeof unreadCount !== 'number'");
+  expect(app).toContain("const unreadCountLabel =");
+  expect(app).toContain('<Metric label="Belum dibaca" value={unreadCountLabel}');
+  expect(app).not.toContain('value={number(notifications.data?.unreadCount || 0, 0)}');
+ });
+});

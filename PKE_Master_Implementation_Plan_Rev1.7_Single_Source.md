@@ -23004,3 +23004,43 @@ Both contracts have now been updated to require the new exact-task behavior:
 6. Keep the execution guardrails: `main` only, no new branches, no deployment, no Production DB/Auth/RLS/schema/data changes.
 
 **Overall UX remains PARTIAL / NOT UX-READY.** Green CI is evidence only for the checks it actually ran, not a substitute for user UAT or production readiness.
+
+
+---
+
+## CI closure and next UX execution checkpoint — 19 December 2026
+
+### Exact-head verification completed
+- Repository: `koenbroto25/PKE-Export-Platform`.
+- Current `main` HEAD at audit time: `814f7b99a75b33a2c200de8fed3d069f229cbb3f`.
+- Branch inventory returned exactly one branch: `main`; no branch was created.
+- Unit Tests #6070, run `50453019478`, on code SHA `6baccbd6def3d8e558ee6b46cc0d0ae11f2f516e`: **SUCCESS**.
+- Unit Tests #6071, run `50453273841`, on exact documentation HEAD `814f7b99a75b33a2c200de8fed3d069f229cbb3f`: **SUCCESS**.
+- Dependency Audit Evidence #4411, run `50453019424`, on code SHA `6baccbd6def3d8e558ee6b46cc0d0ae11f2f516e`: **SUCCESS**.
+- Dependency Audit Evidence #4412, run `50453273889`, on exact documentation HEAD `814f7b99a75b33a2c200de8fed3d069f229cbb3f`: **SUCCESS**.
+- Latest Unit Tests log confirms **147 test files / 1,303 tests passed**; backend and frontend builds/typechecks, Docker production build, and all prescribed workflow steps passed.
+- Loopback Manual Trial browser acceptance passed: 42 role dashboard renders, Buyer/Supplier/Funder portal scopes, synthetic Field Capture and transport/warehouse/QC-to-PM hand-offs, and final logout reset.
+- Private object storage real provider PUT → HEAD → GET and SHA-256 verification passed; synthetic test object cleanup passed and no test object was retained.
+- Migration release checks were dry-run/static verification only. Logs explicitly report no database changes and no target connection attempted for the dry-run. No Production DB/Auth/RLS/schema/data mutation was performed by this session.
+
+### Audit interpretation and remaining limits
+- The previous uncertainty around #6070 browser acceptance and private-storage checksum is closed: both steps completed successfully.
+- The docs-only commit was independently validated by both Unit Tests #6071 and Dependency Audit #4412 on the exact HEAD SHA.
+- This establishes CI and the listed loopback/synthetic acceptance evidence; it does **not** establish full human UAT, real-device/offline Field Capture acceptance, complete Admin/PM business-action authorization traces, partner isolation across all workflows, or release readiness.
+- Overall UX remains **PARTIAL / NOT UX-READY**. Do not mark Phases 0–8 accepted based on green CI alone.
+
+### Next execution plan (continue on main only)
+1. Admin governance golden journey: trace eligible PM discovery → appointment → Project ownership → membership/role visibility → audit event and notification. Verify successful and denied cases for non-Admin, wrong Project, revoked/expired membership, and stale UI state. Tie each UI action to API handler, auth middleware, Project/object scope, RLS policy and persisted event.
+2. PM Project 360 golden journey: trace create/assign → acknowledgement → progress/evidence → blocker → submit → PM review/resolve/close → event history and notification recipients. Verify stale context, duplicate submission, invalid transition, and unauthorized cross-Project cases.
+3. Convert every confirmed gap into a focused regression test before changing implementation. Avoid broad refactors and avoid adding UI complexity.
+4. After each code increment, run targeted tests, then require both Unit Tests and Dependency Audit on the exact resulting `main` SHA. Inspect failed step logs; never infer a pass from a workflow starting or from a prior SHA.
+5. Update this plan and `docs/PKE_UX_REBUILD_MASTER_SPEC.md`, reread both complete updated sections, and record exact commit/run IDs before selecting the next increment.
+6. Continue partner/role isolation, Phase 5 contextual forms, Phase 6 physical-device/offline/restart/weak-network tests, Phase 7 KPI provenance/export and Phase 8 independent acceptance.
+
+### Hard execution guardrails
+- `main` only. **Do not create branches for any reason.**
+- No Vercel deployment or release promotion unless separately authorized.
+- No Production DB/Auth/RLS/schema/data changes. CI migration dry-runs and static package checks are not permission to apply migrations.
+- Do not weaken authorization, hide failing checks, or label a phase accepted without its explicit acceptance evidence.
+
+**Checkpoint disposition: CI GREEN on exact current HEAD; UX remains PARTIAL / NOT UX-READY.**

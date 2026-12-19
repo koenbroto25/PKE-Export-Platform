@@ -13,3 +13,15 @@ export function resolveProjectRouteId(pathname: string): string | null {
     return "";
   }
 }
+
+/**
+ * Exposes permissions only when the response is explicitly bound to the
+ * currently active Project. Missing/mismatched identity fails closed.
+ */
+export function permissionsForProject(
+  response: { projectId?: unknown; permissions?: unknown } | null | undefined,
+  activeProjectId: string,
+): string[] {
+  if (!activeProjectId || response?.projectId !== activeProjectId || !Array.isArray(response.permissions)) return [];
+  return response.permissions.filter((permission): permission is string => typeof permission === "string");
+}

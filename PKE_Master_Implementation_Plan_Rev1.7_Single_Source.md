@@ -23044,3 +23044,36 @@ Both contracts have now been updated to require the new exact-task behavior:
 - Do not weaken authorization, hide failing checks, or label a phase accepted without its explicit acceptance evidence.
 
 **Checkpoint disposition: CI GREEN on exact current HEAD; UX remains PARTIAL / NOT UX-READY.**
+
+
+---
+
+## PM Project 360 checklist context audit — 19 December 2026
+
+### Audit finding
+- `PMProject360` stage cards already route through `onOpenWorkspace`; `ProjectDetailPage` first selects the Project ID from the route, then navigates.
+- Four links in the separate PM next-action checklist (`/contracts`, `/my-work`, `/operations`, `/compliance`) were direct React Router links and bypassed that context callback. A PM opening Project 360 for Project A while the global selected Project was B could land in the destination workspace with B still selected. This is a context integrity/UX defect, not an authorization bypass: backend endpoints still enforce authentication and Project permissions.
+- Admin global PM appointment API audit: read/list/create/status routes are guarded by `requireAuth, requireAdmin`; create requires UUID and reason length >=5, locks the active user row and requires active PKE user linked to Neon Auth, then delegates appointment creation to the database function. Project-specific appointment additionally requires an active Project, linked active user, global active PM appointment, checks membership state/expiry, enforces one active PM assignment/handover decision, and records audit events. Appointment status changes require a reason and use database governance functions.
+- Work Item API audit: list/create/transition routes are authenticated; create checks `project.tasks.create`, validates active role and active assignee membership; transition checks action-specific permissions and active role/assignee, validates lifecycle states, writes an event, and emits in-app notifications for assignment/escalation/submit/block/resolve/close. Event read is constrained by both Project ID and Work Item ID and relies on request-scoped RLS middleware. External email/SMS/WhatsApp delivery is not established; UI correctly discloses that in-app notifications are stored while external providers are not configured.
+
+### Implementation completed
+- Updated all four PM next-action checklist links to invoke `onOpenWorkspace(path)` when supplied, with `preventDefault()`; fallback native route link remains for standalone component use.
+- `ProjectDetailPage` callback already sets selected Project context from the route ID before navigation, so the checklist links now share the same context-preserving behavior as stage cards.
+- Added Phase L source-contract coverage for each checklist path and the Project route context callback.
+- Source commit: `c02f54afc251b23bc123558acbcd9eea45f28dbb`.
+- Test commit initially contained a nested-test placement error; Unit Tests #6075 (run `50455781572`) correctly failed at Phase L with 146 test files / 1,302 tests passing and 1 test failing. The exact failure was a test inserted inside the preceding test callback, not an application failure. Fixed the test structure in commit `2e38d3c13e41aece94a59295d62844db417708d7`.
+
+### Current verification state
+- The previous commit `7b435e34b8dc60d56f464d758f7a8265ba206f98` passed Unit Tests #6073 (run `50453794713`) and Dependency Audit #4414 (run `50453794703`).
+- Current code/test HEAD at this checkpoint: `2e38d3c13e41aece94a59295d62844db417708d7`.
+- Unit Tests #6076 (run `50455840247`) and Dependency Audit #4417 (run `50455840249`) were triggered on this HEAD and were still running at documentation update time. Do not claim these latest checks passed until final conclusions are available.
+
+### Next actions
+1. Verify Unit Tests #6076 and Dependency Audit #4417 on exact code/test HEAD. If the new Phase L contract fails, inspect the precise assertion and fix only that issue.
+2. Verify both workflows again on the final documentation HEAD after the next doc update.
+3. Continue Admin golden journey by tracing the global candidate list source (`/admin/pm-candidates`) through eligibility filters and matching them to the appointment endpoint; add negative tests for inactive/unlinked users and duplicate/active appointments.
+4. Continue PM lifecycle journey: prove create/assign, acknowledgement, progress, blocker, submit, resolve, close, event visibility and recipient correctness under active/revoked/expired membership. Verify event-read RLS with explicit wrong-Project and non-member tests.
+5. Validate notification recipient scope and delivery semantics; do not imply external delivery while providers are unconfigured.
+6. Continue only on `main`; no branches, deployment, or Production DB/Auth/RLS/schema/data changes.
+
+**Disposition: checklist context defect fixed in source; test repair committed; latest exact-HEAD CI pending. UX remains PARTIAL / NOT UX-READY.**

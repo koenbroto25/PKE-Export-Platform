@@ -1872,3 +1872,15 @@ Next: reconcile the intended UAT target and its migration ledger without creatin
 
 ### CI
 - On canonical Git HEAD `22c19325a5d2bfbdc2dbd9de942b211c984a6655`: Unit Tests run `50436165160` SUCCESS; Dependency Audit Evidence run `50436165133` SUCCESS.
+
+
+---
+
+## Repository / Production reconciliation after manual branch cleanup (19 December 2026)
+
+- The user manually deleted the two historical UX refs. Fresh GitHub branch inventory (including the next search page) now contains exactly one branch: `main`, which remains the default branch. No additional branch was created by this work.
+- Neon project `purple-base-63944903` has exactly one primary/default Production branch: `production` / `br-damp-shape-b3xlh4nr`, READY. Six Neon branches remain in total: the Production branch and five non-production UAT/recovery branches (three READY, two ARCHIVED). None of the latter is an alternate Production primary/default. No Neon branch or Production resource was changed.
+- Current main HEAD at the start of this checkpoint: `5a6f92f90baf3bdec8cdb5430f085e1883e99376`. Unit Tests #6026 (`50436720058`) and Dependency Audit #4367 (`50436720044`) both completed SUCCESS on push for that SHA.
+- Read-only acceptance preflight on the existing UAT branch `pke-persistent-auth-uat-20261208` / `br-silent-shadow-b3oyv0t0`, database `pke_acceptance`, confirms the direct Work Item test's schema prerequisites: 185 public tables, 553 RLS policies, 182 public functions; Work Item/event tables and SD-176 fixture are present; the runner's runtime-role identity/privilege checks match the configured least-privilege role. The runner's required approved runtime and owner TLS URLs are not available to this inspection, so the real HTTP/API acceptance remains NOT EXECUTED (not PASS).
+- Migration 066 remains a separate open UAT issue: no P1 source table, sync function, trigger, or migration ledger row was found on the accessible UAT branch. Do not infer trigger readiness from the direct Work Item API test.
+- UX status remains PARTIAL / NOT UX-READY until the outstanding role journeys, acceptance runtime, and Field Capture device/offline evidence are closed. Production DB/Auth/RLS/schema/business transactions and deployment were untouched.

@@ -34,6 +34,10 @@ describe("urgency-first work dashboard", () => {
     expect(workPage).toContain("navigate(`/my-work#work-item-${encodeURIComponent(workItemId)}`)");
     expect(workPage).toContain("onOpenTask(String(item.projectId), String(item.workItemId))");
     expect(workPage).toContain("item.workItemId && item.projectId");
+    expect(workPage).toContain("onOpenProject={(nextProjectId: string, workItemId: string) =>");
+    const adminPeople = readFileSync("frontend/src/AdminPeopleWorkCenter.tsx", "utf8");
+    expect(adminPeople).toContain("onOpenProject(String(item.project_id), String(item.id))");
+    expect(adminPeople).toContain("Buka tugas →");
     const adminCenter = readFileSync("frontend/src/AdminControlCenter.tsx", "utf8");
     expect(adminCenter).toContain("`/my-work#work-item-${encodeURIComponent(String(t.id))}`");
     expect(adminCenter).toContain("t.id ?");

@@ -23307,3 +23307,31 @@ No claim is made that these cases passed; no direct browser session was executed
 - This is a frontend defense-in-depth correction, not proof of backend authorization. Browser Project A/B direct-entry, refresh, delayed-response and API/RLS negative acceptance remain OPEN.
 - Do not deploy. Do not mutate Production DB/Auth/RLS/schema/data. Use only `main`; never create a branch.
 - Release status remains **PARTIAL / NOT UX-READY** until all P0 browser and isolated API/RLS acceptance criteria pass.
+
+## Execution log — 20 December 2026 — P0 Project A/B browser acceptance
+
+### Code and regression commits
+- `2dd212ea07b543ab194295ea4c6a64b12abfae60`: identity-bound `permissionsForProject` helper.
+- `325905db94d6b1e96b6f5e5c19c52a0ec2376520`: App shell, Finance and Journal Entries use exact active-Project permission identity.
+- `ba09cfa5580e1ee2a890bc71ff8fe4013970ec4d`: added positive/negative identity regression cases.
+- `fa2764100b3e48b1cb7a0f29f0551a3becdb7aa3`: aligned the previous route-context source assertion with the new shared helper; exact-head CI passed.
+- `8594503d3f0b4f2f4d2bbd9eed44ae7f67539ba3`: added browser acceptance for direct Project A entry with stale Project B session storage, refresh under stale storage, and delayed Project A permission response followed by a Project B route switch.
+
+### Exact CI evidence
+- Unit Tests #6099 / run `50535751244` on `fa2764100b3e48b1cb7a0f29f0551a3becdb7aa3`: SUCCESS.
+- Dependency Audit #4440 / run `50535751270` on the same SHA: SUCCESS.
+- Unit Tests #6100 / run `50535988446` on `8594503d3f0b4f2f4d2bbd9eed44ae7f67539ba3`: SUCCESS.
+- Dependency Audit #4441 / run `50535988451` on the same SHA: SUCCESS.
+- Unit Tests #6100 reported 147 test files and 1,306 tests passed; backend/API and frontend typechecks/builds, Docker build, loopback browser acceptance and private object-storage PUT/HEAD/GET checksum round-trip all passed.
+- Browser acceptance output: 42 role dashboard renders and complete synthetic in-memory Manual Trial acceptance passed. The newly added P0 route regression is part of this successful browser run and throws on any stale-context assertion failure.
+
+### P0 disposition
+- **PASS — browser:** Project A is selected and its permission request is used despite Project B in session storage; same result after refresh; delayed A permission response does not replace Project B after route switch.
+- **PASS — frontend permission defense:** App shell, Finance and Journal Entries reject missing or mismatched Project identity in permission responses.
+- **OPEN — backend/API/RLS:** negative membership acceptance for non-member, wrong-Project, expired and revoked assignments still needs the isolated real API/RLS runner.
+- `.github/workflows/pke-acceptance-database.yml` requires explicit `confirm_acceptance_database=true`; it provisions and tests only `pke_acceptance`. It was not dispatched during this session because explicit confirmation to provision that isolated acceptance database has not been supplied.
+- Admin golden journey, PM Work Item lifecycle, notification integrity and partner isolation remain subsequent priorities.
+
+**Current product status:** P0 browser and frontend permission slice **PASS**; backend/API/RLS acceptance **OPEN**. Overall release remains **PARTIAL / NOT UX-READY**.
+
+**Operational constraints maintained:** only `main`; no branch creation; no deployment; no Production DB/Auth/RLS/schema/data mutation.

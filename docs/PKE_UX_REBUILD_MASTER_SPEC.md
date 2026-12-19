@@ -2233,3 +2233,9 @@ The application previously initialized shell Project context from session storag
 **Current status:** source correction committed; automated utility/source regression and documentation CI pass; browser Project-context and API/RLS acceptance remain **OPEN**. **PARTIAL / NOT UX-READY**.
 
 **Execution constraints:** only `main`; no new branches; no deployment; no Production DB/Auth/RLS/schema/data changes.
+
+
+### Additional source audit — page-local Project permission consumers
+- `App.tsx` passes the React/session `projectId` state to several global workspace pages, while the route-derived `activeProjectId` is separately used for shell permission context and Project Picker. The route-to-state synchronization effect remains part of the correctness boundary.
+- `FinancePage` and `JournalEntriesPage` each load `/projects/:projectId/my-permissions` locally and derive local action gates from `projectAccess.data.permissions` without checking a returned Project ID. Their pages are normally remounted through the current Project Picker navigation flow, and backend authorization remains authoritative; nevertheless, stale-response behavior during any same-page context transition is not proven.
+- Add these two consumers to the Project A/B browser acceptance and page-local permission-loader audit. Require the response Project ID to match the currently selected Project before enabling any action, or remove the duplicate permission fetch and use the already identity-bound workspace permission context.

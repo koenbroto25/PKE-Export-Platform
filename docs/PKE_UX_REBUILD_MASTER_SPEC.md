@@ -2014,3 +2014,31 @@ The UX status remains **PARTIAL / NOT UX-READY** until the role/action journeys 
 6. An unassigned `acknowledged` task remains visible in Admin exception filters.
 7. Each PM Project 360 lifecycle stage link opens its workspace under the Project ID from the Project Detail route, not a stale header selection.
 8. Direct URL fragments do not bypass route guards, authenticated API checks, Project membership/permission checks or RLS.
+
+
+## 10.9 CI closure and acceptance boundary — 19 December 2026
+
+### Verified evidence
+- Exact current `main` HEAD: `814f7b99a75b33a2c200de8fed3d069f229cbb3f`.
+- Unit Tests #6071 / run `50453273841`: SUCCESS on this exact HEAD; **147 test files and 1,303 tests passed**.
+- Dependency Audit Evidence #4412 / run `50453273889`: SUCCESS on this exact HEAD.
+- The prior code increment SHA `6baccbd6def3d8e558ee6b46cc0d0ae11f2f516e` also passed Unit Tests #6070 / run `50453019478` and Dependency Audit #4411 / run `50453019424`.
+- Browser Manual Trial passed with 42 role dashboard renders and synthetic cross-role workflows covering Buyer/Supplier/Funder scope, Field Capture receipt, Transporter departure, Driver arrival, Checker verification, Warehouse receipt tolerance, shared multi-role training, QC-to-PM hand-off and logout reset.
+- Private storage provider PUT → HEAD → GET plus SHA-256 passed; synthetic test object cleanup passed.
+- Backend/frontend typechecks and builds, Docker production build, migration/static release checks and all listed workflow steps passed.
+
+### Acceptance boundary
+These results verify CI contracts and loopback/synthetic browser scenarios only. They do not replace human UAT or prove the complete business authorization chain for every Admin/PM action. Real-device/offline/restart/weak-network Field Capture, complete partner isolation and all-role action journeys remain explicit acceptance work. The UX program is still **PARTIAL / NOT UX-READY**; no Phase 0–8 is promoted to accepted solely by these CI results.
+
+### Next required golden journeys
+1. **Platform Admin:** eligible PM discovery, appointment, Project ownership, membership and role review, audit event and notification. Include non-Admin denial, wrong-Project denial, revoked/expired membership and stale state.
+2. **PM Project 360:** create/assign, acknowledgement, progress/evidence, blocker, submit, review/resolve/close, event history and notification recipients. Include invalid transition, duplicate submission, stale selected Project and cross-Project denial.
+3. For each action, document the UI control → API route/handler → authentication → authorization → Project/object scope → RLS → persistence/event → notification chain. Add focused regression tests for confirmed gaps before implementation.
+4. Keep UX simple: preserve context and explain unavailable/denied states without adding unnecessary dashboard controls or navigation layers.
+5. Continue role/partner isolation, contextual forms, physical-device/offline acceptance, reporting provenance and independent release acceptance.
+
+### Non-negotiable controls
+- Work on `main` only; no branches.
+- No deployment/release promotion.
+- No Production DB/Auth/RLS/schema/data mutation.
+- Every code increment must pass Unit Tests and Dependency Audit on its exact resulting SHA. Update and reread the Master Implementation Plan and this UX specification after implementation.

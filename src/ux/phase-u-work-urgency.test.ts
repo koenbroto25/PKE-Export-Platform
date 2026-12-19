@@ -17,7 +17,7 @@ describe("urgency-first work dashboard", () => {
     expect(getWorkUrgency({ status: "open", priority: "normal", due_at: "2026-12-25T00:00:00.000Z" }, now)).toBeNull();
   });
   it("suppresses completed, cancelled, rejected and closed tasks", () => {
-    for (const status of ["completed", "cancelled", "rejected", "closed"]) expect(getWorkUrgency({ status, priority: "critical" }, now)).toBeNull();
+    for (const status of ["completed", "resolved", "cancelled", "rejected", "closed"]) expect(getWorkUrgency({ status, priority: "critical" }, now)).toBeNull();
   });
   it("does not infer urgency from missing or invalid due dates", () => {
     expect(getWorkUrgency({ status: "open", due_at: "unknown", priority: "normal" }, now)).toBeNull();

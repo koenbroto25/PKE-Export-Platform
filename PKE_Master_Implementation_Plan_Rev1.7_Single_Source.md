@@ -22371,3 +22371,26 @@ This is a source-level triage record, not a declaration that the full endpoint m
 4. Run targeted tests, full required CI, and update this same Master Plan plus the UX spec with exact SHA and evidence.
 
 **Status:** CI PASS on the checked SHA; Phase 0 PARTIAL; overall UX PARTIAL / NOT UX-READY. No Production DB/Auth/RLS/business transaction/deployment changes.
+
+
+### Golden journey trace — Work Item lifecycle and verified integration boundary (19 December 2026)
+
+The current source supports a bounded PM-to-assignee lifecycle, but not yet the blueprint's full universal cross-module Work Center orchestration:
+
+| Stage | Current source evidence | Status / remaining proof |
+|---|---|---|
+| Project-scoped queue | `GET /api/v1/projects/:projectId/work-items` in `src/index.ts`; checks `project.tasks.view` and otherwise filters to active assigned role/user | Implemented in source; verify runtime RLS and cross-Project negative cases |
+| PM creates canonical work | `POST /api/v1/projects/:projectId/work-items`; requires `project.tasks.create`, active Project role and eligible assignee; creates work item, append-only created event and assignment notifications | Implemented; `dedupeKey` is optional, so generic create without key is not guaranteed idempotent |
+| Assignee lifecycle | PATCH action contract: acknowledge → start → block/submit; assigned active role/user enforced | Implemented with transition preconditions; existing contract tests inspect route/migration source |
+| PM review and close | submitted → resolve → close; PM permission required | Implemented with transition preconditions; live browser/API acceptance still required |
+| Event/audit trail | `project_work_item_events` append-only contract; GET events endpoint; event insert for actions | Implemented in source; verify denied reads and full audit completeness under runtime RLS |
+| Notification hand-off | Create and selected state changes insert `user_notifications` linked to `work_item_id` and event ID | Implemented for defined action set; verify recipient isolation and notification delivery in API tests |
+| Request atomicity | `src/index.ts` /api/v1 middleware begins a request-scoped transaction, sets principal context, binds `req.db` to checked-out client, commits successful response or rolls back error/disconnect | Source-level atomicity present for work-item mutation + event + notification in same request; add/execute explicit rollback integration test |
+| Domain event → canonical Work Item | P1 domain engine has record types/transition rules; Work Item POST accepts optional source entity reference | **NOT PROVEN** as automatic, universal event mapping or dedupe across domain source events; exact source adapters/owners must be mapped |
+| Next eligible owner resolution | Role and active assignee validation exists during create/reassign | **PARTIAL**; no evidence yet of universal automatic next-owner resolution/acknowledgement across P1 source workflows |
+
+**Important correction:** Work Item state, event and notification writes are not independent autocommit operations in the normal `/api/v1` request path. The global middleware opens one RLS-scoped transaction and finalizes it on the HTTP response. Do not introduce a second nested transaction around these routes without a demonstrated need.
+
+**Existing tests:** `src/project-work-items.contract.test.ts` asserts migration/API contracts, RLS, permissions, transition rules and notification linkage. These are source-contract assertions; they are not a substitute for request-level DB integration or browser golden-journey evidence.
+
+**Next implementation slice:** use an isolated acceptance pool to exercise the complete PM→assignee→acknowledge→start→submit→PM resolve→close journey, including rollback-on-error, dedupe conflict, cross-Project denial, wrong-role/wrong-assignee denial and notification recipient isolation. In parallel, trace one concrete P1 domain source event to the canonical work item; implement only after the authoritative source event, identity/dedupe rule and next-owner policy are evidenced. No Production schema/RLS/Auth mutation.

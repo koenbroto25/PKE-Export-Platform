@@ -22488,3 +22488,14 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 - Phase 0 remains PARTIAL; overall UX remains PARTIAL / NOT UX-READY. Production DB/Auth/RLS/schema/business transactions and deployments were untouched.
 
 **Next execution:** resolve the UAT target and migration-ledger discrepancy read-only; then execute the new real API Work Item lifecycle against the isolated acceptance database. Only after the correct UAT target and prerequisites are confirmed should P1 trigger acceptance be designed/run. Continue the canonical role/action/API/permission/Project-scope/RLS matrix in this single plan.
+
+
+---
+
+## Canonical Git / Neon Production state (19 December 2026)
+
+- GitHub repository default branch: `main`; exactly one branch named `main`. Current branch inventory has two historical UX refs in addition to main; no open PRs. Their divergence and unique deltas were reviewed. No new branch was created. The connected GitHub action set does not expose branch deletion, so do not claim those historical refs have been deleted.
+- Neon project `purple-base-63944903`: exactly one primary/default Production branch, `production` / `br-damp-shape-b3xlh4nr`, READY. No second Production primary/default exists.
+- Four non-production UAT/recovery branches remain. They have read-write endpoints but are not primary/default Production. They are retained until explicitly authorized target-by-target deletion; do not delete UAT/recovery data as an implied side effect of maintaining one Production primary.
+- CI on HEAD `22c19325a5d2bfbdc2dbd9de942b211c984a6655`: Unit Tests run `50436165160` SUCCESS; Dependency Audit Evidence run `50436165133` SUCCESS.
+- No Production DB/schema/Auth/RLS/data/deployment change was made in this checkpoint.

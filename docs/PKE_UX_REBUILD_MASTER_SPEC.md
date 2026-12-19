@@ -2199,3 +2199,37 @@ The application previously initialized shell Project context from session storag
 7. Retain platform-wide behavior without accidentally carrying or overwriting Project scope.
 
 **UX status:** route-authoritative synchronization fix implemented; automated regression coverage added; browser/API/RLS acceptance remains OPEN. Overall status remains **PARTIAL / NOT UX-READY**.
+
+
+## Audit continuation — 19 December 2026 — CI and Project-context acceptance
+
+### Exact CI results
+- Unit Tests #6089 / `50458033097` on documentation SHA `17bae5d16af5567d6728895fd0166b19fa85d2db`: **SUCCESS**.
+- Dependency Audit #4430 / `50458033042` on the same SHA: **SUCCESS**.
+- The CI Playwright action is the loopback Manual Trial acceptance, not a Project A/B deep-link test. CI success must not be interpreted as Project-context browser acceptance.
+- Branch inventory returned only `main`.
+
+### Implementation review
+- Route resolver in `frontend/src/project-context.ts` maps `/projects/:id` to the route Project ID and fails closed on malformed percent-encoding.
+- App shell permission loading uses route-derived `activeProjectId`, and permission results are only exposed when their returned Project ID matches the active context.
+- Project Detail data is route-ID keyed and its page checks response Project identity before showing the Project 360 content.
+- Regression test coverage in `src/ux/phase-l-dashboard-source-coverage.test.ts` is source/utility-level. It does not assert browser paint order, refresh behavior or out-of-order A/B requests.
+
+### API/RLS verification status
+- A real-API acceptance runner exists and is explicitly restricted to isolated `pke_acceptance` using dedicated roles. It creates synthetic fixtures and retains append-only audit history.
+- This runner is not part of Unit Tests #6089. API/RLS negative acceptance for non-member, wrong-Project, expired and revoked access remains **OPEN**.
+- Production DB/Auth/RLS/schema/data remain out of scope and must not be mutated.
+
+### Required acceptance before P0 closure
+1. Direct Project A URL while session storage contains Project B; prove Project A is authoritative for the first permission request, detail request, picker and actions.
+2. Refresh Project A; prove no Project B data, permission or actionable control flashes.
+3. Project A/B route changes with delayed/out-of-order responses; prove stale responses cannot replace the active context.
+4. Malformed, missing, deleted and inactive Project routes fail closed.
+5. PM Project 360 checklist links preserve the route Project context.
+6. Real API/RLS denial for non-member, wrong-Project, expired and revoked memberships, using only isolated acceptance infrastructure.
+7. Audit all page-local permission loaders for response Project identity checks.
+8. Preserve platform-wide routes without carrying stale Project scope.
+
+**Current status:** source correction committed; automated utility/source regression and documentation CI pass; browser Project-context and API/RLS acceptance remain **OPEN**. **PARTIAL / NOT UX-READY**.
+
+**Execution constraints:** only `main`; no new branches; no deployment; no Production DB/Auth/RLS/schema/data changes.

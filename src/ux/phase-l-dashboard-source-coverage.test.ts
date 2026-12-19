@@ -1,5 +1,5 @@
 import{describe,it,expect}from"vitest";
-import { resolveProjectRouteId } from "../../frontend/src/project-context";import{readFileSync}from"node:fs";import{join}from"node:path";
+import { permissionsForProject, resolveProjectRouteId } from "../../frontend/src/project-context";import{readFileSync}from"node:fs";import{join}from"node:path";
 const read=(p:string)=>readFileSync(join(process.cwd(),p),"utf8");
 describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
  const dashboard=read("frontend/src/RoleDashboardPage.tsx");
@@ -281,6 +281,19 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
    expect(app).toContain("if (id) onSelectProjectContext?.(id); navigate(path);");
   });
 
+
+
+ it("binds page-local Finance and Journal permissions to the exact active Project",()=>{
+  expect(permissionsForProject({projectId:"project-A",permissions:["finance.create","accounting.create",7]},"project-A")).toEqual(["finance.create","accounting.create"]);
+  expect(permissionsForProject({projectId:"project-B",permissions:["finance.create"]},"project-A")).toEqual([]);
+  expect(permissionsForProject({permissions:["finance.create"]},"project-A")).toEqual([]);
+  expect(permissionsForProject({projectId:"project-A",permissions:"finance.create"},"project-A")).toEqual([]);
+  expect(permissionsForProject({projectId:"project-A",permissions:["finance.create"]},"")).toEqual([]);
+  expect(app).toContain("permissionsForProject(projectAccess.data, projectId)");
+  expect(app).toContain("<FinancePage projectId={activeProjectId}");
+  expect(app).toContain("<JournalEntriesPage projectId={activeProjectId}");
+  expect(app).not.toContain("const projectPermissions = projectAccess.data?.permissions || [];");
+ });
 
  it("uses the route Project ID as the authoritative context before permission and workspace rendering",()=>{
   expect(resolveProjectRouteId("/projects/project-A")).toBe("project-A");

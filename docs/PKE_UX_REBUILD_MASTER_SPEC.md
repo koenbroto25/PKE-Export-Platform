@@ -1904,3 +1904,14 @@ Next: reconcile the intended UAT target and its migration ledger without creatin
 ### UX acceptance status
 - CI is green, but overall UX/product acceptance remains **PARTIAL / NOT UX-READY** until the manual database-backed API run, approved UAT P1 trigger run, remaining role journeys, and Field Capture device/offline evidence are closed.
 - Next: obtain explicit approval to dispatch the isolated acceptance workflow; separately identify/approve the correct UAT target and sequence for migrations 058–066. Do not create branches or touch Production to bypass these gates.
+
+
+---
+
+## Owner approval and dispatch capability checkpoint (19 December 2026)
+
+- Owner explicitly approved the isolated pke-acceptance-database.yml workflow dispatch ("ya"). Approval is scoped only to the existing UAT pke_acceptance workflow; it does not authorize Production changes or P1 migrations.
+- The connected GitHub capability supports workflow-run/job reads but has no workflow-dispatch operation. A lookup for workflow_dispatch runs on the previous main HEAD returned none. The real API acceptance is therefore APPROVED BUT NOT DISPATCHED, not PASS.
+- Owner action required to start the workflow on main with confirm_acceptance_database=true: https://github.com/koenbroto25/PKE-Export-Platform/actions/workflows/pke-acceptance-database.yml
+- On the previous HEAD 95ddc530be2393725e6ffdf803ebeab3867d318d, Unit Tests #6030 and Dependency Audit Evidence #4371 both completed SUCCESS. These do not substitute for database-backed acceptance.
+- Repository default branch remains main. No branch, Neon resource, Production DB/schema/Auth/RLS/data, or deployment was changed. Overall UX remains PARTIAL / NOT UX-READY pending runtime acceptance, P1 target/migration resolution, remaining role journeys, and Field Capture device/offline evidence.

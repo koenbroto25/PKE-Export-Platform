@@ -2107,3 +2107,57 @@ All steps completed successfully for the three Unit Tests runs, including backen
 - Maintain the product principle: simplify the task, preserve Project context, surface clear unavailable/denied states, and do not add navigation or dashboard complexity without evidence of need.
 - Work only on `main`; no branches for any reason. No deployment/release promotion. No Production DB/Auth/RLS/schema/data changes without explicit owner approval.
 - Required recurring work rhythm: **implement → audit → update both controlling documents → reread both updated documents → publish the next plan**. The next plan must be derived from the reread documents and current evidence, not from stale status text.
+
+
+---
+
+## UX acceptance checkpoint — 19 December 2026, 15:00+08 — Project context direct-entry gap
+
+### Repository control
+- Default branch and only branch returned by branch inventory: `main`.
+- Current audited `main` HEAD before this document update: `6c5428f63994a630a45165906c1f789ca30ee6ac`.
+- No branch, deployment, or Production DB/Auth/RLS/schema/data mutation was performed.
+
+### Corrected branch instruction
+The former `Working branch: p20/platform-continuation-20261123` line in the historical UX blueprint is obsolete and must not be used as an execution instruction. The only permitted working branch is `main`. This document is a UX design and acceptance specification; execution status and evidence are controlled by the Master Implementation Plan.
+
+### Current source-verified behavior
+- `frontend/src/App.tsx` stores selected Project context in session storage and loads Project permissions for that selected Project ID.
+- The authenticated `/projects/:id` route renders Project Detail and supplies the callback that updates the shell selected Project.
+- `frontend/src/PMProject360.tsx` calls `onOpenWorkspace` for all four PM next-action checklist links and all lifecycle stage links when the callback is provided.
+- Callback wiring does not by itself prove that a direct deep link or browser refresh synchronizes shell context before dependent data calls.
+
+### Required direct-entry acceptance — OPEN
+1. Open Project A through `/projects/A` while session storage contains Project B; verify route Project A is authoritative before any Project-scoped request or actionable control is enabled.
+2. Refresh the same URL; verify no stale Project B permissions/data/actions flash or load.
+3. Navigate directly between `/projects/A` and `/projects/B`; verify every request is scoped to the new route ID.
+4. From either direct-entry path, open Contracts, My Work, Operations and Compliance; assert destination selected Project and API request Project IDs match the originating Project Detail ID.
+5. Attempt a non-member/expired/revoked Project deep link; verify fail-closed behavior and no stale-context data exposure.
+6. Verify platform-wide navigation does not accidentally carry or overwrite Project scope where it is not applicable.
+7. Verify empty/malformed/deleted/inactive Project routes and permission-loading failures.
+
+### Required action-level acceptance
+Admin and PM golden journeys must be checked as an action matrix, not inferred from route visibility:
+- Admin: PM candidate list, eligibility, global appointment create/status, Project appointment, membership, role visibility, handover, audit reason/event and notification.
+- PM: Work Item create/assign/acknowledge/start/block/submit/review/resolve/close, event history and notification recipients.
+- Negative cases: non-Admin, wrong Project/object, inactive or Neon-unlinked user, revoked/expired membership, invalid transition, duplicate/concurrent action, and unauthorized event read.
+- Every row records UI control/handler, HTTP method/path, API middleware, permission, Project/object scope, RLS, persisted event, notification result, automated/browser evidence and exact commit SHA.
+- In-app notification is not evidence of external email/SMS/WhatsApp delivery. External providers remain unavailable until configured and verified.
+
+### Evidence and disposition
+- Related code/test and documentation runs #6076/#4417, #6078/#4419, #6080/#4421, #609x documentation runs `50456425750`/`50456425778`, and latest documentation runs `50456429994`/`50456429973` are confirmed SUCCESS on their respective SHAs; exact run-to-SHA mapping is recorded in the Master Plan.
+- Automated checks do not replace user UAT, real API/RLS negative acceptance, physical-device/offline testing or independent release acceptance.
+- PM checklist callback wiring: source-verified.
+- Direct deep-link / refresh context behavior: **OPEN / NOT ACCEPTED**.
+- Admin/PM complete action-level authorization acceptance: **OPEN / NOT ACCEPTED**.
+- Overall UX remains **PARTIAL / NOT UX-READY**.
+
+### Next UX implementation/acceptance sequence
+1. Locate the co-located Project Detail implementation and regression test in the actual source tree.
+2. Add the smallest route-authoritative synchronization fix only if tests confirm a defect; preserve permission loading and fail-closed denial.
+3. Add direct-entry, refresh, Project-to-Project, stale-sessionStorage and unauthorized deep-link regression tests.
+4. Verify keyboard, responsive layout and focus behavior remain unchanged.
+5. Re-run targeted tests, typecheck/build, Unit Tests and Dependency Audit on the exact resulting `main` SHA.
+6. Keep work on `main`; do not create branches, deploy, or mutate Production DB/Auth/RLS/schema/data.
+
+**Acceptance status:** source callback wiring verified; direct-entry context and complete role journeys remain unaccepted. **PARTIAL / NOT UX-READY**.

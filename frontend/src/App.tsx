@@ -821,7 +821,7 @@ function RoleGuard({ children, allowedKeys, activeUser }: { children: ReactNode;
 function PageTitle({ eyebrow, title, subtitle, actions }: { eyebrow: string; title: string; subtitle?: string; actions?: ReactNode }) {
   return <div className="page-title-row"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{actions && <div className="page-actions">{actions}</div>}</div>;
 }
-function Card({ children, className = '' }: { children: ReactNode; className?: string }) { return <section className={`panel ${className}`}>{children}</section>; }
+function Card({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) { return <section id={id} className={`panel ${className}`}>{children}</section>; }
 function PanelHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) { return <div className="panel-heading"><div><h3>{title}</h3>{description && <p>{description}</p>}</div>{action}</div>; }
 function Loading({ text = 'Memuat data…' }: { text?: string }) { return <div className="loading-state"><div className="loader loader-small" />{text}</div>; }
 function ErrorState({ message, retry }: { message: string; retry?: () => void }) { return <div className="error-state"><CircleAlert size={18} /><span>{message}</span>{retry && <button className="text-button" onClick={retry}>Coba lagi</button>}</div>; }
@@ -2607,6 +2607,12 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
   };
   const rowsKnown = !tasks.loading && !tasks.error && Array.isArray(tasks.data?.workItems);
   const rows = rowsKnown ? tasks.data!.workItems! : [];
+  const location = useLocation();
+  useEffect(() => {
+    if (!rowsKnown || !location.hash.startsWith('#work-item-')) return;
+    const target = document.getElementById(location.hash.slice(1));
+    target?.scrollIntoView({ block: 'start' });
+  }, [location.hash, rowsKnown, rows]);
   return <>
     <PageTitle eyebrow="PROJECT WORK QUEUE" title="Tugas & instruksi" subtitle={tasks.data?.scope === "project" ? "Antrean seluruh Project untuk PM; penugasan, tenggat, eskalasi dan review." : "Tugas yang ditugaskan kepada Anda melalui role aktif pada Project ini."} actions={<>{canCreate && <ActionButton onClick={() => setShowCreate(v => !v)}><Plus size={16} /> Instruksi baru</ActionButton>}<ActionButton variant="secondary" onClick={() => tasks.refresh()}><RefreshCw size={16} /> Segarkan</ActionButton></>} />
     {showCreate && canCreate && <Card className="form-panel"><PanelHeading title="Buat tugas / instruksi PM" description="Tugas harus ditujukan ke role aktif dalam Project ini." action={<button className="icon-button" onClick={() => setShowCreate(false)}><X size={18} /></button>} />
@@ -2628,7 +2634,7 @@ function MyWorkPage({ projectId, activeUser, onNotice }: { projectId: string; ac
     </div>
     {tasks.loading ? <Loading /> : tasks.error ? <ErrorState message={tasks.error} retry={tasks.refresh} /> : rows.length === 0
       ? <EmptyState title="Belum ada tugas" desc="Tugas yang ditugaskan kepada role atau akun Anda akan muncul di sini." />
-      : <div className="dashboard-grid">{rows.map(task => { const taskReason = actionReasons[task.id] || ""; return <Card key={task.id} className="work-queue-task-card">
+      : <div className="dashboard-grid">{rows.map(task => { const taskReason = actionReasons[task.id] || ""; return <Card key={task.id} id={`work-item-${task.id}`} className="work-queue-task-card">
         <div className="notification-head"><strong>{task.title}</strong><StatusPill value={task.priority} /></div>
         <p>{task.description || "Tidak ada deskripsi tambahan."}</p>
         <div className="service-list">

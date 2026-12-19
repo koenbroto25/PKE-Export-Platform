@@ -23077,3 +23077,11 @@ Both contracts have now been updated to require the new exact-task behavior:
 6. Continue only on `main`; no branches, deployment, or Production DB/Auth/RLS/schema/data changes.
 
 **Disposition: checklist context defect fixed in source; test repair committed; latest exact-HEAD CI pending. UX remains PARTIAL / NOT UX-READY.**
+
+
+### Verification refresh — 19 December 2026, 14:40+08
+- Dependency Audit Evidence #4417, run `50455840249`, on code/test SHA `2e38d3c13e41aece94a59295d62844db417708d7`: **SUCCESS**.
+- Unit Tests #6076, run `50455840247`, on the same code/test SHA: the offline security/unit tests, P22/P23/P19, migration/release checks, P24/P25/P27, backend build/typecheck, Docker production build, frontend typecheck and frontend build all report **SUCCESS**. The loopback Manual Trial browser acceptance was still **IN PROGRESS** at this refresh; private storage checksum is pending.
+- Documentation HEAD `27d77927df5278f166f58f06ec066cd7ec1ce0cd`: Dependency Audit #4419, run `50455908503`, **SUCCESS**; Unit Tests #6078, run `50455908507`, still **IN PROGRESS** (frontend build passed; browser acceptance and private storage remain pending).
+- The earlier #6075 failure is recorded transparently above and was caused by the regression test being nested inside the previous test callback. The test structure was corrected before #6076.
+- Do not claim full exact-head green until #6076 and #6078 complete; latest UX remains **PARTIAL / NOT UX-READY**.

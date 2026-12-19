@@ -309,7 +309,7 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
             <div className="dashboard-urgency-card-top"><span className="dashboard-urgency-icon"><UrgencyIcon size={20}/></span><span className={`dashboard-urgency-label dashboard-urgency-label--${urgency.level}`}>{urgency.label}</span></div>
             <strong>{String(item.title || item.name || 'Pekerjaan tanpa judul')}</strong>
             <p>{urgency.reason}{item.owner_role_code ? ` · ${String(item.owner_role_code).replace(/_/g, ' ')}` : ''}</p>
-            <div className="dashboard-urgency-card-foot"><span>{item.due_at ? `Tenggat ${safeDateTime(item.due_at)}` : 'Tenggat belum ditentukan'}</span><Link to="/my-work">Tindak lanjuti <ArrowRight size={13}/></Link></div>
+            <div className="dashboard-urgency-card-foot"><span>{item.due_at ? `Tenggat ${safeDateTime(item.due_at)}` : 'Tenggat belum ditentukan'}</span><Link to={item.id ? `/my-work#work-item-${encodeURIComponent(String(item.id))}` : '/my-work'}>Tindak lanjuti <ArrowRight size={13}/></Link></div>
           </article>;
         })}
       </div>

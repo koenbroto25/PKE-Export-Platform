@@ -22566,3 +22566,16 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 - Current main HEAD was verified as 95ddc530be2393725e6ffdf803ebeab3867d318d; Unit Tests #6030 (run 50439891303) and Dependency Audit Evidence #4371 (run 50439891262) both completed SUCCESS on that SHA.
 - Branch inventory read confirmed the repository default branch is main; no new branch was created. No Neon branch, Production DB/schema/Auth/RLS/data, or deployment was changed.
 - Overall acceptance remains PARTIAL / NOT UX-READY until the approved database-backed API run, separately authorized and correctly targeted P1 migration/trigger acceptance, remaining role journeys, and Field Capture device/offline evidence are closed.
+
+
+---
+
+## Isolated database acceptance run 216 — fail-closed endpoint guard worked (19 December 2026)
+
+- Owner-launched GitHub Actions run `50441094902` (`PKE Isolated Database Acceptance`, attempt 1) on `main`, HEAD `d4a0547ea664a1a7347586b21f7725e85f2fe8a1`, completed **FAILURE**.
+- Steps 1–6 succeeded: runner environment, checkout, Node/PostgreSQL client setup, npm dependencies, and acceptance-runner syntax checks. Seven provisioning-harness unit tests passed.
+- The first database provisioning step stopped with `ACCEPTANCE_SCHEMA_PROVISION_BLOCKED: PKE_ACCEPTANCE_SOURCE_DATABASE_URL must use the approved existing UAT branch endpoint.` The provisioner rejected the configured source URL because its normalized host did not equal the pinned approved UAT endpoint `ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech`.
+- All subsequent acceptance migrations 126–131, 142–143, serverless API compilation, and real API/RLS tests were **SKIPPED**. No migration was applied by this run and no API acceptance was executed. This is a configuration/endpoint identity mismatch, not evidence of a database schema defect.
+- The guard must not be weakened or the expected host changed to fit an unverified secret. Next action is to inspect the configured GitHub secret metadata/value out-of-band (never print it in logs/chat), verify Project ID `purple-base-63944903`, existing approved UAT branch ID `br-silent-shadow-b3oyv0t0`, database `neondb` for source and `pke_acceptance` for target, expected role `neondb_owner`, TLS, and same-branch host. Correct only the mismatched secret(s); never use Production credentials or create a Neon branch.
+- The available GitHub connector does not expose secret-value read/update or manual workflow dispatch actions. Thus secret correction cannot be performed through this connection. After the owner corrects the secret configuration in GitHub Actions settings, rerun the existing manual workflow on `main` with `confirm_acceptance_database=true`; then inspect every step. Keep credentials out of chat and logs.
+- No evidence in this run authorizes or indicates Production DB/schema/Auth/RLS/business data changes, Neon branch operations, or deployment. Overall acceptance remains PARTIAL / NOT UX-READY.

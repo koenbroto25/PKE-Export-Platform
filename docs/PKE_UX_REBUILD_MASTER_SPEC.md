@@ -1986,3 +1986,31 @@ For both journeys, test direct deep links, permission-loading/error states, wron
 ### Release interpretation
 
 The UX status remains **PARTIAL / NOT UX-READY** until the role/action journeys and device-specific gates are evidenced and accepted. A green CI pipeline may establish the checks it actually ran, but must not be labelled user UAT or production readiness.
+
+
+---
+
+## 10.8 Project-context-preserving Work Item and Project 360 navigation
+
+### Admin cross-Project exception actions
+- The Platform Admin portfolio exception projection may contain Work Items from more than one Project. Every actionable row must carry both a non-empty Project ID and Work Item ID.
+- Opening an exception must set the selected Project context first, then open that exact Work Item in the authoritative My Work queue.
+- If either identifier is absent, or the My Work page is not permitted, do not render an actionable link. Show a truthful unavailable reason instead.
+- The Work Item fragment is a navigation hint only. The destination must fetch through the normal authenticated Project-scoped API and re-enforce server permission/object scope. Never treat a client-supplied fragment or Project selector as authorization.
+- The Admin summary must return an assignee display label when an assignee ID exists. If no display label can be resolved, do not mislabel the task as unassigned; distinguish “PIC terdaftar” from “Belum ada penanggung jawab”.
+- The Admin exception filter must treat `acknowledged` as an active Work Item state when checking unassigned work, consistent with the backend blocker aggregation.
+
+### PM Project 360 stage actions
+- Every lifecycle-stage workspace action opened from `/projects/:id` must preserve that route's Project ID as the selected Project context before navigating to the global workspace route.
+- The destination route and API remain responsible for authorization. Project context preservation is not a permission grant.
+- The UI must retain the existing permission-gated action visibility and must not render unavailable workspaces as actionable.
+
+### Required regression and acceptance cases
+1. Admin opens an exception belonging to the currently selected Project and lands on the exact Work Item.
+2. Admin opens an exception belonging to a different Project; selected Project changes before the queue loads and the exact Work Item is found.
+3. Missing Project ID or Work Item ID produces no actionable link.
+4. Non-Admin, anonymous, wrong-Project and revoked/expired assignment cases remain denied by server authorization.
+5. A task with an assignee ID displays the resolved name/email label; it is not reported as unassigned solely because a display name is missing.
+6. An unassigned `acknowledged` task remains visible in Admin exception filters.
+7. Each PM Project 360 lifecycle stage link opens its workspace under the Project ID from the Project Detail route, not a stale header selection.
+8. Direct URL fragments do not bypass route guards, authenticated API checks, Project membership/permission checks or RLS.

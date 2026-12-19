@@ -22938,3 +22938,69 @@ Both contracts have now been updated to require the new exact-task behavior:
 5. Keep all changes on `main`; no deployment or Production DB/Auth/RLS/schema/data changes.
 
 **Overall UX remains PARTIAL / NOT UX-READY.**
+
+
+---
+
+## UX execution checkpoint — cross-Project navigation and Admin exception data integrity (19 December 2026)
+
+### Findings and completed source changes
+
+**1. Platform Admin exception deep-link context**
+- The Platform Admin `/admin/portfolio-summary` endpoint is a platform-scoped read protected by `requireAuth, requireAdmin`.
+- Its Work Item projection returns both `wi.id` and `wi.project_id`; the My Work API then reads records in the selected Project context and applies the normal authenticated server permission check.
+- The prior Admin Control Center action only navigated to a Work Item fragment and did not change the global selected Project. A task from another Project could therefore be absent from the destination queue.
+- Added an explicit `onOpenTask(projectId, workItemId)` callback through `RoleDashboardPage` and the App shell. The action now sets the selected Project before navigating to the exact Work Item anchor.
+- The UI only offers the action when both IDs are present and the My Work page is permitted. Missing identity is reported explicitly; the fragment remains a navigation hint, never authorization.
+
+**2. Project 360 workspace context**
+- Project 360 is opened through `/projects/:id`, while its lifecycle stage links previously navigated to global workspace routes without ensuring that the selected Project matched the Project 360 being viewed.
+- Added `onOpenWorkspace` through `PMProject360` and `ProjectDetailPage`. Stage actions now select the Project from the route before navigating to the target workspace.
+- Workspace route guards and backend Project/object permission checks remain authoritative.
+
+**3. Admin exception data correctness**
+- The Admin summary query selected `assignee_user_id` but did not return the `assignee_name` field consumed by the UI. This could make assigned tasks appear to have no PIC.
+- Added a left join to `public.users` and `COALESCE(NULLIF(u.name,''),u.email) AS assignee_name`.
+- When an assignee ID exists but no display name is returned, the UI now says `PIC terdaftar`, not `Belum ada penanggung jawab`.
+- Backend blocker aggregation already counted unassigned `acknowledged` Work Items. The Admin frontend omitted that state in three filters; all three now include it.
+
+### Source and regression commits
+- Admin exception callback in Control Center: `77c7063ec7c7e3bd26b79a1a923a76a3551f2ba0`.
+- Dashboard callback wiring: `7d07d27ed802bf101dbf0cc55e1a93d1c0410f77`.
+- App shell Project switch + task navigation: `00f4f914fb85c323044f859a0caeb42170144ed0`.
+- Regression test for exact Admin task navigation: `4bf36b41c240621a7658e99475f40b0331d4138d`.
+- Link semantics refinement: `8832df02e3f1f081892e6079886b35ea8fb76580`.
+- Legacy Phase L contract alignment: `5fdce6f79174cab52809f12acdac0ca5954b669e`.
+- Simulation contract alignment: `13142533c545a3f549eb23a96e0c0991ffc524cd`.
+- PM Project 360 callback: `9cec99a6a93b75f0994f351e21d1728b9831cf6b`.
+- Project Detail / App context wiring: `9f5d6939be707658ed3135185dcf5e857cff9bf8`.
+- PM Project 360 regression coverage: `55d2170d4412a71433e3756fcc3a92e16212e4c7`.
+- Backend assignee projection, Admin exception status/data UI and test contracts: `0d0b33a948876e56812c9d7276ba11ece7f59394`, followed by test-source correction `6baccbd6def3d8e558ee6b46cc0d0ae11f2f516e`.
+
+### Verification and transparent CI history
+- Unit Tests #6068, run `50452759585`, on `640f4240c9f9ffda12ff9c8554bb33ba13d8c507`: **SUCCESS**. Offline suite: **147 test files / 1,303 tests PASS**. P24, P25, P27, backend build/typecheck, Docker production build, frontend typecheck/build, loopback Manual Trial browser acceptance, and Neon private object storage PUT–HEAD–GET checksum round-trip all passed.
+- Dependency Audit Evidence #4409, run `50452759675`, on the same SHA: **SUCCESS**.
+- The next data-integrity increment is on current code SHA `6baccbd6def3d8e558ee6b46cc0d0ae11f2f516e`. Dependency Audit Evidence #4411, run `50453019424`: **SUCCESS**.
+- Unit Tests #6070, run `50453019478`, on the same SHA: offline security/unit tests, P22/P23/P19, P24/P25/P27, backend build/typecheck, Docker build, frontend typecheck and frontend build had passed at documentation time; loopback browser acceptance was still **IN PROGRESS**, and private storage checksum verification had not yet run. Do not call this increment fully green until the run completes.
+- Intermediate failures were not hidden: #6061/#6062/#6063 exposed stale UI assertions after the navigation behavior changed; #6069 exposed a test reading the backend SQL assertion from the frontend App file. The affected contracts were corrected. #6070 is the authoritative exact-code rerun for the current data-integrity increment.
+
+### Current phase disposition
+- Phase 0: PARTIAL — static role-route coverage exists; complete action/API/permission/Project/object/RLS trace and accepted journeys remain open.
+- Phase 1: PARTIAL / NOT ACCEPTED — universal source-event orchestration and server-confirmed cross-module hand-off remain unproven.
+- Phase 2: PARTIAL — exact Work Item identity and Project context are now preserved in Admin exception, People & Work, notification and Project 360 stage navigation; complete role/device/keyboard/browser acceptance remains open.
+- Phase 3: PARTIAL — Admin governance and PM Project 360 journeys still need complete action-level acceptance, including success and denial cases.
+- Phase 4: NOT COMPLETE — role-family and partner isolation journeys remain open.
+- Phase 5: NOT COMPLETE — contextual data reuse, form simplification and draft recovery remain open.
+- Phase 6: NOT ACCEPTED — physical-device/offline/restart/weak-network/cache-security acceptance remains open.
+- Phase 7: PARTIAL / NOT ACCEPTED — KPI provenance, freshness and reproducible export acceptance remain open.
+- Phase 8: NOT COMPLETE — independent acceptance and release dossier remain open.
+
+### Next execution
+1. Complete Unit Tests #6070 browser acceptance and private storage checksum verification; inspect the exact result.
+2. Re-fetch current `main` HEAD and verify both Unit Tests and Dependency Audit on that exact SHA.
+3. Continue the Admin golden journey: eligible PM selection, appointment, Project ownership, membership/role review, audit trace, denied non-Admin and wrong-Project cases.
+4. Continue the PM golden journey: create/assign, acknowledgement, progress, blocker, submit, PM review/resolve/close, event history and notification recipients.
+5. Complete all partner/role journeys, Phase 5 contextual forms, Phase 6 Field Capture device/offline gates, Phase 7 reporting provenance and Phase 8 independent acceptance.
+6. Keep the execution guardrails: `main` only, no new branches, no deployment, no Production DB/Auth/RLS/schema/data changes.
+
+**Overall UX remains PARTIAL / NOT UX-READY.** Green CI is evidence only for the checks it actually ran, not a substitute for user UAT or production readiness.

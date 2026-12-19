@@ -1915,3 +1915,14 @@ Next: reconcile the intended UAT target and its migration ledger without creatin
 - Owner action required to start the workflow on main with confirm_acceptance_database=true: https://github.com/koenbroto25/PKE-Export-Platform/actions/workflows/pke-acceptance-database.yml
 - On the previous HEAD 95ddc530be2393725e6ffdf803ebeab3867d318d, Unit Tests #6030 and Dependency Audit Evidence #4371 both completed SUCCESS. These do not substitute for database-backed acceptance.
 - Repository default branch remains main. No branch, Neon resource, Production DB/schema/Auth/RLS/data, or deployment was changed. Overall UX remains PARTIAL / NOT UX-READY pending runtime acceptance, P1 target/migration resolution, remaining role journeys, and Field Capture device/offline evidence.
+
+
+---
+
+## Isolated API acceptance run 216 — endpoint guard blocked provisioning (19 December 2026)
+
+- GitHub Actions run `50441094902` on `main` / `d4a0547ea664a1a7347586b21f7725e85f2fe8a1` completed **FAILURE** at schema-only acceptance provisioning.
+- The exact blocker was `PKE_ACCEPTANCE_SOURCE_DATABASE_URL must use the approved existing UAT branch endpoint.` The script's host pin rejected the configured source secret. Harness syntax and its seven local fixture/dump-filter tests passed.
+- Migrations 126–131 and 142–143 plus real API/RLS acceptance were skipped. Do not describe this as an API test failure or success; API acceptance remains NOT EXECUTED.
+- Keep endpoint pinning/fail-closed behavior. Correct the GitHub secret out-of-band only after verifying the source and target are on the approved existing UAT branch `br-silent-shadow-b3oyv0t0`, with the expected database names, owner/runtime roles and TLS. Do not expose credentials, weaken the guard, touch Production or create Neon branches.
+- The connected GitHub capability cannot inspect/update Actions secret values. Rerun the manual workflow after correcting the mismatched secret. Overall UX remains PARTIAL / NOT UX-READY.

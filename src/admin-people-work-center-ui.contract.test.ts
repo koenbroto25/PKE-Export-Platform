@@ -26,7 +26,8 @@ describe("People & Work Center UI contract", () => {
   it("uses the existing Admin portfolio aggregate for cross-project work monitoring", () => {
     expect(ui).toContain('get<Portfolio>("/admin/portfolio-summary")');
     expect(ui).toContain("Work Overview");
-    expect(ui).toContain("Buka Project");
+    expect(ui).toContain("Buka tugas →");
+    expect(ui).toContain("onOpenProject(String(item.project_id), String(item.id))");
     expect(api).toContain('app.get("/api/v1/admin/portfolio-summary", requireAuth, requireAdmin');
   });
 

@@ -22525,3 +22525,31 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 - Continue only on GitHub `main`; do not create branches.
 - Keep the one canonical Neon Production branch; do not create or delete Neon branches as cleanup side effects.
 - No Production database, Auth, RLS, migration, business data or deployment operation is authorized by this checkpoint.
+
+
+---
+
+## CI completion and acceptance target reconciliation (19 December 2026)
+
+### CI evidence — latest main checkpoint
+- Commit `e3807e63e3c6073e1d81d09e7b58ada084020300`: Unit Tests run `50438805267` (#6028) completed **SUCCESS**; Dependency Audit Evidence run `50438805309` (#4369) completed **SUCCESS**.
+- Unit job completed all steps successfully, including backend/API build and typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and Neon private object storage PUT/HEAD/GET checksum round-trip.
+- This is CI evidence only. It does not prove the separately gated database-backed real API acceptance or P1 trigger acceptance has executed.
+
+### Real API acceptance — manual workflow boundary
+- `.github/workflows/pke-acceptance-database.yml` is a `workflow_dispatch` workflow. It requires the boolean input `confirm_acceptance_database=true` and only runs on `main`; its steps provision the isolated schema-only `pke_acceptance` database, apply pinned acceptance overlays 126–131 and 142–143, then execute `npm run test:acceptance`.
+- This workflow has not been dispatched in this checkpoint. The explicit confirmation input is a safety gate because provisioning adds schema/fixtures and the real API test creates synthetic SD records. Do not report the runtime API test as PASS until a successful workflow run is observed.
+- The local runner remains pinned to the existing UAT endpoint host `ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech`, database `pke_acceptance`, TLS, runtime role `app_runtime_secure`, and owner role `neondb_owner`. Do not substitute Production credentials or a different endpoint.
+
+### Migration 066 — prerequisite root cause narrowed
+- Read-only catalog inspection of `pke_acceptance` on `br-silent-shadow-b3oyv0t0` found `project_work_items` and its event table, but no `p1_domain_records`, no P1 sync function/trigger, and no Migration 066 ledger row. The only `p1_%` table-name matches were unrelated `p17b_logistics_*` tables.
+- Repository migration 058 creates `p1_domain_records`, `p1_domain_events`, and `p1_domain_evidence`; migrations 059–065 harden those P1 structures. Migration 066 assumes these objects already exist and adds the Work Item synchronization trigger. The 058–070 series is marked UAT-first / not part of the Production release manifest.
+- The acceptance provisioner `scripts/test-db/provision-acceptance-schema.mjs` creates `pke_acceptance` by restoring a schema-only dump of Production `neondb`, copying only approved platform reference/config rows and the SD fixture, then applying acceptance-specific later migrations. It does not replay UAT-first P1 migrations 058–065. Therefore the absence of the P1 source schema in `pke_acceptance` is expected from the current provisioning design; this database is not yet a valid target for Migration 066 trigger acceptance.
+- Do not apply 058–066 to Production, alter the Production manifest, or apply them to an ambiguous target. The existing UAT branch `br-silent-shadow-b3oyv0t0` also showed no P1 source table in its inspected `neondb`; intended UAT migration target and release sequence still require confirmation.
+- No Neon branch, database schema, data, Auth, RLS, or Production resource was changed during this checkpoint. All catalog checks were read-only.
+
+### Next bounded execution
+1. Obtain explicit authorization for the manual `pke-acceptance-database.yml` dispatch (the workflow itself enforces the confirmation input); then observe the actual run and report the runtime API result.
+2. Separately identify and approve the intended UAT target for P1 migrations 058–066. Validate prerequisite checksums, dependencies, migration ledger, and rollback/recovery plan before any DDL.
+3. Execute P1 source INSERT/UPDATE → Work Item/event/notification acceptance only after 058–065 are verified on that approved UAT target and 066 is applied there.
+4. Keep Git work on `main` only; do not create branches. Keep Production untouched absent explicit authorization.

@@ -267,6 +267,18 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   }
   expect(fieldCapture).not.toContain("new Date(taskCacheAt).toLocaleString()");
   expect(fieldCapture).not.toContain("new Date(d.capturedAt).toLocaleString()");
+
+  it("preserves Project context for every PM Project 360 next-action checklist link",()=>{
+   for(const [path,label] of [["/contracts","Review →"],["/my-work","Work queue →"],["/operations","Operations →"],["/compliance","Compliance →"]]){
+    const link=pm360.slice(pm360.indexOf('to="'+path+'"'));
+    expect(link.slice(0,350)).toContain("onClick");
+    expect(link.slice(0,350)).toContain("onOpenWorkspace");
+    expect(link.slice(0,350)).toContain('onOpenWorkspace("'+path+'")');
+    expect(link.slice(0,350)).toContain(label);
+   }
+   expect(app).toContain("if (id) onSelectProjectContext?.(id); navigate(path);");
+  });
+
  });
 
 });

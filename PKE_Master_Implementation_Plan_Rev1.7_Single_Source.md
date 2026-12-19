@@ -23085,3 +23085,48 @@ Both contracts have now been updated to require the new exact-task behavior:
 - Documentation HEAD `27d77927df5278f166f58f06ec066cd7ec1ce0cd`: Dependency Audit #4419, run `50455908503`, **SUCCESS**; Unit Tests #6078, run `50455908507`, still **IN PROGRESS** (frontend build passed; browser acceptance and private storage remain pending).
 - The earlier #6075 failure is recorded transparently above and was caused by the regression test being nested inside the previous test callback. The test structure was corrected before #6076.
 - Do not claim full exact-head green until #6076 and #6078 complete; latest UX remains **PARTIAL / NOT UX-READY**.
+
+
+---
+
+## Execution checkpoint — 19 December 2026, CI closure and next work cycle
+
+### Current repository and execution controls
+- Repository: `koenbroto25/PKE-Export-Platform`; active branch: `main` only (branch inventory returned exactly `main`). No branch was created.
+- Audited document source on `main` before planning. Both controlling documents had stale pending-CI statements that are superseded by this checkpoint; historical entries are retained as a record of what was known at their respective update times.
+- No Vercel deployment or release promotion was performed. No Production DB/Auth/RLS/schema/data mutation was performed.
+
+### PM Project 360 checklist context fix — implementation and regression
+- Four next-action checklist links (Contracts, My Work, Operations, Compliance) now invoke the Project-context callback before workspace navigation; standalone fallback navigation remains available.
+- Implementation commit: `c02f54afc251b23bc123558acbcd9eea45f28dbb`.
+- Regression test was added; initial test nesting error was caught transparently by Unit Tests #6075 (run `50455781572`) and corrected in `2e38d3c13e41aece94a59295d62844db417708d7`.
+- The context fix preserves navigation state only. Server authentication, Project/object authorization and RLS remain authoritative.
+
+### Verified CI closure
+| Workflow | Run | Commit under test | Result |
+|---|---:|---|---|
+| Unit Tests #6076 | `50455840247` | `2e38d3c13e41aece94a59295d62844db417708d7` | **SUCCESS** |
+| Dependency Audit #4417 | `50455840249` | `2e38d3c13e41aece94a59295d62844db417708d7` | **SUCCESS** |
+| Unit Tests #6078 | `50455908507` | `27d77927df5278f166f58f06ec066cd7ec1ce0cd` | **SUCCESS** |
+| Dependency Audit #4419 | `50455908503` | `27d77927df5278f166f58f06ec066cd7ec1ce0cd` | **SUCCESS** |
+| Unit Tests #6080 | `50456070564` | `07c1f065aafe77f3c687ba708f51249b73c8916b` | **SUCCESS** |
+| Dependency Audit #4421 | `50456070485` | `07c1f065aafe77f3c687ba708f51249b73c8916b` | **SUCCESS** |
+
+Unit Tests #6076, #6078 and #6080 all completed their full prescribed workflow steps successfully, including loopback Manual Trial browser acceptance and private object storage PUT → HEAD → GET checksum round-trip. Dependency Audits #4417, #4419 and #4421 all completed successfully. This closes the previously pending CI claims; it does not convert synthetic browser coverage into human UAT or prove every Admin/PM authorization journey.
+
+### Backend audit findings retained as open acceptance requirements
+- Platform Admin PM-candidate and appointment endpoints are guarded by authentication/Admin checks; candidate eligibility, active linked identity, appointment state and audited PM handover are enforced in the examined path.
+- Work Item create/transition paths check Project permissions and role/membership state, validate lifecycle transitions, record events and persist in-app notifications for selected actions.
+- Explicit wrong-Project/non-member RLS negative integration evidence remains required. Query scoping alone is not an acceptance substitute.
+- External email/SMS/WhatsApp delivery is not configured/evidenced; do not claim external delivery when only in-app notifications are persisted.
+
+### Next execution plan — preserve the work / audit / update docs / reread / plan cycle
+1. **Admin golden journey:** follow candidate discovery → appointment → Project ownership → membership/role review → audit trace. Add/execute negative tests for non-Admin, inactive or unlinked accounts, duplicates/active appointments, wrong Project and stale UI state.
+2. **PM Work Item golden journey:** exercise create/assign/acknowledge/start/block/submit/resolve/close, including assigned/unassigned actors, invalid transitions, duplicate/concurrent submits, revoked/expired membership and wrong-Project attempts.
+3. **Security proof:** trace UI action → API handler → authentication → authorization → Project/object scope → RLS → persistence/event → notification recipient. Add explicit wrong-Project and non-member tests; do not use Production writes to manufacture test data.
+4. **Field and partner acceptance:** continue partner isolation and real-device/offline/restart/weak-network Field Capture, unsynced evidence recovery, upload retry idempotency and account-switch/cache policy. Then close reporting provenance/export and independent acceptance.
+5. For every code increment: targeted regression first; then Unit Tests and Dependency Audit on the exact resulting SHA; inspect all failed steps; update both controlling documents and reread them before planning the next increment.
+
+**Disposition:** PM checklist context fix implemented; CI for the code SHA, intermediate documentation SHA and latest previously recorded documentation HEAD is green. Overall UX remains **PARTIAL / NOT UX-READY** pending action-level Admin/PM evidence, cross-Project/RLS negative testing, partner isolation and device-specific acceptance.
+
+**Hard controls:** `main` only; never create a branch; no deployment/release promotion; no Production DB/Auth/RLS/schema/data mutation without explicit owner approval.

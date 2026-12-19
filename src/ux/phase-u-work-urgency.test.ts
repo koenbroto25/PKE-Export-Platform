@@ -39,8 +39,11 @@ describe("urgency-first work dashboard", () => {
     expect(adminPeople).toContain("onOpenProject(String(item.project_id), String(item.id))");
     expect(adminPeople).toContain("Buka tugas →");
     const adminCenter = readFileSync("frontend/src/AdminControlCenter.tsx", "utf8");
-    expect(adminCenter).toContain("`/my-work#work-item-${encodeURIComponent(String(t.id))}`");
-    expect(adminCenter).toContain("t.id ?");
+    expect(adminCenter).toContain("onOpenTask(String(t.project_id), String(t.id))");
+    expect(adminCenter).toContain("Identitas Project/tugas belum lengkap");
+    const roleDashboard = readFileSync("frontend/src/RoleDashboardPage.tsx", "utf8");
+    expect(roleDashboard).toContain("onOpenTask={onOpenTask}");
+    expect(workPage).toContain("setProjectId(taskProjectId); navigate(`/my-work#work-item-${encodeURIComponent(workItemId)}`)");
     expect(source).toContain("sourceFailed('workItems')");
   });
 });

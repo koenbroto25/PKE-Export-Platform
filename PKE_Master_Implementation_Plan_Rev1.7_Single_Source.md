@@ -22214,3 +22214,26 @@ This is a source-level triage record, not a declaration that the full endpoint m
 - Dependency Audit Evidence #4333 completed SUCCESS on the same exact commit: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50426316528
 
 **Phase 0 status remains PARTIAL.** The registry/middleware facts and this triage are evidenced; the complete route-by-route authorization/action matrix and its positive/negative test links are still outstanding. Do not claim complete API authorization coverage or complete UX readiness until that matrix is closed.
+
+### UX Rev4.78 port, terminal-status correction and next validation (19 December 2026)
+
+**Source changes now on `main`**
+- Ported the urgency-first work cockpit implementation from the legacy PR #30 candidate directly into `main`: `frontend/src/work-urgency.ts`, the conditional urgent-card rail in `frontend/src/RoleDashboardPage.tsx`, responsive styles in `frontend/src/RoleDashboardPage.css`, and `src/ux/phase-u-work-urgency.test.ts`. The root `test` script includes the new regression file.
+- The panel uses only the existing authorized Work Items response (`GET /api/v1/projects/:projectId/work-items`), shows a maximum of eight ranked cards, gives a reason and due date when present, and routes to the authoritative `/my-work` queue. It does not create a shadow task store or change API/database behavior.
+- Exact Work Items source inspection confirmed the backend's terminal statuses are `resolved`, `closed`, and `cancelled`; `resolved` may only be closed or reopened. A follow-up inspection found the first urgency classifier omitted `resolved` from its terminal-state suppression list. This was corrected and the regression now explicitly verifies that resolved tasks with critical priority are not surfaced.
+- Current code commits: classifier fix `1ecddbc7001990061389c55af508f6726c6b1aa2`; resolved-status regression `597e9f60803c15f8489298d7d2e901c48d4db06f`.
+- The PR #30 urgency-first product/acceptance specification (including whole-company operating model, priority contract, role journey acceptance, measurable success criteria and Definition of Done) has been preserved in `docs/PKE_UX_REBUILD_MASTER_SPEC.md` on `main` by commit `508c0eada95ae3a1f6ac8cfae8b99da0d8f0b047`. This is a specification port, not a merge of PR #30.
+
+**Validation evidence**
+- Prior exact-head code checkpoint `60d41aae460f3b883cb67042632e3f5b6bf10a32`: Unit Tests #5998 SUCCESS and Dependency Audit Evidence #4339 SUCCESS.
+- Terminal-status fix checkpoint `1ecddbc7001990061389c55af508f6726c6b1aa2`: Dependency Audit Evidence #4340 SUCCESS; Unit Tests #5999 was still in progress at the last check.
+- Exact code+regression checkpoint `597e9f60803c15f8489298d7d2e901c48d4db06f`: Dependency Audit Evidence #4341 SUCCESS; Unit Tests #6000 was still running browser acceptance at the last check (39/43 steps successful, no failed step). Do not claim this exact-head unit workflow green until the completed result is inspected.
+- Documentation-only spec port commit `508c0eada95ae3a1f6ac8cfae8b99da0d8f0b047` requires its own exact-head CI check; results must not be inferred from earlier commits.
+
+**API audit disposition remains PARTIAL**
+- `src/index.ts` currently registers 264 HTTP endpoints (GET 117, POST 91, PATCH 52, PUT 2, DELETE 2). The earlier count of 267 included three API middleware mounts.
+- The conservative inline-guard scan's 89-route review queue is not a vulnerability count. Some routes use alternate permission helpers, database functions, resource-specific checks, or forced RLS. The Work Item event-history route is covered by forced RLS and cross-Project/assignment-scope contract tests.
+- Continue handler-by-handler review. Each endpoint still needs documented authentication source, permission/role gate, Project/object scope, read/mutation class, idempotency/evidence/maker-checker constraints, positive/negative test and frontend entry point. Inspect database policies/functions whenever they are authoritative.
+- No new branch was created. No legacy branch was deleted, no PR was merged, and no Production DB/Auth/RLS/API/deployment mutation was performed.
+
+**Current phase disposition:** Rev4.78 urgency-first dashboard source slice is implemented on `main`; final exact-head CI after the resolved-status correction and documentation update is pending verification. Phase 0 API action matrix remains PARTIAL. Overall UX remains PARTIAL / NOT UX-READY.

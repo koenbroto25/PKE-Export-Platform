@@ -1926,3 +1926,60 @@ Next: reconcile the intended UAT target and its migration ledger without creatin
 - Migrations 126–131 and 142–143 plus real API/RLS acceptance were skipped. Do not describe this as an API test failure or success; API acceptance remains NOT EXECUTED.
 - Keep endpoint pinning/fail-closed behavior. Correct the GitHub secret out-of-band only after verifying the source and target are on the approved existing UAT branch `br-silent-shadow-b3oyv0t0`, with the expected database names, owner/runtime roles and TLS. Do not expose credentials, weaken the guard, touch Production or create Neon branches.
 - The connected GitHub capability cannot inspect/update Actions secret values. Rerun the manual workflow after correcting the mismatched secret. Overall UX remains PARTIAL / NOT UX-READY.
+
+
+---
+
+## UX audit clarification — Phase 0 baseline and UAT boundaries (19 December 2026)
+
+This section clarifies the UX acceptance boundary after inspection of the current `main` source. Execution status and next actions remain governed exclusively by `PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md`.
+
+### What the current source proves
+
+- The active React shell declares 31 guarded authenticated routes.
+- The executable static role-route matrix covers the canonical 40-role catalogue and tests route parity, permission-loading/error fail-closed behavior, selected Project membership conditions, and selected portal/direct-route boundaries.
+- The role dashboard provides persona-specific focus, outputs and navigation links. Those descriptions also disclose incomplete workflow acceptance for several operational roles.
+- Platform Admin People & Work is separated from Project Admin Access & Role in the frontend route-visibility rules.
+- The Work Item source contains permission/state-gated lifecycle UI and source-contract tests. A separately gated real-API acceptance case exists for the PM-to-assignee lifecycle, but its presence in source is not proof that the database-backed test ran.
+- Field Capture is wired into the active frontend and has a server-backed capture/review implementation. Device, offline/restart, weak-network, cache privacy and cross-role operational acceptance remain open.
+
+### What the current source does not prove
+
+- A 40-role × 31-route static matrix does not prove that every button or consequential action is authorized correctly.
+- A route guard does not prove server/API/RLS isolation.
+- A role dashboard link does not prove that the linked end-to-end task can be completed.
+- Unit, contract, build, loopback simulation or CI success does not prove live-user UAT, physical-device acceptance or real operational readiness.
+- No current-turn browser UAT across all personas, no full action-level UI → API → permission → Project-scope → RLS trace, and no physical-device/offline UAT are claimed by this addendum.
+
+### Required acceptance extension
+
+The next acceptance increment must extend the existing static route matrix with an action-level journey matrix. For every consequential action, record:
+
+1. Persona and active role assignment.
+2. Current page, selected Project and target object.
+3. Visible control and exact UI handler.
+4. API method/path and server handler.
+5. Required permission and object/Project scope.
+6. Workflow state and prerequisite.
+7. Expected success result, event/audit record and notification behavior.
+8. Expected denial cases (anonymous, wrong role, wrong Project/object, expired/revoked assignment, invalid state).
+9. Automated test and browser evidence, exact commit SHA and run URL.
+10. Whether the result is source-verified, automated-test-verified, browser-verified, device-verified or user-accepted.
+
+### First two golden journeys
+
+**Platform Admin:** user/identity review → Project governance → eligible PM selection and appointment → membership/role review → audit trace. The journey must distinguish platform-wide controls from Project-scoped administration and must not imply that Admin has unrestricted transaction permissions.
+
+**Project Manager:** select the intended Project → inspect Project 360 readiness and blockers → create/assign Work Item → assignee acknowledgement and progress → blocker or submission → PM review/resolve/close → verify event history and notification recipients.
+
+For both journeys, test direct deep links, permission-loading/error states, wrong-Project context, unavailable API actions, failed requests, duplicate submissions and recovery. Do not treat the static role-route test as a substitute.
+
+### Field and partner acceptance
+
+- Partner portals (Buyer, Supplier, Transporter, Funder and External Provider) require direct-route, object-scope, cross-partner and notification/task isolation tests.
+- Field Capture requires real device/browser testing, offline restart recovery, weak-network retries, assignment revocation before sync, duplicate retry idempotency, upload interruption, conflict resolution, local-cache retention and logout/account-switch policy.
+- Unsynced evidence must not be silently deleted. Cache encryption/retention and shared-device policy remain explicit product/security decisions.
+
+### Release interpretation
+
+The UX status remains **PARTIAL / NOT UX-READY** until the role/action journeys and device-specific gates are evidenced and accepted. A green CI pipeline may establish the checks it actually ran, but must not be labelled user UAT or production readiness.

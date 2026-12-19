@@ -1822,3 +1822,19 @@ A deeper source check found an existing P1 synchronization trigger that must be 
 
 ### Corrected gap statement
 P1-to-Work-Item synchronization exists as a UAT-only database trigger for `p1_domain_records`; it is not a universal integration across every operational source table, is not evidenced as active in Production, and does not autonomously resolve the next owner. Next acceptance must exercise the trigger against the isolated UAT/acceptance database and verify source/task/event atomicity, duplicate-version behavior, owner validation, status mapping and notification recipient rules. No Production migration or deployment is authorized.
+
+
+---
+
+## Runtime verification correction — Migration 066 not present in inspected UAT branch (19 December 2026)
+
+The prior checkpoint accurately described the repository migration script, but its phrase “UAT-applied” must not be treated as independently verified runtime state.
+
+Read-only Neon inspection of project `purple-base-63944903`, branch `br-silent-shadow-b3oyv0t0` (`pke-persistent-auth-uat-20261208`) found:
+- In database `neondb`: `public.p1_domain_records`, `public.p1_sync_project_work_item()` and trigger `p1_domain_record_work_item_sync` were absent; no Migration 066 row was returned from `public.migration_history`.
+- In database `pke_acceptance`: the same P1 table/function/trigger were absent; `public.migration_history` contained no rows.
+- Both checks were SELECT-only. No DDL/DML, branch creation or Production action occurred.
+
+**Current evidence status:** Migration 066 exists in the repository and has a contract test describing its UAT-only SHA pin, but its runtime installation was **not verified in the accessible UAT/acceptance branch**. Do not claim the P1 sync trigger is active there until the intended UAT database/branch is identified and independently inspected. The acceptance runner's current `pke_acceptance` database cannot execute a P1 trigger test while its P1 table/function are absent.
+
+Next: reconcile the intended UAT target and its migration ledger without creating branches or applying schema changes. Only after the correct UAT target is confirmed should the trigger's INSERT/UPDATE, source-version dedupe, status mapping, active-owner validation and notification behavior be executed as acceptance.

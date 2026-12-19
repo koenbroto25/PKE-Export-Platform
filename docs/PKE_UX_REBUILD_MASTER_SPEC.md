@@ -2070,3 +2070,7 @@ A Phase L source-contract test now asserts that all four checklist links invoke 
 6. Keep the UX minimal and preserve all server-side authorization. No deployment or Production data/schema changes.
 
 **Acceptance status: PM checklist context fix implemented; latest CI pending; overall UX remains PARTIAL / NOT UX-READY.**
+
+
+### Verification refresh — 19 December 2026
+Dependency Audit #4417 (run `50455840249`) passed on code/test SHA `2e38d3c13e41aece94a59295d62844db417708d7`. Unit Tests #6076 (run `50455840247`) has passed offline tests, security contracts, migration checks, P24/P25/P27, backend/frontend typechecks and builds, and Docker production build; loopback Manual Trial browser acceptance remains in progress and private storage checksum remains pending. On documentation HEAD `27d77927df5278f166f58f06ec066cd7ec1ce0cd`, Dependency Audit #4419 (run `50455908503`) passed while Unit Tests #6078 (run `50455908507`) remains in progress. The earlier #6075 regression-test nesting failure was fixed before #6076. No latest CI is to be called fully green until the pending browser and storage steps complete. UX acceptance remains **PARTIAL / NOT UX-READY**.

@@ -2239,3 +2239,26 @@ The application previously initialized shell Project context from session storag
 - `App.tsx` passes the React/session `projectId` state to several global workspace pages, while the route-derived `activeProjectId` is separately used for shell permission context and Project Picker. The route-to-state synchronization effect remains part of the correctness boundary.
 - `FinancePage` and `JournalEntriesPage` each load `/projects/:projectId/my-permissions` locally and derive local action gates from `projectAccess.data.permissions` without checking a returned Project ID. Their pages are normally remounted through the current Project Picker navigation flow, and backend authorization remains authoritative; nevertheless, stale-response behavior during any same-page context transition is not proven.
 - Add these two consumers to the Project A/B browser acceptance and page-local permission-loader audit. Require the response Project ID to match the currently selected Project before enabling any action, or remove the duplicate permission fetch and use the already identity-bound workspace permission context.
+
+
+## Audit continuation — 20 December 2026 — page-local Project permission identity
+
+### Exact implementation changes on main
+- `2dd212ea07b543ab194295ea4c6a64b12abfae60`: added `permissionsForProject`, a fail-closed helper that exposes permission strings only when the response `projectId` exactly matches the active Project and the permission payload is an array.
+- `325905db94d6b1e96b6f5e5c19c52a0ec2376520`: applied the identity-bound permission helper to the App shell, Finance and Journal Entries; Finance and Journal Entries now receive `activeProjectId` rather than the raw session state.
+- `ba09cfa5580e1ee2a890bc71ff8fe4013970ec4d`: added regression assertions for matching, mismatched, missing, malformed and empty Project identity permission responses.
+
+### Backend contract verified
+- `GET /api/v1/projects/:projectId/my-permissions` requires authentication and returns `{ projectId, permissions }`; the response identity is suitable for strict frontend binding.
+- This check is defense-in-depth only. Backend authorization and RLS remain authoritative.
+
+### Acceptance boundary
+- This closes the identified page-local stale-permission exposure in source logic: Finance and Journal Entries no longer consume permissions from a response whose Project ID is missing or different.
+- It does not prove browser paint order, direct-route refresh behavior, Project A/B delayed-response behavior, or API/RLS negative acceptance. Those remain OPEN and must be demonstrated in browser and isolated acceptance infrastructure.
+- No Production DB/Auth/RLS/schema/data changes and no deployment.
+
+### Verification state
+- Source and regression commits are on `main`.
+- Exact-head CI for the new code commits must complete before treating this slice as verified.
+- Overall release decision remains **PARTIAL / NOT UX-READY** until Project A/B browser acceptance and API/RLS negative acceptance pass.
+- Operational constraints remain: only `main`; no branch creation; no deployment; no Production DB/Auth/RLS/schema/data mutation.

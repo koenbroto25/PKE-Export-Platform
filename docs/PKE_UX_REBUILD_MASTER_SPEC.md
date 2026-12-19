@@ -1804,3 +1804,21 @@ This is an implementation/evidence log under Rev4.79; it does not change the pro
 - PR #30 is **CLOSED / NOT MERGED** (updated 19 December 2026); its historical branch remains present. PR #31 is **CLOSED / MERGED**.
 - The branch inventory still contains `main` plus the two historical UX branches. No new branch was created and no historical branch was deleted.
 - Earlier sections that recorded PR #30 as OPEN are historical checkpoints; this later checkpoint is the current disposition.
+
+
+---
+
+## Evidence correction — Migration 066 P1 → Work Item synchronization (19 December 2026)
+
+A deeper source check found an existing P1 synchronization trigger that must be included in the golden-journey trace. This supersedes any earlier wording that could be read as saying no P1 source-event integration exists.
+
+- Source: `migrations/066_p1_work_item_sync_and_kpi_scope.sql`; contract: `src/migration-066-p1-work-item-sync.contract.test.ts`.
+- Migration 066 creates `p1_sync_project_work_item()` and trigger `p1_domain_record_work_item_sync` on `public.p1_domain_records` after INSERT or relevant UPDATE.
+- One Work Item per source record is maintained using `dedupe_key='p1-domain:'||NEW.id`; source-version events use unique `source_event_key='p1:'||NEW.id||':'||NEW.version`.
+- The trigger maps source status/type/priority to Work Item fields and records created/reassigned/status events. Assignment notifications are emitted on source INSERT or assignment change.
+- Owner selection is **not automatic**: `NEW.owner_role_code` and `NEW.assignee_user_id` must already be present. A SECURITY DEFINER helper validates an active Project role assignment and active user; missing/invalid assignment aborts the source transaction.
+- Migration header explicitly states **UAT ONLY**. `src/migration-066-p1-work-item-sync.contract.test.ts` verifies the applied SHA pin and that Migration 066 is absent from the Production migration manifest (applied_count 52). Do not describe this as Production-enabled.
+- The manual Work Item API lifecycle acceptance added in this increment is separate from the Migration 066 trigger path; it does not yet exercise P1 source INSERT/UPDATE → trigger → Work Item/event/notification end-to-end.
+
+### Corrected gap statement
+P1-to-Work-Item synchronization exists as a UAT-only database trigger for `p1_domain_records`; it is not a universal integration across every operational source table, is not evidenced as active in Production, and does not autonomously resolve the next owner. Next acceptance must exercise the trigger against the isolated UAT/acceptance database and verify source/task/event atomicity, duplicate-version behavior, owner validation, status mapping and notification recipient rules. No Production migration or deployment is authorized.

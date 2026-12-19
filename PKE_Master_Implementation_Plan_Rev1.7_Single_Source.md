@@ -22100,3 +22100,24 @@ You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The 
 **PARTIAL — source surfaces and frontend permission/navigation structure mapped; canonical backend role catalogue, API/action matrix, full test inventory and role-by-role acceptance remain unverified.** Phase 0 is therefore **NOT DONE**. No broad UX code changes are authorized by this audit. Next safe step: inspect backend canonical role registry and route/policy contracts, then reconcile the route/action/test matrix in this same Master Plan before Phase 1 shell/navigation implementation.
 
 **Side effects:** documentation-only update to this Master Plan on existing `main`; no new branch, no PR merge, no Production database/schema/Auth/RLS/API mutation, no Vercel deployment, and no business transaction.
+
+
+### Phase 0 source audit — canonical role and API follow-up (19 December 2026)
+
+**Additional verification against the backend source:**
+
+- `src/role-catalogue.ts` defines exactly 40 canonical role templates. The 40 keys in `frontend/src/RoleDashboardPage.tsx` `ROLE_META` match the backend catalogue exactly: **0 UI-only keys and 0 canonical keys missing from the UI descriptor map**. This closes the role-name reconciliation gap for the checked source snapshot; it does not prove each role's end-to-end workflow is complete.
+- `src/index.ts` contains 267 statically registered Express route entries in the inspected source snapshot. This is a source-level inventory count, not a count of all possible dynamically mounted handlers or proof that every route is covered by runtime tests.
+- The Work Center uses the existing Project-scoped `project_work_items` contract: `GET /api/v1/projects/:projectId/work-items`, `GET .../:id/events`, `POST .../work-items`, and `PATCH .../work-items/:id`. The list endpoint requires authentication and derives project-wide visibility from `project.tasks.view`; otherwise it returns active-role/assignee-scoped records. Create and mutation endpoints enforce task-specific permissions. The PM appointment endpoint is authenticated and reports active appointment state. No separate frontend task database was found in the inspected flow.
+- `src/project-work-items.contract.test.ts`, `src/p1-workflow-api.contract.test.ts`, `src/route-registry.test.ts`, and existing UX matrix suites cover meaningful contracts. The Unit Tests workflow also runs a loopback Playwright Manual Trial browser acceptance and frontend typecheck/build. The route registry is source-regex based and must not be treated as a substitute for runtime route authorization tests.
+- `package.json` explicitly enumerates the Vitest suite; the navigation test `src/ux/phase-n-role-dashboard-navigation.test.ts` is included in that list and is the existing contract test extended in the targeted UX fix below.
+
+**Targeted UX defect found and corrected directly on `main`:**
+
+- In `frontend/src/App.tsx`, Notifications displayed `0` unread when the API result was still loading, failed, or had no numeric count because the UI used `unreadCount || 0`. This was a false-zero state and contradicted the blueprint's trustworthy-state requirement.
+- Corrected the metric to show an em dash until the notification source returns a numeric count successfully; a verified numeric zero still displays as zero.
+- Added a regression assertion to `src/ux/phase-n-role-dashboard-navigation.test.ts`, which is part of the root `npm test` command.
+- Commits: `96f6a3f87a074c89a05ef2e2fadb49a6ab32ab9c` (UI fix) and `17fa53afc8a9dc8e29031fd12bb5926a5d7f6c58` (regression contract). Both are direct commits to `main`; no branch or PR was created for this work.
+- Exact-head CI for `17fa53afc8a9dc8e29031fd12bb5926a5d7f6c58` is running at the time of this note: Unit Tests #5988 and Dependency Audit Evidence #4329. Do not mark the code fix PASS until both workflows complete and the Unit Tests job reaches the frontend build/browser acceptance steps successfully.
+
+**Updated Phase 0 disposition:** the canonical UI/backend role-key mismatch concern is closed for the checked source. Phase 0 remains **PARTIAL / NOT DONE** because full role × route × action × Project evidence, API runtime permission coverage, complete source-to-screen ownership mapping, and role-by-role browser journeys have not yet been independently demonstrated. Next safe action is to finish exact-head CI for the targeted fix, then complete the route/action/acceptance matrix before Phase 1 shell/navigation changes.

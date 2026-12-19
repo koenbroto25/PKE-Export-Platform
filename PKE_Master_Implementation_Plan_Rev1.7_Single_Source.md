@@ -22189,3 +22189,28 @@ The earlier in-progress note is superseded by the completed workflow result:
 - The code fix is therefore independently green, including browser acceptance. This does not close the remaining API endpoint/action matrix gap or certify the complete UX blueprint.
 
 No Production database, schema, Auth, RLS, or deployment operation was performed.
+
+### API authorization matrix — first-pass source triage (19 December 2026)
+
+This is a source-level triage record, not a declaration that the full endpoint matrix is complete.
+
+**Registry and middleware facts**
+- The current `src/index.ts` contains 264 HTTP route registrations: GET 117, POST 91, PATCH 52, PUT 2, DELETE 2. Three additional API-wide middleware mounts establish the request pipeline; the earlier 267 figure counted route registrations plus these three mounts.
+- The first eight HTTP route registrations occur before the global `/api/v1` middleware. They are limited to health liveness/readiness, the signed Neon Auth webhook, the three isolated first-Admin UAT bootstrap endpoints, and two Admin provisioning endpoints. The provisioning status and receipt-reconciliation routes have explicit route-level `requireAuth` + `requireAdmin`; the UAT bootstrap routes are constrained to the exact Preview/main-ref/Auth-host configuration, and the final bootstrap operation additionally verifies the Neon JWT subject before calling its guarded database function.
+- After those pre-auth registrations, the API-wide middleware calls `requireAuth`, establishes an authenticated active PKE principal, opens a request-scoped PostgreSQL transaction and sets the RLS user/role context, then applies the phase-schema release gate. The route-level `requireAuth` declarations are idempotent defense-in-depth.
+- `requireProjectPermission` checks the database permission function, resolves an active Project role assignment, and sets the exact Project/role/permission transaction context. Related helpers include `requireAnyProjectPermissionInProject`, `requireAnyProjectPermission`, `requireProjectDocumentPermission`, and P16 read-access helpers.
+- P1 workflow routes additionally derive record-type-specific read/write permission and enforce same-Project object references. QA release and audit closure include independent-actor/evidence checks in the inspected route logic.
+- Payment-instruction GET/POST/PATCH endpoints are deliberately disabled with HTTP 410 and `PAYMENT_EXECUTION_OUT_OF_SCOPE`; Finance remains reporting-only.
+- PM project creation is not authorized by a frontend-only role check: it calls `pke_pm_create_project`, passes an idempotency key, and maps database authorization failure `42501` to `PM_APPOINTMENT_REQUIRED`.
+
+**Static triage result**
+- A deliberately conservative text scan found 89 route blocks without an inline occurrence of the three most common guard families (`requireProjectPermission`, `requireAdmin`, or P1-specific helpers). This number is a review queue only, not a vulnerability count: it includes pre-auth exceptions, route families using alternate authorization helpers, RLS-scoped reads, database security-definer workflows, disabled endpoints, and endpoints with resource-specific authorization.
+- Several examples were traced and confirmed to use alternate gates: regulatory source/rule routes call `requireAnyProjectPermission`; P16 port/warehouse reads use `requireP16ReadAccess`; document routes use project-document permission helpers; PM project creation delegates the appointment gate to the database function. The scan must not label these as gaps merely because the common helper name is absent.
+- The remaining 89-route review must be resolved handler-by-handler. For each route, record global/per-route/pre-auth authentication, permission or role gate, Project/object scope, mutation class, idempotency/evidence/maker-checker rules, positive/negative test, and frontend entry point. Where SQL/RLS/database functions are the authority, inspect the function and policy definition rather than inferring safety from the route text.
+- No API authorization logic, database schema/data, Auth, RLS, or deployment was changed during this triage.
+
+**Exact-head CI closure**
+- Unit Tests #5992 completed SUCCESS on current `main` commit `c8fcaaa07b3de46b3f4ce4cf4351f39af8df5fdf`: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50426316518
+- Dependency Audit Evidence #4333 completed SUCCESS on the same exact commit: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50426316528
+
+**Phase 0 status remains PARTIAL.** The registry/middleware facts and this triage are evidenced; the complete route-by-route authorization/action matrix and its positive/negative test links are still outstanding. Do not claim complete API authorization coverage or complete UX readiness until that matrix is closed.

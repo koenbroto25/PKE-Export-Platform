@@ -2042,3 +2042,31 @@ These results verify CI contracts and loopback/synthetic browser scenarios only.
 - No deployment/release promotion.
 - No Production DB/Auth/RLS/schema/data mutation.
 - Every code increment must pass Unit Tests and Dependency Audit on its exact resulting SHA. Update and reread the Master Implementation Plan and this UX specification after implementation.
+
+
+## 10.10 PM Project 360 checklist context preservation — 19 December 2026
+
+### Finding and fix
+The PM Project 360 stage cards already use the Project-route context callback. Four links in the PM next-action checklist previously bypassed it: Contracts, My Work, Operations and Compliance. This could leave the destination workspace on a stale globally selected Project even though the user had opened a different Project's 360 view.
+
+All four links now call the supplied `onOpenWorkspace(path)` callback and prevent the default link navigation when that callback exists. `ProjectDetailPage` selects the Project ID from the route before navigation. The normal link remains as a fallback when the component is rendered without the callback. This is a context-preservation fix, not a permission grant; backend authentication, Project authorization and RLS remain authoritative.
+
+### Admin and Work Item authorization audit observations
+- Global PM appointment routes are guarded by authentication and Platform Admin authorization. Creation validates the user ID and reason, locks the user row, requires an active PKE account linked to Neon Auth, and delegates to the database appointment function.
+- Project-specific PM assignment requires an active Project, active linked user, an active global PM appointment, and valid Project membership state. It handles active PM replacement as an explicit audited handover and records audit events.
+- Work Item create checks Project task-create permission and active Project role/assignee membership. Transition actions use distinct permission checks for assignment, resolution and escalation, and assigned-role checks for acknowledgement/start/block/submit. Lifecycle transitions write event rows and selected actions create in-app notifications.
+- Work Item event reads filter by Project ID and Work Item ID under request-scoped RLS. Explicit wrong-Project/non-member negative integration evidence remains required; a route-level query filter alone is not acceptance evidence.
+- UI currently states that external email/SMS/WhatsApp providers are not configured; in-app persistence must not be described as external delivery.
+
+### Regression coverage and CI status
+A Phase L source-contract test now asserts that all four checklist links invoke the context callback and that Project Detail supplies the route Project ID. Unit Tests #6075 initially caught a nested-test placement error (146 files / 1,302 tests passed, one failed); that test structure was corrected in source commit `2e38d3c13e41aece94a59295d62844db417708d7`. Unit Tests #6076 and Dependency Audit #4417 were running on that exact code/test SHA when this checkpoint was written. Verify their final results before accepting this increment.
+
+### Next acceptance work
+1. Verify latest Unit Tests and Dependency Audit on exact code/test SHA and then on exact documentation HEAD.
+2. Test every checklist link while Project A is open and global selection is Project B; destination API calls must use Project A. Test direct URL, refresh and denied membership separately.
+3. Trace Admin candidate listing to the server eligibility query and prove inactive/unlinked users cannot be selected or appointed, including API-level attempts.
+4. Exercise Work Item create/assign/acknowledge/start/block/submit/resolve/close with assigned and unassigned actors, wrong Project, revoked/expired membership and duplicate/concurrent actions.
+5. Verify event history visibility and notification recipients under the same Project and membership constraints; document external provider limitations.
+6. Keep the UX minimal and preserve all server-side authorization. No deployment or Production data/schema changes.
+
+**Acceptance status: PM checklist context fix implemented; latest CI pending; overall UX remains PARTIAL / NOT UX-READY.**

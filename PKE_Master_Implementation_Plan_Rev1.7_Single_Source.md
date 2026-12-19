@@ -22340,3 +22340,34 @@ This is a source-level triage record, not a declaration that the full endpoint m
 - P1-A: separately threat-model local Field Capture cache and complete real-device sync/restart/account-switch/rejection/conflict acceptance.
 - Keep all work directly on `main`; no branch creation. No Production DB/Auth/RLS/business transaction/deployment changes without explicit Product Owner authorization.
 - Overall UX disposition remains **PARTIAL / NOT UX-READY**. Do not mark READY until all Rev4.79 release gates and the release dossier are satisfied.
+
+
+---
+
+## UX continuation checkpoint — exact CI result and repository reconciliation (19 December 2026)
+
+### Verified CI result
+- Exact checked commit: `47b4acfb1959858dcd2e7c042810eaca2032c887`.
+- Unit Tests run `50434355440`: workflow completed SUCCESS; job `unit` completed SUCCESS.
+- Dependency Audit Evidence run `50434355500`: workflow completed SUCCESS; job `audit` completed SUCCESS.
+- This supersedes the earlier “IN PROGRESS” status recorded in the previous continuation checkpoint for the later exact-head CI observation. It does not prove UX-READY, live browser UAT, full API/RLS acceptance or field-device readiness.
+
+### Current-main source traceability inventory
+- Canonical role catalogue: 40 role codes in `src/role-catalogue.ts`.
+- Route inventory: 31 route paths in `src/ux/phase-s-role-route-matrix.test.ts`.
+- Page-level access and permission source: `frontend/src/role-permissions.ts`.
+- Existing role/page and route tests provide partial positive/negative coverage, but the full required traceability row is still incomplete: canonical role → route/page → UI action → API method/path → permission key → Project/object scope → server RLS boundary → positive/negative test → browser evidence. Do not label the 40-role E2E matrix complete.
+- Phase 0 remains PARTIAL until every active role and representative workflow is traced across those layers and the required golden journeys are executed.
+
+### PR and legacy branch disposition
+- PR #31 is CLOSED / MERGED; merge commit `0b39485533537dcff034df0a5254eac603cac003`. Its UX Final Product Blueprint is part of the governing Master Plan; no re-open/re-merge is needed.
+- PR #30 remains OPEN / DRAFT / mergeable=false. Its branch is diverged from current main (13 commits ahead / 26 behind at this check) and changes seven files spanning UX spec, master plan, dashboard, urgency helper, package manifest and tests. The exact-item urgency navigation was implemented directly on main, but this does not automatically reconcile every remaining branch delta. No blind merge or deletion.
+- Branch search showed only `main` plus the two named historical UX branches. No new branch was created. Keep the historical branches until unique changes are reviewed and preserved or explicitly deemed obsolete.
+
+### Next execution — not an audit-only stop
+1. Complete the role/action/API/permission/Project-scope/RLS/test traceability matrix inside this Master Plan (no parallel plan file).
+2. Select and trace one existing cross-module golden journey from source event to canonical work identity, idempotent assignment, next eligible owner, acknowledgement, evidence/review, authoritative source-state update and next hand-off.
+3. Implement only the proven missing slice using existing contracts; no broad orchestration rewrite or Production schema changes without explicit authorization.
+4. Run targeted tests, full required CI, and update this same Master Plan plus the UX spec with exact SHA and evidence.
+
+**Status:** CI PASS on the checked SHA; Phase 0 PARTIAL; overall UX PARTIAL / NOT UX-READY. No Production DB/Auth/RLS/business transaction/deployment changes.

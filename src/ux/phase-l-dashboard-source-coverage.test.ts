@@ -305,7 +305,7 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(app).toContain("const activeProjectId = routeProjectId === null ? projectId : routeProjectId");
   expect(app).toContain("get(`/projects/${encodeURIComponent(activeProjectId)}/my-permissions`)");
   expect(app).toContain("selectedProjectId: activeProjectId");
-  expect(app).toContain("projectAccess.data?.projectId === activeProjectId");
+  expect(app).toContain("projectPermissions: permissionsForProject(projectAccess.data, activeProjectId)");
   expect(app).toContain("if (routeProjectId !== null && routeProjectId !== projectId) setProjectId(routeProjectId)");
   expect(app).toContain("<ProjectPicker value={activeProjectId}");
  });

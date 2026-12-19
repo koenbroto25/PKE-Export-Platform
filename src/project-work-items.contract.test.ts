@@ -236,7 +236,8 @@ describe("Project work item task engine contract", () => {
   it("keeps Admin People & Work as a read-only overview and routes changes to the authorized Project queue", () => {
     expect(adminWorkCenter).toContain("Work Overview");
     expect(adminWorkCenter).toMatch(/halaman ini bersifat monitoring/i);
-    expect(adminWorkCenter).toContain("onOpenProject(String(item.project_id))");
+    expect(adminWorkCenter).toContain("onOpenProject(String(item.project_id), String(item.id))");
+    expect(adminWorkCenter).toContain("Buka tugas →");
     expect(adminWorkCenter).not.toMatch(/\b(post|patch|put|delete)\s*\(/i);
     expect(adminWorkCenter).not.toMatch(/Transfer lintas proyek.{0,80}(button|onClick)/i);
   });

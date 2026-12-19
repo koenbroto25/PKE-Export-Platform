@@ -1367,3 +1367,342 @@ For each canonical role, acceptance must trace one real job from arrival → und
 ### Measures of simpler work
 
 Measure before/after with task completion time, number of screens/navigation steps, repeated field entries, duplicate records, hand-off delay, overdue work age, failed submissions/retries and percentage of cards that lead to a completed authoritative action. Do not optimize for click reduction if it weakens review, evidence or maker-checker controls.
+
+---
+
+# FINAL COMPANY OPERATING MODEL & EXECUTION CONTRACT — Rev4.79
+**Owner direction consolidated:** 19 December 2026  
+**Applies to:** all UX phases, all canonical roles, internal employees and authorized external partners  
+**Authority:** This addendum extends and operationalizes the existing UX blueprint and Rev4.78. It does not replace earlier domain requirements or authorize unapproved backend, database, security, production or deployment changes.
+
+## 1. Product promise and non-negotiable outcome
+
+**PKE — App for Simpler but Effective Work.**
+
+PKE must reduce the total effort required to complete legitimate company work. It must not merely move paper forms, spreadsheets, messaging and manual follow-up into a more complicated interface.
+
+A feature is not successful because a page exists, a dashboard renders, a task is stored, or CI passes. It is successful only when a real user can complete an authorized business outcome with less avoidable effort while preserving evidence, review, financial control, security and accountability.
+
+Every implementation proposal must answer:
+1. Which real business job is being simplified?
+2. Which role performs it, in which Project or platform scope?
+3. What is the current manual journey and measurable baseline?
+4. Which steps, repeated entries, hand-offs or delays will disappear?
+5. Which authoritative source supplies each required fact?
+6. Which backend/API/workflow capability permits the action?
+7. What happens on rejection, timeout, duplicate event, stale data, conflict or unavailable integration?
+8. How will the outcome be tested end-to-end and measured after implementation?
+
+Reject or defer a feature that adds administration without removing a more costly activity or satisfying a necessary control.
+
+## 2. Stable product interaction grammar
+
+The following grammar applies consistently, but is permission- and role-specific:
+
+### 2.1 Home / personal work cockpit
+- Home opens the user's relevant work context, not a generic KPI gallery.
+- The top screen is visual and icon-first: clear icon, short Bahasa Indonesia label, concise state and direct access.
+- Show only authorized, assigned or explicitly delegated work.
+- A clear scope indicator distinguishes platform-wide, selected Project, team and personal views. Never union scopes implicitly for multi-role users.
+- The user can reach Home and Back consistently. Back uses actual navigation history with a safe fallback to the relevant workspace; Home returns to the role-appropriate landing view.
+- The main dashboard stays quiet when there is no actionable urgency. No empty urgency container, zero KPI tiles, decorative alerts or generic all-good banner.
+
+### 2.2 Urgency card rail
+- A horizontal snap slider is used only for verified urgent items; each card contains title, concrete reason, severity, accountable next owner, due date/SLA when defined, Project/object context and one next permitted action.
+- Deterministic precedence: (1) overdue or explicit critical/emergency, (2) blocking dependency that prevents a valid hand-off, (3) high/important or due within 24 hours. Stable ordering within each tier.
+- A lower tier may not hide a higher tier; deduplicate by authoritative work-item identity.
+- Completed, resolved, cancelled, rejected-as-terminal or superseded items are excluded. Returned/rework items may appear only when an actionable next owner and valid action exist.
+- Missing due date, owner, source freshness or workflow state must not be guessed. Show an explicit data-quality/ownership exception in the appropriate authorized queue, not fabricated urgency.
+- Loading, permission denied, empty, unavailable and failed are distinct states. Unknown is never represented as zero.
+- Cards deep-link to the authoritative record and permitted action. They do not create a second task or completion state.
+- The rail is keyboard operable, touch/trackpad friendly, has visible focus, accessible names and reduced-motion behavior. It must not create page-wide horizontal overflow.
+- Normal work remains available in My Work and does not occupy the urgency rail.
+
+### 2.3 Icon-first navigation
+- Use concise, familiar icons with plain labels and consistent grouping. Icons never replace accessible text labels.
+- Show only destinations that the active identity, effective permission, assignment and Project scope authorize.
+- Hide irrelevant destinations instead of presenting disabled clutter. When a user follows a deep link without permission, fail closed and show a safe explanation.
+- Shared app shell patterns remain consistent; internal workspaces and external partner portals remain appropriately distinct.
+- Do not duplicate a feature under multiple menu labels unless the two entry points have distinct, explained purposes.
+
+### 2.4 Progressive disclosure and visual reporting
+- Landing screens show decisions, active exceptions and immediate actions.
+- Long text, full history, configuration, raw metadata, detailed analytics and rarely used controls belong in a contextual detail page/drawer/expander.
+- Reports default to visual summaries (trend, distribution, progress, variance and exception). Each visual must expose definitions, units, period, source, freshness and drill-through.
+- A report is hidden when it has no meaningful data or decision. Do not generate misleading empty charts or inferred totals.
+- Users can reach source records from every material chart or KPI they are allowed to inspect.
+
+## 3. Unified Work Orchestration — cross-module functional contract
+
+Unified Work Orchestration is the product capability that connects domain events, work items, ownership, dependencies, approvals and evidence. It is not merely a visual inbox.
+
+### 3.1 Authoritative event-to-action lifecycle
+1. A source module commits a valid business event or state transition.
+2. A deterministic, versioned rule evaluates whether an action is required.
+3. The orchestration layer identifies an existing matching open action using a stable deduplication key.
+4. If one exists, update its source facts/dependency rather than creating a duplicate. If none exists, create or reference the canonical work item through the approved domain contract.
+5. Resolve the eligible next owner from explicit Project membership, role permission, assignment and policy. Never select a person only because their display role looks suitable.
+6. Set SLA/due date only from an approved policy or source value. Explain when no deadline is defined.
+7. Deliver the action to the recipient's authorized Work Center and notify only through configured channels.
+8. Recipient acknowledges, acts, submits required evidence or requests clarification.
+9. Required reviewer/maker-checker validates the result where policy requires it.
+10. The source workflow commits the authoritative result and emits the next event/hand-off.
+11. Audit trail records actor, rule/version, source object, before/after state, decision, owner, timestamps and outcome.
+
+No action may be marked complete based solely on a frontend optimistic state. The server's authoritative response is required.
+
+### 3.2 Required action contract
+Every actionable item must expose, where applicable:
+- immutable action/work-item identity and idempotency/deduplication key;
+- event/source module, source record and Project scope;
+- rule ID/version and concise human-readable reason;
+- action type and allowed transition;
+- current accountable owner, assignee and acknowledgement state;
+- due date/SLA source or explicit no-deadline reason;
+- prerequisites, dependency graph and blocker reason;
+- evidence requirements and submitted evidence references;
+- maker/checker/reviewer requirement;
+- action status, retry/conflict state and last authoritative update;
+- next owner and next expected event after completion.
+
+A missing field that is essential to safe execution blocks automatic assignment or completion and routes to an authorized resolution queue.
+
+### 3.3 Deduplication, retries and event safety
+- At-least-once event delivery must not create duplicate business actions.
+- Idempotency keys are scoped to source event, action rule/version and relevant object identity.
+- Retries are safe and observable. A retry cannot repeat a financial or irreversible business mutation.
+- Failed, delayed and dead-letter events are visible to authorized operators with source, attempt count, last error category and safe retry eligibility.
+- Rule reprocessing is versioned and auditable; it cannot silently rewrite a completed historical outcome.
+- Event ordering and stale event handling must be explicit. Older events cannot regress newer authoritative state.
+- A duplicate action already completed remains linked to the source event but is not reopened without an approved new event or explicit authorized rework.
+
+### 3.4 Ownership, reassignment and escalation
+- Exactly one accountable next owner is required for an actionable hand-off; supporting collaborators may be many.
+- Assignment eligibility is checked server-side against identity, active Project membership, permission and role scope.
+- A hand-off records sender, recipient, reason, time and acknowledgement. Unacknowledged hand-offs remain visible to authorized senders/managers.
+- Reassignment requires permission and reason; it cannot bypass maker-checker or erase prior accountability.
+- Escalation uses configured SLA/policy. No invented timers, hidden auto-escalation or arbitrary owner-capacity ranking.
+- If no eligible recipient exists, route to an authorized unassigned-work resolution queue and surface the exception to the responsible manager/Admin.
+
+### 3.5 Dependencies and critical path
+- Dependency links must identify predecessor, successor, dependency type, blocking state and source.
+- Mark a task blocked only when an authoritative unresolved prerequisite prevents the next valid transition.
+- Milestone impact may affect urgency only if the milestone baseline, dependency and impact calculation are backed by verified data and approved rule.
+- Circular dependencies are rejected or surfaced as a configuration error.
+- Users see what is blocking them, who can resolve it and the permitted escalation path.
+
+### 3.6 Human control and sensitive workflows
+- Finance, payment, contract commitment, identity/access, supplier/buyer master data, quality release, export declaration and other regulated/high-impact actions retain their existing authorization, approval and maker-checker requirements.
+- AI may summarize, classify, draft or recommend, but cannot grant permission, approve its own proposal, fabricate evidence or execute irreversible actions without the required human authorization.
+- If the workflow or policy is not implemented, show a truthful unavailable/pending state; do not simulate a successful hand-off.
+
+## 4. One-time data entry and contextual action forms
+
+- Use canonical records and foreign-key/source references rather than copying labels and facts into multiple modules.
+- Prefill only from authorized, current and authoritative sources. Display provenance and allow correction through the proper master-data workflow.
+- Ask only for missing information required for the current transition. Do not re-ask for Project, buyer, supplier, product, lot, quantity, unit, vessel, shipment or document data already bound to the source record.
+- Reconfirmation is allowed when required by law, policy, safety, financial control or maker-checker evidence; explain why.
+- Validate at the appropriate boundary and return field-level actionable errors. Do not discard successfully entered data after transient failure.
+- Distinguish save draft, submit, approve, reject, release and finalize. Never collapse these into one ambiguous button.
+- Preserve draft recovery, idempotent submission and authoritative success confirmation.
+- Forms must not collect sensitive information that is not needed for the current transaction.
+
+## 5. Role and workflow coverage — required deliverable
+
+The canonical 40-role registry already referenced by the source audit is the starting point. Implementers must retrieve the current canonical role codes from source; do not hardcode a new or inferred list into this specification.
+
+Create and maintain a requirement-to-source-to-test matrix with one row per active role and workflow:
+- canonical role code and display label;
+- internal/partner classification;
+- platform or Project scope;
+- route/workspace entry point;
+- primary business responsibility;
+- input facts and authoritative sources;
+- actions and permitted state transitions;
+- approval/evidence requirements;
+- next owner and hand-off;
+- API endpoints and authorization rule;
+- RLS/object-scope boundary;
+- positive and negative test IDs;
+- browser journey and acceptance evidence;
+- known dependency/blocker and status.
+
+A role is not complete because it has a menu item or dashboard. Its representative golden journey must run end-to-end from assignment to server-confirmed outcome and next owner. Extend representative coverage to every active role code before release.
+
+### Role family coverage
+At minimum, explicitly trace:
+- Platform Admin and Project Admin governance;
+- PM orchestration and Project control;
+- contract, buyer requirement and commercial coordination;
+- procurement, supplier and supply planning;
+- site/production, quality, laboratory and HSE;
+- warehouse, inventory, stock movement and checker;
+- transport, driver, dispatch and receiving;
+- port, terminal, shipping agent, vessel and voyage;
+- compliance, export documents and document control;
+- finance, accounting, payment instruction and reconciliation;
+- auditor and independent reviewer;
+- buyer, supplier, funder and other external partner portals.
+
+A role may perform several journeys; a shared journey may involve several roles. Test both sides of every critical hand-off.
+
+## 6. Project 360 and Admin Control Center: operational acceptance
+
+### Admin Control Center
+- Admin can identify governance exceptions that genuinely require an Admin decision.
+- User, identity, Project assignment, effective permission and expiry are visible in one contextual view, subject to scope.
+- PM appointment/replacement is a traceable workflow with eligible candidate validation, effective date, confirmation, history and next-owner consequences.
+- System health indicators have an actual source, last check and freshness; unknown is not healthy.
+- No action bypasses permission, maker-checker or audit policies.
+
+### PM Project 360
+- Project identity/context and lifecycle are always explicit.
+- Workstream summaries use real source data with units, provenance and freshness.
+- Every exception has owner, reason, impact, permitted action and drill-through.
+- Quantities reconcile by unit and state; unlike units or stock states are never added into an opaque total.
+- The PM can see team hand-offs and unresolved acknowledgements within authorized team scope.
+- Readiness is calculated only from explicit stage criteria; missing data is unknown, never implicitly complete or zero.
+
+### Other roles and partner portals
+- Individual contributors land on their own assigned work and relevant tools.
+- External partners see their own scoped portal and records, not the internal navigation shell.
+- Partner-to-partner and cross-Project data isolation is tested at UI, API and RLS layers.
+
+## 7. Mobile and Field Capture operational contract
+
+- Mobile supports the field user's actual journey: find assigned job, inspect context, capture evidence, save draft, submit, receive server receipt and see next owner.
+- Offline drafts are durable across restart, bound to authenticated principal and Project, and cannot leak after identity or Project switch.
+- Locally cached sensitive data must be encrypted or otherwise protected by an approved threat-modelled control before operational release; IndexedDB partitioning alone is not security.
+- Sync is idempotent and observable: queued, uploading, synced, rejected, conflict and needs-review.
+- A receipt is shown only after server acceptance. Local capture is never labelled submitted/approved.
+- Retry does not duplicate records or financial/irreversible actions. Conflicts require explicit authorized resolution.
+- Test real devices, weak/no network, restart, account switch, expired session, upload failure, checksum mismatch and server rejection.
+
+## 8. Visual reporting and management control
+
+- Build reports from operational source events/records, not manual parallel reporting forms.
+- Each chart defines metric, numerator/denominator where relevant, unit, period, timezone, source, freshness and filter scope.
+- Distinguish actual, forecast, estimate, simulation and stale data.
+- Surface exceptions and trends that support a decision; suppress empty or non-actionable panels.
+- Drill-through is permission-checked at the destination; chart visibility never grants record access.
+- Exports must be reproducible and traceable to source snapshot/time and applied filters.
+- Management sees exception and outcome trends; employees should not be forced to duplicate their operational work into a separate report.
+
+## 9. AI assistance boundaries
+- AI features are opt-in/approved and grounded in current authorized application data.
+- AI outputs show sources/context and uncertainty; unknown facts remain unknown.
+- AI can prepare summaries, draft reports, identify inconsistencies and recommend next actions.
+- Human approval is required for sensitive decisions and irreversible business transactions.
+- AI cannot expand a user's data scope, infer access from prompt text or use another Project's records.
+- AI action execution must call the same permission-checked server workflow as a human action and preserve audit provenance.
+
+## 10. Execution sequence and parallel work rules
+
+The sequence below is mandatory. Work can run in parallel only when file ownership, API contracts, acceptance fixtures and integration boundaries are documented and non-overlapping.
+
+| Phase | Priority | Deliverable | Exit gate |
+|---|---|---|---|
+| 0. Source & workflow truth | P0 | Requirement-to-source matrix for role × workflow × route × action × API × permission × RLS; current-state/manual journey baseline; inventory of open PR/branch deltas | Each critical journey mapped; unknowns explicitly recorded; no speculative implementation |
+| 1. Work orchestration foundation | P0 | Event/action contract, deduplication and idempotency, ownership resolution, dependencies, hand-off/acknowledgement, audit and failure recovery | At least one complete cross-module golden workflow server-confirmed, duplicate-event safe and authorization-negative tested |
+| 2. Home, navigation & urgency cockpit | P0 | Role-aware icon-first home, Back/Home, quiet state, urgent slider, authoritative My Work links | UX journeys pass desktop/mobile/keyboard; no false urgency/zero; every card leads to valid permitted action |
+| 3. Admin & PM golden journeys | P0 | PM appointment/governance and Project 360 end-to-end workflows | Each step is server-backed, auditable, role-scoped and browser-verified |
+| 4. All role journeys | P0 | Requirement-to-source-to-test coverage for every active canonical role and partner portal | Every active role has at least one accepted golden journey; all critical hand-offs pass on both sides |
+| 5. Data reuse & contextual forms | P1 | Prefill, canonical references, minimal inputs, draft recovery and validation | Golden journeys contain no avoidable repeated data entry; control-required reconfirmation remains |
+| 6. Field/mobile/offline | P1 | Device-ready capture, protected cache, reliable sync and receipt lifecycle | Real-device and weak/offline/restart/security tests pass |
+| 7. Visual reporting & management | P1 | Source-derived visual management, provenance and reproducible export | Every key metric traces to source and no parallel manual report is required |
+| 8. Independent acceptance & release | P0 gate | Full regression, accessibility, API/RLS, browser/device UAT and release dossier | All mandatory release gates below pass; owner approves release |
+
+### Parallel implementation contract
+- No new branch may be created for any reason. All repository work is performed directly on main.
+- Before parallel work, the integration lead records exact file ownership, task boundaries, dependencies, APIs and test fixtures in the master implementation plan.
+- Do not have multiple implementers edit the same file concurrently. Integrate sequentially on main, re-fetching the latest file before every update.
+- Do not ask implementers to improve UX generally; assign one bounded deliverable with explicit source paths and acceptance tests.
+- Each implementer must report changed files, commit SHA, tests run, exact test results, unresolved gaps and proof links. Done without evidence is rejected.
+- The master implementation plan remains the single execution/status ledger. This specification is the UX product contract; do not create a competing phase/status ledger here.
+- Update both documents when a product contract changes: this UX spec for design/behavior, master plan for execution/status/evidence.
+
+## 11. Independent acceptance gates — no CI-only sign-off
+
+### Product and usability
+- Representative users from Admin, PM, operational, field and partner roles complete scripted journeys without coaching on the normal path.
+- Task completion time, screens/steps, repeated entries, hand-off delay, errors and retries are measured against the Phase 0 baseline.
+- Target: at least 95% success across validated routine golden journeys; at least 30% fewer navigation steps on selected journeys; zero avoidable repeated entry in golden journeys.
+- No loss of mandatory approval, evidence, audit or maker-checker controls to reduce clicks.
+
+### Functional and orchestration
+- Source event produces one canonical action; repeated event/retry produces no duplicate.
+- Correct eligible next owner receives it; ineligible user cannot accept/act.
+- Blocker/dependency is accurate; completion updates source workflow and creates the correct next hand-off.
+- Server response, rejection, timeout and retry are reflected truthfully in UI.
+- No orphaned actionable item without an owner or an explicit authorized-resolution route.
+
+### Security and data integrity
+- Every sensitive action is tested by positive and negative cases at API and RLS/object-scope layers.
+- Cross-Project, cross-partner, direct-object-ID, stale-session and revoked-membership access are denied.
+- UI hiding is never counted as security proof.
+- No production data changes or migrations without explicit owner approval and separate release evidence.
+
+### Accessibility and device
+- Human keyboard-only walkthrough for all critical routes, logical focus order, visible focus, no keyboard traps.
+- Screen-reader review of navigation, slider, forms, status, errors and server receipts.
+- Contrast verified across design tokens and real components; high contrast and magnification tested.
+- Real-device viewport, touch target, orientation, weak network and offline restart accepted.
+- Respect reduced motion and accessible names; icons have text alternatives.
+
+### Release dossier
+Before UX may be marked READY, attach:
+1. Exact main HEAD SHA and clean working-tree/source snapshot.
+2. Master plan phase status and requirement-to-source-to-test matrix.
+3. Exact-head Unit Tests and Dependency Audit results.
+4. Backend/frontend build and typecheck results.
+5. Browser acceptance by role and workflow.
+6. API/RLS positive and negative test evidence.
+7. Human accessibility and real-device/offline reports.
+8. Operational usability before/after measurements.
+9. Open risks, waivers and their authorized owners.
+10. Explicit Product Owner release approval.
+
+## 12. Current execution status — 19 December 2026
+
+This section records verified repository facts at the time of this update, not a claim that the UX is finished.
+
+- Repository default branch is main; user direction is NO NEW BRANCHES under any circumstances. Historical non-main branches and open PRs are cleanup/reconciliation work only; do not treat them as approved development lanes.
+- The latest repository audit observed main at 4ac18abc2960435e66ca16b610672da7092259e3 at audit time. Re-fetch main before implementation because HEAD may advance.
+- At that observed HEAD, Unit Tests run #6003 and Dependency Audit Evidence run #4344 completed successfully. The Unit Tests job included backend build/API typecheck, Docker production build, frontend typecheck/build, loopback Manual Trial browser acceptance and storage checksum round-trip. These results do not prove every live role/action workflow, human accessibility, real-device offline acceptance or production API/RLS acceptance.
+- The earlier Rev4.78 task urgency feature was described as present in repository history; this document update does not independently re-certify its current source behavior.
+- Earlier branch comparison observed two historical UX branches diverged from main (urgency branch: 13 commits ahead / 19 behind; blueprint branch: 5 ahead / 19 behind), and PR #30 remained open. Do not merge blindly. Compare every unique commit/file with main and preserve only still-required, tested changes. Close obsolete PR and remove obsolete branches only after proving no unique work is lost. Do not create a new branch to do this.
+- Overall UX disposition remains PARTIAL / NOT UX-READY. No Production database, Auth, RLS, business transaction or deployment action is authorized by this specification.
+
+## 13. Mandatory LLM implementation assignment
+
+You are the PKE implementation engineer, not the product owner. Execute the approved product contract above and the existing detailed UX-00–UX-07 requirements.
+
+### First assignment: Phase 0 — audit and executable plan
+1. Read this entire specification and PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md.
+2. Re-fetch current main HEAD; do not create a branch.
+3. Audit source routes/components, canonical role registry, permission helpers, backend route registry, API middleware, DB/RLS policies, Work Item/task engine, source-domain events, notifications, evidence and Field Capture.
+4. Build/update the requirement-to-source-to-test matrix. Include exact file paths, function/route names, API method/path, permission key, Project/object scope, existing tests and missing tests.
+5. Map at least one end-to-end golden journey for every active role; identify the cross-role hand-off and server-confirmed result.
+6. Trace manual baseline and proposed simplification for each golden journey. Quantify only where measurements exist; label estimates as estimates.
+7. Produce a gap register classified as existing and proven; existing but unverified; partial; missing API; missing workflow/schema; external dependency; or owner approval required.
+8. Identify the smallest safe implementation slices, their file ownership, dependencies and exact acceptance criteria. Do not code before the audit and integration boundaries are reviewed against this contract.
+9. Update the master implementation plan with status, owners, evidence, blockers and the next bounded implementation assignment.
+
+### Subsequent implementation rules
+- Work directly on main only. Never create a branch, worktree branch, PR-based development lane or alternate branch for parallel work.
+- Implement bounded slices sequentially where shared files overlap; use parallelism only for disjoint files and documented interfaces.
+- Prefer existing APIs and schema. Any missing API/schema/migration is a recorded blocker requiring owner approval before production-affecting changes.
+- Run focused tests after each slice, then exact-head full CI. Do not report a pass from a stale commit.
+- The integration lead validates each deliverable against its requirements and asks for correction when source/test evidence is insufficient.
+- Continue through the approved phases; do not stop after writing an audit report. After Phase 0, proceed to the highest-priority safe P0 implementation slice while preserving all gates.
+- Never merge blindly, force-push, delete branches or change repository protection settings without explicit owner approval. The no-new-branch rule does not itself authorize destructive cleanup.
+- No Production DB/Auth/RLS/transaction/deployment changes without explicit owner authorization.
+
+## 14. Change control and precedence
+
+- This specification defines UX behavior and product acceptance.
+- PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md defines execution status, owners, commit evidence, blockers and release tracking.
+- Existing backend contracts, security policy, finance semantics and owner-approved business rules take precedence over visual convenience.
+- Where the spec conflicts with a live API/schema/policy, do not invent behavior. Record the mismatch and request a bounded decision.
+- Any proposed change to this product contract must include rationale, affected roles/workflows, security impact, acceptance impact and explicit Product Owner approval.
+- Historical progress notes remain historical evidence; they must not be copied forward as current status without re-verification.

@@ -355,7 +355,7 @@ function App() {
             <Route path="/port-network" element={<RoleGuard allowedKeys={['port-network']} activeUser={workspaceUser}><PortNetworkPage projectId={projectId} activeUser={workspaceUser} /></RoleGuard>} />
             <Route path="/maritime-operations" element={<RoleGuard allowedKeys={['maritime-operations']} activeUser={workspaceUser}><MaritimeOperationsWorkspace projectId={projectId} activeUser={workspaceUser} /></RoleGuard>} />
             <Route path="/projects/create" element={<Navigate to="/projects" replace />} />
-            <Route path="/projects/:id" element={<RoleGuard allowedKeys={['project-detail']} activeUser={workspaceUser}><ProjectDetailPage activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
+            <Route path="/projects/:id" element={<RoleGuard allowedKeys={['project-detail']} activeUser={workspaceUser}><ProjectDetailPage activeUser={workspaceUser} onNotice={notify} onSelectProjectContext={(nextProjectId: string) => setProjectId(nextProjectId)} /></RoleGuard>} />
             <Route path="/projects/:id/edit" element={<RoleGuard allowedKeys={['project-edit']} activeUser={workspaceUser}><ProjectEditPage onNotice={notify} /></RoleGuard>} />
             <Route path="/projects/:id/configuration" element={<RoleGuard allowedKeys={['project-configuration']} activeUser={workspaceUser}><ProjectConfigurationPage onNotice={notify} /></RoleGuard>} />
             <Route path="/projects/:id/roles" element={<RoleGuard allowedKeys={['project-roles']} activeUser={workspaceUser}><ProjectRolesPage onNotice={notify} /></RoleGuard>} />
@@ -3257,7 +3257,7 @@ function ResetPasswordPage({ onNotice }: { onNotice: (kind: 'success' | 'error' 
     </div>
   </div>;
 }
-function ProjectDetailPage({ activeUser, onNotice }: { activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
+function ProjectDetailPage({ activeUser, onNotice, onSelectProjectContext }: { activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void; onSelectProjectContext?: (projectId: string) => void }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const detail = useLoad<any>(() => id ? get('/projects/' + encodeURIComponent(id) + '/detail') : Promise.resolve({}), [id]);
@@ -3299,7 +3299,7 @@ function ProjectDetailPage({ activeUser, onNotice }: { activeUser?: AnyRecord; o
     <PageTitle eyebrow="PROJECT WORKSPACE" title={detailIsCurrent ? (detail.data?.project?.name || 'Project 360') : 'Project 360'} subtitle="Lifecycle, dependency, evidence and next-action view for the selected export project." actions={<button className="secondary-button" onClick={()=>navigate('/projects')}><ArrowLeft size={16}/> Kembali</button>}/>
     {detail.loading ? <Loading text="Memuat project dan source terkait…"/> : detail.error ? <ErrorState message={detail.error} retry={detail.refresh}/> : !detailIsCurrent ? <Loading text="Memuat project dan source terkait…"/> : <>
       <div className="form-actions project-detail-actions">{hasProjectPermission("project.update", activeUser) && <ActionButton onClick={() => navigate("/projects/" + id + "/edit")}>Edit Project</ActionButton>}{hasProjectPermission("project.configuration.manage", activeUser) && <ActionButton variant="secondary" onClick={() => navigate("/projects/" + id + "/configuration")}>Konfigurasi</ActionButton>}{hasAnyProjectPermission(["project.members.view", "project.members.manage"], activeUser) && <ActionButton variant="secondary" onClick={() => navigate("/projects/" + id + "/members")}>Anggota</ActionButton>}{hasProjectPermission("project.roles.manage", activeUser) && <ActionButton variant="secondary" onClick={() => navigate("/projects/" + id + "/roles")}>Role</ActionButton>}</div>
-      <PMProject360 project={detail.data?.project} sources={sources} projectId={id||''} freshness={sourceFreshness} allowedPages={visiblePageKeys(activeUser || {})} progressSummary={progress.data} progressLoading={progress.loading} progressError={progress.error} progressAuthorized={canTasks && canOperations} manualTrialMode={manualTrialRequested}/>
+      <PMProject360 project={detail.data?.project} sources={sources} projectId={id||''} freshness={sourceFreshness} allowedPages={visiblePageKeys(activeUser || {})} progressSummary={progress.data} progressLoading={progress.loading} progressError={progress.error} progressAuthorized={canTasks && canOperations} manualTrialMode={manualTrialRequested} onOpenWorkspace={(path: string) => { if (id) onSelectProjectContext?.(id); navigate(path); }}/>
     </>}
   </div>;
 };

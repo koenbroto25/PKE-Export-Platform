@@ -69,6 +69,69 @@ async function signOut(page){
  await page.waitForURL(url=>url.pathname==="/login",{timeout:15000});
 }
 
+async function assertProjectRouteContext(page,routeProjectId,staleProjectId){
+ const observed=[];
+ const capture=request=>{
+  const url=new URL(request.url());
+  if(request.method()!=="GET")return;
+  const permission=url.pathname.match(new RegExp("^/api/v1/projects/([^/]+)/my-permissions$"));
+  const detail=url.pathname.match(new RegExp("^/api/v1/projects/([^/]+)/detail$"));
+  const match=permission||detail;
+  if(match)observed.push({kind:permission?"permissions":"detail",projectId:decodeURIComponent(match[1])});
+ };
+ const waitForProject=async expected=>{
+  await page.getByRole("heading",{name:"PM Project 360"}).waitFor({timeout:20000});
+  await page.waitForFunction(id=>document.querySelector(".project-picker select")?.value===id,expected,{timeout:15000});
+ };
+ const pushProjectRoute=async id=>page.evaluate(projectId=>{
+  const path="/projects/"+encodeURIComponent(projectId);
+  window.history.pushState(window.history.state,"",path);
+  window.dispatchEvent(new PopStateEvent("popstate",{state:window.history.state}));
+ },id);
+ page.on("request",capture);
+ try{
+  // Direct entry: persisted Project B must not override route Project A.
+  await page.evaluate(id=>sessionStorage.setItem("pke.manual-trial.projectId",id),staleProjectId);
+  observed.length=0;
+  await page.goto(frontUrl+"/projects/"+encodeURIComponent(routeProjectId),{waitUntil:"domcontentloaded"});
+  await waitForProject(routeProjectId);
+  if(!observed.some(item=>item.kind==="permissions"&&item.projectId===routeProjectId))fail("direct Project route did not request permissions for route Project A: "+JSON.stringify(observed));
+  if(observed.some(item=>item.projectId===staleProjectId))fail("direct Project route issued a scoped request using stale Project B: "+JSON.stringify(observed));
+
+  // Refresh with stale storage again; route identity must win on first load.
+  await page.evaluate(id=>sessionStorage.setItem("pke.manual-trial.projectId",id),staleProjectId);
+  observed.length=0;
+  await page.reload({waitUntil:"domcontentloaded"});
+  await waitForProject(routeProjectId);
+  if(!observed.some(item=>item.kind==="permissions"&&item.projectId===routeProjectId))fail("Project refresh did not request permissions for route Project A: "+JSON.stringify(observed));
+  if(observed.some(item=>item.projectId===staleProjectId))fail("Project refresh used stale Project B for a scoped request: "+JSON.stringify(observed));
+
+  // Delay Project A permission response, switch to Project B, then ensure the late response cannot replace B.
+  await pushProjectRoute(staleProjectId);
+  await waitForProject(staleProjectId);
+  const delayedPattern="**/api/v1/projects/"+routeProjectId+"/my-permissions";
+  let markDelayedStarted;
+  const delayedStarted=new Promise(resolve=>{markDelayedStarted=resolve;});
+  await page.route(delayedPattern,async route=>{
+   markDelayedStarted();
+   await new Promise(resolve=>setTimeout(resolve,1400));
+   await route.continue();
+  });
+  await pushProjectRoute(routeProjectId);
+  await Promise.race([delayedStarted,new Promise((_,reject)=>setTimeout(()=>reject(new Error("Project A permission request was not observed during race test")),10000))]);
+  await pushProjectRoute(staleProjectId);
+  await waitForProject(staleProjectId);
+  await page.waitForTimeout(1600);
+  await page.unroute(delayedPattern);
+  const selected=await page.locator(".project-picker select").inputValue();
+  if(selected!==staleProjectId)fail("late Project A permission response replaced active Project B context: "+selected);
+  if(!observed.some(item=>item.kind==="permissions"&&item.projectId===staleProjectId))fail("Project B permission request was not observed after route switch: "+JSON.stringify(observed));
+ }finally{
+  await page.unrouteAll({behavior:"wait"}).catch(()=>{});
+  page.off("request",capture);
+ }
+}
+
 async function assertDirectRouteDenied(page,path,label){
  const originalUrl=page.url();
  const originalPath=new URL(originalUrl).pathname;
@@ -569,6 +632,8 @@ try{
  if(replayedProject.status!==200||replayedProject.payload.idempotentReplay!==true||replayedProject.payload.project?.id!==createdProject.payload.project.id)fail("PM Project idempotency replay failed");
  const conflictProject=await demoApi(pmAppointmentPage,"/api/v1/pm/projects","POST",{...projectPayload,targetQuantity:126});
  if(conflictProject.status!==409)fail("PM Project idempotency payload conflict was not rejected");
+ // P0 Project-context browser acceptance: newly created Project A vs previously selected Project B.
+ await assertProjectRouteContext(pmAppointmentPage,String(createdProject.payload.project.id),"DEMO-PROJECT-0001");
  // Responsive audit for the PM Project 360 source-of-truth workspace.
  await pmAppointmentPage.goto(frontUrl+"/projects/DEMO-PROJECT-0001");
  await pmAppointmentPage.getByRole("heading",{name:"PM Project 360"}).waitFor({timeout:20000});

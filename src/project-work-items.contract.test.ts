@@ -169,6 +169,26 @@ describe("Project work item task engine contract", () => {
     expect(notificationBaseMigration).toContain('recipient_user_id = public.pke_current_user_id()');
   });
 
+  it("defines a real-API PM-to-assignee Work Item golden lifecycle acceptance", () => {
+    const start = integrationAcceptance.indexOf('it("executes the PM-to-assignee Work Item golden lifecycle through the real API and RLS"');
+    const end = integrationAcceptance.indexOf('it("enforces Project-scoped work-item reads and recipient-scoped notifications through the real API and RLS"', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const acceptance = integrationAcceptance.slice(start, end);
+    for (const evidence of [
+      'ownerRoleCode: "field_manager"',
+      'expect(duplicate.status).toBe(409)',
+      'expect(wrongRoleAttempt.status).toBe(403)',
+      'action: "acknowledge"',
+      'action: "start"',
+      'action: "submit"',
+      'action: "resolve"',
+      'action: "close"',
+      '"created", "acknowledged", "started", "submitted", "resolved", "closed"',
+      'public.user_notifications WHERE work_item_id=$1::uuid',
+    ]) expect(acceptance).toContain(evidence);
+  });
+
   it("pins the real-API negative acceptance runner to the isolated pke_acceptance database", () => {
     expect(acceptanceRunner).toContain('const EXPECTED_DATABASE = "pke_acceptance"');
     expect(acceptanceRunner).toContain('const EXPECTED_HOST = "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech"');

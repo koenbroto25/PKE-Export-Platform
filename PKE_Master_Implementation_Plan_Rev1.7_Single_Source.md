@@ -23254,3 +23254,38 @@ No claim is made that these cases passed; no direct browser session was executed
 - Continue on `main` only; no branches, no deployment, and no Production DB/Auth/RLS/schema/data changes.
 
 **Disposition:** route-authoritative context implementation and automated regression coverage are committed. Browser and real API/RLS acceptance remain **OPEN**. Product remains **PARTIAL / NOT UX-READY**.
+
+
+## Audit continuation — 19 December 2026 — exact CI reconciliation and acceptance boundary
+
+### CI reconciliation
+- Documentation HEAD at the start of this audit: `17bae5d16af5567d6728895fd0166b19fa85d2db`.
+- Unit Tests run #6089 / `50458033097`: **SUCCESS**.
+- Dependency Audit run #4430 / `50458033042`: **SUCCESS**.
+- The Unit Tests job completed backend tests, backend/API typecheck, frontend typecheck/build, Docker build, and a Playwright loopback Manual Trial browser acceptance.
+- The Playwright step is specifically named `Run loopback Manual Trial browser acceptance`; it is not Project A/B direct-route, refresh, or asynchronous-response acceptance.
+- Branch inventory returned only `main`.
+
+### Source-level acceptance boundary
+- `frontend/src/project-context.ts` resolves the Project ID from `/projects/:id`; malformed percent encoding returns an empty fail-closed ID.
+- `frontend/src/App.tsx` uses `activeProjectId` for the global permission request and checks the permission response Project identity before exposing those permissions to the workspace user.
+- `ProjectDetailPage` reads its data from the route parameter and checks that the returned Project ID matches that route ID before rendering the Project 360 workspace.
+- These are source-level findings, not browser proof. The new route resolver regression is part of `npm test`, but it is not a substitute for real browser navigation, refresh, delayed response and UI-state assertions.
+- The generic Playwright job in #6089 does not cover the Project A/B scenarios listed below.
+
+### API/RLS acceptance boundary
+- The repository contains a separate real-API acceptance runner pinned to the isolated `pke_acceptance` database and dedicated `app_runtime_secure` / `neondb_owner` roles.
+- That runner creates synthetic SD-prefixed fixtures in the isolated acceptance database; append-only audit history is intentionally retained. It is not run by Unit Tests #6089.
+- No real API/RLS negative acceptance result for non-member, wrong-Project, expired or revoked membership is claimed in this checkpoint.
+- Do not run this suite against Production. Any execution must first prove the dedicated acceptance database identity and role boundary from the runner preflight.
+
+### Next execution — unchanged priority
+1. Add/run browser acceptance for stale Project B storage + direct Project A, refresh, Project A/B route transition with out-of-order responses, malformed/deleted/inactive routes, and PM checklist navigation.
+2. Audit every page-level permission loader for Project response identity binding; no stale Project A permission may be used after switching to Project B (or vice versa).
+3. Run real API/RLS negative acceptance only against the isolated `pke_acceptance` database after its identity preflight; cover non-member, wrong-Project, expired and revoked access.
+4. Complete Admin golden journey, then PM Work Item lifecycle, then notification integrity and partner isolation.
+5. Re-read both controlling documents and reconcile exact-SHA CI before closing any acceptance gate.
+
+**Disposition:** CI documentation reconciliation is complete. Source fix and utility regression are present. Dedicated browser Project-context and API/RLS negative acceptance remain **OPEN**. Product remains **PARTIAL / NOT UX-READY**.
+
+**Operational constraints:** `main` only; do not create branches; do not deploy; do not mutate Production DB/Auth/RLS/schema/data.

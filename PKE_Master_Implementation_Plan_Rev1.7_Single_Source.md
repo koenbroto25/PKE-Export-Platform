@@ -22394,3 +22394,35 @@ The current source supports a bounded PM-to-assignee lifecycle, but not yet the 
 **Existing tests:** `src/project-work-items.contract.test.ts` asserts migration/API contracts, RLS, permissions, transition rules and notification linkage. These are source-contract assertions; they are not a substitute for request-level DB integration or browser golden-journey evidence.
 
 **Next implementation slice:** use an isolated acceptance pool to exercise the complete PM→assignee→acknowledge→start→submit→PM resolve→close journey, including rollback-on-error, dedupe conflict, cross-Project denial, wrong-role/wrong-assignee denial and notification recipient isolation. In parallel, trace one concrete P1 domain source event to the canonical work item; implement only after the authoritative source event, identity/dedupe rule and next-owner policy are evidenced. No Production schema/RLS/Auth mutation.
+
+
+---
+
+## Execution checkpoint — real Work Item API golden journey (19 December 2026)
+
+### Code delivered on main
+- Commit `2a58ccdb0b92f6e38243e0adcf2f0fabb3bc4488`: added a real HTTP/API acceptance case in `src/integration/acceptance-api-smoke.test.ts`.
+- Commit `31cd91d7743b23e5655d1b1d17fdccbe3813dd58`: added a normal-suite contract assertion in `src/project-work-items.contract.test.ts` to pin the real-API lifecycle case.
+- The isolated acceptance case provisions synthetic Project assignees and exercises PM create → dedupe conflict → wrong-role denial → assignee acknowledge → start → submit → PM resolve → close. It checks API event history and notification recipients.
+- The test uses the existing isolated acceptance runner and existing API/RLS transaction middleware. No new migration, endpoint, permission or Production change was introduced.
+
+### Evidence and limits
+- The implementation head before this documentation update was `31cd91d7743b23e5655d1b1d17fdccbe3813dd58`.
+- Unit Tests run `50435713129` and Dependency Audit Evidence run `50435713125` were queued/in progress at the last observation. Recheck exact-head CI after the documentation commits.
+- The real API test is **written but not executed** against `pke_acceptance` in this increment; it requires the isolated acceptance runtime/owner credentials and the runner's host/database/role/TLS preflight. Do not claim runtime acceptance PASS from offline CI.
+- The new acceptance covers manual Work Item lifecycle, dedupe, wrong-role denial, event history and notification recipients. It does not yet prove transaction rollback on an injected mid-request failure, automatic source-domain event ingestion, universal next-owner selection, or full browser workflow.
+- No Production DB/Auth/RLS/business transaction/deployment operation was performed.
+
+### Repository status correction
+- PR #30 is now CLOSED / NOT MERGED; its historical branch remains retained pending separate unique-delta review. PR #31 is CLOSED / MERGED.
+- Branch inventory still contains `main` and the two historical UX branches. No new branch was created and no branch was deleted.
+- Earlier PR #30 OPEN statements remain historical observations; this checkpoint is the later current disposition.
+
+### Next bounded work
+1. Wait for and verify Unit Tests + Dependency Audit on the final documentation HEAD.
+2. Execute the new real-API acceptance only through the isolated `pke_acceptance` runner when approved credentials/runtime are available; capture exact output and run IDs.
+3. Add a safe rollback/failure-injection test only after identifying a test-only failure seam that does not alter Production behavior.
+4. Trace one authoritative P1 source event and its existing owner/permission rules before implementing event-to-Work-Item orchestration.
+5. Continue the canonical role/action/API/permission/Project-scope/RLS matrix inside this single Master Plan.
+
+**Disposition:** Work Item manual lifecycle acceptance coverage added; isolated runtime execution pending; Phase 0 PARTIAL; overall UX PARTIAL / NOT UX-READY. All changes remain directly on `main`.

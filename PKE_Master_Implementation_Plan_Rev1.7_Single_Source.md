@@ -22893,3 +22893,48 @@ The Admin Control Tower P17 anchor is verified and remains intact.
 5. Execute independent acceptance through Phase 8; do not infer user acceptance from CI.
 
 **Overall UX remains PARTIAL / NOT UX-READY.** This increment closes one more navigation defect at source level and adds regression coverage; it does not close the full P0/P1/P2 programme.
+
+
+---
+
+## UX execution checkpoint — regression contracts aligned to exact-task Admin navigation (19 December 2026)
+
+### Legacy contract updates
+The Admin People & Work exact-task navigation change correctly changed its UI callback and CTA. Two older tests still encoded the previous behavior:
+- `src/admin-people-work-center-ui.contract.test.ts` expected the label “Buka Project”.
+- `src/project-work-items.contract.test.ts` expected `onOpenProject(projectId)` with no Work Item ID.
+
+Both contracts have now been updated to require the new exact-task behavior:
+- “Buka tugas →”.
+- Callback receives both `item.project_id` and `item.id`.
+- The separate Phase U test also checks the shell callback preserves the Work Item ID in the My Work anchor.
+
+### Test correction commits
+- Admin People & Work contract: `5a4356ca6ed39eaa167f64810a2338ecf60c65b2`.
+- Project Work Item contract: `8425c2b0c0e7cc189528bab04c2ed3482d87ce39`.
+
+### Exact-head validation
+- Dependency Audit Evidence #4397, run `50450131130`, on SHA `8425c2b0c0e7cc189528bab04c2ed3482d87ce39`: **SUCCESS**.
+- Unit Tests #6056, run `50450131192`, on the same SHA: **IN PROGRESS** at last inspection. Offline unit/contract suites, P22/P23/P19, P24/P25/P27, backend build/typecheck, Docker build, frontend typecheck and frontend build had completed successfully. Loopback Manual Trial browser acceptance was still running; private storage round-trip had not yet run.
+- Unit Tests #6055 on the preceding commit failed only because the second legacy assertion in `src/project-work-items.contract.test.ts` had not yet been updated. The assertion is corrected in the current SHA; #6056 is the authoritative rerun.
+- Exact-head CI must still finish before claiming the current source/test increment is green.
+
+### Current UX disposition
+- Phase 0: PARTIAL — role-route visibility is covered; complete action/API/permission/Project-object/RLS trace and accepted journeys remain open.
+- Phase 1: PARTIAL / NOT ACCEPTED — cross-module source-event orchestration and server-confirmed hand-off remain unproven.
+- Phase 2: PARTIAL — four surfaces now preserve exact Work Item identity; full all-role, keyboard, mobile and end-to-end acceptance remains open.
+- Phase 3: PARTIAL — Admin and PM golden journeys still require full action-level browser/API acceptance.
+- Phase 4: NOT COMPLETE — all active role families and partner isolation remain open.
+- Phase 5: NOT COMPLETE — contextual data reuse, form simplification and draft recovery remain open.
+- Phase 6: NOT ACCEPTED — real-device, offline restart, weak-network, conflict and cache-security acceptance remain open.
+- Phase 7: PARTIAL / NOT ACCEPTED — KPI provenance, freshness and export acceptance remain open.
+- Phase 8: NOT COMPLETE — independent acceptance and release dossier remain open.
+
+### Next execution
+1. Complete Unit Tests #6056 browser acceptance and private storage checksum steps; inspect failures rather than inferring pass.
+2. Re-fetch the exact current main HEAD and verify both CI workflows on that SHA.
+3. Continue the Admin governance golden journey and PM Project 360 action trace through the server handler, permission, Project/object scope, event, notification and negative cases.
+4. Expand all role and partner journeys, then Phase 5 contextual forms, Phase 6 Field Capture device/offline, Phase 7 reporting provenance and Phase 8 independent acceptance.
+5. Keep all changes on `main`; no deployment or Production DB/Auth/RLS/schema/data changes.
+
+**Overall UX remains PARTIAL / NOT UX-READY.**

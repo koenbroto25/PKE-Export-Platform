@@ -22652,3 +22652,59 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 **Next immediate slice:** complete the Admin and PM action-level trace from the active React components to the API handlers and tests, close safe UI defects found by that trace, then run the existing browser acceptance on exact `main` and record role-specific outcomes. Only after these two journeys are proven should the work expand across the remaining role families.
 
 **Overall disposition:** UX remains **PARTIAL / NOT UX-READY**. The current CI green status is retained as build/test evidence only; it is not converted into UAT acceptance.
+
+
+---
+
+## UX execution checkpoint — notification-to-Work-Item deep link (19 December 2026)
+
+**Scope:** one bounded UX defect fix in the notification journey. This is an implementation increment, not completion of Phase 0–8 or UX readiness.
+
+### Repository and control verification
+- All work was committed directly to `main`; no branch was created.
+- Before this documentation update, the exact code/test HEAD was `1e0c30f994c0676f16dadf335004aa23e256ecd2`.
+- The repository branch inventory returned only `main` during this checkpoint.
+- No Vercel deployment, Neon operation, migration, Production data write, Auth/RLS change or external integration change was performed.
+
+### Defect confirmed in active source
+- `frontend/src/App.tsx` rendered a notification's “Buka tugas” action when `workItemId` existed, but the callback received only `projectId` and navigated to generic `/my-work`.
+- The exact task identity was therefore discarded, requiring the user to search the queue again. This contradicted the UX contract that notifications link directly to the authorized object.
+
+### Implementation delivered on main
+1. Notification callback now receives both Project ID and Work Item ID.
+2. It preserves Project context and navigates to `/my-work#work-item-{id}`, using the existing stable task-card anchor and scroll behavior.
+3. The action is rendered only when both `projectId` and `workItemId` are present; malformed/incomplete notification payloads no longer expose a dead-end action.
+4. Existing authenticated Project-scoped Work Item loading and server authorization remain unchanged. The fragment is only a navigation hint; it grants no access.
+5. Regression assertions were added to `src/ux/phase-u-work-urgency.test.ts` for the callback signature, exact-item URL, both identifiers and conditional action.
+
+### Exact commits
+- UI implementation: `6c9b08560a29388d2bc7c485b3ca514c4c2fe3e3`.
+- Regression test: `1e0c30f994c0676f16dadf335004aa23e256ecd2`.
+
+### Validation status
+- Source changes and regression assertions are committed.
+- A push-event workflow lookup for exact code/test HEAD `1e0c30f994c0676f16dadf335004aa23e256ecd2` returned no workflow runs at the time of this check. Exact-head CI is therefore **NOT YET VERIFIED**; do not infer PASS from previous commits.
+- No live browser role UAT was executed in this increment. This is source + regression-test coverage until exact-head CI/browser evidence is available.
+
+### Phase disposition after this increment
+- UX-00 / Phase 0: **PARTIAL** — static route matrix exists; full role × action × API × permission × Project/object × RLS trace and accepted golden journeys remain open.
+- Phase 1: **PARTIAL / NOT ACCEPTED** — Work Item lifecycle source exists; universal domain-event orchestration and a server-confirmed cross-module hand-off are not proven.
+- Phase 2: **PARTIAL** — urgency-to-task navigation exists; this increment closes the notification-to-exact-task navigation defect at source level; exact-head CI/browser verification remains pending.
+- Phase 3: **PARTIAL** — Admin and PM source journeys exist; full browser/API/RLS acceptance remains open.
+- Phase 4: **NOT COMPLETE** — all active role journeys and both sides of critical hand-offs remain to be accepted.
+- Phase 5: **NOT COMPLETE** — contextual prefill, draft recovery and no-repeat-entry evidence remain to be measured across golden journeys.
+- Phase 6: **NOT ACCEPTED** — Field Capture source exists; protected local cache, real-device, offline restart, weak-network, conflict and identity-switch acceptance remain open.
+- Phase 7: **PARTIAL / NOT ACCEPTED** — reporting surfaces exist; KPI provenance/freshness and reproducible export acceptance remain open.
+- Phase 8: **NOT COMPLETE** — independent browser/API/RLS/accessibility/device/user acceptance and release dossier remain open.
+
+### Next execution sequence — continue through P2, do not stop at this fix
+1. Recheck exact-head CI and inspect every failed or skipped browser/API acceptance step.
+2. Continue the P0 Admin action trace: user/identity → Project governance → PM eligibility/appointment → membership/role review → audit; map each control to handler, API, permission, Project scope, event and negative test.
+3. Continue the P0 PM golden journey: Project 360 → readiness/blocker → Work Item create/assign → acknowledgement/progress → submit/review/resolve/close → event and notification trace.
+4. Complete Phase 1 source-event → canonical Work Item linkage using existing contracts only; document each domain source not yet integrated. Do not invent universal orchestration or change schema.
+5. Execute role-family journeys and partner isolation (Phase 4), then contextual forms/data reuse (Phase 5).
+6. Complete Field Capture threat-model and device/offline acceptance (Phase 6); do not claim IndexedDB principal partitioning is encryption.
+7. Trace reporting metrics to source, freshness, filters, export permissions and reproducibility (Phase 7).
+8. Run independent acceptance and assemble the release dossier (Phase 8). UX READY requires all mandatory gates and explicit owner acceptance.
+
+**Overall status: PARTIAL / NOT UX-READY.** This checkpoint closes one source-level navigation defect only; it does not close P0, P1, P2 or the independent release gate.

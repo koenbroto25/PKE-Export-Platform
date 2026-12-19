@@ -22426,3 +22426,30 @@ The current source supports a bounded PM-to-assignee lifecycle, but not yet the 
 5. Continue the canonical role/action/API/permission/Project-scope/RLS matrix inside this single Master Plan.
 
 **Disposition:** Work Item manual lifecycle acceptance coverage added; isolated runtime execution pending; Phase 0 PARTIAL; overall UX PARTIAL / NOT UX-READY. All changes remain directly on `main`.
+
+
+---
+
+## Source-trace correction — Migration 066 P1 Work Item synchronization (19 December 2026)
+
+A deeper repository inspection identified an existing P1-to-Work-Item trigger. This corrects the earlier incomplete statement that only the P1 TypeScript transition engine had been traced.
+
+### Verified implementation
+- Migration: `migrations/066_p1_work_item_sync_and_kpi_scope.sql`; exact file blob SHA: `859f1d2f2fa10cb6c59c2677e935f281419b0b0d`.
+- Contract: `src/migration-066-p1-work-item-sync.contract.test.ts`; it pins migration SHA-256 `76b19520116f26525379f694a95d2081f2d62721f7b07625d0507ac07a29bce4`.
+- Trigger `p1_domain_record_work_item_sync` runs AFTER INSERT or relevant UPDATE on `public.p1_domain_records` and calls `p1_sync_project_work_item()`.
+- Stable source-record dedupe: `p1-domain:<record-id>`; source-version event dedupe: `p1:<record-id>:<version>` under a unique partial index on `(project_id,source_event_key)`.
+- Trigger maps P1 status/type/priority to Work Item status/type/priority, writes source-version event history and creates assignment notifications for new or changed assignments.
+- Owner resolution is explicit upstream, not automatic: source row must carry `owner_role_code` and `assignee_user_id`; `p1_has_active_project_role_assignment` validates active Project role/user membership. Missing actor or invalid owner assignment raises an exception and aborts the source transaction.
+
+### Deployment boundary and remaining proof
+- Migration header says **UAT ONLY**. Its contract asserts it is absent from the Production migration manifest (manifest applied_count 52). No Production enablement is implied.
+- The newly added manual Work Item API lifecycle test does not exercise this P1 trigger. A separate isolated UAT acceptance is still required for P1 source INSERT/UPDATE → task upsert → version event → notification, including retries, owner validation, state mapping and transaction rollback.
+- Do not describe the gap as “no P1 integration exists.” Accurate status: **P1 domain-record synchronization exists in UAT only; no universal cross-module integration or automatic next-owner resolution is proven; Production does not have Migration 066 enabled.**
+- No Production DB/Auth/RLS/schema/business transaction/deployment operation was performed.
+
+### Next bounded assignment
+1. Inspect P1 API create/update contracts and Migration 066 prerequisites against the isolated acceptance schema.
+2. Add real-handler/database acceptance for source INSERT and UPDATE, dedupe key stability, version event uniqueness, owner mismatch rejection, status mapping and notifications.
+3. Verify the acceptance schema has Migration 066 applied before executing; do not apply it to Production or alter the Production manifest.
+4. Keep the manual Work Item lifecycle acceptance separate, then link both tests in the single role/action/API/permission/RLS traceability matrix.

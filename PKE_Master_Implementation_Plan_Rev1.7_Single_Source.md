@@ -23289,3 +23289,9 @@ No claim is made that these cases passed; no direct browser session was executed
 **Disposition:** CI documentation reconciliation is complete. Source fix and utility regression are present. Dedicated browser Project-context and API/RLS negative acceptance remain **OPEN**. Product remains **PARTIAL / NOT UX-READY**.
 
 **Operational constraints:** `main` only; do not create branches; do not deploy; do not mutate Production DB/Auth/RLS/schema/data.
+
+
+### Additional source audit — page-local Project permission consumers
+- `App.tsx` passes the React/session `projectId` state to several global workspace pages, while the route-derived `activeProjectId` is separately used for shell permission context and Project Picker. The route-to-state synchronization effect remains part of the correctness boundary.
+- `FinancePage` and `JournalEntriesPage` each load `/projects/:projectId/my-permissions` locally and derive local action gates from `projectAccess.data.permissions` without checking a returned Project ID. Their pages are normally remounted through the current Project Picker navigation flow, and backend authorization remains authoritative; nevertheless, stale-response behavior during any same-page context transition is not proven.
+- Add these two consumers to the Project A/B browser acceptance and page-local permission-loader audit. Require the response Project ID to match the currently selected Project before enabling any action, or remove the duplicate permission fetch and use the already identity-bound workspace permission context.

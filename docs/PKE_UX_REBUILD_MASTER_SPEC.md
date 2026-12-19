@@ -1706,3 +1706,34 @@ You are the PKE implementation engineer, not the product owner. Execute the appr
 - Where the spec conflicts with a live API/schema/policy, do not invent behavior. Record the mismatch and request a bounded decision.
 - Any proposed change to this product contract must include rationale, affected roles/workflows, security impact, acceptance impact and explicit Product Owner approval.
 - Historical progress notes remain historical evidence; they must not be copied forward as current status without re-verification.
+
+
+---
+
+## 15. Implementation continuation log — 19 December 2026 (main)
+
+This is an implementation/evidence log under Rev4.79; it does not change the product contract or mark UX readiness.
+
+### 15.1 Completed bounded UX slice: urgency card → exact work item
+- Dashboard urgency cards previously linked every item to the generic `/my-work` route. This lost the identity of the item that caused the alert and forced the user to search the queue again.
+- The card now links to `/my-work#work-item-{id}` when a stable work-item ID is available; the generic queue remains the fallback only when an ID is absent.
+- `MyWorkPage` now gives each task card a stable DOM anchor and scrolls to the requested item after the authorized queue has loaded. The route still obtains the work item from the existing Project-scoped API; the URL fragment does not grant access or bypass the server.
+- The shared Card component accepts an optional DOM id. No new endpoint, permission, schema, migration or business transition was introduced.
+- Contract test `src/ux/phase-u-work-urgency.test.ts` now checks the per-item URL, task anchor and scroll behavior in addition to urgency classification and source-failure suppression.
+- Implementation commits on `main`: `957d03bac12c5fbd324770119d992be2e213548e` (My Work anchor/scroll), `02a4853a71e0e4f87bcfaf03c41bf74d9274acfe` (dashboard item-specific link), `1d1403e3780c03c3e59af39d7f13f1c809d62874` (contract test).
+- At the last exact-head check, Unit Tests #6008 and Dependency Audit Evidence #4349 were both **in progress** for `1d1403e3780c03c3e59af39d7f13f1c809d62874`. Do not report this slice's CI as passed until both conclude successfully. The immediately preceding baseline at commit `2fe4ad83fbd49f5c9285d353f0dfc72525f32fd5` had Unit Tests #6005 and Dependency Audit #4346 **PASS**.
+
+### 15.2 Phase 0 source findings — evidence-based, not readiness claims
+- Canonical role template source exists at `src/role-catalogue.ts`. It defines role code, label, domain, platform/Project scope, internal/external classification, assignment mode, permission codes, restrictions and legacy aliases. It explicitly states that the catalogue itself does not grant access. The requirement-to-source matrix for every active role and workflow is still incomplete.
+- The existing Project Work Item API and UI are present in `src/index.ts` and `frontend/src/App.tsx`. The UI supports PM creation, role/user assignment, acknowledgement, start, block, submit, PM resolution, close, reopen, escalation, comments and append-only event history. The existing contract test `src/project-work-items.contract.test.ts` checks forced RLS, PM-only governance permissions, active role/assignee visibility, server-side assignment validation and state transitions.
+- The existing P1 domain engine at `src/p1-workflow-engine.ts` defines typed business record types, states, transition rules and validations. This is a domain workflow foundation; it is not evidence by itself that every source-domain event automatically creates/deduplicates a canonical work item and resolves the next eligible owner.
+- Field Capture has a substantial server-side foundation: authenticated Project-scoped endpoints, assigned-work validation, upload proxy, checksum verification, idempotent local-capture submission, server receipt and maker-checker review are covered by `src/field-capture-api.contract.test.ts` and the Migration 115–117 contract suite. The browser's local draft/assignment cache remains IndexedDB-based; encryption/protection and real-device/offline threat-model acceptance remain open release gates.
+- The Admin Control Center and PM Project 360 components exist, but existence and static contracts do not prove the full appointment/governance or PM operational golden journey under live authorization and server state.
+
+### 15.3 Current disposition and next bounded work
+- Completed in this continuation: per-item urgency navigation and its contract coverage, pending exact-head CI result.
+- Phase 0: **PARTIAL**. Next produce the complete matrix from canonical role code → page/route → action → API method/path → permission → Project/object scope → RLS boundary → positive/negative test → browser evidence. Include source and test file names, not just module labels.
+- Next P0 implementation: select one low-risk cross-module golden journey that already has source APIs and permissions; trace its source event, work item identity, owner eligibility, acknowledgement, evidence/review, authoritative state transition and next hand-off. Add missing idempotency/event linkage only after proving it is absent in current code and without Production schema changes unless separately approved.
+- Do not begin a broad new orchestration framework or migration based only on this audit. Reuse the existing Work Item and P1 workflow foundations where contracts permit.
+- Continue with the Field Capture cache threat model and live sync acceptance as a separate bounded P1 task. No Production DB/Auth/RLS/business transaction/deployment change was made in this increment.
+- Overall UX remains **PARTIAL / NOT UX-READY**.

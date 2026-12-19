@@ -1852,3 +1852,23 @@ Next: reconcile the intended UAT target and its migration ledger without creatin
 - Migration 066's trigger is present in the repository as UAT-only SQL, but the accessible UAT/acceptance branch inspection did not find its table/function/trigger/ledger row. Runtime installation remains **NOT VERIFIED**.
 - PR #30 CLOSED / NOT MERGED; PR #31 CLOSED / MERGED. Branches remaining: `main` and two historical UX branches. No branch created or deleted.
 - Overall UX remains **PARTIAL / NOT UX-READY**; Phase 0 traceability, isolated real API acceptance, P1 trigger runtime acceptance, full role journeys and Field Capture device/offline evidence remain open.
+
+
+---
+
+## Canonical branch / production checkpoint (19 December 2026)
+
+### Git
+- Repository default branch is `main`; there is exactly one branch named `main`.
+- Branch inventory: `main`, `ux/final-operating-model-blueprint-20261218`, `ux/urgency-first-work-dashboard-20261218`.
+- No open PRs. The two UX refs are historical, diverged from main and not production branches. Their unique deltas were reviewed: final-operating-model branch contains only an old Master Plan delta; urgency branch contains old dashboard/urgency work and older docs/package/test deltas. The current main already has the relevant dashboard deep-link refinement and current governing docs.
+- No branch was created. The available GitHub connection supports branch listing/comparison and ref updates, but does not expose a branch-delete operation; therefore historical refs are not falsely reported as deleted.
+
+### Neon Production
+- Neon project `purple-base-63944903` has exactly one branch marked both `primary=true` and `default=true`: `production` (`br-damp-shape-b3xlh4nr`), state READY.
+- No second branch is named or marked Production/primary/default.
+- Four non-production branches remain for UAT and recovery; they are not alternate Production primaries. Their data/endpoints are retained pending explicit target-by-target cleanup authorization. Production branch was not modified.
+- There are read-write compute endpoints on retained recovery/UAT branches; this does not make them Production primaries. Treat them as non-production only.
+
+### CI
+- On canonical Git HEAD `22c19325a5d2bfbdc2dbd9de942b211c984a6655`: Unit Tests run `50436165160` SUCCESS; Dependency Audit Evidence run `50436165133` SUCCESS.

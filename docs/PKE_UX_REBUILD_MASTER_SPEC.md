@@ -1777,3 +1777,30 @@ This is an implementation/evidence log under Rev4.79; it does not change the pro
 - **Evidence:** `src/index.ts` (RLS transaction middleware and work-item GET/POST/PATCH routes); `src/project-work-items.contract.test.ts` (forced RLS, PM-only governance, active role/assignee checks, transitions, notification linkage); `frontend/src/App.tsx` (My Work owner/PM controls and event history); `frontend/src/RoleDashboardPage.tsx` (urgency card to exact work item).
 - **What is not proven:** the current evidence proves the manually governed Work Item lifecycle, not automatic creation of one deduplicated canonical Work Item from every domain event, nor automatic selection/acceptance of the next owner across all P1 source types. `src/p1-workflow-engine.ts` defines domain record types and transitions, but it does not by itself prove event-to-work orchestration. Field Capture has a separate idempotent submission path; that does not establish universal cross-module orchestration.
 - **Disposition:** existing PM→assignee→acknowledge→start/block→submit→PM resolve→close is a source-backed golden-journey candidate. Before marking it accepted, add/execute request-level tests proving the transaction rollback behavior, dedupe conflict behavior, notification recipient isolation, and role/Project negative cases against an isolated test pool. Separately map the first real domain source event to this canonical work item; do not invent that integration or introduce schema changes without explicit approval.
+
+
+---
+
+## UX continuation checkpoint — real Work Item API golden journey added (19 December 2026)
+
+**Implementation commit:** `2a58ccdb0b92f6e38243e0adcf2f0fabb3bc4488`  
+**Contract-test commit:** `31cd91d7743b23e5655d1b1d17fdccbe3813dd58`
+
+### Added acceptance coverage
+- `src/integration/acceptance-api-smoke.test.ts` now contains a real HTTP/API acceptance case for the PM → assigned Field Manager → PM review lifecycle using the isolated `pke_acceptance` database runner.
+- The case activates the Project roles, creates synthetic assigned users, creates a canonical Work Item through the PM API, verifies duplicate `dedupeKey` rejection (409), verifies wrong-role acknowledgement is denied (403), then exercises acknowledge → start → submit → resolve → close.
+- It reads the event history through the API and verifies notifications are restricted to the assigned user and PM.
+- `src/project-work-items.contract.test.ts` pins the presence and critical assertions of this real-API test so the normal offline test suite guards against accidental removal.
+- No Production database, schema, Auth, RLS, business transaction or deployment was changed.
+
+### Validation boundary
+- The exact implementation head at this checkpoint is `31cd91d7743b23e5655d1b1d17fdccbe3813dd58`.
+- Unit Tests run `50435713129` and Dependency Audit Evidence run `50435713125` were queued/in progress at the time of this documentation update. Their final outcomes must be recorded only after rechecking.
+- The real-API case is gated by `scripts/test-db/run-acceptance.mjs` and requires the approved isolated `pke_acceptance` credentials. It has **not** been executed against that database in this increment. CI syntax/static-contract success is not a substitute for this runtime evidence.
+- This slice proves a manually created Work Item lifecycle candidate only. It does not prove automatic domain-event ingestion, universal next-owner resolution, or rollback-isolated handler execution.
+- Existing Phase 0 role/API/RLS matrix, mobile/offline acceptance and Admin/PM browser journeys remain incomplete. Overall UX remains **PARTIAL / NOT UX-READY**.
+
+### Repository reconciliation correction
+- PR #30 is **CLOSED / NOT MERGED** (updated 19 December 2026); its historical branch remains present. PR #31 is **CLOSED / MERGED**.
+- The branch inventory still contains `main` plus the two historical UX branches. No new branch was created and no historical branch was deleted.
+- Earlier sections that recorded PR #30 as OPEN are historical checkpoints; this later checkpoint is the current disposition.

@@ -5,9 +5,9 @@ import { formatDateTime as safeDateTime, formatNumber as safeFormatNumber } from
 import './UXFoundation.css';
 
 type Row = Record<string, any>;
-export default function AdminControlCenter({ portfolio, projects, workItems, projectProgress, selectedProjectId, loading, errors, freshness, refresh, allowedPages = [], canOpenProjectDetail = false }: {
+export default function AdminControlCenter({ portfolio, projects, workItems, projectProgress, selectedProjectId, loading, errors, freshness, refresh, allowedPages = [], canOpenProjectDetail = false, onOpenTask }: {
   portfolio?: Row; projects?: Row[]; workItems?: Row[]; selectedProjectId?: string;
-  projectProgress?: Row[]; loading?: boolean; errors?: string[]; freshness?: string | null; refresh?: () => void; allowedPages?: string[]; canOpenProjectDetail?: boolean;
+  projectProgress?: Row[]; loading?: boolean; errors?: string[]; freshness?: string | null; refresh?: () => void; allowedPages?: string[]; canOpenProjectDetail?: boolean; onOpenTask?: (projectId: string, workItemId: string) => void;
 }) {
   const canOpen = (page: string) => allowedPages.includes(page);
   const isFiniteValue = (value: unknown) =>
@@ -51,7 +51,7 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
           const reasons = [t.is_overdue === true ? 'Terlambat' : null, t.status === 'blocked' ? 'Terhambat' : null, !t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status) ? 'Belum ada PIC' : null].filter(Boolean);
           return <div className={'ux-exception ' + (t.is_overdue === true || t.status === 'blocked' ? 'ux-exception-critical' : '')} key={t.id || t.title}>
             <div className="ux-exception-copy"><strong>{t.title || 'Pekerjaan tanpa judul'}</strong><span>{reasons.join(' · ')} · {t.project_name || 'Proyek tidak diketahui'}</span><small>{t.assignee_name || 'Belum ada penanggung jawab'}{t.due_at ? ' · Tenggat ' + safeDateTime(t.due_at) : ''}</small></div>
-            {canOpen('my-work') ? <Link className="ux-action-link" to={t.id ? `/my-work#work-item-${encodeURIComponent(String(t.id))}` : '/my-work'}>Tinjau →</Link> : <span className="ux-stage-meta">Akses tidak tersedia</span>}
+            {canOpen('my-work') && typeof t.project_id === 'string' && t.project_id && typeof t.id === 'string' && t.id && onOpenTask ? <button type="button" className="ux-action-link" onClick={() => onOpenTask(String(t.project_id), String(t.id))}>Tinjau tugas →</button> : <span className="ux-stage-meta">{!canOpen('my-work') ? 'Akses tidak tersedia' : 'Identitas Project/tugas belum lengkap'}</span>}
           </div>;
         })}</div>}
         {uniqueExceptions.length > 7 && <p className="muted">Menampilkan 7 dari {uniqueExceptions.length}. Buka daftar pekerjaan untuk melihat semuanya.</p>}

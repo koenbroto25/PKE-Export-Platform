@@ -39,6 +39,11 @@ describe("urgency-first work dashboard", () => {
     expect(adminPeople).toContain("onOpenProject(String(item.project_id), String(item.id))");
     expect(adminPeople).toContain("Buka tugas →");
     const adminCenter = readFileSync("frontend/src/AdminControlCenter.tsx", "utf8");
+    const apiSource = readFileSync("src/index.ts", "utf8");
+    const adminPortfolioStart = apiSource.indexOf('app.get("/api/v1/admin/portfolio-summary"');
+    const adminPortfolioRoute = apiSource.slice(adminPortfolioStart, adminPortfolioStart + 5000);
+    expect(adminPortfolioRoute).toContain("requireAuth, requireAdmin");
+    expect(adminPortfolioRoute).toContain("wi.id,wi.project_id,p.name AS project_name");
     expect(adminCenter).toContain("onOpenTask(String(t.project_id), String(t.id))");
     expect(adminCenter).toContain("Identitas Project/tugas belum lengkap");
     const roleDashboard = readFileSync("frontend/src/RoleDashboardPage.tsx", "utf8");

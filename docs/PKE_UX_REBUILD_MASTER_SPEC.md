@@ -849,6 +849,8 @@ Every notification includes:
 - current owner
 - required action or reason no action is possible
 - direct link to the authorized object
+- When a notification references a Work Item, its action must deep-link to that exact Work Item in the authoritative Project-scoped queue (preserve both Project ID and Work Item ID); do not send the user to an undifferentiated queue.
+- Do not render the Work Item action when either required identifier is missing. The destination must still load the object through the normal authenticated API and permission checks; URL fragments are navigation hints, never authorization.
 
 Provide read/unread and filters. Avoid duplicate alerts and noisy notifications.
 

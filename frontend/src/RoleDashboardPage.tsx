@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, AlertCircle, ArrowRight, BookOpen, Boxes, BriefcaseBusiness, ChartNoAxesCombined, ClipboardList, Clock3, FileCheck2, RefreshCw, ShieldCheck, Ship, Truck, Users, Wallet } from 'lucide-react';
+import { Activity, AlertCircle, AlertTriangle, ArrowRight, BookOpen, Boxes, BriefcaseBusiness, ChartNoAxesCombined, ClipboardList, Clock3, FileCheck2, RefreshCw, ShieldAlert, ShieldCheck, Ship, Truck, Users, Wallet } from 'lucide-react';
 import { get, post, patch } from './api';
+import { getWorkUrgency, type WorkUrgency } from './work-urgency';
 import './RoleDashboardPage.css';
 import AdminControlCenter from './AdminControlCenter';
 import { hasPageAccess, hasProjectPermission, type WorkspaceAccessUser } from './role-permissions';
@@ -222,6 +223,12 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
   const data = state.data;
   const workItemRows: RecordData[] | null = Array.isArray((data.workItems as RecordData | undefined)?.workItems) ? (data.workItems as RecordData).workItems : null;
   const sourceFailed = (key: keyof DashboardData) => state.errors.some(error => error.startsWith(String(key) + ':'));
+  const urgentWorkItems = !state.loading && !sourceFailed('workItems') && Array.isArray(workItemRows)
+    ? workItemRows.map((item, index) => ({ item, index, urgency: getWorkUrgency(item) }))
+        .filter((entry): entry is { item: RecordData; index: number; urgency: WorkUrgency } => entry.urgency !== null)
+        .sort((a, b) => b.urgency.score - a.urgency.score || a.index - b.index)
+        .slice(0, 8)
+    : [];
   const pmPortfolioKnown = !state.loading && !sourceFailed('pmPortfolio') && Array.isArray((data.pmPortfolio as RecordData | undefined)?.projects);
   const workStatusKnown = Array.isArray(workItemRows) && workItemRows.every(item => typeof item.status === 'string' && item.status.trim().length > 0);
   const workStatusBreakdown = workStatusKnown ? Object.entries(workItemRows!.reduce((acc:Record<string,number>, item) => { const status=String(item.status).trim().toLowerCase(); acc[status]=(acc[status]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1]) : [];
@@ -293,6 +300,21 @@ export default function RoleDashboardPage({ projectId, activeUser }: { projectId
       </div>
     </section>
     {showGuide && <section className="dashboard-guide-panel" id="dashboard-guide"><GeneralAppGuide /><RoleDashboardGuide roles={roles} /></section>}
+    {urgentWorkItems.length > 0 && canViewWork && <section className="dashboard-urgency" aria-label="Pekerjaan mendesak">
+      <div className="dashboard-section-heading"><div><div className="eyebrow">PRIORITAS OTOMATIS</div><h2>Yang perlu ditangani sekarang</h2><p>Diurutkan berdasarkan tenggat, status terblokir, dan prioritas tugas. Bagian ini hilang otomatis jika tidak ada pekerjaan mendesak.</p></div><Link to="/my-work">Buka semua tugas <ArrowRight size={15}/></Link></div>
+      <div className="dashboard-urgency-slider" role="list" aria-label="Daftar pekerjaan berdasarkan urgensi">
+        {urgentWorkItems.map(({ item, urgency, index }) => {
+          const UrgencyIcon = urgency.icon === 'blocked' ? ShieldAlert : urgency.icon === 'clock' ? Clock3 : AlertTriangle;
+          return <article className={`dashboard-urgency-card dashboard-urgency-card--${urgency.level}`} key={String(item.id || item.title || index)}>
+            <div className="dashboard-urgency-card-top"><span className="dashboard-urgency-icon"><UrgencyIcon size={20}/></span><span className={`dashboard-urgency-label dashboard-urgency-label--${urgency.level}`}>{urgency.label}</span></div>
+            <strong>{String(item.title || item.name || 'Pekerjaan tanpa judul')}</strong>
+            <p>{urgency.reason}{item.owner_role_code ? ` · ${String(item.owner_role_code).replace(/_/g, ' ')}` : ''}</p>
+            <div className="dashboard-urgency-card-foot"><span>{item.due_at ? `Tenggat ${safeDateTime(item.due_at)}` : 'Tenggat belum ditentukan'}</span><Link to="/my-work">Tindak lanjuti <ArrowRight size={13}/></Link></div>
+          </article>;
+        })}
+      </div>
+      <div className="dashboard-urgency-hint"><span>Geser kartu untuk melihat prioritas berikutnya</span><span>{urgentWorkItems.length} pekerjaan mendesak</span></div>
+    </section>}
     <section className="dashboard-insights" aria-label="Visual ringkasan pekerjaan">
       <div className="dashboard-section-heading"><div><h2>Kondisi workspace</h2><p>Ringkasan visual dari data yang berhasil dimuat dan dapat Anda akses.</p></div><span className="dashboard-data-state">{state.loading ? 'Memuat data…' : state.errors.length ? 'Sebagian sumber perlu diperiksa' : 'Data terbaru tersedia'}</span></div>
       <div className="dashboard-kpi-grid">

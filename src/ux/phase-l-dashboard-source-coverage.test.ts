@@ -1,4 +1,5 @@
-import{describe,it,expect}from"vitest";import{readFileSync}from"node:fs";import{join}from"node:path";
+import{describe,it,expect}from"vitest";
+import { resolveProjectRouteId } from "../../frontend/src/project-context";import{readFileSync}from"node:fs";import{join}from"node:path";
 const read=(p:string)=>readFileSync(join(process.cwd(),p),"utf8");
 describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
  const dashboard=read("frontend/src/RoleDashboardPage.tsx");
@@ -279,5 +280,21 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
    }
    expect(app).toContain("if (id) onSelectProjectContext?.(id); navigate(path);");
   });
+
+
+ it("uses the route Project ID as the authoritative context before permission and workspace rendering",()=>{
+  expect(resolveProjectRouteId("/projects/project-A")).toBe("project-A");
+  expect(resolveProjectRouteId("/projects/project-A/edit")).toBe("project-A");
+  expect(resolveProjectRouteId("/projects/create")).toBeNull();
+  expect(resolveProjectRouteId("/projects")).toBeNull();
+  expect(resolveProjectRouteId("/projects/%E0%A4%A")).toBe("");
+  expect(app).toContain("const routeProjectId = resolveProjectRouteId(location.pathname)");
+  expect(app).toContain("const activeProjectId = routeProjectId === null ? projectId : routeProjectId");
+  expect(app).toContain("get(`/projects/${encodeURIComponent(activeProjectId)}/my-permissions`)");
+  expect(app).toContain("selectedProjectId: activeProjectId");
+  expect(app).toContain("projectAccess.data?.projectId === activeProjectId");
+  expect(app).toContain("if (routeProjectId !== null && routeProjectId !== projectId) setProjectId(routeProjectId)");
+  expect(app).toContain("<ProjectPicker value={activeProjectId}");
+ });
 
 });

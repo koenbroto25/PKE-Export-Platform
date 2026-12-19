@@ -22151,3 +22151,27 @@ You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The 
 - Keep the UX false-zero fix in place; do not claim full UX readiness based on this partial CI state.
 
 **Next engineering gate:** build the complete API endpoint/action authorization matrix from the actual route handlers and permission helpers, reconcile it with canonical role templates and the existing contract tests, and list untested/high-risk actions. Use the resulting evidence to select a narrow, safe Phase 1 navigation simplification slice. Continue direct-to-`main` only; no new branch, no production DB/Auth/RLS mutation, and no deployment.
+
+
+### Phase 0 UX audit — API route boundary inventory (19 December 2026)
+
+A source scan of the current `src/index.ts` (664,175 characters) extracted **267 statically registered Express route entries**:
+
+- GET: 117
+- POST: 91
+- PATCH: 52
+- PUT: 2
+- DELETE: 2
+- USE middleware mounts: 3
+
+Five routes appear before the global `/api/v1` authentication mount without a per-route recognized auth/permission helper: `GET /health/live`, `GET /health`, `POST /webhooks/neon-auth`, and the two UAT first-Admin preflight endpoints `GET /auth/bootstrap-first-admin/pending-email` and `POST /auth/bootstrap-first-admin/check-email`. This is an intentional pre-auth boundary, not automatically an authorization defect:
+
+- Health endpoints expose liveness/readiness only.
+- Neon Auth webhook validates provider signature/timestamp/payload before accepting events.
+- First-Admin bootstrap/preflight routes are restricted by exact UAT Preview/main-ref/auth-host environment checks and the database functions enforce the pending Admin identity.
+- The adjacent provisioning status/reconcile routes explicitly require Auth + Admin.
+- `src/route-registry.test.ts` has a dedicated test asserting the exact eight routes registered before the global auth mount, verifies webhook signature validation, UAT environment constraints, Admin guards, and the three required API middleware mounts (authentication, RLS transaction and phase schema gates).
+
+**Important limitation:** a static scan cannot infer authorization semantics from arbitrary handler logic, SQL scope, helper wrappers, or the global middleware. The five routes above are not a full endpoint risk list. The next API action matrix must classify each registered route by (1) authentication source, (2) explicit permission helper or global middleware, (3) canonical role allowlist, (4) Project/object scope, (5) read vs mutation class, (6) idempotency/evidence/maker-checker constraints, and (7) matching positive and negative test. Routes without an obvious inline guard must be traced through their entire handler and shared helpers before being marked as a gap.
+
+No security boundary or route code was changed during this scan. This is documentation of the existing source and tests only.

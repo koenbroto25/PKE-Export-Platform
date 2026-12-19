@@ -22579,3 +22579,76 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 - The guard must not be weakened or the expected host changed to fit an unverified secret. Next action is to inspect the configured GitHub secret metadata/value out-of-band (never print it in logs/chat), verify Project ID `purple-base-63944903`, existing approved UAT branch ID `br-silent-shadow-b3oyv0t0`, database `neondb` for source and `pke_acceptance` for target, expected role `neondb_owner`, TLS, and same-branch host. Correct only the mismatched secret(s); never use Production credentials or create a Neon branch.
 - The available GitHub connector does not expose secret-value read/update or manual workflow dispatch actions. Thus secret correction cannot be performed through this connection. After the owner corrects the secret configuration in GitHub Actions settings, rerun the existing manual workflow on `main` with `confirm_acceptance_database=true`; then inspect every step. Keep credentials out of chat and logs.
 - No evidence in this run authorizes or indicates Production DB/schema/Auth/RLS/business data changes, Neon branch operations, or deployment. Overall acceptance remains PARTIAL / NOT UX-READY.
+
+
+---
+
+## UX execution checkpoint — Phase 0 source audit and next execution plan (19 December 2026)
+
+**Scope of this checkpoint:** UX source/route/action traceability and role-workspace acceptance planning only. This checkpoint does not continue the unrelated isolated database-acceptance workflow.
+
+### 1. Exact source and CI baseline inspected
+
+- Repository ref inspected: `main`.
+- Master Plan blob at inspection: `8ab2de3a8899a13dd59d5787dcf55fa335b90a0c`.
+- UX Master Spec blob: `e33cfa78364487fb1d5aa7bf060c3ae6cbad2ecd`.
+- Role × Route Matrix blob: `a8883d5f31edf4ddefafff4dcb414309d3bdda8f`.
+- Active frontend shell: `frontend/src/App.tsx`, blob `73246b7334db044ac7040a340f4f6a6b958e251f`.
+- Role visibility implementation: `frontend/src/role-permissions.ts`, blob `ce76f2b27245b666fea6183f50f8db17428a49b9`.
+- Role dashboard: `frontend/src/RoleDashboardPage.tsx`, blob `57d789b8d0735a5c34e88814dcbc6cb3f552ccf1`.
+- Executable static route matrix: `src/ux/phase-s-role-route-matrix.test.ts`, blob `a29a6b9d75da06917a31536d3b3d87385ddd9a72`.
+- Work Item contract tests: `src/project-work-items.contract.test.ts`, blob `5df19cde25d5db72ac44c89ac3f71cc1e0b8aed7`.
+- Real API acceptance source: `src/integration/acceptance-api-smoke.test.ts`, blob `3e0dcb912b0eb3960e2976cbb2d503b24c4eeed3`.
+- Field Capture source: `frontend/src/FieldCapturePage.tsx`, blob `f00bbeec17332bfc859575014aa257119361e31b`.
+- Frontend package scripts expose `build` (`tsc -b && vite build`) and `typecheck` (`tsc --noEmit`); this inspection did not execute local commands.
+- Exact current documentation HEAD observed before this update: `67172db4aac111b11c2d722678a16d403f00a1e6`. Push-event Unit Tests run `50443970068` and Dependency Audit Evidence run `50443970051` both completed **SUCCESS** on that SHA.
+
+### 2. Phase 0 findings — verified versus not yet proven
+
+**FACT — VERIFIED (source/static evidence):**
+1. The static role-route matrix covers the canonical 40-role catalogue against 31 guarded application routes. Its own executable test checks parity against the active App route declarations, role fixtures, permission loading/error fail-closed behavior, active Project membership constraints, and selected direct-route denial cases.
+2. The matrix explicitly states that it proves static route visibility only. It does not prove individual consequential action authorization, API behavior, RLS isolation, or complete browser journeys.
+3. `role-permissions.ts` separates platform-only People & Work from Project-scoped Access & Role; Project-scoped checks fail closed while permissions are loading or errored. Field and My Work additionally require a selected Project and active role scope.
+4. `RoleDashboardPage.tsx` contains role-specific focus, expected outputs and links. Its own role descriptions explicitly identify outstanding operational acceptance gaps for multiple roles (including QA, Dispatch, Driver, Loading, Terminal, Shipping, Survey, and Document workflows). A role dashboard link is not proof that the destination journey is complete.
+5. Work Item source-contract coverage checks Project permission boundaries, lifecycle state gates, task/event/notification linkage, and the existence of a real-API golden-lifecycle test. The actual real-API test remains a separately gated test and must not be counted as executed merely because its source and static contract exist.
+6. Field Capture has an active frontend source and a server-backed sync/review path described in the prior UX checkpoint, but mobile device, offline restart, weak-network, permission-revocation, shared-device cache privacy and cross-role operational acceptance remain open.
+
+**NOT VERIFIED / NOT ACCEPTED:**
+- No current-turn real-browser execution was performed for all 40 roles × 31 routes.
+- No current-turn action-by-action UI → API → permission → Project-scope → RLS trace was executed across all consequential actions.
+- No current-turn manual keyboard/screen-reader or physical-device UAT was performed.
+- No user acceptance result was collected. CI SUCCESS is not user UAT.
+- No local build/typecheck was run in this inspection; the CI runs above are the available exact-HEAD evidence.
+- No production or UAT database, Auth, RLS, migration, business data, Neon branch or deployment operation was performed.
+
+### 3. Phase 0 disposition
+
+**PARTIAL — NOT CLOSED.** The static route inventory and its automated source test are present. The missing deliverable is an executable role/action journey traceability set with real browser evidence and negative authorization cases. Do not repeat the route matrix as if it were the remaining work; extend it from route visibility to action-level behavior.
+
+### 4. UX-only execution plan — ordered, bounded work
+
+| Priority | Work package | Required output / acceptance evidence | Current status |
+|---|---|---|---|
+| P0 | Role/action inventory | For each of 40 roles, list landing page, core tasks, consequential UI actions, expected API, permission, Project scope, state precondition, negative case and evidence/test owner in this Master Plan | NOT COMPLETE |
+| P0 | Admin golden journey | Browser: identity/user lookup → Project governance → eligible PM selection/appointment → membership/role review → audit trace; verify every action and denied path | PARTIAL; source/API test candidates exist, browser journey not accepted |
+| P0 | PM Project 360 golden journey | Browser: open correct Project → inspect milestone/readiness → create/assign Work Item → assignee acknowledgement and progress → blocker/submit → PM review/resolve/close → event and notification trace | PARTIAL; source lifecycle and gated real-API test exist, runtime/browser journey not accepted |
+| P0 | Action-level authorization | Test create/update/assign/acknowledge/submit/review/approve/reject/post/reverse/export/upload/delete against actual UI control, API endpoint, permission and cross-Project negative case | NOT COMPLETE |
+| P1 | Remaining internal role journeys | Group roles by workstream (supply/procurement, production/quality, warehouse/transport, port/shipping, finance/accounting, compliance/document, audit/viewer) and execute one complete golden journey per role family, then role-specific exceptions | NOT COMPLETE |
+| P1 | Partner portals | Buyer/Supplier/Transporter/Funder/External Provider isolation, deep-link denial, tenant/object scoping and task/notification visibility | PARTIAL; static portal boundaries exist, live role/action acceptance open |
+| P1 | Field/mobile/offline | Real device viewport and offline/restart/weak-network/retry/conflict/cache-retention tests; explicit server receipt and identity-switch behavior | NOT ACCEPTED |
+| P1 | Contextual forms and data reuse | Verify prefill, canonical references, validation, draft recovery, unsaved-change warning and duplicate-entry prevention on high-frequency journeys | NOT COMPLETE |
+| P2 | Reporting and accessibility | Trace KPI provenance/freshness and export permission; keyboard, focus, screen-reader, contrast and responsive checks by persona | PARTIAL; prior accessibility code/CI evidence exists, full persona acceptance open |
+
+### 5. Execution rules for the next increments
+
+1. Continue directly on `main`; never create a branch.
+2. Keep this Master Plan as the only execution/status ledger. Update its relevant phase table and Section 32 at each completed increment; UX Master Spec receives design/acceptance clarification only, not a competing status ledger.
+3. Start with Admin and PM because they are the first two priority personas in the UX Master Spec. Do not jump to database acceptance or migrations as a substitute for UX UAT.
+4. For each action, trace: visible control → handler → request → server route → required permission → Project/object scope → state transition → audit/event/notification → success/error feedback.
+5. A test counts as evidence only when its execution result, exact commit SHA and run link are recorded. Source assertions and mocks must be labelled static/contract evidence.
+6. Any missing API or permission is a truthful disabled/pending state and a specific blocker; do not add a false affordance or silently broaden access.
+7. No Production DB/Auth/RLS/schema/data, Neon branch, deployment or external integration change is authorized by this UX checkpoint.
+
+**Next immediate slice:** complete the Admin and PM action-level trace from the active React components to the API handlers and tests, close safe UI defects found by that trace, then run the existing browser acceptance on exact `main` and record role-specific outcomes. Only after these two journeys are proven should the work expand across the remaining role families.
+
+**Overall disposition:** UX remains **PARTIAL / NOT UX-READY**. The current CI green status is retained as build/test evidence only; it is not converted into UAT acceptance.

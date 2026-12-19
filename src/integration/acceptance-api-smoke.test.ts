@@ -958,6 +958,100 @@ describe("PKE real API acceptance smoke — isolated pke_acceptance database", (
   }, 60000);
 
 
+  it("executes the PM-to-assignee Work Item golden lifecycle through the real API and RLS", async () => {
+    for (const roleCode of ["field_manager", "driver"]) {
+      const activation = await request(`/api/v1/projects/${projectId}/role-templates/${roleCode}/activate`, pmToken, { method: "POST", body: {} });
+      expect(activation.status, JSON.stringify(activation.body)).toBe(200);
+    }
+
+    async function createAssignedRoleUser(roleCode: string, label: string) {
+      const role = await owner.query(
+        "SELECT id FROM public.project_roles WHERE project_id=$1::uuid AND role_code=$2 AND is_active=true",
+        [projectId, roleCode],
+      );
+      expect(role.rowCount).toBe(1);
+      const authId = randomUUID();
+      const user = await owner.query(
+        "INSERT INTO public.users (email,name,role,is_active,neon_auth_user_id) VALUES ($1,$2,'viewer'::public.user_role,true,$3::uuid) RETURNING id",
+        [`sd-work-item-${label.toLowerCase()}-${authId}@example.invalid`, `SD-WORK-ITEM-${label}`, authId],
+      );
+      const userId = user.rows[0].id as string;
+      const member = await owner.query(
+        "INSERT INTO public.project_members (project_id,user_id,project_role_id,is_active) VALUES ($1::uuid,$2::uuid,$3::uuid,true) RETURNING id",
+        [projectId, userId, role.rows[0].id],
+      );
+      await owner.query(
+        "INSERT INTO public.project_role_assignments (project_id,project_member_id,user_id,project_role_id,is_active,assigned_by) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,true,$5::uuid)",
+        [projectId, member.rows[0].id, userId, role.rows[0].id, pmPkeUserId],
+      );
+      return { userId, token: await createTestJwt(authId, "viewer", false) };
+    }
+
+    const assignee = await createAssignedRoleUser("field_manager", "ASSIGNEE");
+    const wrongRoleUser = await createAssignedRoleUser("driver", "WRONG-ROLE");
+    const dedupeKey = "SD-WORK-ITEM-LIFECYCLE-" + randomUUID();
+    const payload = {
+      title: "SD acceptance: complete assigned Work Item lifecycle",
+      description: "Synthetic acceptance-only PM to assignee workflow.",
+      ownerRoleCode: "field_manager",
+      assigneeUserId: assignee.userId,
+      priority: "normal",
+      dedupeKey,
+    };
+
+    const created = await request(`/api/v1/projects/${projectId}/work-items`, pmToken, { method: "POST", body: payload });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const workItemId = created.body.workItem.id as string;
+    expect(created.body.workItem).toMatchObject({ project_id: projectId, owner_role_code: "field_manager", assignee_user_id: assignee.userId, status: "open" });
+
+    const duplicate = await request(`/api/v1/projects/${projectId}/work-items`, pmToken, { method: "POST", body: payload });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.code).toBe("WORK_ITEM_DUPLICATE");
+
+    const assigneeQueue = await request(`/api/v1/projects/${projectId}/work-items`, assignee.token);
+    expect(assigneeQueue.status, JSON.stringify(assigneeQueue.body)).toBe(200);
+    expect(assigneeQueue.body.workItems.map((item: any) => item.id)).toContain(workItemId);
+
+    const wrongRoleAttempt = await request(`/api/v1/projects/${projectId}/work-items/${workItemId}`, wrongRoleUser.token, {
+      method: "PATCH", body: { action: "acknowledge" },
+    });
+    expect(wrongRoleAttempt.status).toBe(403);
+
+    const acknowledge = await request(`/api/v1/projects/${projectId}/work-items/${workItemId}`, assignee.token, { method: "PATCH", body: { action: "acknowledge" } });
+    expect(acknowledge.status, JSON.stringify(acknowledge.body)).toBe(200);
+    expect(acknowledge.body.workItem.status).toBe("acknowledged");
+
+    const start = await request(`/api/v1/projects/${projectId}/work-items/${workItemId}`, assignee.token, { method: "PATCH", body: { action: "start" } });
+    expect(start.status, JSON.stringify(start.body)).toBe(200);
+    expect(start.body.workItem.status).toBe("in_progress");
+
+    const submit = await request(`/api/v1/projects/${projectId}/work-items/${workItemId}`, assignee.token, { method: "PATCH", body: { action: "submit" } });
+    expect(submit.status, JSON.stringify(submit.body)).toBe(200);
+    expect(submit.body.workItem.status).toBe("submitted");
+
+    const resolve = await request(`/api/v1/projects/${projectId}/work-items/${workItemId}`, pmToken, { method: "PATCH", body: { action: "resolve" } });
+    expect(resolve.status, JSON.stringify(resolve.body)).toBe(200);
+    expect(resolve.body.workItem.status).toBe("resolved");
+
+    const close = await request(`/api/v1/projects/${projectId}/work-items/${workItemId}`, pmToken, { method: "PATCH", body: { action: "close" } });
+    expect(close.status, JSON.stringify(close.body)).toBe(200);
+    expect(close.body.workItem.status).toBe("closed");
+
+    const history = await request(`/api/v1/projects/${projectId}/work-items/${workItemId}/events`, pmToken);
+    expect(history.status, JSON.stringify(history.body)).toBe(200);
+    expect(history.body.events.map((event: any) => event.event_type)).toEqual([
+      "created", "acknowledged", "started", "submitted", "resolved", "closed",
+    ]);
+
+    const notifications = await owner.query(
+      "SELECT recipient_user_id,category FROM public.user_notifications WHERE work_item_id=$1::uuid ORDER BY created_at",
+      [workItemId],
+    );
+    expect(notifications.rows.some((row: any) => row.recipient_user_id === assignee.userId)).toBe(true);
+    expect(notifications.rows.some((row: any) => row.recipient_user_id === pmPkeUserId)).toBe(true);
+    expect(notifications.rows.every((row: any) => [assignee.userId, pmPkeUserId].includes(row.recipient_user_id))).toBe(true);
+  }, 60000);
+
   it("enforces Project-scoped work-item reads and recipient-scoped notifications through the real API and RLS", async () => {
     const workItemId = randomUUID();
     const dedupeKey = "SD-RLS-WORK-ITEM-" + randomUUID();

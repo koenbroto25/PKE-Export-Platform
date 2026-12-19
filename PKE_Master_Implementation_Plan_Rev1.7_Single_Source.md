@@ -23202,3 +23202,55 @@ No claim is made that these cases passed; no direct browser session was executed
 7. Update and reread both controlling documents after each increment. Keep `main` only, create no branches, perform no deployment, and make no Production DB/Auth/RLS/schema/data changes.
 
 **Session disposition:** exact CI results reconciled; PM checklist callback source verified; direct deep-link/context acceptance gap clearly recorded; no speculative source change; UX remains **PARTIAL / NOT UX-READY**.
+
+
+---
+
+## P0 Project context synchronization — implementation checkpoint, 19 December 2026
+
+### Exact repository state
+- Working branch: `main` only. No additional branch created.
+- Project-context implementation commits: `9c2c9e9a28171f6200bc897540da567bbee1bfcd` (route resolver), `d821865c841060529335333cda21b3857f6e20f5` (App integration), and `e82ea3c289f5cae6259a3910a8e014796402de9e` (regression coverage).
+- No deployment/release promotion and no Production DB/Auth/RLS/schema/data mutation.
+
+### Root cause confirmed from source
+- App shell initialized selected Project exclusively from session storage.
+- Project Detail fetched data by route `/projects/:id`, but its permission gates used the shell's stored selected Project ID.
+- Project context was synchronized only after a workspace link was clicked.
+- Therefore a direct Project A URL with Project B in session storage could evaluate Project A UI/API gates using Project B permissions. Backend authorization bypass is not established; it remains a separate negative API/RLS acceptance requirement.
+
+### Smallest source correction
+- Added `frontend/src/project-context.ts` with `resolveProjectRouteId(pathname)`.
+- Project-scoped routes now derive `activeProjectId` synchronously from the route before rendering permission-dependent UI or starting the Project permission loader.
+- Project permission requests, permission-response identity matching, `workspaceUser.selectedProjectId`, selected membership/role summary, and Project Picker display use the route-authoritative context.
+- A follow-up effect synchronizes the route Project ID back into React state/session storage for subsequent non-Project workspace navigation.
+- Malformed encoded Project route IDs resolve to an empty context (fail closed); `/projects/create` and non-Project routes do not override the stored context.
+
+### Regression coverage added
+- Extended `src/ux/phase-l-dashboard-source-coverage.test.ts` to exercise route parsing for direct detail, nested edit route, list/create routes, and malformed encoded IDs.
+- Added source-contract assertions that permission loading, selected Project identity, context synchronization and Project Picker use the route-authoritative ID.
+- This is automated source/utility regression coverage. It is not yet browser refresh/deep-link acceptance, nor real API/RLS negative acceptance.
+
+### Exact-head CI — pending at documentation checkpoint
+- Commit: `e82ea3c289f5cae6259a3910a8e014796402de9e`.
+- Unit Tests #6087 / run `50457934242`: **IN PROGRESS**.
+- Dependency Audit #4428 / run `50457934039`: **IN PROGRESS**. All dependency audit stages had passed; evidence upload was still running.
+- Do not mark this implementation accepted until both workflows complete successfully on the exact final code/documentation SHA and the browser/API acceptance gaps below are closed.
+
+### Remaining P0 acceptance
+1. Browser test: stale Project B session storage + direct URL Project A; assert Project A is the first and only Project context used for permission loading, Project Detail data, selected Project label, and enabled actions.
+2. Browser refresh on Project A; assert no Project B data, permission, role or actionable control appears while Project A permission is pending.
+3. Project A → Project B route transition; assert stale asynchronous responses cannot overwrite the new context.
+4. Non-member, expired, revoked, deleted, inactive and malformed Project deep links; assert fail-closed UI and no stale-context data.
+5. Verify each PM checklist destination receives Project A context after direct entry and refresh.
+6. Run real API/RLS negative tests for non-member, wrong-Project, expired and revoked membership. Frontend context correctness is not an authorization substitute.
+7. Preserve platform-wide routes: no accidental Project pinning or stale Project Picker value.
+
+### Next execution
+- Inspect exact-head CI and failed-job logs; correct only demonstrated failures.
+- Add/complete browser acceptance for deep-link, refresh and Project A/B race behavior.
+- Complete Admin golden journey and PM Work Item lifecycle after P0 context acceptance.
+- Update and reread both controlling documents after the next implementation increment.
+- Continue on `main` only; no branches, no deployment, and no Production DB/Auth/RLS/schema/data changes.
+
+**Disposition:** route-authoritative context implementation and automated regression coverage are committed. Browser and real API/RLS acceptance remain **OPEN**. Product remains **PARTIAL / NOT UX-READY**.

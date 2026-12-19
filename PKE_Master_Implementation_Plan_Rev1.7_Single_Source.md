@@ -22473,3 +22473,18 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 2. Do not create another Neon branch or apply Migration 066 while the target remains ambiguous.
 3. Once the intended UAT target is confirmed and approved, run trigger acceptance for source insert/update, stable task identity, version-event uniqueness, owner mismatch rejection, status mapping, notification recipients and transaction atomicity.
 4. Keep Production manifest/schema untouched. No Production action was performed in this increment.
+
+
+---
+
+## Final validation checkpoint — Work Item acceptance code (19 December 2026)
+
+- Code implementation head `31cd91d7743b23e5655d1b1d17fdccbe3813dd58`: Unit Tests run `50435713129` (#6016) **SUCCESS**; Dependency Audit Evidence run `50435713125` (#4357) **SUCCESS**.
+- Documentation-only checkpoint `abd825b3b9c82d56146a8eb7aa094b3300943233`: Unit Tests run `50435770202` (#6018) **SUCCESS**.
+- No application code changed after `31cd91d...`; subsequent commits only updated the two governing documents.
+- The real API lifecycle test is present and guarded by a static contract in the offline suite, but it has **not** been executed against `pke_acceptance`. Do not report runtime acceptance PASS.
+- Read-only Neon checks on `br-silent-shadow-b3oyv0t0` found no P1 domain table, sync function, trigger or Migration 066 ledger row in either `neondb` or `pke_acceptance`. The trigger runtime state is NOT VERIFIED; identify the correct UAT target before any schema operation.
+- PR #30 CLOSED / NOT MERGED; PR #31 CLOSED / MERGED. Only `main` and the two historical UX branches remain; no branch was created or deleted.
+- Phase 0 remains PARTIAL; overall UX remains PARTIAL / NOT UX-READY. Production DB/Auth/RLS/schema/business transactions and deployments were untouched.
+
+**Next execution:** resolve the UAT target and migration-ledger discrepancy read-only; then execute the new real API Work Item lifecycle against the isolated acceptance database. Only after the correct UAT target and prerequisites are confirmed should P1 trigger acceptance be designed/run. Continue the canonical role/action/API/permission/Project-scope/RLS matrix in this single plan.

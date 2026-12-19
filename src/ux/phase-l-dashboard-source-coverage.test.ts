@@ -57,7 +57,12 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(adminControl).toContain("const canOpen = (page: string) => allowedPages.includes(page)");
   expect(adminControl).toContain("canOpen('access') && <Link");
   expect(adminControl).toContain("canOpen('projects') && <Link");
-  expect(adminControl).toContain("canOpen('my-work') ? <Link");
+  expect(adminControl).toContain("canOpen('my-work') && typeof t.project_id === 'string'");
+  expect(adminControl).toContain("Tinjau tugas →");
+  expect(adminControl).toContain("Identitas Project/tugas belum lengkap");
+  expect(adminControl).toContain("onOpenTask(String(t.project_id), String(t.id))");
+  expect(dashboard).toContain("onOpenTask={onOpenTask}");
+  expect(app).toContain("onOpenTask={(taskProjectId: string, workItemId: string) =>");
   expect(adminControl).toContain("canOpen('reports') && <Link");
   expect(adminControl).toContain("canOpenProjectDetail && selectedProjectId === String(p.id) ? <Link");
   expect(adminControl).toContain("Perlu tindakan");

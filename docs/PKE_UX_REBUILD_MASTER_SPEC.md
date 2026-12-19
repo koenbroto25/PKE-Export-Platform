@@ -2262,3 +2262,29 @@ The application previously initialized shell Project context from session storag
 - Exact-head CI for the new code commits must complete before treating this slice as verified.
 - Overall release decision remains **PARTIAL / NOT UX-READY** until Project A/B browser acceptance and API/RLS negative acceptance pass.
 - Operational constraints remain: only `main`; no branch creation; no deployment; no Production DB/Auth/RLS/schema/data mutation.
+
+## Audit continuation — 20 December 2026 — Project A/B browser acceptance
+
+### Implemented browser regression
+- Commit `8594503d3f0b4f2f4d2bbd9eed44ae7f67539ba3` extends `scripts/manual-trial-browser-acceptance.mjs` with a real browser regression using the isolated in-memory Manual Trial API.
+- The scenario creates Project A as the synthetic PM, persists Project B in Manual Trial session storage, opens Project A by direct URL, and asserts the Project Picker and first Project permission request use A rather than B.
+- It repeats the direct-entry assertion after refresh while session storage again contains B.
+- It then delays Project A's permission response, changes the SPA route to Project B, allows the old A response to complete, and asserts Project B remains selected and its permission request is observed.
+- The browser helper fails the workflow on stale Project B requests during A direct-entry/refresh or if a late A response replaces B.
+
+### Exact CI evidence
+- Unit Tests #6099 / run `50535751244` on `fa2764100b3e48b1cb7a0f29f0551a3becdb7aa3`: **SUCCESS**.
+- Dependency Audit #4440 / run `50535751270` on the same SHA: **SUCCESS**.
+- Unit Tests #6100 / run `50535988446` on browser-regression SHA `8594503d3f0b4f2f4d2bbd9eed44ae7f67539ba3`: **SUCCESS**.
+- Dependency Audit #4441 / run `50535988451` on the same SHA: **SUCCESS**.
+- Unit Tests #6100: 147 test files and 1,306 tests passed; backend/frontend builds and typechecks, Docker build, loopback Manual Trial browser acceptance and private storage PUT/HEAD/GET checksum round-trip passed.
+- Browser acceptance output confirms 42 role dashboard renders and the complete synthetic in-memory Manual Trial flow passed.
+
+### Acceptance boundary and remaining gates
+- **Passed:** route A overrides persisted B on direct entry and refresh; delayed A permission response does not replace route B in the browser regression.
+- The browser evidence is synthetic/in-memory Manual Trial evidence. It is not a Production test and does not prove backend/RLS membership isolation.
+- **Still OPEN:** isolated real API/RLS negative acceptance for non-member, wrong-Project, expired and revoked membership; Admin golden journey; complete PM Work Item lifecycle; notification integrity and partner isolation.
+- The isolated database workflow `.github/workflows/pke-acceptance-database.yml` requires explicit `confirm_acceptance_database=true` and provisions/tests only `pke_acceptance`; it has not been dispatched in this session.
+- No deployment and no Production DB/Auth/RLS/schema/data changes.
+- Only `main`; no branch creation.
+- **P0 status:** browser slice PASS; backend/API/RLS acceptance remains OPEN. Overall product remains **PARTIAL / NOT UX-READY**.

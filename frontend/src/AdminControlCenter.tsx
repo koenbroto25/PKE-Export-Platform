@@ -22,8 +22,8 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
   const progressRows = projectProgress || [];
   const overdue = tasks.filter(t => t.is_overdue === true);
   const blocked = tasks.filter(t => t.status === 'blocked');
-  const unassigned = tasks.filter(t => !t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status));
-  const uniqueExceptions = Array.from(new Map(tasks.filter(t => t.is_overdue === true || t.status === 'blocked' || (!t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status))).map(t => [String(t.id || t.title || JSON.stringify(t)), t])).values())
+  const unassigned = tasks.filter(t => !t.assignee_user_id && ['open', 'acknowledged', 'in_progress', 'blocked', 'submitted'].includes(t.status));
+  const uniqueExceptions = Array.from(new Map(tasks.filter(t => t.is_overdue === true || t.status === 'blocked' || (!t.assignee_user_id && ['open', 'acknowledged', 'in_progress', 'blocked', 'submitted'].includes(t.status))).map(t => [String(t.id || t.title || JSON.stringify(t)), t])).values())
     .sort((a, b) => Number(b.is_overdue === true) - Number(a.is_overdue === true) || Number(b.status === 'blocked') - Number(a.status === 'blocked'));
   const activeProjectsSource = portfolio?.activeProjects ?? (projectKnown && projectRows.every(p => typeof p.status === 'string') ? projectRows.filter(p => p.status === 'active').length : '—');
   const activeProjects = isCountValue(activeProjectsSource) ? Number(activeProjectsSource) : '—';
@@ -48,9 +48,9 @@ export default function AdminControlCenter({ portfolio, projects, workItems, pro
     <div className="admin-overview-grid">
       <UXPanel title="Perlu tindakan" subtitle="Pekerjaan terlambat, terhambat, atau belum memiliki penanggung jawab.">
         {!taskKnown ? <UXStateBadge state="unknown" label="Data pekerjaan belum dapat diverifikasi"/> : uniqueExceptions.length === 0 ? <UXEmpty title="Tidak ada pengecualian" description="Tidak ditemukan pekerjaan yang memerlukan perhatian pada data yang dimuat."/> : <div className="ux-exception-list">{uniqueExceptions.slice(0, 7).map(t => {
-          const reasons = [t.is_overdue === true ? 'Terlambat' : null, t.status === 'blocked' ? 'Terhambat' : null, !t.assignee_user_id && ['open', 'in_progress', 'blocked', 'submitted'].includes(t.status) ? 'Belum ada PIC' : null].filter(Boolean);
+          const reasons = [t.is_overdue === true ? 'Terlambat' : null, t.status === 'blocked' ? 'Terhambat' : null, !t.assignee_user_id && ['open', 'acknowledged', 'in_progress', 'blocked', 'submitted'].includes(t.status) ? 'Belum ada PIC' : null].filter(Boolean);
           return <div className={'ux-exception ' + (t.is_overdue === true || t.status === 'blocked' ? 'ux-exception-critical' : '')} key={t.id || t.title}>
-            <div className="ux-exception-copy"><strong>{t.title || 'Pekerjaan tanpa judul'}</strong><span>{reasons.join(' · ')} · {t.project_name || 'Proyek tidak diketahui'}</span><small>{t.assignee_name || 'Belum ada penanggung jawab'}{t.due_at ? ' · Tenggat ' + safeDateTime(t.due_at) : ''}</small></div>
+            <div className="ux-exception-copy"><strong>{t.title || 'Pekerjaan tanpa judul'}</strong><span>{reasons.join(' · ')} · {t.project_name || 'Proyek tidak diketahui'}</span><small>{t.assignee_name || (t.assignee_user_id ? 'PIC terdaftar' : 'Belum ada penanggung jawab')}{t.due_at ? ' · Tenggat ' + safeDateTime(t.due_at) : ''}</small></div>
             {canOpen('my-work') && typeof t.project_id === 'string' && t.project_id && typeof t.id === 'string' && t.id && onOpenTask ? <Link className="ux-action-link" to={`/my-work#work-item-${encodeURIComponent(String(t.id))}`} onClick={event => { event.preventDefault(); onOpenTask(String(t.project_id), String(t.id)); }}>Tinjau tugas →</Link> : <span className="ux-stage-meta">{!canOpen('my-work') ? 'Akses tidak tersedia' : 'Identitas Project/tugas belum lengkap'}</span>}
           </div>;
         })}</div>}

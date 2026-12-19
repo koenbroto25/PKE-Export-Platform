@@ -44,6 +44,8 @@ describe("urgency-first work dashboard", () => {
     const adminPortfolioRoute = apiSource.slice(adminPortfolioStart, adminPortfolioStart + 5000);
     expect(adminPortfolioRoute).toContain("requireAuth, requireAdmin");
     expect(adminPortfolioRoute).toContain("wi.id,wi.project_id,p.name AS project_name");
+    expect(adminPortfolioRoute).toContain("COALESCE(NULLIF(u.name,''),u.email) AS assignee_name");
+    expect(adminPortfolioRoute).toContain("LEFT JOIN public.users u ON u.id=wi.assignee_user_id");
     expect(adminCenter).toContain("onOpenTask(String(t.project_id), String(t.id))");
     expect(adminCenter).toContain("Identitas Project/tugas belum lengkap");
     const roleDashboard = readFileSync("frontend/src/RoleDashboardPage.tsx", "utf8");

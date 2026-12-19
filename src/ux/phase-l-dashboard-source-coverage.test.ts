@@ -65,6 +65,10 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(app).toContain("onOpenTask={(taskProjectId: string, workItemId: string) =>");
   expect(adminControl).toContain("canOpen('reports') && <Link");
   expect(adminControl).toContain("canOpenProjectDetail && selectedProjectId === String(p.id) ? <Link");
+  expect(adminControl).toContain("['open', 'acknowledged', 'in_progress', 'blocked', 'submitted']");
+  expect(adminControl).toContain("t.assignee_name || (t.assignee_user_id ? 'PIC terdaftar' : 'Belum ada penanggung jawab')");
+  expect(app).toContain("COALESCE(NULLIF(u.name,''),u.email) AS assignee_name");
+  expect(app).toContain("LEFT JOIN public.users u ON u.id=wi.assignee_user_id");
   expect(adminControl).toContain("Perlu tindakan");
   expect(adminControl).toContain("Progress proyek");
   expect(adminControl).toContain("Daftar proyek");

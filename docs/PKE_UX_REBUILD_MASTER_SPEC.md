@@ -2161,3 +2161,41 @@ Admin and PM golden journeys must be checked as an action matrix, not inferred f
 6. Keep work on `main`; do not create branches, deploy, or mutate Production DB/Auth/RLS/schema/data.
 
 **Acceptance status:** source callback wiring verified; direct-entry context and complete role journeys remain unaccepted. **PARTIAL / NOT UX-READY**.
+
+
+---
+
+## UX acceptance checkpoint — 19 December 2026 — route-authoritative Project context
+
+### Confirmed source defect
+The application previously initialized shell Project context from session storage, while Project Detail data requests were keyed by the route ID. Permission gates and the Project Picker could therefore reflect a different Project when opening a direct URL or refreshing. This is a context synchronization defect; it is not evidence of a backend authorization bypass.
+
+### Implemented correction
+- Added a pure route resolver in `frontend/src/project-context.ts`.
+- Project route ID is resolved synchronously and becomes the effective context before permission loading and permission-dependent workspace rendering.
+- Permission loader, permission response identity, selected membership/role summary, workspace user context and Project Picker all use the effective route Project ID.
+- React state/session storage are synchronized to the route ID for later workspace navigation.
+- Invalid percent-encoded Project IDs fail closed; list/create and platform routes do not incorrectly override Project context.
+
+### Regression coverage
+- `src/ux/phase-l-dashboard-source-coverage.test.ts` now tests direct Project route parsing, nested Project routes, list/create exclusions, malformed IDs, and the App integration points that prevent stale session context from driving permission loading.
+- PM Project 360 checklist links continue to use `onOpenWorkspace`; the callback sets the current Project before destination navigation.
+- Regression coverage is automated source/utility testing only. It does not yet prove browser rendering order, refresh behavior, asynchronous Project A/B race handling, or API/RLS isolation.
+
+### Verification state
+- Implementation/test head: `e82ea3c289f5cae6259a3910a8e014796402de9e`.
+- Unit Tests #6087 / `50457934242`: **IN PROGRESS** at checkpoint.
+- Dependency Audit #4428 / `50457934039`: **IN PROGRESS** at checkpoint; all dependency checks passed and evidence upload remained active.
+- The four documentation CI runs for the preceding two docs commits are already SUCCESS; those runs do not substitute for validation of this implementation SHA.
+- No deployment, branch creation, or Production DB/Auth/RLS/schema/data mutation.
+
+### Acceptance still required
+1. Direct open Project A with Project B in session storage; Project A must be authoritative before any Project-scoped request or action.
+2. Refresh Project A; no stale Project B permission, data or control may flash.
+3. Navigate Project A ↔ Project B under delayed/out-of-order responses; old responses must not replace current context.
+4. Test malformed, missing, deleted, inactive, non-member, expired and revoked Project routes.
+5. Verify PM checklist destinations preserve the direct-entry Project context.
+6. Verify backend API and RLS deny non-member, wrong-Project, expired and revoked access independently of frontend visibility.
+7. Retain platform-wide behavior without accidentally carrying or overwriting Project scope.
+
+**UX status:** route-authoritative synchronization fix implemented; automated regression coverage added; browser/API/RLS acceptance remains OPEN. Overall status remains **PARTIAL / NOT UX-READY**.

@@ -2,7 +2,7 @@ export type WorkUrgency = { level: 'critical' | 'high'; score: number; reason: s
 
 export function getWorkUrgency(item: Record<string, unknown>, now = Date.now()): WorkUrgency | null {
   const status = String(item.status || '').trim().toLowerCase().replace(/[ -]+/g, '_');
-  if (['completed', 'complete', 'done', 'cancelled', 'canceled', 'rejected', 'closed', 'approved'].includes(status)) return null;
+  if (['completed', 'complete', 'done', 'resolved', 'cancelled', 'canceled', 'rejected', 'closed', 'approved'].includes(status)) return null;
   const priority = String(item.priority || '').trim().toLowerCase();
   const due = item.due_at ? Date.parse(String(item.due_at)) : NaN;
   const overdue = item.is_overdue === true || (Number.isFinite(due) && due < now);

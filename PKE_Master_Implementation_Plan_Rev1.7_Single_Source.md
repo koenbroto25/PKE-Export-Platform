@@ -22553,3 +22553,16 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 2. Separately identify and approve the intended UAT target for P1 migrations 058–066. Validate prerequisite checksums, dependencies, migration ledger, and rollback/recovery plan before any DDL.
 3. Execute P1 source INSERT/UPDATE → Work Item/event/notification acceptance only after 058–065 are verified on that approved UAT target and 066 is applied there.
 4. Keep Git work on `main` only; do not create branches. Keep Production untouched absent explicit authorization.
+
+
+---
+
+## Owner approval and dispatch capability checkpoint (19 December 2026)
+
+- Owner explicitly approved the isolated pke-acceptance-database.yml workflow dispatch by replying "ya". Approval is recorded; it is scoped only to the existing UAT pke_acceptance database workflow and does not authorize Production changes, other migrations, branch operations, or deployment.
+- The connected GitHub capability available in this execution session supports reading workflow runs/jobs and repository content, but exposes no workflow-dispatch operation. The read-only lookup for a workflow_dispatch run on current HEAD 95ddc530be2393725e6ffdf803ebeab3867d318d returned no runs. Therefore the workflow is APPROVED BUT NOT DISPATCHED; do not claim runtime acceptance has run.
+- To execute the approved workflow, the repository owner must start the existing manual workflow on main with confirm_acceptance_database=true: https://github.com/koenbroto25/PKE-Export-Platform/actions/workflows/pke-acceptance-database.yml
+- Once a run exists, inspect every job/step and record the exact result. A failure caused by absent GitHub secrets or environment setup must be reported as a blocker, not bypassed with Production credentials.
+- Current main HEAD was verified as 95ddc530be2393725e6ffdf803ebeab3867d318d; Unit Tests #6030 (run 50439891303) and Dependency Audit Evidence #4371 (run 50439891262) both completed SUCCESS on that SHA.
+- Branch inventory read confirmed the repository default branch is main; no new branch was created. No Neon branch, Production DB/schema/Auth/RLS/data, or deployment was changed.
+- Overall acceptance remains PARTIAL / NOT UX-READY until the approved database-backed API run, separately authorized and correctly targeted P1 migration/trigger acceptance, remaining role journeys, and Field Capture device/offline evidence are closed.

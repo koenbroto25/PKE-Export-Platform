@@ -22306,3 +22306,37 @@ This is a source-level triage record, not a declaration that the full endpoint m
 - The merged PR #31 is already closed/merged; it contributed the final operating-model blueprint to the master plan. Do not reopen or recreate it.
 - Phase 0 remains PARTIAL: the canonical role/route static coverage is not the same as a complete API/action/permission/RLS matrix and end-to-end journey coverage. Overall UX remains PARTIAL / NOT UX-READY.
 - Next action: finish current-main Phase 0 mapping and legacy PR/branch reconciliation; then execute the first bounded P0 orchestration golden journey. Preserve this sequence and do not stop at an audit report.
+
+
+---
+
+## UX continuation checkpoint — exact implementation and Phase 0 evidence (19 December 2026)
+
+**Current source HEAD at start of this increment:** `2fe4ad83fbd49f5c9285d353f0dfc72525f32fd5`.  
+**UX product contract:** `docs/PKE_UX_REBUILD_MASTER_SPEC.md`, Rev4.79 and Section 15 implementation log.
+
+### Completed implementation slice — urgency-to-task deep link
+- `frontend/src/RoleDashboardPage.tsx`: urgency cards now link to the exact task via `/my-work#work-item-{id}`, not merely the generic queue.
+- `frontend/src/App.tsx`: `MyWorkPage` task cards expose stable IDs and scroll to the requested task after the server-authorized Project queue has loaded. Shared `Card` supports an optional DOM id.
+- `src/ux/phase-u-work-urgency.test.ts`: contract assertions cover the item-specific link, target anchor and scroll behavior.
+- Commits: `957d03bac12c5fbd324770119d992be2e213548e`, `02a4853a71e0e4f87bcfaf03c41bf74d9274acfe`, `1d1403e3780c03c3e59af39d7f13f1c809d62874`.
+- Exact-head CI for `1d1403e3780c03c3e59af39d7f13f1c809d62874`: Unit Tests #6008 and Dependency Audit Evidence #4349 were **IN PROGRESS** at the last observed check. Recheck both before treating this increment as green. Prior baseline at `2fe4ad83fbd49f5c9285d353f0dfc72525f32fd5`: Unit Tests #6005 and Dependency Audit #4346 **PASS**.
+- No API, database schema, migration, permission, RLS, financial action or Production state was changed by this slice.
+
+### Phase 0 audit — observed source and test coverage
+| Area | Existing evidence | Disposition / gap |
+|---|---|---|
+| Canonical roles | `src/role-catalogue.ts` defines code, label, domain, scope, internal/external classification, assignment mode, permission codes, restrictions and aliases; catalogue explicitly does not grant access | Source exists; complete active-role × workflow × permission × route matrix remains PARTIAL |
+| Project Work Items | `src/index.ts`, `frontend/src/App.tsx`, `src/project-work-items.contract.test.ts`; PM create/assign, active role/assignee checks, acknowledge/start/block/submit/resolve/close/reopen/escalate/comment and append-only event history | Foundation exists with contract coverage; live browser golden journey and full cross-module event-to-next-owner orchestration not yet proven |
+| P1 domain workflows | `src/p1-workflow-engine.ts` and `src/p1-workflow-engine.test.ts` define closed record types, typed states, transition validation and domain rules | Domain engine exists; automatic source-event → canonical work-item deduplication and next-owner resolution must be traced before extending |
+| Field Capture | `src/field-capture-api.contract.test.ts`; authenticated Project endpoints, assigned-work revalidation, upload proxy, checksum verification, idempotent local-capture submission, server receipt and maker-checker review; migrations 115–117 contract coverage | Server foundation exists; IndexedDB local cache protection/encryption and real-device/offline threat-model acceptance remain open |
+| Admin / PM UX | `frontend/src/AdminControlCenter.tsx`, `frontend/src/PMProject360.tsx`, `frontend/src/RoleDashboardPage.tsx` | Components exist; full live appointment/governance and PM operational journeys remain unverified |
+
+### Updated status and next bounded assignments
+- UX urgency-to-task navigation: **IMPLEMENTED; CI PENDING at last check**.
+- Phase 0 source audit: **PARTIAL**. Do not claim 40-role end-to-end coverage from the existence of a canonical catalogue.
+- P0-A: complete the source matrix for each active canonical role and representative workflow: route/page, action, API method/path, permission key, Project/object scope, RLS boundary, positive/negative test IDs and browser evidence.
+- P0-B: trace one existing cross-module golden journey end-to-end, including source event, idempotency/deduplication identity, canonical work item, eligible next owner, acknowledgement, evidence/review, source-state commit and next hand-off. Reuse existing Work Item/P1 foundations; implement only the proven missing slice.
+- P1-A: separately threat-model local Field Capture cache and complete real-device sync/restart/account-switch/rejection/conflict acceptance.
+- Keep all work directly on `main`; no branch creation. No Production DB/Auth/RLS/business transaction/deployment changes without explicit Product Owner authorization.
+- Overall UX disposition remains **PARTIAL / NOT UX-READY**. Do not mark READY until all Rev4.79 release gates and the release dossier are satisfied.

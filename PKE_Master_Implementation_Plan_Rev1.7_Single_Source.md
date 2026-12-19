@@ -22121,3 +22121,33 @@ You are the Senior Product Engineer / UX Systems Engineer implementing PKE. The 
 - Exact-head CI for `17fa53afc8a9dc8e29031fd12bb5926a5d7f6c58` is running at the time of this note: Unit Tests #5988 and Dependency Audit Evidence #4329. Do not mark the code fix PASS until both workflows complete and the Unit Tests job reaches the frontend build/browser acceptance steps successfully.
 
 **Updated Phase 0 disposition:** the canonical UI/backend role-key mismatch concern is closed for the checked source. Phase 0 remains **PARTIAL / NOT DONE** because full role × route × action × Project evidence, API runtime permission coverage, complete source-to-screen ownership mapping, and role-by-role browser journeys have not yet been independently demonstrated. Next safe action is to finish exact-head CI for the targeted fix, then complete the route/action/acceptance matrix before Phase 1 shell/navigation changes.
+
+
+### Phase 0 UX audit — route, action and critical workflow evidence (19 December 2026)
+
+**Role-to-route evidence is stronger than the initial audit indicated:**
+
+- `src/ux/phase-s-role-route-matrix.test.ts` contains an explicit expected route map for all 40 `CANONICAL_ROLE_TEMPLATES`, compares the computed access for every canonical role against that map, and asserts exact parity between its route inventory and all guarded React Router entries in `frontend/src/App.tsx`. The current inventory is 31 guarded routes.
+- The same matrix includes negative/fail-closed cases for expired, revoked, inactive, wrong-Project, and unresolved/failed permission states; Buyer feature-flag gating; Platform Admin vs Project Admin separation; and partner portal isolation from internal Port/Maritime routes.
+- `src/ux/phase-k-role-access-matrix.test.ts` independently tests selected permission and membership lifecycle boundaries. `src/ux/phase-n-role-dashboard-navigation.test.ts` checks dashboard-link-to-route alignment and responsive/mobile navigation acceptance assertions.
+- This closes the static **canonical role × guarded route** matrix requirement for the inspected source. It does not prove that every backend endpoint/action has an independently verified authorization test.
+
+**Critical workflow/action evidence inspected:**
+
+| Workflow / action surface | Contract evidence inspected | Coverage observed |
+|---|---|---|
+| Platform Admin PM appointment and governance | `src/global-user-registry-pm-appointment.contract.test.ts` (4 cases), `src/p20-pm-appointment-first.contract.test.ts` (11 cases) | Auth-linked global user appointment, Admin-only authority, Project provisioning, role assignment, suspension/revocation, audit and scoped handover contracts. |
+| Project Work Center / My Work | `src/project-work-items.contract.test.ts` (20 cases) | Project-scoped RLS, PM/assignee/active-role visibility, task assignment, lifecycle transitions, escalation, notifications, source-backed readiness, and isolated real-API negative acceptance. |
+| P1 workflow workbench | `src/p1-workflow-api.contract.test.ts` (14 cases) | Project-scoped endpoints, permission/idempotency gates, evidence verification, maker-checker/independent actors, role-scoped KPI access and no false-zero KPI behavior. |
+| Admin People & Work | `src/admin-people-work-center-ui.contract.test.ts` (5 cases) | Admin-gated route, Person 360, existing portfolio aggregate, and explicit prohibition on bypassing Project task authorization. |
+| General API route inventory | `src/route-registry.test.ts` | Static Express route registration and selected high-risk API boundary contracts; not a complete endpoint × verb × permission × role × Project authorization matrix. |
+
+**Phase 0 conclusion updated:** the canonical role names, 40-role × 31-route UI access matrix, and the highest-priority Admin/PM/Work Center action contracts have source-level test evidence. Phase 0 remains **PARTIAL / NOT DONE** because the backend API still has 267 statically registered Express route entries and no single complete, verified endpoint/action authorization matrix mapping each route to its required permission(s), allowed canonical roles, Project/object scope, mutation class, negative tests and frontend entry point. Do not extrapolate coverage from the selected contracts above to all 267 routes.
+
+**Current CI evidence for the targeted notification false-zero fix:**
+
+- Unit Tests #5989 is running on `main` commit `59a1bf97f72eb7442f03cee9a35d07a27d3e441a`. Backend build/typecheck, frontend typecheck/build, and the P27 operational vertical-slice matrix have completed successfully in the job inspected; loopback Manual Trial browser acceptance is still running. The overall workflow is therefore **IN PROGRESS**, not PASS.
+- Dependency Audit Evidence #4330 completed successfully on the same commit.
+- Keep the UX false-zero fix in place; do not claim full UX readiness based on this partial CI state.
+
+**Next engineering gate:** build the complete API endpoint/action authorization matrix from the actual route handlers and permission helpers, reconcile it with canonical role templates and the existing contract tests, and list untested/high-risk actions. Use the resulting evidence to select a narrow, safe Phase 1 navigation simplification slice. Continue direct-to-`main` only; no new branch, no production DB/Auth/RLS mutation, and no deployment.

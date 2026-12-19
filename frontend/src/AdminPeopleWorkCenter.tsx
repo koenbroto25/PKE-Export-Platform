@@ -27,7 +27,7 @@ const statusLabel = (value: unknown) => String(value || "unknown").replaceAll("_
 
 export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
   activeUser?: Row;
-  onOpenProject: (projectId: string) => void;
+  onOpenProject: (projectId: string, workItemId: string) => void;
 }) {
   const [section, setSection] = useState<"people" | "work">("people");
   const [users, setUsers] = useState<Row[]>([]);
@@ -191,7 +191,7 @@ export default function AdminPeopleWorkCenter({ activeUser, onOpenProject }: {
           const assignee = userById.get(String(item.assignee_user_id));
           return <article className="pke-pw-work-row" key={item.id}>
             <div className="pke-pw-work-main"><div className="pke-pw-work-title"><strong>{item.title}</strong><span className={"pke-pw-pill " + (item.is_overdue || item.status === "blocked" ? "is-inactive" : "is-active")}>{item.is_overdue ? "Terlambat" : statusLabel(item.status)}</span></div><small>{item.project_name} · {item.owner_role_code || "Role belum diketahui"}</small><small>PIC: {assignee?.name || assignee?.email || (item.assignee_user_id ? "Pengguna tidak ditemukan di directory" : "Belum ditetapkan")}</small></div>
-            <div className="pke-pw-work-meta"><span><CalendarClock size={14}/>{dateLabel(item.due_at)}</span><span>Prioritas: {statusLabel(item.priority)}</span><button onClick={() => onOpenProject(String(item.project_id))}>Buka Project →</button></div>
+            <div className="pke-pw-work-meta"><span><CalendarClock size={14}/>{dateLabel(item.due_at)}</span><span>Prioritas: {statusLabel(item.priority)}</span><button onClick={() => onOpenProject(String(item.project_id), String(item.id))}>Buka tugas →</button></div>
           </article>;
         })}
         {!filteredWork.length && <div className="pke-pw-empty">Tidak ada pekerjaan pada filter ini.</div>}

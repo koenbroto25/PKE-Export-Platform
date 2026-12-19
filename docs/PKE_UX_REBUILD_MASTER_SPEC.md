@@ -350,6 +350,7 @@ Do not display fabricated counts. Empty, loading, failed, and permission-limited
 - Admin can open a user and understand identity, Project membership, effective role, scope, and expiry without joining data manually.
 - Admin can trace a PM appointment or access change to its requester, reviewer, decision, and timestamp.
 - Admin can distinguish platform-wide governance from Project operations.
+- Admin exception rows with a Work Item identity link directly to that exact item in the Project-scoped My Work queue; do not force a second manual search.
 - No Admin control bypasses backend permission checks or maker-checker rules.
 
 ---

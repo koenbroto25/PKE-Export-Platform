@@ -22708,3 +22708,50 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 8. Run independent acceptance and assemble the release dossier (Phase 8). UX READY requires all mandatory gates and explicit owner acceptance.
 
 **Overall status: PARTIAL / NOT UX-READY.** This checkpoint closes one source-level navigation defect only; it does not close P0, P1, P2 or the independent release gate.
+
+
+---
+
+## UX execution checkpoint — Admin exception deep links and exact-head validation (19 December 2026)
+
+### Additional defect found and corrected
+- The Admin Control Center “Perlu tindakan” list displayed a per-item “Tinjau” action but linked every row to the generic `/my-work` queue, discarding the Work Item identity already present in the row.
+- `frontend/src/AdminControlCenter.tsx` now links rows with an ID to `/my-work#work-item-{id}`, reusing the existing authorized queue and stable task-card anchor. Rows without an ID retain the generic queue fallback.
+- Regression coverage in `src/ux/phase-u-work-urgency.test.ts` asserts the Admin deep-link contract, in addition to the notification deep-link assertions from the preceding increment.
+
+### Exact source/test commits on main
+- Notification exact-item navigation: `frontend/src/App.tsx`, commit `6c9b08560a29388d2bc7c485b3ca514c4c2fe3e3`.
+- Notification regression: `src/ux/phase-u-work-urgency.test.ts`, commit `1e0c30f994c0676f16dadf335004aa23e256ecd2`.
+- Admin exception exact-item navigation: `frontend/src/AdminControlCenter.tsx`, commit `af16d3c9c926bc1892a0ae872ecfa667ae2ab8f8`.
+- Combined regression assertions: `src/ux/phase-u-work-urgency.test.ts`, commit `85eff600df9cf657897393ef8b1f89c39a07b306`.
+
+### CI evidence at this checkpoint
+- Unit Tests run #6042, GitHub run `50449584901`, on exact code/test SHA `85eff600df9cf657897393ef8b1f89c39a07b306`: **IN PROGRESS** at last inspection. Completed steps included offline security/unit tests, P22 export lifecycle backtest, P23 operational UX gap matrix, P19 assurance contracts, migration release/static checks, Field Capture upload/review/sync contracts, P24 AI readiness benchmark, P25 security readiness matrix, P27 operational vertical-slice matrix, backend build and backend typecheck; all completed steps reported SUCCESS. Frontend typecheck/build and loopback browser acceptance had not yet completed at the last inspection.
+- Dependency Audit Evidence run #4383, GitHub run `50449584926`, on the same exact code/test SHA: **IN PROGRESS** at last inspection. The previous commit's audit #4382 completed SUCCESS, but it is not substituted for #4383.
+- Do not claim the latest code/test head is fully CI-green until both #6042 and #4383 complete successfully. CI browser acceptance is synthetic loopback Manual Trial, not live identity, UAT user acceptance, real API/RLS acceptance or physical-device testing.
+
+### Product-spec alignment
+- UX Master Spec §6.4 now explicitly requires Admin exception rows to deep-link to the identified Work Item.
+- UX Master Spec §10.7 requires notification actions to preserve Project and Work Item identity, suppress incomplete links and retain server-side authorization as the security boundary.
+- Master Plan remains the only execution/status ledger. This UX specification update changes acceptance wording only; it does not create a second status ledger.
+
+### Current phase disposition
+- Phase 0: PARTIAL — static 40-role × 31-route coverage exists; full action/API/permission/Project-object/RLS mapping and accepted golden journeys remain open.
+- Phase 1: PARTIAL / NOT ACCEPTED — manually governed Work Item lifecycle exists; universal domain-event orchestration and a server-confirmed cross-module hand-off remain unproven.
+- Phase 2: PARTIAL — exact Work Item deep links now exist for dashboard urgency, notifications and Admin exception rows; exact-head CI/browser verification remains pending.
+- Phase 3: PARTIAL — Admin/PM components and API candidates exist; complete server-backed browser golden journeys remain unaccepted.
+- Phase 4: NOT COMPLETE — all active role journeys and critical hand-offs remain open.
+- Phase 5: NOT COMPLETE — contextual prefill, minimal-entry, draft recovery and measured no-repeat-entry remain open.
+- Phase 6: NOT ACCEPTED — Field Capture source exists; cache protection, real-device/offline/restart/weak-network/conflict/identity-switch acceptance remains open.
+- Phase 7: PARTIAL / NOT ACCEPTED — reporting source surfaces exist; metric provenance/freshness, export permission and reproducibility acceptance remain open.
+- Phase 8: NOT COMPLETE — independent browser/API/RLS/accessibility/device/user acceptance and release dossier remain open.
+
+### Next execution
+1. Finish exact-head CI #6042 and #4383; repair any failure before moving on.
+2. Continue the Admin golden journey at action level, including appointment eligibility, PM appointment/replacement, membership scope and audit evidence.
+3. Continue PM Project 360 through task assignment, acknowledgement, submit/review/resolve/close and event/notification recipient checks.
+4. Continue source-event → Work Item mapping by domain; retain explicit blockers where UAT schema/runtime proof is unavailable and do not change Production schema.
+5. Expand accepted journeys across all role families and partner portals.
+6. Complete data-reuse/contextual form tests, Field Capture device/offline/security gates, reporting provenance/export gates, then independent acceptance through Phase 8.
+
+**Overall status remains PARTIAL / NOT UX-READY.** Two exact-item navigation defects are fixed at source and regression-asserted; this does not mean the complete P0/P1/P2 program is finished.

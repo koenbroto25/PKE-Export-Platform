@@ -23130,3 +23130,75 @@ Unit Tests #6076, #6078 and #6080 all completed their full prescribed workflow s
 **Disposition:** PM checklist context fix implemented; CI for the code SHA, intermediate documentation SHA and latest previously recorded documentation HEAD is green. Overall UX remains **PARTIAL / NOT UX-READY** pending action-level Admin/PM evidence, cross-Project/RLS negative testing, partner isolation and device-specific acceptance.
 
 **Hard controls:** `main` only; never create a branch; no deployment/release promotion; no Production DB/Auth/RLS/schema/data mutation without explicit owner approval.
+
+
+---
+
+## Execution checkpoint — 19 December 2026, 15:00+08 — Project context direct-entry audit and CI reconciliation
+
+### Repository state and guardrails
+- Repository: `koenbroto25/PKE-Export-Platform`.
+- Verified default branch: `main`.
+- Branch inventory returned exactly one branch: `main`. No branch was created.
+- Current `main` HEAD before this documentation update: `6c5428f63994a630a45165906c1f789ca30ee6ac`.
+- No deployment/release promotion was performed.
+- No Production DB/Auth/RLS/schema/business-data mutation was performed.
+
+### Exact-SHA CI evidence reconciled
+The pending CI statements in preceding historical entries are superseded by these completed workflow results:
+| SHA | Workflow | Run ID | Result |
+|---|---|---:|---|
+| `2e38d3c13e41aece94a59295d62844db417708d7` | Unit Tests #6076 | `50455840247` | **SUCCESS** |
+| `2e38d3c13e41aece94a59295d62844db417708d7` | Dependency Audit #4417 | `50455840249` | **SUCCESS** |
+| `27d77927df5278f166f58f06ec066cd7ec1ce0cd` | Unit Tests #6078 | `50455908507` | **SUCCESS** |
+| `27d77927df5278f166f58f06ec066cd7ec1ce0cd` | Dependency Audit #4419 | `50455908503` | **SUCCESS** |
+| `07c1f065aafe77f3c687ba708f51249b73c8916b` | Unit Tests #6080 | `50456070564` | **SUCCESS** |
+| `07c1f065aafe77f3c687ba708f51249b73c8916b` | Dependency Audit #4421 | `50456070485` | **SUCCESS** |
+| `c47ba4ac7bcd8180625e1e3209a2252fe7011c9c` | Unit Tests | `50456425750` | **SUCCESS** |
+| `c47ba4ac7bcd8180625e1e3209a2252fe7011c9c` | Dependency Audit | `50456425778` | **SUCCESS** |
+| `6c5428f63994a630a45165906c1f789ca30ee6ac` | Unit Tests | `50456429994` | **SUCCESS** |
+| `6c5428f63994a630a45165906c1f789ca30ee6ac` | Dependency Audit | `50456429973` | **SUCCESS** |
+
+CI result interpretation: these runs establish the automated checks performed by those workflows for their respective SHAs. They do not prove human Admin/PM UAT, all negative authorization cases, cross-Project RLS isolation, physical-device/offline Field Capture, or Business Production Readiness.
+
+### Source audit — Project context and route handling
+Verified in `frontend/src/App.tsx` on the inspected `main`:
+- Selected Project state initializes from session storage key `pke.projectId` (or the Manual Trial key).
+- Project-scoped permission loading uses the selected Project ID and the shell avoids using permission data whose returned Project ID does not match that selected ID.
+- The authenticated `/projects/:id` route renders Project Detail and supplies `onSelectProjectContext`, which updates the shell selected Project state.
+- The Projects page loads Admin PM candidates from `/admin/pm-candidates` only for Platform Admin outside Manual Trial; it loads PM appointment records from `/admin/pm-appointments` for Platform Admin. The global appointment create action calls `POST /admin/pm-appointments` with a user ID and reason.
+- `frontend/src/PMProject360.tsx` invokes `onOpenWorkspace` for all four PM next-action checklist links (Contracts, My Work, Operations, Compliance), with fallback link behavior when rendered without the callback. Lifecycle stage links use the same callback. This verifies component wiring, not direct-entry route synchronization for every browser path.
+
+### Newly recorded acceptance gap — direct deep link / refresh
+A route-to-context acceptance gap remains open and must not be represented as a completed code fix:
+- Verify direct navigation to `/projects/:id` when session storage already holds another Project ID.
+- Verify browser refresh on `/projects/:id` under the same stale-context condition.
+- Verify Project Detail, PMProject360 data requests, permissions, and checklist/stage navigation resolve to the route Project, not stale global selection.
+- Verify a denied/non-member route does not temporarily expose stale Project data while permission loading is in progress.
+- Verify switching from Project Detail to platform-wide routes does not incorrectly pin/overwrite Project context.
+- Confirm empty/malformed ID, deleted/inactive Project, and route changes between Project IDs without a full reload.
+No claim is made that these cases passed; no direct browser session was executed in this audit.
+
+### Admin and Work Item journeys — acceptance still required
+- Earlier backend audit notes report Admin-only global PM appointment endpoints, eligibility checks for active linked users, Project-specific appointment/membership validation, audited handover, Work Item permission/state checks, event history and in-app notifications. Those are prior source-audit observations, not real-API negative acceptance from this session.
+- Next tests must explicitly exercise non-Admin access to candidate list/create/status routes; inactive or Neon-unlinked candidate appointment; duplicate appointment; inactive/expired/revoked Project membership; unauthorized Project assignment; and audit reason enforcement.
+- Work Item actions require an action matrix for create, assign, acknowledge, start, block, submit, resolve and close. For each action, test assigned/unassigned actors, correct/wrong Project, active/revoked/expired membership, invalid state, duplicate/concurrent request, event read scope, and notification recipient.
+- In-app notification persistence is distinct from external email/SMS/WhatsApp delivery. External delivery remains unavailable until a provider is configured and verified.
+
+### UX disposition
+- PM checklist callback wiring: source-verified.
+- Prior CI for related code/docs commits: verified SUCCESS above.
+- Direct route / refresh Project-context behavior: **NOT ACCEPTED — browser acceptance outstanding**.
+- Admin/PM real-API negative authorization matrix: **NOT ACCEPTED — real API/RLS acceptance outstanding**.
+- Overall product status remains **PARTIAL / NOT UX-READY**.
+
+### Next execution plan (derived from this audit)
+1. Locate the actual co-located Project Detail implementation and its existing test file through the current source tree; do not guess file paths.
+2. Add a minimal route-to-context synchronization rule that makes `/projects/:id` authoritative while preventing accidental Project pinning on platform-wide routes. Add targeted regression cases before changing behavior.
+3. Run targeted frontend tests, typecheck and build, then Unit Tests and Dependency Audit on the exact resulting `main` SHA. Inspect failed job logs.
+4. Complete Admin golden journey using the approved test method without Production writes: eligible candidate list → global appointment → Project appointment → membership → audit; include negative authorization and stale-state cases.
+5. Complete PM Work Item lifecycle and event/notification scope acceptance with explicit cross-Project and revoked/expired membership denials.
+6. Continue partner isolation, Field Capture real-device/offline/restart/weak-network acceptance, reporting provenance and independent acceptance.
+7. Update and reread both controlling documents after each increment. Keep `main` only, create no branches, perform no deployment, and make no Production DB/Auth/RLS/schema/data changes.
+
+**Session disposition:** exact CI results reconciled; PM checklist callback source verified; direct deep-link/context acceptance gap clearly recorded; no speculative source change; UX remains **PARTIAL / NOT UX-READY**.

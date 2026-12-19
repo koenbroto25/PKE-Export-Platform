@@ -1884,3 +1884,23 @@ Next: reconcile the intended UAT target and its migration ledger without creatin
 - Read-only acceptance preflight on the existing UAT branch `pke-persistent-auth-uat-20261208` / `br-silent-shadow-b3oyv0t0`, database `pke_acceptance`, confirms the direct Work Item test's schema prerequisites: 185 public tables, 553 RLS policies, 182 public functions; Work Item/event tables and SD-176 fixture are present; the runner's runtime-role identity/privilege checks match the configured least-privilege role. The runner's required approved runtime and owner TLS URLs are not available to this inspection, so the real HTTP/API acceptance remains NOT EXECUTED (not PASS).
 - Migration 066 remains a separate open UAT issue: no P1 source table, sync function, trigger, or migration ledger row was found on the accessible UAT branch. Do not infer trigger readiness from the direct Work Item API test.
 - UX status remains PARTIAL / NOT UX-READY until the outstanding role journeys, acceptance runtime, and Field Capture device/offline evidence are closed. Production DB/Auth/RLS/schema/business transactions and deployment were untouched.
+
+
+---
+
+## CI completion and acceptance boundary update (19 December 2026)
+
+### Latest CI
+- On `main` commit `e3807e63e3c6073e1d81d09e7b58ada084020300`, Unit Tests #6028 (run `50438805267`) and Dependency Audit Evidence #4369 (run `50438805309`) both completed **SUCCESS**.
+- Unit Tests includes successful backend/API build and typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, and Neon private object storage PUT/HEAD/GET checksum round-trip.
+- These checks do not replace the isolated database-backed real API acceptance or P1 trigger acceptance.
+
+### Runtime acceptance boundary
+- The real API acceptance workflow `.github/workflows/pke-acceptance-database.yml` is manual-only (`workflow_dispatch`) and requires `confirm_acceptance_database=true`. It provisions schema/fixtures and runs the actual API/RLS suite. It was not dispatched in this checkpoint; the real API lifecycle remains **NOT EXECUTED**.
+- Read-only inspection shows the current `pke_acceptance` schema includes Work Item tables but lacks `p1_domain_records` and the Migration 066 sync function/trigger.
+- Root cause: the acceptance provisioner restores a schema-only Production dump, while P1 migrations 058–065 are UAT-first and intentionally excluded from the Production manifest. Migration 066 depends on the schema those earlier migrations create. Thus the acceptance database is currently suitable for the direct Work Item API test after its manual provisioning workflow, but not for P1 trigger acceptance.
+- No migration, DDL/DML, branch, Auth, RLS, Production data or deployment change was performed. The Neon checks were SELECT-only.
+
+### UX acceptance status
+- CI is green, but overall UX/product acceptance remains **PARTIAL / NOT UX-READY** until the manual database-backed API run, approved UAT P1 trigger run, remaining role journeys, and Field Capture device/offline evidence are closed.
+- Next: obtain explicit approval to dispatch the isolated acceptance workflow; separately identify/approve the correct UAT target and sequence for migrations 058–066. Do not create branches or touch Production to bypass these gates.

@@ -22499,3 +22499,29 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 - Four non-production UAT/recovery branches remain. They have read-write endpoints but are not primary/default Production. They are retained until explicitly authorized target-by-target deletion; do not delete UAT/recovery data as an implied side effect of maintaining one Production primary.
 - CI on HEAD `22c19325a5d2bfbdc2dbd9de942b211c984a6655`: Unit Tests run `50436165160` SUCCESS; Dependency Audit Evidence run `50436165133` SUCCESS.
 - No Production DB/schema/Auth/RLS/data/deployment change was made in this checkpoint.
+
+
+---
+
+## Reconciliation after manual Git branch cleanup and acceptance preflight (19 December 2026)
+
+### Git / Neon inventory refreshed
+- User manually removed the historical UX refs. GitHub branch search, including the continuation page, now returns exactly one repository branch: `main`. Default branch remains `main`.
+- Neon project `purple-base-63944903` has exactly one `primary=true` and `default=true` branch: `production` / `br-damp-shape-b3xlh4nr`, READY.
+- Neon inventory contains six branches total: Production plus five non-production branches. The five are three READY UAT/recovery branches (`pke-persistent-auth-uat-20261208`, `pre-migration-131-recovery-20261208`, `recovery-restore-rehearsal-20261208`) and two ARCHIVED branches (`pke-admin-rls-validation-20261204`, `pre-consolidation-production-recovery-20261204`). Archived/recovery branches are not additional Production primaries. No Neon branch was created, deleted, or modified in this checkpoint.
+- Production schema, Auth, RLS, business data and deployment were not changed.
+
+### Current CI evidence
+- Commit `5a6f92f90baf3bdec8cdb5430f085e1883e99376` (current main HEAD at audit): Unit Tests run `50436720058` (#6026) SUCCESS; Dependency Audit Evidence run `50436720044` (#4367) SUCCESS. Both are push-event runs for this commit.
+
+### Real API Work Item acceptance — preflight findings
+- The approved runner `scripts/test-db/run-acceptance.mjs` is explicitly pinned to endpoint host `ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech`, database `pke_acceptance`, runtime role `app_runtime_secure and owner role `neondb_owner`; it refuses Production/Vercel and verifies TLS and same-branch endpoint identity.
+- Endpoint `ep-cold-term-b35ld1wx` belongs to UAT branch `br-silent-shadow-b3oyv0t0` (`pke-persistent-auth-uat-20261208`), not Production.
+- Read-only preflight on `pke_acceptance`: 185 public tables, 553 RLS policies, 182 public functions; `project_work_items`, `project_work_item_events`, `users`, and `projects` exist; fixed SD-176 fixture project exists. Runtime role `app_runtime_secure` exists and is non-superuser, no BYPASSRLS, no CREATEDB/CREATEROLE; owner role `neondb_owner` is non-superuser with controlled BYPASSRLS. Runtime role can execute the user resolver and read the role allowlist, and cannot INSERT/UPDATE/DELETE the allowlist. These match the runner's static preflight requirements.
+- The real API test remains **NOT EXECUTED**: the runner requires both approved TLS connection URLs (runtime and owner). They are not available to this connected read-only inspection, and no credential was retrieved or exposed. Next step is to run the repository's existing `npm run test:acceptance` runner from the authorized CI/local environment with those two approved UAT URLs; do not substitute Production credentials or another branch.
+- Separate Migration 066 P1 trigger gap remains: the same UAT branch's `pke_acceptance` and `neondb` databases have no `p1_domain_records`, sync function, trigger, or Migration 066 ledger row. That does not block the direct Work Item lifecycle test, but it blocks P1-trigger runtime acceptance. Keep Migration 066 UAT-only and do not apply it until its proper source schema/target is resolved and approved.
+
+### Execution guardrails
+- Continue only on GitHub `main`; do not create branches.
+- Keep the one canonical Neon Production branch; do not create or delete Neon branches as cleanup side effects.
+- No Production database, Auth, RLS, migration, business data or deployment operation is authorized by this checkpoint.

@@ -22838,3 +22838,58 @@ The prior checkpoint incorrectly classified the Admin Export Control Tower link 
 5. Keep the current guardrails: main only, no deployment, no Production DB/Auth/RLS/schema/data changes, and no unrelated migration work.
 
 **Overall status: PARTIAL / NOT UX-READY.** This correction preserves a valid feature link and records the failed attempt honestly; it does not close the wider UX programme.
+
+
+---
+
+## UX execution checkpoint — Admin People & Work exact task navigation (19 December 2026)
+
+### Defect confirmed
+- The Admin People & Work “Work Overview” lists individual Work Items, but its action was labelled “Buka Project” and passed only the Project ID to the shell.
+- The shell then opened the generic `/my-work` queue. The Work Item ID already present in the row was discarded, forcing the Admin to search again.
+
+### Implementation on main
+- `frontend/src/AdminPeopleWorkCenter.tsx` now passes both `project_id` and `item.id` and labels the action “Buka tugas”.
+- `frontend/src/App.tsx` preserves Project context and opens `/my-work#work-item-{id}`.
+- The destination remains the existing authenticated Project-scoped My Work API and stable Work Item anchor; no authorization is derived from the fragment.
+- `src/ux/phase-u-work-urgency.test.ts` now asserts the component callback signature, both identifiers and the exact-task action.
+
+### Exact commits
+- Admin People & Work component: `5005d08c089e076c67fc2d8ce42a40a39f1c6aaf`.
+- App route callback: `85c23cc4ddede4d079ab2dff66ed009a324ea071`.
+- Regression assertions: `efb45b52345198db9d8b082e73c622b98b5bf951`.
+
+### CI status at this checkpoint
+- Unit Tests #6053, run `50450023984`, on exact code/test HEAD `efb45b52345198db9d8b082e73c622b98b5bf951`: **IN PROGRESS**.
+- Dependency Audit Evidence #4394, run `50450024005`, on the same SHA: **IN PROGRESS**.
+- The previous exact-head runs #6044/#6045 failed because of the incorrectly removed Admin Control Tower anchor; that was restored and the false regression assertions were removed. The current-head run is the authoritative check.
+- No deployment or database operation was performed.
+
+### Phase 2 scope advanced
+The following surfaces now preserve exact Work Item identity when the source row has an ID:
+1. Dashboard urgency rail.
+2. Notifications inbox.
+3. Admin Control Center exception list.
+4. Admin People & Work overview.
+
+The Admin Control Tower P17 anchor is verified and remains intact.
+
+### Remaining programme status
+- Phase 0: PARTIAL — static role-route matrix is present; complete action/API/permission/Project-object/RLS trace and accepted journeys remain open.
+- Phase 1: PARTIAL / NOT ACCEPTED — source event to canonical Work Item orchestration and server-confirmed cross-module hand-offs remain unproven.
+- Phase 2: PARTIAL — exact-item navigation improved across four surfaces; full role-aware home, keyboard, mobile and end-to-end acceptance remain open.
+- Phase 3: PARTIAL — Admin and PM golden journeys still need action-level browser/API acceptance.
+- Phase 4: NOT COMPLETE — role-family and partner journeys remain open.
+- Phase 5: NOT COMPLETE — contextual data reuse and draft recovery remain open.
+- Phase 6: NOT ACCEPTED — real-device/offline/cache-security acceptance remains open.
+- Phase 7: PARTIAL / NOT ACCEPTED — KPI provenance/freshness/export acceptance remains open.
+- Phase 8: NOT COMPLETE — independent acceptance and release dossier remain open.
+
+### Next execution
+1. Verify Unit Tests #6053 and Dependency Audit #4394; correct any failure.
+2. Continue Admin governance journey and PM Project 360 action trace.
+3. Complete all role and partner journeys.
+4. Finish contextual forms, Field Capture device/offline/privacy gates, reporting provenance and export gates.
+5. Execute independent acceptance through Phase 8; do not infer user acceptance from CI.
+
+**Overall UX remains PARTIAL / NOT UX-READY.** This increment closes one more navigation defect at source level and adds regression coverage; it does not close the full P0/P1/P2 programme.

@@ -23295,3 +23295,15 @@ No claim is made that these cases passed; no direct browser session was executed
 - `App.tsx` passes the React/session `projectId` state to several global workspace pages, while the route-derived `activeProjectId` is separately used for shell permission context and Project Picker. The route-to-state synchronization effect remains part of the correctness boundary.
 - `FinancePage` and `JournalEntriesPage` each load `/projects/:projectId/my-permissions` locally and derive local action gates from `projectAccess.data.permissions` without checking a returned Project ID. Their pages are normally remounted through the current Project Picker navigation flow, and backend authorization remains authoritative; nevertheless, stale-response behavior during any same-page context transition is not proven.
 - Add these two consumers to the Project A/B browser acceptance and page-local permission-loader audit. Require the response Project ID to match the currently selected Project before enabling any action, or remove the duplicate permission fetch and use the already identity-bound workspace permission context.
+
+## Execution log — 20 December 2026 — Project permission response identity
+
+- Confirmed `GET /api/v1/projects/:projectId/my-permissions` requires authentication and returns both the requested `projectId` and permission array.
+- Added `permissionsForProject(response, activeProjectId)` in `frontend/src/project-context.ts`. It returns permissions only when response identity exactly matches the active Project and the payload is a string array; missing/mismatched identity fails closed.
+- App shell, Finance and Journal Entries now use the identity-bound helper. Finance and Journal Entries receive `activeProjectId` from the App shell.
+- Regression tests cover matching Project A, stale Project B response while A is active, missing identity, malformed permissions payload and empty active context.
+- Commits: helper `2dd212ea07b543ab194295ea4c6a64b12abfae60`; App integration `325905db94d6b1e96b6f5e5c19c52a0ec2376520`; regression `ba09cfa5580e1ee2a890bc71ff8fe4013970ec4d`.
+- UX specification record: `c78f5d480c0ef98935a92f8539689e3cbb6596f9`.
+- This is a frontend defense-in-depth correction, not proof of backend authorization. Browser Project A/B direct-entry, refresh, delayed-response and API/RLS negative acceptance remain OPEN.
+- Do not deploy. Do not mutate Production DB/Auth/RLS/schema/data. Use only `main`; never create a branch.
+- Release status remains **PARTIAL / NOT UX-READY** until all P0 browser and isolated API/RLS acceptance criteria pass.

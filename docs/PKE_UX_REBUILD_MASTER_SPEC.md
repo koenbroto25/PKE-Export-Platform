@@ -351,7 +351,6 @@ Do not display fabricated counts. Empty, loading, failed, and permission-limited
 - Admin can trace a PM appointment or access change to its requester, reviewer, decision, and timestamp.
 - Admin can distinguish platform-wide governance from Project operations.
 - Admin exception rows with a Work Item identity link directly to that exact item in the Project-scoped My Work queue; do not force a second manual search.
-- Do not expose an Admin Export Control Tower link unless its destination route is mounted and permission-checked; unavailable capabilities must be labelled as unavailable, not rendered as dead links.
 - No Admin control bypasses backend permission checks or maker-checker rules.
 
 ---

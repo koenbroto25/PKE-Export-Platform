@@ -11,6 +11,7 @@ import { authClient, getBearerToken, manualTrialRequested, manualTrialBlocked } 
 import { api, get, patch, post, postPublic } from './api';
 import AdminControlCenter from './AdminControlCenter';
 import PMProject360 from './PMProject360';
+import { resolveProjectRouteId } from './project-context';
 import { UXEmpty, UXMetric } from './UXFoundation';
 import { hasAnyProjectPermission, hasPageAccess, hasProjectPermission, visiblePageKeys } from './role-permissions';
 import { formatCurrencyIDR as idr, formatDateTime as dateTime, formatNumber as number } from './formatters';
@@ -93,15 +94,17 @@ function App() {
   const [projectId, setProjectId] = useState(() => sessionStorage.getItem(projectStorageKey) || '');
   const location = useLocation();
   const navigate = useNavigate();
+  const routeProjectId = resolveProjectRouteId(location.pathname);
+  const activeProjectId = routeProjectId === null ? projectId : routeProjectId;
   const user = session.data?.user as AnyRecord | undefined;
   const pkeIdentity = useLoad<{ user?: AnyRecord } | null>(() => user ? get('/me') : Promise.resolve(null), [user?.id]);
   const activeUser = pkeIdentity.data?.user || user;
   const globalPmAppointment = useLoad<{appointment?:AnyRecord|null;canCreateProject?:boolean} | null>(() => activeUser && !pkeIdentity.loading ? get('/pm/appointment/me') : Promise.resolve(null), [activeUser?.id,pkeIdentity.loading]);
   const projectAccess = useLoad<{ projectId?: string; permissions?: string[] }>(
-    () => activeUser && !pkeIdentity.loading && projectId
-      ? get(`/projects/${encodeURIComponent(projectId)}/my-permissions`)
-      : Promise.resolve({ projectId, permissions: [] }),
-    [projectId, activeUser?.id, pkeIdentity.loading],
+    () => activeUser && !pkeIdentity.loading && activeProjectId
+      ? get(`/projects/${encodeURIComponent(activeProjectId)}/my-permissions`)
+      : Promise.resolve({ projectId: activeProjectId, permissions: [] }),
+    [activeProjectId, activeUser?.id, pkeIdentity.loading],
   );
   const buyerAccess = useLoad<{ identityMapped?: boolean } | null>(
     () => activeUser && !pkeIdentity.loading ? get('/buyer/shipments') : Promise.resolve(null),
@@ -109,22 +112,22 @@ function App() {
   );
   const workspaceUser: AnyRecord | undefined = activeUser ? {
     ...activeUser,
-    selectedProjectId: projectId,
-    projectPermissions: projectAccess.data?.projectId === projectId ? projectAccess.data.permissions || [] : [],
-    projectPermissionsLoading: Boolean(projectId && (projectAccess.loading || projectAccess.data?.projectId !== projectId)),
+    selectedProjectId: activeProjectId,
+    projectPermissions: projectAccess.data?.projectId === activeProjectId ? projectAccess.data.permissions || [] : [],
+    projectPermissionsLoading: Boolean(activeProjectId && (projectAccess.loading || projectAccess.data?.projectId !== activeProjectId)),
     projectPermissionsError: projectAccess.error,
     buyerPortalEnabled: buyerAccess.data?.identityMapped === true,
     globalPmAppointed: globalPmAppointment.data?.canCreateProject === true,
     manualTrialMode: manualTrialRequested,
   } : activeUser;
-  const selectedMembership = workspaceUser?.projectMemberships?.find((membership: AnyRecord) => membership.projectId === projectId && membership.isActive === true);
+  const selectedMembership = workspaceUser?.projectMemberships?.find((membership: AnyRecord) => membership.projectId === activeProjectId && membership.isActive === true);
   const selectedProjectRoles = (selectedMembership?.roleAssignments || [])
     .filter((assignment: AnyRecord) => assignment.isActive === true && !assignment.revokedAt && assignment.roleIsActive === true
       && (!assignment.expiresAt || new Date(assignment.expiresAt).getTime() > Date.now()))
     .map((assignment: AnyRecord) => assignment.roleName || assignment.roleCode)
     .filter(Boolean);
   const roleSummary = workspaceUser?.platformAdmin === true ? 'Platform Admin'
-    : projectId ? (selectedProjectRoles.length ? [...new Set(selectedProjectRoles)].join(' · ') : 'Tidak ada role aktif di Project')
+    : activeProjectId ? (selectedProjectRoles.length ? [...new Set(selectedProjectRoles)].join(' · ') : 'Tidak ada role aktif di Project')
     : 'Pilih Project untuk melihat role';
 
   const notify = useCallback((kind: 'success' | 'error' | 'info', text: string) => {
@@ -228,11 +231,14 @@ function App() {
     };
   }, [mobileOpen]);
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (routeProjectId !== null && routeProjectId !== projectId) setProjectId(routeProjectId);
+  }, [routeProjectId, projectId]);
   useEffect(() => { if (projectId) sessionStorage.setItem(projectStorageKey, projectId); else sessionStorage.removeItem(projectStorageKey); }, [projectStorageKey, projectId]);
   useEffect(() => { const active = document.querySelector('.nav-active'); if (active && typeof (active as any).scrollIntoView === 'function') (active as any).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [location.pathname]);
 
   const handleProjectContextChange = (nextProjectId: string) => {
-    if (nextProjectId === projectId) return;
+    if (nextProjectId === activeProjectId) return;
     if (projectId && !window.confirm('Pindah Project context? Form atau detail yang sedang dibuka akan ditinggalkan. Data dan permission akan dimuat ulang untuk context baru.')) return;
     setProjectId(nextProjectId);
     navigate('/');
@@ -335,7 +341,7 @@ function App() {
             <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{navItems.find(item => item.to === location.pathname)?.label || 'PKE Platform'}</strong></div>
           </div>
           <div className="topbar-actions">
-            <ProjectPicker value={projectId} onChange={handleProjectContextChange} platformAdmin={workspaceUser?.platformAdmin === true} />
+            <ProjectPicker value={activeProjectId} onChange={handleProjectContextChange} platformAdmin={workspaceUser?.platformAdmin === true} />
             <div className="topbar-divider" />
             <div className="top-user" aria-label={"Pengguna aktif: " + (activeUser?.name || activeUser?.email || "Pengguna PKE")}><div className="avatar avatar-small" aria-hidden="true">{String(activeUser?.name || activeUser?.email || 'P').slice(0, 1).toUpperCase()}</div><span>{activeUser?.name || activeUser?.email}</span></div>
           </div>

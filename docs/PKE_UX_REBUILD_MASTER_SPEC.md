@@ -1838,3 +1838,17 @@ Read-only Neon inspection of project `purple-base-63944903`, branch `br-silent-s
 **Current evidence status:** Migration 066 exists in the repository and has a contract test describing its UAT-only SHA pin, but its runtime installation was **not verified in the accessible UAT/acceptance branch**. Do not claim the P1 sync trigger is active there until the intended UAT database/branch is identified and independently inspected. The acceptance runner's current `pke_acceptance` database cannot execute a P1 trigger test while its P1 table/function are absent.
 
 Next: reconcile the intended UAT target and its migration ledger without creating branches or applying schema changes. Only after the correct UAT target is confirmed should the trigger's INSERT/UPDATE, source-version dedupe, status mapping, active-owner validation and notification behavior be executed as acceptance.
+
+
+---
+
+## Final validation checkpoint — Work Item acceptance code and current repository state (19 December 2026)
+
+- Implementation code head: `31cd91d7743b23e5655d1b1d17fdccbe3813dd58`.
+- Unit Tests run `50435713129` (#6016): completed **SUCCESS**.
+- Dependency Audit Evidence run `50435713125` (#4357): completed **SUCCESS**.
+- A subsequent documentation-only checkpoint at `abd825b3b9c82d56146a8eb7aa094b3300943233` also completed Unit Tests run `50435770202` (#6018) with **SUCCESS**. Later commits `e432ca1f...` and `6a5ca9f8...` / `53a8375d...` and `76050c9c...` only amend the UX/master documentation; no application code changed after the validated implementation head.
+- The new real-API lifecycle case remains **written but not executed** against `pke_acceptance`; CI verifies its source contract and the offline suite, not its live database/API behavior.
+- Migration 066's trigger is present in the repository as UAT-only SQL, but the accessible UAT/acceptance branch inspection did not find its table/function/trigger/ledger row. Runtime installation remains **NOT VERIFIED**.
+- PR #30 CLOSED / NOT MERGED; PR #31 CLOSED / MERGED. Branches remaining: `main` and two historical UX branches. No branch created or deleted.
+- Overall UX remains **PARTIAL / NOT UX-READY**; Phase 0 traceability, isolated real API acceptance, P1 trigger runtime acceptance, full role journeys and Field Capture device/offline evidence remain open.

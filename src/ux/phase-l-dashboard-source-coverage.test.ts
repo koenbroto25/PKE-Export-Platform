@@ -161,6 +161,10 @@ describe("Phase L role-dashboard source coverage and truthful readiness",()=>{
   expect(pm360).toContain("CrossProcessDependencyPanel");
   expect(pm360).toContain("KnowledgeReviewQueuePanel");
   expect(pm360).toContain("Workspace access not granted");
+  expect(pm360).toContain("onOpenWorkspace(stage.link)");
+  expect(pm360).toContain("onClick={event => { if (onOpenWorkspace)");
+  expect(app).toContain("onSelectProjectContext={(nextProjectId: string) => setProjectId(nextProjectId)}");
+  expect(app).toContain("if (id) onSelectProjectContext?.(id); navigate(path);");
  });
  it("declares known integration gaps for production, quality, port/loading, customs, reconciliation and field sync",()=>{
   const gaps=[

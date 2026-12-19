@@ -1737,3 +1737,33 @@ This is an implementation/evidence log under Rev4.79; it does not change the pro
 - Do not begin a broad new orchestration framework or migration based only on this audit. Reuse the existing Work Item and P1 workflow foundations where contracts permit.
 - Continue with the Field Capture cache threat model and live sync acceptance as a separate bounded P1 task. No Production DB/Auth/RLS/business transaction/deployment change was made in this increment.
 - Overall UX remains **PARTIAL / NOT UX-READY**.
+
+
+---
+
+## 16. CI dan rekonsiliasi repository — 19 Desember 2026 (verifikasi lanjutan)
+
+### 16.1 Exact-head CI — hasil final
+- Commit yang diperiksa: `47b4acfb1959858dcd2e7c042810eaca2032c887`.
+- Unit Tests workflow run `50434355440`: completed / success; job `unit`: completed / success.
+- Dependency Audit Evidence workflow run `50434355500`: completed / success; job `audit`: completed / success.
+- Ini mengonfirmasi kedua workflow pada commit tersebut PASS. Ini bukan bukti UX-READY, live browser UAT, full API/RLS matrix, device/offline acceptance, atau Production readiness.
+
+### 16.2 Current-main source inventory — batas cakupan yang terverifikasi
+- `src/role-catalogue.ts` memuat 40 canonical role codes.
+- `src/ux/phase-s-role-route-matrix.test.ts` memuat 31 route paths.
+- `frontend/src/role-permissions.ts` memiliki page-level permission requirements dan active Project membership/role checks.
+- Test yang ada mencakup sebagian positive/negative role-to-page cases dan route matrix. Hal tersebut belum setara dengan 40 role × setiap action × API method/path × permission × Project/object scope × RLS × positive/negative server test × browser golden journey.
+- Karena itu Phase 0 tetap PARTIAL. Jangan menyatakan semua 40 role telah lulus end-to-end.
+
+### 16.3 Legacy PR/branch reconciliation — no blind merge/delete
+- PR #31 (`ux/final-operating-model-blueprint-20261218`) terverifikasi CLOSED / MERGED; merge commit `0b39485533537dcff034df0a5254eac603cac003`. Blueprint sudah menjadi baseline dokumentasi; PR tidak perlu dibuka kembali.
+- PR #30 (`ux/urgency-first-work-dashboard-20261218`) masih OPEN / DRAFT / mergeable=false. Perbandingan current `main...branch` menunjukkan branch diverged: 13 commits ahead dan 26 behind; changed-file set mencakup master plan, UX spec, dashboard TS/CSS, urgency helper, package.json dan test. Implementasi deep-link item yang diperlukan sudah diterapkan secara langsung di main pada increment sebelumnya, tetapi keseluruhan delta branch belum dianggap aman untuk merge atau delete hanya berdasarkan hitungan commit.
+- Branch search saat verifikasi menemukan `main` serta dua branch historis UX tersebut. Tidak ada branch baru yang dibuat pada increment ini. Pertahankan branch historis sampai seluruh delta yang unik direkonsiliasi dan artefak yang perlu dipertahankan diamankan; jangan merge PR #30 secara buta.
+
+### 16.4 Current disposition
+- Exact-head Unit Tests and Dependency Audit: PASS pada SHA yang disebut di atas.
+- UX urgency deep-link slice: implemented on main; CI baseline on prior main commit passed, and the subsequent exact-head CI above is green.
+- Phase 0 role/API/permission/RLS traceability: PARTIAL.
+- Overall UX: PARTIAL / NOT UX-READY. No Production DB/Auth/RLS/business transaction/deployment changes were made.
+- Next work: trace one golden cross-module workflow from authoritative source event through deduplicated work identity, eligible owner, acknowledgement, evidence/review, source-state transition and next hand-off; then close the missing requirement-to-source/test rows with evidence. Keep all edits on main and update this single source document.

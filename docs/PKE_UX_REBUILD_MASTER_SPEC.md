@@ -2074,3 +2074,36 @@ A Phase L source-contract test now asserts that all four checklist links invoke 
 
 ### Verification refresh — 19 December 2026
 Dependency Audit #4417 (run `50455840249`) passed on code/test SHA `2e38d3c13e41aece94a59295d62844db417708d7`. Unit Tests #6076 (run `50455840247`) has passed offline tests, security contracts, migration checks, P24/P25/P27, backend/frontend typechecks and builds, and Docker production build; loopback Manual Trial browser acceptance remains in progress and private storage checksum remains pending. On documentation HEAD `27d77927df5278f166f58f06ec066cd7ec1ce0cd`, Dependency Audit #4419 (run `50455908503`) passed while Unit Tests #6078 (run `50455908507`) remains in progress. The earlier #6075 regression-test nesting failure was fixed before #6076. No latest CI is to be called fully green until the pending browser and storage steps complete. UX acceptance remains **PARTIAL / NOT UX-READY**.
+
+
+---
+
+## 10.11 Execution checkpoint — 19 December 2026, CI closure and acceptance queue
+
+### Implementation confirmed
+The four PM Project 360 next-action links (Contracts, My Work, Operations and Compliance) now route through the supplied Project-context callback. The Project Detail route selects the Project ID before workspace navigation. Implementation commit: `c02f54afc251b23bc123558acbcd9eea45f28dbb`. Phase L source-contract regression coverage was corrected in commit `2e38d3c13e41aece94a59295d62844db417708d7` after Unit Tests #6075 exposed a nested test-placement error. The failed run remains part of the transparent history and is not treated as an application regression.
+
+### CI evidence — completed, not pending
+| Workflow | Run | SHA | Result |
+|---|---:|---|---|
+| Unit Tests #6076 | `50455840247` | `2e38d3c13e41aece94a59295d62844db417708d7` | **SUCCESS** |
+| Dependency Audit #4417 | `50455840249` | `2e38d3c13e41aece94a59295d62844db417708d7` | **SUCCESS** |
+| Unit Tests #6078 | `50455908507` | `27d77927df5278f166f58f06ec066cd7ec1ce0cd` | **SUCCESS** |
+| Dependency Audit #4419 | `50455908503` | `27d77927df5278f166f58f06ec066cd7ec1ce0cd` | **SUCCESS** |
+| Unit Tests #6080 | `50456070564` | `07c1f065aafe77f3c687ba708f51249b73c8916b` | **SUCCESS** |
+| Dependency Audit #4421 | `50456070485` | `07c1f065aafe77f3c687ba708f51249b73c8916b` | **SUCCESS** |
+
+All steps completed successfully for the three Unit Tests runs, including backend/frontend typechecks and builds, Docker build, loopback Manual Trial browser acceptance, and private storage real PUT–HEAD–GET checksum verification. All three dependency audit runs passed. This is automated and synthetic acceptance evidence only; it is not human UAT, real-device/offline acceptance or proof of every server authorization boundary.
+
+### Acceptance queue (priority order)
+1. **Platform Admin golden journey:** eligible PM discovery, appointment, Project ownership, membership/role review, audit event; test non-Admin denial, inactive/unlinked accounts, duplicate appointments, wrong Project and stale state.
+2. **PM Project 360 golden journey:** create/assign, acknowledge, progress/evidence, block, submit, review/resolve/close; verify event visibility and notification recipients, and test invalid/duplicate/concurrent actions, revoked/expired membership and cross-Project denial.
+3. **Authorization proof:** for every consequential action map visible control and handler to API, auth, permission, object/Project scope, RLS, persisted event and notification. Explicit wrong-Project/non-member negative integration evidence is mandatory.
+4. **Partner and Field Capture:** partner-to-partner isolation, direct-route attempts, physical device, offline restart, weak network, upload interruption/retry idempotency, assignment revocation before sync, evidence recovery and cache/logout/account-switch behavior.
+5. **Reporting and release acceptance:** KPI source/provenance/freshness and reproducible export, followed by independent acceptance. Keep external email/SMS/WhatsApp marked unavailable until a provider is configured and verified.
+
+### UX status and controls
+- Overall UX remains **PARTIAL / NOT UX-READY**. Do not promote phases to accepted from green CI alone.
+- Maintain the product principle: simplify the task, preserve Project context, surface clear unavailable/denied states, and do not add navigation or dashboard complexity without evidence of need.
+- Work only on `main`; no branches for any reason. No deployment/release promotion. No Production DB/Auth/RLS/schema/data changes without explicit owner approval.
+- Required recurring work rhythm: **implement → audit → update both controlling documents → reread both updated documents → publish the next plan**. The next plan must be derived from the reread documents and current evidence, not from stale status text.

@@ -11,7 +11,7 @@ import { authClient, getBearerToken, manualTrialRequested, manualTrialBlocked } 
 import { api, get, patch, post, postPublic } from './api';
 import AdminControlCenter from './AdminControlCenter';
 import PMProject360 from './PMProject360';
-import { resolveProjectRouteId } from './project-context';
+import { permissionsForProject, resolveProjectRouteId } from './project-context';
 import { UXEmpty, UXMetric } from './UXFoundation';
 import { hasAnyProjectPermission, hasPageAccess, hasProjectPermission, visiblePageKeys } from './role-permissions';
 import { formatCurrencyIDR as idr, formatDateTime as dateTime, formatNumber as number } from './formatters';
@@ -113,7 +113,7 @@ function App() {
   const workspaceUser: AnyRecord | undefined = activeUser ? {
     ...activeUser,
     selectedProjectId: activeProjectId,
-    projectPermissions: projectAccess.data?.projectId === activeProjectId ? projectAccess.data.permissions || [] : [],
+    projectPermissions: permissionsForProject(projectAccess.data, activeProjectId),
     projectPermissionsLoading: Boolean(activeProjectId && (projectAccess.loading || projectAccess.data?.projectId !== activeProjectId)),
     projectPermissionsError: projectAccess.error,
     buyerPortalEnabled: buyerAccess.data?.identityMapped === true,
@@ -372,9 +372,9 @@ function App() {
             <Route path="/my-work" element={<RoleGuard allowedKeys={['my-work']} activeUser={workspaceUser}><MyWorkPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/training" element={<RoleGuard allowedKeys={['training']} activeUser={workspaceUser}>{manualTrialRequested ? <TrainingCenterPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /> : <ManualTrialUnavailablePage title="Simulation & Training Center" description="Training runs are isolated synthetic Manual Trial features." />}</RoleGuard>} />
             <Route path="/field" element={<RoleGuard allowedKeys={['field']} activeUser={workspaceUser}><FieldCapturePage projectId={projectId} activeUser={workspaceUser} manualTrialMode={manualTrialRequested} onNotice={notify} /></RoleGuard>} />
-            <Route path="/finance" element={<RoleGuard allowedKeys={['finance']} activeUser={workspaceUser}><FinancePage projectId={projectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
+            <Route path="/finance" element={<RoleGuard allowedKeys={['finance']} activeUser={workspaceUser}><FinancePage projectId={activeProjectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/compliance" element={<RoleGuard allowedKeys={['compliance']} activeUser={workspaceUser}><CompliancePage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
-            <Route path="/journal-entries" element={<RoleGuard allowedKeys={['journal-entries']} activeUser={workspaceUser}><JournalEntriesPage projectId={projectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
+            <Route path="/journal-entries" element={<RoleGuard allowedKeys={['journal-entries']} activeUser={workspaceUser}><JournalEntriesPage projectId={activeProjectId} activeUser={activeUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/reports" element={<RoleGuard allowedKeys={['reports']} activeUser={workspaceUser}><ReportsPage projectId={projectId} activeUser={workspaceUser} onNotice={notify} /></RoleGuard>} />
             <Route path="/notifications" element={<RoleGuard allowedKeys={['notifications']} activeUser={workspaceUser}><NotificationsPage onNotice={notify} onOpenTask={(taskProjectId: string, workItemId: string) => { setProjectId(taskProjectId); navigate(`/my-work#work-item-${encodeURIComponent(workItemId)}`); }} /></RoleGuard>} />
             <Route path="/people-work" element={<RoleGuard allowedKeys={['people-work']} activeUser={workspaceUser}><AdminPeopleWorkCenter activeUser={workspaceUser} onOpenProject={(nextProjectId: string, workItemId: string) => { setProjectId(nextProjectId); navigate(`/my-work#work-item-${encodeURIComponent(workItemId)}`); }} /></RoleGuard>} />
@@ -1691,8 +1691,8 @@ function OperationsPage({ projectId, activeUser, onNotice }: { projectId: string
 }
 
 function FinancePage({ projectId, activeUser, onNotice }: { projectId: string; activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
-  const projectAccess = useLoad<{ permissions?: string[] }>(() => projectId ? get(`/projects/${encodeURIComponent(projectId)}/my-permissions`) : Promise.resolve({ permissions: [] }), [projectId]);
-  const projectPermissions = projectAccess.data?.permissions || [];
+  const projectAccess = useLoad<{ projectId?: string; permissions?: string[] }>(() => projectId ? get(`/projects/${encodeURIComponent(projectId)}/my-permissions`) : Promise.resolve({ projectId, permissions: [] }), [projectId]);
+  const projectPermissions = permissionsForProject(projectAccess.data, projectId);
   const canCreateFinance = projectPermissions.includes('finance.create');
   const canManageGlobalReference = activeUser?.platformAdmin === true;
   const rab = useLoad<{ rab?: AnyRecord[] }>(() => projectId && !manualTrialRequested ? get(`/rab?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ rab: [] }), [projectId]);
@@ -1806,8 +1806,8 @@ function FinanceSubledgerPanel({ projectId, canCreateFinance, onNotice }: { proj
 }
 
 function JournalEntriesPage({ projectId, activeUser, onNotice }: { projectId: string; activeUser?: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
-  const projectAccess = useLoad<{ permissions?: string[] }>(() => projectId ? get(`/projects/${encodeURIComponent(projectId)}/my-permissions`) : Promise.resolve({ permissions: [] }), [projectId]);
-  const projectPermissions = projectAccess.data?.permissions || [];
+  const projectAccess = useLoad<{ projectId?: string; permissions?: string[] }>(() => projectId ? get(`/projects/${encodeURIComponent(projectId)}/my-permissions`) : Promise.resolve({ projectId, permissions: [] }), [projectId]);
+  const projectPermissions = permissionsForProject(projectAccess.data, projectId);
   const canCreateJournal = activeUser?.platformAdmin === true || projectPermissions.includes('accounting.create');
   const canPostJournal = activeUser?.platformAdmin === true || projectPermissions.includes('accounting.post');
   const entries = useLoad<{ journalEntries?: AnyRecord[] }>(() => projectId ? get(`/journal-entries?projectId=${encodeURIComponent(projectId)}`) : Promise.resolve({ journalEntries: [] }), [projectId]);

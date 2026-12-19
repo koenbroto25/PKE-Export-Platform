@@ -30,6 +30,10 @@ describe("urgency-first work dashboard", () => {
     const workPage = readFileSync("frontend/src/App.tsx", "utf8");
     expect(workPage).toContain('id={`work-item-${task.id}`}');
     expect(workPage).toContain("target?.scrollIntoView({ block: 'start' })");
+    expect(workPage).toContain("onOpenTask={(taskProjectId: string, workItemId: string) =>");
+    expect(workPage).toContain("navigate(`/my-work#work-item-${encodeURIComponent(workItemId)}`)");
+    expect(workPage).toContain("onOpenTask(String(item.projectId), String(item.workItemId))");
+    expect(workPage).toContain("item.workItemId && item.projectId");
     expect(source).toContain("sourceFailed('workItems')");
   });
 });

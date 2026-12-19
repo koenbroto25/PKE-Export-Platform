@@ -57,7 +57,9 @@ describe("PKE simulated export backtest catalog",()=>{
  it("Admin Control Center surfaces unique exception records with reason and work-queue action",()=>{
   expect(ADMIN_CONTROL_SOURCE).toContain("uniqueExceptions");
   expect(ADMIN_CONTROL_SOURCE).toContain("Perlu tindakan");
-  expect(ADMIN_CONTROL_SOURCE).toContain("Tinjau →");
+  expect(ADMIN_CONTROL_SOURCE).toContain("Tinjau tugas →");
+  expect(ADMIN_CONTROL_SOURCE).toContain("onOpenTask(String(t.project_id), String(t.id))");
+  expect(ADMIN_CONTROL_SOURCE).toContain("Identitas Project/tugas belum lengkap");
   expect(ADMIN_CONTROL_SOURCE).toContain("Terlambat");
   expect(ADMIN_CONTROL_SOURCE).toContain("Terhambat");
   expect(ADMIN_CONTROL_SOURCE).toContain("Belum ada PIC");

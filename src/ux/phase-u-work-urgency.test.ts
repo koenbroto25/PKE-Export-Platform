@@ -37,6 +37,8 @@ describe("urgency-first work dashboard", () => {
     const adminCenter = readFileSync("frontend/src/AdminControlCenter.tsx", "utf8");
     expect(adminCenter).toContain("`/my-work#work-item-${encodeURIComponent(String(t.id))}`");
     expect(adminCenter).toContain("t.id ?");
+    expect(adminCenter).not.toContain("#p17-admin-export-control-tower");
+    expect(adminCenter).toContain("P17 Export Control Tower belum tersedia sebagai halaman aktif.");
     expect(source).toContain("sourceFailed('workItems')");
   });
 });

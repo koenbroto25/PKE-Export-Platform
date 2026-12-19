@@ -22175,3 +22175,17 @@ Five routes appear before the global `/api/v1` authentication mount without a pe
 **Important limitation:** a static scan cannot infer authorization semantics from arbitrary handler logic, SQL scope, helper wrappers, or the global middleware. The five routes above are not a full endpoint risk list. The next API action matrix must classify each registered route by (1) authentication source, (2) explicit permission helper or global middleware, (3) canonical role allowlist, (4) Project/object scope, (5) read vs mutation class, (6) idempotency/evidence/maker-checker constraints, and (7) matching positive and negative test. Routes without an obvious inline guard must be traced through their entire handler and shared helpers before being marked as a gap.
 
 No security boundary or route code was changed during this scan. This is documentation of the existing source and tests only.
+
+
+### CI closure update — notification UX fix (19 December 2026)
+
+The earlier in-progress note is superseded by the completed workflow result:
+
+- Unit Tests #5989 completed **SUCCESS** on exact code-fix commit `59a1bf97f72eb7442f03cee9a35d07a27d3e441a`: [workflow](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50425941716).
+- Confirmed successful steps include offline backend security/unit tests, connected P22 export lifecycle backtest, P23 operational UX gap matrix, P19 operational assurance contracts, P24 AI readiness benchmark, P25 security readiness matrix, P27 operational vertical-slice matrix, backend build/typecheck, Docker image build, frontend typecheck/build, loopback Manual Trial browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence #4330 completed **SUCCESS** on the same code-fix commit: [workflow](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50425941714).
+- Unit Tests #5988 also completed **SUCCESS** on regression-test commit `17fa53afc8a9dc8e29031fd12bb5926a5d7f6c58`: [workflow](https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/50425879856).
+- The subsequent documentation-only audit commits are `36f40529fa70c2e03ead8dde6d75f8b4f4ffedbb` and `34632d413494da9cf0e1e9b9d3d08127a98c1140`. Unit Tests #5990 and Dependency Audit Evidence #4331 were triggered for the first of those documentation commits; #4331 is SUCCESS and #5990 was still running at the last check. The latest documentation commit `34632d4` also triggers its own CI; do not infer its result from the preceding commit.
+- The code fix is therefore independently green, including browser acceptance. This does not close the remaining API endpoint/action matrix gap or certify the complete UX blueprint.
+
+No Production database, schema, Auth, RLS, or deployment operation was performed.

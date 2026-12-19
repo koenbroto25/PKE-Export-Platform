@@ -22453,3 +22453,23 @@ A deeper repository inspection identified an existing P1-to-Work-Item trigger. T
 2. Add real-handler/database acceptance for source INSERT and UPDATE, dedupe key stability, version event uniqueness, owner mismatch rejection, status mapping and notifications.
 3. Verify the acceptance schema has Migration 066 applied before executing; do not apply it to Production or alter the Production manifest.
 4. Keep the manual Work Item lifecycle acceptance separate, then link both tests in the single role/action/API/permission/RLS traceability matrix.
+
+
+---
+
+## Runtime evidence correction — Migration 066 installation not verified (19 December 2026)
+
+The repository migration contract proves that the Migration 066 SQL artifact and its checksum assertion exist; it does not prove that the trigger is installed in the currently accessible UAT/acceptance database.
+
+Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-shadow-b3oyv0t0` (`pke-persistent-auth-uat-20261208`) returned:
+- Database `neondb`: `to_regclass('public.p1_domain_records')` = NULL; `to_regprocedure('public.p1_sync_project_work_item()')` = NULL; no `p1_domain_record_work_item_sync` trigger; no Migration 066 row in `public.migration_history`.
+- Database `pke_acceptance`: same P1 table/function/trigger absence; `public.migration_history` has zero rows.
+- All statements were SELECT-only. No branch, schema, data, Auth or Production state was changed.
+
+**Corrected status:** Migration 066 is a repository-defined UAT-only integration artifact, but its runtime installation is **NOT VERIFIED** in the accessible UAT/acceptance branch. The contract test's checksum and Production-manifest assertions are static evidence, not a live migration ledger check. The current isolated `pke_acceptance` database cannot run the P1-trigger acceptance until the correct UAT target is identified and the prerequisite schema is present.
+
+### Next bounded work
+1. Identify the intended UAT branch/database for P1 domain records and compare its read-only migration ledger against the repository release manifest.
+2. Do not create another Neon branch or apply Migration 066 while the target remains ambiguous.
+3. Once the intended UAT target is confirmed and approved, run trigger acceptance for source insert/update, stable task identity, version-event uniqueness, owner mismatch rejection, status mapping, notification recipients and transaction atomicity.
+4. Keep Production manifest/schema untouched. No Production action was performed in this increment.

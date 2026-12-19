@@ -22755,3 +22755,38 @@ Read-only inspection on Neon project `purple-base-63944903`, branch `br-silent-s
 6. Complete data-reuse/contextual form tests, Field Capture device/offline/security gates, reporting provenance/export gates, then independent acceptance through Phase 8.
 
 **Overall status remains PARTIAL / NOT UX-READY.** Two exact-item navigation defects are fixed at source and regression-asserted; this does not mean the complete P0/P1/P2 program is finished.
+
+
+---
+
+## UX execution checkpoint — remove false Admin Control Tower affordance (19 December 2026)
+
+### Defect and evidence
+- `frontend/src/AdminControlCenter.tsx` exposed a link to `#p17-admin-export-control-tower`.
+- A repository-wide GitHub code search for the exact target returned zero matches; the active Admin Control Center component did not define the target anchor. The link therefore had no verified destination and was a false affordance.
+- No mounted/permission-checked Admin Export Control Tower route was found in the current source evidence.
+
+### Correction on main
+- Replaced the dead link with an explicit non-interactive state: “P17 Export Control Tower belum tersedia sebagai halaman aktif.”
+- Added regression assertions in `src/ux/phase-u-work-urgency.test.ts` to prevent the inactive anchor from returning and to preserve the truthful unavailable label.
+- No new route, API, permission, database object or external integration was invented.
+
+### Exact commits
+- Remove inactive link: `frontend/src/AdminControlCenter.tsx`, commit `67a4675073e97a7c1f49872848cbcabeddf0b9dd`.
+- Regression assertion: `src/ux/phase-u-work-urgency.test.ts`, commit `a02e492419b0bb1493543ad5ccd21c1e93936f27`.
+
+### CI status at documentation time
+- Unit Tests #6044, run `50449762286`, exact source/test SHA `a02e492419b0bb1493543ad5ccd21c1e93936f27`: **IN PROGRESS**.
+- Dependency Audit Evidence #4385, run `50449762299`, same exact SHA: **IN PROGRESS**.
+- Prior Dependency Audit #4383 on `85eff600df9cf657897393ef8b1f89c39a07b306` completed SUCCESS; it is not a substitute for #4385.
+- Browser acceptance for Unit Tests #6042 on the prior source/test commit was still running at last check. Do not mark exact-head browser acceptance complete until #6044 finishes and its browser/storage steps are confirmed.
+
+### Phase disposition
+- Phase 2 remains PARTIAL: three navigation/affordance defects have been corrected at source and regression-asserted (notification exact task, Admin exception exact task, inactive Admin Control Tower link). Full home/navigation/urgency acceptance across roles, viewport sizes and keyboard is still open.
+- Phase 3 remains PARTIAL: Admin Control Center still requires complete Admin governance and audit golden-journey browser/API acceptance.
+- All other Phase 0–8 dispositions remain as recorded above; this increment does not close them.
+
+### Next action
+Finish exact-head CI #6044 and #4385, inspect browser and storage results, then continue the Admin/PM action-level golden journeys and role-family work through Phase 8. Keep all work on `main`, do not deploy, and do not change Production DB/Auth/RLS/schema/data.
+
+**Overall status: PARTIAL / NOT UX-READY.**

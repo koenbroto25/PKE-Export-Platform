@@ -23350,3 +23350,46 @@ No claim is made that these cases passed; no direct browser session was executed
 - No deployment. No Production DB/Auth/RLS/schema/data mutation. Only `main`; no branch creation.
 
 **Product status:** P0 browser/frontend slice PASS; isolated backend/API/RLS acceptance NOT YET RUN; overall product remains **PARTIAL / NOT UX-READY**.
+
+
+---
+
+## UAT retirement and single-Production-branch cleanup — 20 December 2026
+
+### Operator decision and scope
+- Owner explicitly directed removal of both the persistent Neon UAT branch and all UAT-related repository infrastructure.
+- Neon branch `pke-persistent-auth-uat-20261208` (`br-silent-shadow-b3oyv0t0`) was deleted. The `pke_acceptance` database was part of that branch and is no longer available.
+- GitHub repository remains on `main` only. No new branch was created.
+- The Neon Production branch `br-damp-shape-b3xlh4nr` was not changed. Other existing recovery/validation branches were not part of this UAT deletion and were not altered.
+
+### Repository cleanup completed
+- Removed `.github/workflows/pke-acceptance-database.yml` and `.github/workflows/deploy-neon-auth-webhook-uat.yml`.
+- Removed the UAT-only first-Admin bootstrap API routes, bootstrap UI routes/components, UAT feature flag, and UAT-only webhook receipt branch. Normal account provisioning and Global PM Appointment remain separate and retained.
+- Removed the orphaned Admin receipt-reconciliation endpoint that depended on the retired UAT receipt workflow.
+- Removed UAT-only Migration 148 first-Admin recovery SQL.
+- Removed UAT/pke_acceptance-bound provisioning and migration runners, database dump/fixture helpers, and the isolated API/RLS acceptance runner.
+- Removed the retired UAT runner and its workflow contract tests. Renamed the synthetic object-storage backtest to a neutral test name; its mock-only storage coverage remains.
+- Removed obsolete package scripts for UAT read-only integration, acceptance provisioning, acceptance execution, and acceptance-runner syntax checks.
+- Removed the old UAT CI syntax step. Unit Tests workflow now syntax-checks the retained single-Production-branch database guard scripts.
+- Renamed the P1 UAT migration integrity guard to a staged-release guard. The exact migration SHA pins and generic Production apply/baseline block remain in place; staged P1 migrations 058+ are not authorized for generic Production application.
+
+### Security and scope boundaries
+- No Production database connection, migration, schema/data/RLS/Auth change, deployment, or admin account creation was performed.
+- The Production webhook path remains the existing signed-webhook UUID linker. Normal Admin user provisioning and PM appointment are not dependent on UAT.
+- The isolated real-API/RLS acceptance workflow has intentionally been retired with its only isolated database. Consequently, backend/API/RLS negative acceptance for non-member, wrong-Project, expired and revoked membership is **OPEN / NOT RUN**, not PASS. Do not run the former suite against Production as a substitute.
+- Historical migration SQL files other than the explicitly UAT-only Migration 148 were retained. Their staged/Production release gates remain authoritative and must not be bypassed.
+
+### Verification checkpoint
+- Neon branch inventory after deletion contains no `pke-persistent-auth-uat-20261208`; Production remains ready.
+- GitHub branch inventory contains only `main`.
+- Source review confirms no remaining UAT feature flag, UAT endpoint, UAT workflow, or `pke_acceptance` provisioning reference in the reviewed runtime/config files: `src/index.ts`, `frontend/src/App.tsx`, `scripts/test-db/preflight.mjs`, `scripts/test-db/run-integration.mjs`, `scripts/migrate.mjs`, `package.json`, `scripts/verify-p1-staged-release-policy.mjs`, and `.github/workflows/unit-tests.yml`.
+- First post-cleanup Unit Tests run #6141 failed because the workflow still invoked the removed `verify:acceptance-scripts` command. The workflow reference was corrected in commit `0fe3926e27fcb06b7d7d676b9ae6468dcf04d0ef`. Exact-head CI after this workflow correction and this documentation update is still required before cleanup is considered CI-verified.
+- Dependency Audit #4482 passed on earlier cleanup SHA `73ee22a48c73a97e64d057fa31e52847d618c96d`; it is not evidence for the later workflow/documentation SHA.
+
+### Next actions
+1. Reconcile Unit Tests and Dependency Audit on the exact final `main` SHA; inspect every failed step and correct only verified issues.
+2. Run the retained offline suite, backend/frontend typechecks and builds through CI. Do not dispatch database integration against Production.
+3. Keep real API/RLS acceptance explicitly OPEN until an owner-approved, non-UAT test strategy is designed without Production writes.
+4. Reread this plan and the UX master document before changing any Admin/PM provisioning behavior.
+
+**Disposition:** UAT branch and repository-specific UAT infrastructure retired. Normal Production user provisioning and Global PM Appointment preserved. Production database untouched. Overall PKE acceptance remains **PARTIAL / NOT UX-READY** while backend/API/RLS negative acceptance is unavailable.

@@ -27,7 +27,7 @@ describe("P0 disposable PostgreSQL and real HTTP/RLS acceptance", () => {
     expect(parsed.hostname).toBe("127.0.0.1");
     expect(parsed.port).toBe("5432");
     expect(parsed.pathname).toBe("/pke_ci_test");
-    expect(decodeURIComponent(parsed.username)).toBe("pke_ci_runtime");
+    expect(decodeURIComponent(parsed.username)).toBe("app_runtime_secure");
 
     configureAcceptanceDependencies({ pool, storage: new MockStorageAdapter() });
     token = await createTestJwt(authSubject);

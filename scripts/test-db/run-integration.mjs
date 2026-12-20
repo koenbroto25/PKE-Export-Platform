@@ -57,21 +57,23 @@ function loadTestEnv() {
 export { validateSingleBranchDatabaseUrl };
 
 export function assertNoForbiddenTestEnv(env = process.env) {
-  // Only the exact loopback disposable CI target is exempted from the historical
-  // production-only prohibition. Every other alternate/branch/test URL stays forbidden.
+  // Allow only the exact CI disposable URL. Any local target outside this
+  // narrow exception is explicitly forbidden (not merely absent from the list).
   const hasLocalTarget = typeof env.LOCAL_TEST_DATABASE_URL === "string" && env.LOCAL_TEST_DATABASE_URL.trim() !== "";
   if (hasLocalTarget && env.CI === "true" && env.NODE_ENV === "test") {
     const local = validateLocalCiDatabaseUrl(env.LOCAL_TEST_DATABASE_URL, env);
     if (local.ok && (!env.DATABASE_URL || env.DATABASE_URL === env.LOCAL_TEST_DATABASE_URL)) {
-      const allowedOnly = new Set(["LOCAL_TEST_DATABASE_URL"]);
       const violations = FORBIDDEN_ENV_VARS.filter((key) =>
-        !allowedOnly.has(key) && env[key] !== undefined && String(env[key]).trim() !== ""
+        env[key] !== undefined && String(env[key]).trim() !== ""
       );
       if (violations.length === 0) return true;
     }
   }
 
   const problems = [];
+  if (hasLocalTarget) {
+    problems.push("LOCAL_TEST_DATABASE_URL is FORBIDDEN outside the exact validated disposable CI/test loopback mode.");
+  }
   for (const key of FORBIDDEN_ENV_VARS) {
     if (env[key] !== undefined && String(env[key]).trim() !== "") {
       problems.push(`${key} is FORBIDDEN (Revision 4: no alternate/test/branch-selection/local-db URLs outside the explicit disposable CI exception).`);

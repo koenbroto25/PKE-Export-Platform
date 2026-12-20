@@ -15,16 +15,6 @@ export const EXPECTED_HOST = "ep-odd-resonance-b3zb42fw.c-4.ap-southeast-1.aws.n
 export const EXPECTED_PORT = 5432;
 export const EXPECTED_DATABASE = "neondb";
 export const EXPECTED_RUNTIME_USER = "app_runtime_secure";
-export const PERSISTENT_AUTH_UAT_TARGET = {
-  projectId: "purple-base-63944903",
-  branchId: "br-silent-shadow-b3oyv0t0",
-  branchName: "pke-persistent-auth-uat-20261208",
-  host: "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech",
-  database: "neondb",
-  port: 5432,
-  runtimeUser: "app_runtime_secure",
-  gitBranch: "main",
-};
 export const F0_VALIDATION_TARGET = {
   projectId: "purple-base-63944903",
   branchId: "br-soft-fog-b3zi4c2x",
@@ -56,10 +46,6 @@ export const LEGACY_BRANCH_IDS = [
   "br-lively-frog-b3om6oqr",
 ];
 const FORBIDDEN_ENV_VARS = [
-  "PKE_UAT_DATABASE_URL",
-  "PKE_UAT_PROJECT_ID",
-  "PKE_UAT_BRANCH_ID",
-  "PKE_UAT_BRANCH_NAME",
   "NEON_TEST_DATABASE_URL",
   "NEON_TEST_PROJECT_ID",
   "NEON_TEST_BRANCH_ID",
@@ -77,7 +63,6 @@ function push(problems, code, message) { problems.push({ code, message }); }
 export function validateSingleBranchDatabaseUrl(rawUrl, env = {}, nowMs = Date.now()) {
   const problems = [];
   const validationFlag = typeof env.PKE_F0_VALIDATION_BRANCH === "string" ? env.PKE_F0_VALIDATION_BRANCH.trim() : "";
-  const persistentUatFlag = typeof env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "string" ? env.PKE_PERSISTENT_AUTH_UAT_BRANCH.trim() : "";
   let target = {
     projectId: EXPECTED_PROJECT_ID,
     branchId: EXPECTED_BRANCH_ID,
@@ -90,19 +75,7 @@ export function validateSingleBranchDatabaseUrl(rawUrl, env = {}, nowMs = Date.n
   };
 
   if (env.VERCEL_ENV === "preview") {
-    if (validationFlag && persistentUatFlag === "true") {
-      push(problems, "MULTIPLE_PREVIEW_DATABASE_EXCEPTIONS", "Only one explicitly approved Preview database exception may be active.");
-    } else if (persistentUatFlag === "true") {
-      if (
-        env.VERCEL_GIT_COMMIT_REF === PERSISTENT_AUTH_UAT_TARGET.gitBranch &&
-        env.NEON_PROJECT_ID === PERSISTENT_AUTH_UAT_TARGET.projectId &&
-        env.NEON_BRANCH_ID === PERSISTENT_AUTH_UAT_TARGET.branchId
-      ) {
-        target = { ...PERSISTENT_AUTH_UAT_TARGET, mode: "persistent-auth-uat-preview" };
-      } else {
-        push(problems, "PERSISTENT_AUTH_UAT_EXCEPTION_REJECTED", "The persistent Auth UAT database is restricted to its exact Neon project/branch and the main Vercel Preview deployment.");
-      }
-    } else if (!validationFlag) {
+    if (!validationFlag) {
       push(problems, "PREVIEW_DATABASE_TARGET_REQUIRED", "Vercel Preview must use an explicitly approved isolated validation branch; Production database access from Preview is denied.");
     } else if (
       validationFlag === F0_VALIDATION_TARGET.branchName &&
@@ -116,9 +89,6 @@ export function validateSingleBranchDatabaseUrl(rawUrl, env = {}, nowMs = Date.n
   } else {
     if (validationFlag) {
       push(problems, "F0_VALIDATION_PREVIEW_ONLY", "The temporary F0 validation database exception is Preview-only and cannot be used by Production or Development.");
-    }
-    if (persistentUatFlag === "true") {
-      push(problems, "PERSISTENT_AUTH_UAT_PREVIEW_ONLY", "The persistent Auth UAT database exception is Preview-only and cannot be used by Production or Development.");
     }
   }
 

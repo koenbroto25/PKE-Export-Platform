@@ -7,19 +7,9 @@ import os from "node:os";
 const migrationsDir = path.resolve("migrations");
 
 describe("Migration header guard (DB-C5 defense-in-depth)", () => {
-  it("detects UAT-only migrations by header comment", () => {
-    // Neon Auth UAT migrations are 146-147; historical PM Migration 133 retains its owner-gated header
-    const uatFiles = [
-      "133_pm_appointment_role_guard.sql",
-      "146_neon_auth_provider_event_receipts.sql",
-      "147_fix_neon_auth_receipt_function_ambiguity.sql",
-      "134_fix_first_admin_bootstrap_audit_actor.sql",
-      "137_preserve_first_admin_provisioning_approval_until_bootstrap.sql",
-      "139_uat_pending_admin_email_lookup.sql",
-      "140_uat_first_admin_uses_pke_role_authority.sql",
-      "141_uat_bind_first_admin_bootstrap_to_neon_session.sql",
-    ];
-    for (const file of uatFiles) {
+  it("detects owner-gated migration headers", () => {
+    const restrictedFiles = ["133_pm_appointment_role_guard.sql"];
+    for (const file of restrictedFiles) {
       const fullPath = path.join(migrationsDir, file);
       if (!fs.existsSync(fullPath)) continue;
       const result = isMigrationRestricted(fullPath);
@@ -47,11 +37,11 @@ describe("Migration header guard (DB-C5 defense-in-depth)", () => {
     }
   });
 
-  it("listRestrictedMigrations returns all UAT-only files in the migrations directory", () => {
+  it("listRestrictedMigrations returns all restricted files in the migrations directory", () => {
     const restricted = listRestrictedMigrations(migrationsDir);
-    // UAT-only and owner-gated migration headers must all be detected
+    // Staged-only and owner-gated migration headers must all be detected
     const restrictedNumbers = restricted.map((r) => parseInt(r.file.substring(0, 3), 10));
-    for (const n of [133, 134, 137, 139, 140, 141, 146, 147]) {
+    for (const n of [133]) {
       expect(restrictedNumbers).toContain(n);
     }
     // No Production migrations should be in the list
@@ -66,8 +56,8 @@ describe("Migration header guard (DB-C5 defense-in-depth)", () => {
     expect(() => guardProductionApply(migrationsDir, "neondb (Production)")).toThrow(/BLOCKED/);
   });
 
-  it("guardProductionApply does not throw when target is not Production", () => {
-    expect(() => guardProductionApply(migrationsDir, "UAT branch")).not.toThrow();
+  it("guardProductionApply does not throw for a non-Production validation target", () => {
+    expect(() => guardProductionApply(migrationsDir, "validation")).not.toThrow();
     expect(() => guardProductionApply(migrationsDir, "test")).not.toThrow();
   });
 

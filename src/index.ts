@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import * as schema from "./schema.js";
-import { requireAuth, requireAdmin, verifyNeonAuthSessionToken } from "./auth.js";
+import { requireAuth, requireAdmin } from "./auth.js";
 import { toStableNeonAuthEventUuid, verifyNeonAuthWebhook } from "./neon-auth-webhook.js";
 import { internalServerErrorPayload, requestRejectedPayload } from "./http-errors.js";
 import { normalizePostgresSslMode, roleFromDatabaseUrl, validateRuntimeRoleState } from "./runtime-security.js";
@@ -370,9 +370,8 @@ app.post("/api/v1/webhooks/neon-auth", async (req: express.Request, res: express
       return res.status(200).json({ ok: true, receiptState, linkState });
     }
 
-    // Production keeps its existing UUID-backed linker until the UAT receipt
-    // lifecycle is approved separately. Convert opaque signed provider event IDs
-    // into deterministic UUIDv8 correlation keys instead of rejecting valid events.
+    // Convert opaque signed provider event IDs into deterministic UUIDv8
+    // correlation keys for the Production UUID-backed identity linker.
     const databaseEventId = toStableNeonAuthEventUuid(verified.eventType, verified.eventId);
     const { rows } = await pool.query(
       "SELECT * FROM public.pke_link_neon_auth_identity_from_webhook($1::uuid, $2::text, $3::text, $4::uuid)",
@@ -397,139 +396,7 @@ app.get("/api/v1/admin/provisioning/status", (req: express.Request, _res: expres
   res.json({ ready, reason: ready ? null : "Auth Admin provisioning and signed webhook synchronization have not both been enabled for this environment." });
 });
 
-// UAT-only bootstrap configuration: return the single pending Admin identity
-// selected by the trusted provisioning workflow. Never hard-code a mailbox in the client.
-app.get("/api/v1/auth/bootstrap-first-admin/pending-email", async (_req: express.Request, res: express.Response) => {
-  const authUrl = (() => { try { return new URL(process.env.NEON_AUTH_BASE_URL || ""); } catch { return null; } })();
-  const uatOnly =
-    process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"
-    && process.env.VERCEL_ENV === "preview"
-    && process.env.VERCEL_GIT_COMMIT_REF === "main"
-    && authUrl?.hostname === "ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech";
-  if (!uatOnly) return res.status(404).json({ error: "Bootstrap endpoint is not available in this environment." });
-
-  try {
-    // Read the pending mailbox through a narrowly granted SECURITY DEFINER
-    // function. The app runtime role intentionally cannot bypass table-level RLS.
-    const { rows } = await pool.query(
-      "SELECT * FROM public.pke_get_pending_first_admin_auth_state()",
-    );
-    if (
-      rows.length !== 1
-      || typeof rows[0]?.email !== "string"
-      || typeof rows[0]?.auth_account_exists !== "boolean"
-      || typeof rows[0]?.email_verified !== "boolean"
-    ) {
-      return res.status(409).json({
-        code: "BOOTSTRAP_ADMIN_CONFIG_NOT_UNIQUE",
-        error: "Akun Admin UAT pending tidak ditemukan, tidak unik, atau status Auth-nya tidak valid. Periksa provisi sebelum melanjutkan.",
-      });
-    }
-    return res.status(200).set("Cache-Control", "no-store").json({
-      email: rows[0].email,
-      name: typeof rows[0].name === "string" ? rows[0].name : "",
-      authAccountExists: rows[0].auth_account_exists,
-      emailVerified: rows[0].email_verified,
-    });
-  } catch (error: any) {
-    logger.error("First Admin UAT configuration lookup failed.", { code: error?.code || "UNKNOWN" });
-    return res.status(503).json({ error: "Konfigurasi akun Admin UAT sementara tidak tersedia." });
-  }
-});
-
-// UAT-only preflight: reject a non-provisioned email before Neon Auth can return
-// an anti-enumeration-shaped 200 response for a blocked user.before_create event.
-app.post("/api/v1/auth/bootstrap-first-admin/check-email", async (req: express.Request, res: express.Response) => {
-  const authUrl = (() => { try { return new URL(process.env.NEON_AUTH_BASE_URL || ""); } catch { return null; } })();
-  const uatOnly =
-    process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"
-    && process.env.VERCEL_ENV === "preview"
-    && process.env.VERCEL_GIT_COMMIT_REF === "main"
-    && authUrl?.hostname === "ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech";
-  if (!uatOnly) return res.status(404).json({ error: "Bootstrap endpoint is not available in this environment." });
-
-  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-  if (!email || email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return res.status(400).json({ error: "Masukkan alamat email yang valid." });
-  }
-
-  try {
-    const { rows } = await pool.query(
-      "SELECT public.pke_is_preprovisioned_email($1::text) AS eligible",
-      [email],
-    );
-    if (rows[0]?.eligible !== true) {
-      return res.status(403).json({
-        eligible: false,
-        code: "PKE_ADMIN_PROVISION_REQUIRED",
-        error: "Email ini tidak cocok dengan akun Admin UAT yang masih menunggu aktivasi. Gunakan email Admin yang telah diprovisikan.",
-      });
-    }
-    return res.status(200).json({ eligible: true });
-  } catch (error: any) {
-    logger.error("First Admin UAT email preflight failed.", { code: error?.code || "UNKNOWN" });
-    return res.status(503).json({ error: "Pemeriksaan provisi Admin sementara tidak tersedia." });
-  }
-});
-
-// One-time first Admin bootstrap. This public endpoint is fail-closed to the
-// exact isolated UAT Preview runtime; the database function independently
-// requires a verified, non-banned Neon Auth Admin identity matching the sole
-// pending PKE Admin row. No identity ID or email is accepted from the browser.
-app.post("/api/v1/auth/bootstrap-first-admin", async (req: express.Request, res: express.Response) => {
-  const authUrl = (() => { try { return new URL(process.env.NEON_AUTH_BASE_URL || ""); } catch { return null; } })();
-  const uatOnly =
-    process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true"
-    && process.env.VERCEL_ENV === "preview"
-    && process.env.VERCEL_GIT_COMMIT_REF === "main"
-    && authUrl?.hostname === "ep-cold-term-b35ld1wx.neonauth.c-4.ap-southeast-1.aws.neon.tech";
-  if (!uatOnly) return res.status(404).json({ error: "Bootstrap endpoint is not available in this environment." });
-
-  // The first Admin is not linked to public.users yet, so requireAuth cannot
-  // resolve it. Verify the actual Neon JWT and bind its subject to the exact
-  // verified provider identity in the UAT-only SECURITY DEFINER function.
-  const bearer = /^Bearer\s+([A-Za-z0-9._~-]+)$/i.exec((req.header("authorization") || "").trim());
-  if (!bearer) {
-    return res.status(401).json({ error: "Neon Auth session is required.", code: "AUTHENTICATION_REQUIRED" });
-  }
-  const authSubject = await verifyNeonAuthSessionToken(bearer[1]);
-  if (!authSubject) {
-    return res.status(401).json({ error: "Neon Auth session is invalid or expired.", code: "INVALID_OR_EXPIRED_TOKEN" });
-  }
-
-  try {
-    const { rows } = await pool.query(
-      "SELECT * FROM public.pke_bootstrap_first_neon_auth_admin($1::uuid)",
-      [authSubject],
-    );
-    if (!rows[0]) return res.status(409).json({ error: "First Admin bootstrap is not ready." });
-    return res.status(200).json({ ok: true, state: rows[0].bootstrap_state });
-  } catch (error: any) {
-    const sqlState = typeof error?.code === "string" ? error.code : "UNKNOWN";
-    const failure = sqlState === "P0002"
-      ? {
-          code: "AUTH_ADMIN_IDENTITY_NOT_READY",
-          error: "Identitas Neon Auth belum memenuhi seluruh syarat: email harus terverifikasi, tidak diblokir, cocok dengan provisi Admin pending, dan receipt user.created harus tercatat.",
-        }
-      : sqlState === "42501"
-        ? {
-            code: "BOOTSTRAP_APPROVER_INVALID",
-            error: "Bootstrap ditahan karena tidak ditemukan tepat satu Admin PKE aktif yang menyetujui provisioning pertama.",
-          }
-        : sqlState === "40001"
-          ? {
-              code: "BOOTSTRAP_STATE_CONFLICT",
-              error: "Status akun Admin berubah saat bootstrap. Muat ulang status sebelum mencoba lagi.",
-            }
-          : {
-              code: "BOOTSTRAP_NOT_READY",
-              error: "Bootstrap Admin belum dapat diselesaikan. Periksa status Neon Auth UAT dan receipt webhook.",
-            };
-    logger.warn("First Admin UAT bootstrap was not completed.", { code: failure.code, sqlState });
-    return res.status(409).json(failure);
-  }
-});
-
+// Normal user provisioning and Global PM Appointment remain separate workflows.
 // Admin-only retry lane for durable user.created receipts. This stays behind
 // normal Neon JWT + PKE Platform Admin authorization.
 app.post("/api/v1/admin/provisioning/reconcile", (req: express.Request, _res: express.Response, next: express.NextFunction) => { req.db = pool; next(); }, requireAuth, requireAdmin, async (req: express.Request, res: express.Response) => {

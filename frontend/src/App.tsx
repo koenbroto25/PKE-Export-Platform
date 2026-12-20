@@ -571,6 +571,22 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
   </div>;
 }
 
+function RoleGuard({ children, allowedKeys, activeUser }: { children: ReactNode; allowedKeys: string[]; activeUser: AnyRecord | undefined }) {
+  if (!activeUser) return <div className="panel"><p>Memuat identitas pengguna…</p></div>;
+  if (activeUser.projectPermissionsLoading) return <Loading text="Memverifikasi permission Project…" />;
+  if (activeUser.projectPermissionsError && activeUser.selectedProjectId && activeUser.platformAdmin !== true) {
+    return <ErrorState message="Hak akses Project tidak dapat diverifikasi. Akses ditutup sementara." />;
+  }
+  const allowed = allowedKeys.some(key => hasPageAccess(key, activeUser));
+  if (!allowed) return <div className="panel"><p style={{ color: '#c45555' }}><CircleAlert size={18} /> Akses tidak diizinkan. Pastikan Project yang benar dipilih dan role Anda aktif pada Project tersebut.</p></div>;
+  return <>{children}</>;
+}
+
+function PageTitle({ eyebrow, title, subtitle, actions }: { eyebrow: string; title: string; subtitle?: string; actions?: ReactNode }) {
+  return <div className="page-title-row"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{actions && <div className="page-actions">{actions}</div>}</div>;
+}
+function Card({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) { return <section id={id} className={`panel ${className}`}>{children}</section>; }
+function PanelHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) { return <div className="panel-heading"><div><h3>{title}</h3>{description && <p>{description}</p>}</div>{action}</div>; }
 function Loading({ text = 'Memuat data…' }: { text?: string }) { return <div className="loading-state"><div className="loader loader-small" />{text}</div>; }
 function ErrorState({ message, retry }: { message: string; retry?: () => void }) { return <div className="error-state"><CircleAlert size={18} /><span>{message}</span>{retry && <button className="text-button" onClick={retry}>Coba lagi</button>}</div>; }
 function EmptyState({ title, desc }: { title: string; desc: string }) { return <div className="empty-state"><div className="empty-icon"><Boxes size={21} /></div><strong>{title}</strong><span>{desc}</span></div>; }

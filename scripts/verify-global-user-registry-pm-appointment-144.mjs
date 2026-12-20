@@ -16,7 +16,8 @@ const entry = manifest.migrations?.[0];
 if (entry?.migration_number !== 144 || entry?.filename !== "144_global_user_registry_pm_appointment.sql") fail("Migration identity mismatch.");
 if (entry?.sha256 !== expected || actual !== expected) fail("Migration 144 SHA-256 mismatch.");
 if (manifest.production_application !== "not_authorized") fail("Production must remain unauthorized.");
-if (manifest.uat_application?.status !== "prepared_not_applied") fail("Manifest must not claim UAT application.");
+if (manifest.uat_application?.status !== "retired_not_applied" || manifest.uat_application?.retired_on !== "2026-12-20") fail("Manifest must record the retired, unapplied UAT state.");
+if (manifest.target_environment?.includes("pke_acceptance") || manifest.target_environment?.includes("UAT only")) fail("Retired UAT target must not remain as an active target environment.");
 if (!sql.toString("utf8").startsWith("-- PKE Migration 144:")) fail("Unexpected SQL header.");
 const source = sql.toString("utf8");
 for (const token of [

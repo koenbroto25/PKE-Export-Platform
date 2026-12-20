@@ -1,7 +1,10 @@
-﻿// REVISION 4 — Single Neon project/branch integration runner (2026-11-14, owner-mandated)
-// Uses ONLY DATABASE_URL targeting purple-base-63944903 / br-damp-shape-b3xlh4nr (production).
-// FORBIDDEN: NEON_TEST_DATABASE_URL, branch-selection env, local/Docker DB, legacy project fallback.
-// Import-safe: direct-run only. All DB integration must use tx/rollback + unique QA namespace + cleanup verification.
+﻿// REVISION 4 — Single-branch Production integration runner with a narrow isolated CI exception.
+// Non-CI mode: ONLY the mandated single Production Neon target is accepted.
+// CI exception: CI=true + NODE_ENV=test + validated LOCAL_TEST_DATABASE_URL on 127.0.0.1:5432,
+// database pke_ci_test, runtime app_runtime_secure. The CI job must use an ephemeral service only.
+// FORBIDDEN in every mode: Neon test branches, branch-selection env, remote/local developer DBs,
+// maintenance URL fallback, legacy project fallback, and any alternate DATABASE_URL target.
+// Import-safe: direct-run only; Production uses the immutable single-branch preflight.
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";

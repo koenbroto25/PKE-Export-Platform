@@ -31,7 +31,7 @@ jobs:
         run: npm ci --include=dev --no-audit
       - name: Verify single-Production-branch and disposable CI database guards
         run: node --check scripts/test-db/preflight.mjs && node --check scripts/test-db/run-integration.mjs
-      - name: Start disposable PostgreSQL and verify runtime role/RLS catalog
+      - name: Start disposable PostgreSQL and prepare restricted CI database roles
         run: |
           docker run --rm -d --name pke-ci-postgres -p 127.0.0.1:5432:5432 \
             -e POSTGRES_DB=pke_ci_test -e POSTGRES_USER=pke_ci_owner \
@@ -44,6 +44,10 @@ jobs:
             "CREATE ROLE pke_ci_runtime LOGIN PASSWORD 'ci_only_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;"
           docker exec pke-ci-postgres psql -v ON_ERROR_STOP=1 -U pke_ci_owner -d pke_ci_test -c \
             "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
+          docker exec pke-ci-postgres psql -v ON_ERROR_STOP=1 -U pke_ci_owner -d pke_ci_test -c \
+            "GRANT CONNECT ON DATABASE pke_ci_test TO pke_ci_runtime; GRANT USAGE ON SCHEMA public TO pke_ci_runtime;"
+          docker exec pke-ci-postgres psql -v ON_ERROR_STOP=1 -U pke_ci_owner -d pke_ci_test -c \
+            "CREATE TABLE public.pke_ci_rls_probe (owner_id uuid NOT NULL, payload text NOT NULL); ALTER TABLE public.pke_ci_rls_probe ENABLE ROW LEVEL SECURITY; ALTER TABLE public.pke_ci_rls_probe FORCE ROW LEVEL SECURITY; CREATE POLICY pke_ci_rls_probe_owner ON public.pke_ci_rls_probe USING (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid) WITH CHECK (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid); GRANT SELECT, INSERT, UPDATE, DELETE ON public.pke_ci_rls_probe TO pke_ci_runtime;"
       - name: Run isolated disposable PostgreSQL API/RLS acceptance
         env:
           CI: "true"

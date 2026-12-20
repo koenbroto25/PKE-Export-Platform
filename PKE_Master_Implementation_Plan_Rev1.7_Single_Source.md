@@ -23432,7 +23432,7 @@ No claim is made that these cases passed; no direct browser session was executed
 - Some immutable historical migration files still carry legacy restricted-migration header markers. They are checksum-pinned release artifacts, not active UAT workflows or database targets. The migration header guard remains to prevent accidental Production application; do not rewrite historical SQL or bypass its guard merely to erase historical wording.
 - Recovery/restore branches remain intact by design. Their `neondb` copies were preserved. One redundant `pke_acceptance` database was removed from `recovery-restore-rehearsal`; the copy on `pre-migration-131-recovery` remains pending explicit approval to create a compute endpoint and delete it.
 
-**Disposition:** active UAT branch, workflows, first-Admin bootstrap path, receipt path, acceptance database, and stale acceptance JWT target are retired. Normal account provisioning and Global PM Appointment are retained. Production DB is untouched. PKE overall acceptance is still **PARTIAL** until the loopback browser/storage CI steps finish and the missing real DB/API/RLS acceptance strategy is explicitly resolved.
+**Disposition:** the UAT branch, workflows, first-Admin bootstrap path, receipt path, and stale acceptance JWT target are retired. Production has no `pke_acceptance` database. One copy remains on the endpoint-less pre-migration recovery branch pending owner approval. Normal account provisioning and Global PM Appointment are retained. Production DB is untouched. PKE overall acceptance is still **PARTIAL** until the loopback browser/storage CI steps finish and the missing real DB/API/RLS acceptance strategy is explicitly resolved.
 
 
 ### Remaining recovery-branch database action — pending owner approval

@@ -4,6 +4,12 @@ import { app, configureAcceptanceDependencies } from "../index";
 import { createTestJwt } from "../auth";
 import { MockStorageAdapter } from "../test/mock-storage-adapter";
 
+// Keep the application import in isolated test mode with non-routable HTTPS placeholders.
+process.env.VERCEL = process.env.VERCEL || "1";
+process.env.NODE_ENV = "test";
+process.env.NEON_AUTH_BASE_URL = "https://pke-ci.invalid";
+process.env.NEON_AUTH_JWKS_URL = "https://pke-ci.invalid/.well-known/jwks.json";
+
 const url = process.env.LOCAL_TEST_DATABASE_URL || "";
 const pool = new pg.Pool({ connectionString: url, max: 4, connectionTimeoutMillis: 5000 });
 const actorId = "10000000-0000-4000-8000-000000000001";

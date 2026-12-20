@@ -31,7 +31,7 @@ Production mutation, migration execution, merge to main and Vercel deployment re
 | 030 | Source recovered (2026-12-15) | Exact raw SQL bytes recovered; SHA-256 `2bb2f8fcc9f947669b1712214d425679e9b6385269d4e471f77f09a028b6b499` matches applied migration_history. File committed in recovery dir. |
 | 031 | Source recovered (2026-12-15) | Exact raw SQL bytes recovered; SHA-256 `90a07b35c9b40758ad33c4e6c28407c341dcdd67310c8ead76fe5fe965bde788` matches applied migration_history. File committed in recovery dir. |
 | 032 | Source recovered (2026-12-15) | Exact raw SQL bytes recovered; SHA-256 `1944c163d1185e8bf606b411b305f36a0c732d76118934db0a9c57dbb5328f48` matches applied migration_history. File committed in recovery dir. |
-| 033 | Source recovered from Library (2026-12-15) | Exact raw SQL bytes (16010 bytes) recovered from user Library; SHA-256 `bc759884315ecf3b0716f04581b7677e3ca4ec1dec2c683fab777ca848523029` matches applied migration_history. File `033_candidate_tenant_scoped_relations_rls_gps_reports.sql` remains in Library; not committed to repo to preserve historical header integrity. See `033_SOURCE_RECOVERY_VERIFICATION.md`. |
+| 033 | Exact source recovered and preserved in recovery evidence (2026-12-15) | Original raw SQL (16010 bytes) was recovered from Library; SHA-256 `bc759884315ecf3b0716f04581b7677e3ca4ec1dec2c683fab777ca848523029` matches the applied migration_history. A text-preserved copy is now committed at `docs/recovery/migration-reconstruction/033_candidate_tenant_scoped_relations_rls_gps_reports.sql`; the original remains in Library. It is intentionally outside `migrations/` and MUST NOT be replayed. Its historical review-only header is retained. See `033_SOURCE_RECOVERY_VERIFICATION.md`. |
 | 034 | Reconstructed candidate | 56 trigger-returning functions; PUBLIC and app_runtime_secure have no EXECUTE on child |
 | 035 | BLOCKED | Previous AI-policy inference was withdrawn; child catalog still shows those admin predicates |
 
@@ -64,3 +64,10 @@ This addendum supersedes the earlier 2026-11-17 statement that migration 036 was
 The migration performs catalog/invariant validation only; it does not alter schema or business rows. The migration runner exception is pinned to this exact filename and SHA-256 and exists on this recovery branch only. It has not been merged to `main` or deployed through Vercel.
 
 **Updated blockers:** original byte-identical source SQL for historical migrations 029–033 has been recovered and SHA-256 verified (2026-12-15). Migrations 034 and 035 remain unrecovered; their review-only candidates must not be replayed or promoted into executable migrations. F0.06–F0.08 are closed for 029–033 and remain open for 034–035. No further Production migration is authorized by this addendum.
+
+
+## Addendum — 2026-12-20: Migration 033 repository preservation
+
+- The checksum-verified 033 source recovered from Library is now also preserved in this repository at `docs/recovery/migration-reconstruction/033_candidate_tenant_scoped_relations_rls_gps_reports.sql`.
+- The file is recovery evidence only. It is not under `migrations/`, must never be discovered by the migration runner, and must not be replayed because Migration 033 is already recorded as applied.
+- The distinct file `migrations/033_candidate_truck_trip_gps_and_fk_indexes.sql` is not a replacement for historical 033; its filename/content/checksum differ. Keep both identities separate.

@@ -2288,3 +2288,18 @@ The application previously initialized shell Project context from session storag
 - No deployment and no Production DB/Auth/RLS/schema/data changes.
 - Only `main`; no branch creation.
 - **P0 status:** browser slice PASS; backend/API/RLS acceptance remains OPEN. Overall product remains **PARTIAL / NOT UX-READY**.
+
+
+## Audit continuation — 20 December 2026 — isolated API/RLS acceptance workflow reconciliation
+
+- Explicit operator approval was received to run the isolated acceptance workflow targeting only `pke_acceptance`; Production DB/Auth/RLS/schema/data remain excluded.
+- Source audit found the workflow applied Migration 143 but omitted Migration 144, even though the checksum-pinned runner and release verifier already existed. This would have left the PM appointment API acceptance incomplete.
+- Updated `.github/workflows/pke-acceptance-database.yml` directly on `main` in commit `2c4d0a46f5bb3ae6f42fd82d85515a274839161a`: added the exact reviewed Migration 144 SHA confirmation, ran `npm run verify:pm144-release` before database provisioning, and applied Migration 144 after Migration 143, only to `pke_acceptance`.
+- Verified the workflow diff, current workflow content, and single-branch inventory. The only branch remains `main` at the workflow-fix commit.
+- Push-triggered Unit Tests #6103 and Dependency Audit #4444 started on exact SHA `2c4d0a46f5bb3ae6f42fd82d85515a274839161a`; both were still in progress at the time of this record. Unit Tests #6103 has reached the offline test stage and shows the Migration 144 release verifier as a scheduled step, not yet completed.
+- The manual `workflow_dispatch` acceptance run has **not** been started. The connected GitHub actions available in this session do not expose a workflow-dispatch operation. No database connection or provisioning was initiated. The operator approval is recorded; the remaining blocker is the inability to submit the manual dispatch from this session.
+- Once dispatched, the workflow is constrained to the pre-existing approved UAT endpoint and `pke_acceptance` database, validates database/role/TLS identity, copies schema-only plus approved platform reference configuration and synthetic fixtures, and runs the real API/RLS smoke suite with the least-privileged runtime role. It must stop on any target identity mismatch.
+- **Acceptance remains OPEN** until the manual workflow reports successful provisioning, Migration 144 postflight, and API/RLS smoke results. Do not infer success from push CI.
+- No deployment. No Production DB/Auth/RLS/schema/data mutation. Only `main`; no branch creation.
+
+**Product status:** P0 browser/frontend slice PASS; isolated backend/API/RLS acceptance NOT YET RUN; overall product remains **PARTIAL / NOT UX-READY**.

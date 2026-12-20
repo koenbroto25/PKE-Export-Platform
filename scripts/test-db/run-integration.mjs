@@ -96,7 +96,7 @@ function runVitest(runtimeUrl) {
     }
     const vitestEntry = path.join(ROOT, "node_modules", "vitest", "vitest.mjs");
     // Real-DB acceptance suite is opt-in by file path and must never inherit Neon secrets.
-    const args = ["run", "--config", "vitest.config.integration.ts", "src/test-db/local-postgres.acceptance.test.ts", "--environment", "node"];
+    const args = ["run", "--config", "vitest.config.local-postgres.ts", "src/test-db/local-postgres.acceptance.test.ts", "--environment", "node"];
     console.log("[run-integration] Starting real PostgreSQL integration Vitest (loopback-only CI database)...");
     const child = spawn(process.execPath, [vitestEntry, ...args], { cwd: ROOT, stdio: "inherit", env, windowsHide: true, shell: false });
     child.once("error", (error) => { console.error("[run-integration] Vitest spawn error:", redactUrl(error.message)); resolve(1); });

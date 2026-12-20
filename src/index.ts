@@ -66,8 +66,14 @@ if (manualTrialMode.blocked) {
 // In test mode, do not override DATABASE_URL with local test URLs (local DB forbidden).
 // Integration tests run only against mandated single-branch DATABASE_URL when explicitly configured;
 // otherwise DB-dependent integration remains fail-closed in the test harness.
-if (process.env.NODE_ENV === "test") {
-  // No local DATABASE_URL override. Mandated-target preflight is enforced by integration runner/harness.
+// Test mode may only receive an explicitly supplied disposable loopback database URL.
+// Production and non-test startup continue to use the strict single-branch Neon preflight.
+if (process.env.NODE_ENV === "test" && process.env.LOCAL_TEST_DATABASE_URL) {
+  const localTestUrl = new URL(process.env.LOCAL_TEST_DATABASE_URL);
+  if (localTestUrl.hostname !== "127.0.0.1" || !localTestUrl.port || localTestUrl.protocol !== "postgresql:" && localTestUrl.protocol !== "postgres:") {
+    throw new Error("LOCAL_TEST_DATABASE_URL must target PostgreSQL on 127.0.0.1 with an explicit port.");
+  }
+  process.env.DATABASE_URL = process.env.LOCAL_TEST_DATABASE_URL;
 }
 
 export const app = express();

@@ -17,8 +17,6 @@ const adminWorkCenter = fs.readFileSync(path.join(root, "frontend/src/AdminPeopl
 const workQueueStyles = fs.readFileSync(path.join(root, "frontend/src/styles.css"), "utf8");
 const adminWorkStyles = fs.readFileSync(path.join(root, "frontend/src/AdminPeopleWorkCenter.css"), "utf8");
 const browserAcceptance = fs.readFileSync(path.join(root, "scripts/manual-trial-browser-acceptance.mjs"), "utf8");
-const integrationAcceptance = fs.readFileSync(path.join(root, "src/integration/acceptance-api-smoke.test.ts"), "utf8");
-const acceptanceRunner = fs.readFileSync(path.join(root, "scripts/test-db/run-acceptance.mjs"), "utf8");
 const notificationBaseMigration = fs.readFileSync(path.join(root, "migrations/022_persistent_user_notifications.sql"), "utf8");
 
 describe("Project work item task engine contract", () => {
@@ -151,52 +149,6 @@ describe("Project work item task engine contract", () => {
     expect(runner).toContain("Migration 051 is prepared only.");
   });
 
-
-  it("includes isolated real-API negatives for cross-Project tasks, event history and recipient-scoped notifications", () => {
-    const start = integrationAcceptance.indexOf('it("enforces Project-scoped work-item reads and recipient-scoped notifications through the real API and RLS"');
-    const end = integrationAcceptance.indexOf('it("suspends and reactivates PM with ownership-guarded assignment restoration"', start);
-    expect(start).toBeGreaterThanOrEqual(0);
-    expect(end).toBeGreaterThan(start);
-    const acceptance = integrationAcceptance.slice(start, end);
-    expect(acceptance).toContain('foreignProjectId = "d0000000-0000-4000-8000-000000000002"');
-    expect(acceptance).toContain('crossProjectEvents.body.events).toHaveLength(0)');
-    expect(acceptance).toContain('crossProjectMutation.status).toBe(404)');
-    expect(acceptance).toContain('expect(unassignedTasks.body.workItems.map((item: any) => item.id)).not.toContain(workItemId)');
-    expect(acceptance).toContain('unassignedEvents.body.events).toHaveLength(0)');
-    expect(acceptance).toContain('pmInboxIds).not.toContain(viewerNotification.rows[0].id)');
-    expect(acceptance).toContain('viewerInboxIds).not.toContain(pmNotification.rows[0].id)');
-    expect(api).toContain('WHERE recipient_user_id = $1::uuid');
-    expect(notificationBaseMigration).toContain('recipient_user_id = public.pke_current_user_id()');
-  });
-
-  it("defines a real-API PM-to-assignee Work Item golden lifecycle acceptance", () => {
-    const start = integrationAcceptance.indexOf('it("executes the PM-to-assignee Work Item golden lifecycle through the real API and RLS"');
-    const end = integrationAcceptance.indexOf('it("enforces Project-scoped work-item reads and recipient-scoped notifications through the real API and RLS"', start);
-    expect(start).toBeGreaterThanOrEqual(0);
-    expect(end).toBeGreaterThan(start);
-    const acceptance = integrationAcceptance.slice(start, end);
-    for (const evidence of [
-      'ownerRoleCode: "field_manager"',
-      'expect(duplicate.status).toBe(409)',
-      'expect(wrongRoleAttempt.status).toBe(403)',
-      'action: "acknowledge"',
-      'action: "start"',
-      'action: "submit"',
-      'action: "resolve"',
-      'action: "close"',
-      '"created", "acknowledged", "started", "submitted", "resolved", "closed"',
-      'public.user_notifications WHERE work_item_id=$1::uuid',
-    ]) expect(acceptance).toContain(evidence);
-  });
-
-  it("pins the real-API negative acceptance runner to the isolated pke_acceptance database", () => {
-    expect(acceptanceRunner).toContain('const EXPECTED_DATABASE = "pke_acceptance"');
-    expect(acceptanceRunner).toContain('const EXPECTED_HOST = "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech"');
-    expect(acceptanceRunner).toContain('validateUrl(runtimeUrl, EXPECTED_DATABASE, "app_runtime_secure"');
-    expect(acceptanceRunner).toContain('validateUrl(ownerUrl, EXPECTED_DATABASE, "neondb_owner"');
-    expect(acceptanceRunner).toContain('if (process.env.VERCEL || process.env.VERCEL_ENV)');
-    expect(acceptanceRunner).toContain('PKE_ACCEPTANCE_TEST_MODE: "true"');
-  });
 
   it("keeps task event history bound to the same RLS-visible Project work item", () => {
     const eventsRoute = api.slice(

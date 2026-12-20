@@ -347,29 +347,6 @@ app.post("/api/v1/webhooks/neon-auth", async (req: express.Request, res: express
     return res.status(400).json({ error: "Neon Auth user-created payload has no identity id." });
   }
   try {
-    // The isolated persistent-Auth UAT branch uses the durable text-ID receipt
-    // API introduced by migrations 132/133. Other deployments retain the
-    // existing UUID-backed linker until their own migration is explicitly approved.
-    if (process.env.PKE_PERSISTENT_AUTH_UAT_BRANCH === "true") {
-      const payloadHash = createHash("sha256").update(req.rawBody || "", "utf8").digest("hex");
-      const { rows } = await pool.query(
-        "SELECT * FROM public.pke_record_neon_auth_user_created($1::text, $2::uuid, $3::text, $4::text, $5::text)",
-        [
-          verified.eventId,
-          authUser.id,
-          authUser.email,
-          typeof authUser.name === "string" ? authUser.name : null,
-          payloadHash,
-        ],
-      );
-      const receiptState = rows[0]?.receipt_state || "pending";
-      const linkState = rows[0]?.link_state || "pending_reconciliation";
-      logger.info(`Neon Auth user.created receipt persisted: state=${receiptState}, link_state=${linkState}`);
-      // Neon user.created delivery is non-blocking. Durable receipt first; retry
-      // from the Admin reconciliation lane whenever PKE linking is not yet ready.
-      return res.status(200).json({ ok: true, receiptState, linkState });
-    }
-
     // Convert opaque signed provider event IDs into deterministic UUIDv8
     // correlation keys for the Production UUID-backed identity linker.
     const databaseEventId = toStableNeonAuthEventUuid(verified.eventType, verified.eventId);
@@ -9013,7 +8990,7 @@ app.post("/api/v1/projects/:id/role-templates/:roleCode/activate", requireAuth, 
       [projectId, projectRole.id, req.user?.id, template.permissionCodes],
     );
     // The allowlist is the canonical extension point for permissions added after the role template version.
-    // This keeps newly activated roles in sync with UAT-validated P1 grants without widening beyond the allowlist.
+    // This keeps newly activated roles in sync with validated P1 grants without widening beyond the allowlist.
     await req.db.query(
       `INSERT INTO public.project_role_permissions
          (project_id, project_role_id, permission_id, granted_by, granted_at)

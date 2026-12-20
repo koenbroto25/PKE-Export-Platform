@@ -1,7 +1,4 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { isAcceptanceTestDatabaseUrl, isTestMode } from "./auth.js";
 
 const original = {

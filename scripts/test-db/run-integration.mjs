@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import {
   validateSingleBranchDatabaseUrl,
+  validateLocalCiDatabaseUrl,
   verifyDatabaseIdentityAndPrivileges,
   EXPECTED_PROJECT_ID,
   EXPECTED_BRANCH_ID,
@@ -28,7 +29,6 @@ const FORBIDDEN_ENV_VARS = [
   "NEON_TEST_PROJECT_ID",
   "NEON_TEST_BRANCH_ID",
   "PKE_TEST_TARGET",
-  "LOCAL_TEST_DATABASE_URL",
   "LOCAL_TEST_MAINTENANCE_DATABASE_URL",
 ];
 
@@ -67,31 +67,34 @@ export function assertNoForbiddenTestEnv(env = process.env) {
   return true;
 }
 
-async function runSingleBranchPreflight(dbUrl, env) {
-  console.log("[run-integration] Running single-branch preflight (Revision 4)... ");
+async function runDatabasePreflight(env) {
+  if (env.CI === "true" || env.PKE_LOCAL_CI_DB === "1") {
+    const url = env.LOCAL_TEST_DATABASE_URL;
+    const result = validateLocalCiDatabaseUrl(url, env);
+    if (!result.ok) throw new Error("Disposable PostgreSQL preflight failed: " + result.problems.map(p => "[" + p.code + "] " + p.message).join("; "));
+    if (env.DATABASE_URL && env.DATABASE_URL !== url) throw new Error("DATABASE_URL conflicts with LOCAL_TEST_DATABASE_URL.");
+    console.log("[run-integration] Disposable PostgreSQL target validated (127.0.0.1:5432/pke_ci_test, role pke_ci_runtime).");
+    return url;
+  }
+
+  console.log("[run-integration] Running production single-branch preflight...");
   assertNoForbiddenTestEnv(env);
+  const dbUrl = env[DATABASE_URL_ENV];
   const v = validateSingleBranchDatabaseUrl(dbUrl, env);
-  if (!v.ok) {
-    const detail = v.problems.map((p) => `[${p.code}] ${p.message}`).join("; ");
-    throw new Error(`Single-branch preflight failed: ${detail}`);
-  }
-  console.log(`[run-integration] Target validation: PASS (project ${EXPECTED_PROJECT_ID}, branch ${EXPECTED_BRANCH_ID} ${EXPECTED_BRANCH_NAME}, host ${EXPECTED_HOST}, db ${EXPECTED_DATABASE}, role ${EXPECTED_RUNTIME_USER})`);
+  if (!v.ok) throw new Error("Single-branch preflight failed: " + v.problems.map(p => "[" + p.code + "] " + p.message).join("; "));
   const db = await verifyDatabaseIdentityAndPrivileges(dbUrl, 15000);
-  if (!db.ok) {
-    const detail = db.problems.map((p) => `[${p.code}] ${p.message}`).join("; ");
-    throw new Error(`Database identity proof failed: ${detail}`);
-  }
-  const f = db.facts || {};
-  console.log(`[run-integration] DB identity: PASS (db=${f.current_database} user=${f.current_user})`);
-  console.log("[run-integration] ALL PREFLIGHT CHECKS PASSED");
+  if (!db.ok) throw new Error("Database identity proof failed: " + db.problems.map(p => "[" + p.code + "] " + p.message).join("; "));
+  console.log("[run-integration] Production database identity proof passed.");
+  return dbUrl;
 }
 
 function runVitest(runtimeUrl) {
   return new Promise((resolve) => {
-    const env = { ...process.env, DATABASE_URL: runtimeUrl, NODE_ENV: "test" };
+    const env = { ...process.env, DATABASE_URL: runtimeUrl, LOCAL_TEST_DATABASE_URL: runtimeUrl, NODE_ENV: "test" };
     for (const k of [...FORBIDDEN_ENV_VARS, "NEON_DATABASE_URL", "DIRECT_URL", "POSTGRES_URL", "PGHOST", "PGHOSTADDR", "PGPORT", "PGUSER", "PGPASSWORD", "PGDATABASE", "PGSSLMODE", "PGSERVICE", "PGSERVICEFILE", "POSTGRES_URL_NON_POOLING"]) {
       delete env[k];
     }
+    // The dedicated loopback URL is retained only for auth.ts test JWT gating.
     const vitestEntry = path.join(ROOT, "node_modules", "vitest", "vitest.mjs");
     const args = ["run", "--config", "vitest.config.integration.ts", "src/integration/", "--environment", "node"];
     console.log("[run-integration] Starting integration Vitest (single-branch mode; QA fixtures must be namespaced tx/rollback with cleanup verification)... ");
@@ -111,9 +114,7 @@ export async function main() {
     console.log("=== PKE Integration Test Runner (Revision 4 — single project/branch) ===");
     console.log(`Timestamp: ${new Date().toISOString()}`);
     loadTestEnv();
-    assertNoForbiddenTestEnv(process.env);
-    const dbUrl = process.env[DATABASE_URL_ENV];
-    await runSingleBranchPreflight(dbUrl, process.env);
+    const dbUrl = await runDatabasePreflight(process.env);
     const exitCode = await runVitest(dbUrl);
     const duration = ((Date.now() - startTime) / 1000).toFixed(1);
     console.log(`\n=== Integration run completed in ${duration}s, exit code: ${exitCode} ===`);

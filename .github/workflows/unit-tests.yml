@@ -48,6 +48,36 @@ jobs:
             "GRANT CONNECT ON DATABASE pke_ci_test TO pke_ci_runtime; GRANT USAGE ON SCHEMA public TO pke_ci_runtime;"
           docker exec pke-ci-postgres psql -v ON_ERROR_STOP=1 -U pke_ci_owner -d pke_ci_test -c \
             "CREATE TABLE public.pke_ci_rls_probe (owner_id uuid NOT NULL, payload text NOT NULL); ALTER TABLE public.pke_ci_rls_probe ENABLE ROW LEVEL SECURITY; ALTER TABLE public.pke_ci_rls_probe FORCE ROW LEVEL SECURITY; CREATE POLICY pke_ci_rls_probe_owner ON public.pke_ci_rls_probe USING (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid) WITH CHECK (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid); GRANT SELECT, INSERT, UPDATE, DELETE ON public.pke_ci_rls_probe TO pke_ci_runtime;"
+      - name: Verify disposable PostgreSQL runtime role and database-enforced RLS
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          psql "postgresql://pke_ci_runtime:ci_only_password@127.0.0.1:5432/pke_ci_test" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE v_user uuid := '10000000-0000-4000-8000-000000000001';
+                  v_other uuid := '20000000-0000-4000-8000-000000000002';
+                  v_count integer;
+          BEGIN
+            IF (SELECT rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname=current_user) THEN
+              RAISE EXCEPTION 'CI runtime role must be least-privilege and NOBYPASSRLS';
+            END IF;
+            IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='public.pke_ci_rls_probe'::regclass) THEN
+              RAISE EXCEPTION 'RLS must be enabled and forced';
+            END IF;
+            PERFORM set_config('app.current_user_id', v_user::text, true);
+            INSERT INTO public.pke_ci_rls_probe(owner_id,payload) VALUES (v_user,'visible');
+            INSERT INTO public.pke_ci_rls_probe(owner_id,payload) VALUES (v_other,'hidden');
+            SELECT count(*) INTO v_count FROM public.pke_ci_rls_probe;
+            IF v_count <> 1 THEN RAISE EXCEPTION 'RLS isolation failed: expected 1 row, got %',v_count; END IF;
+            BEGIN
+              INSERT INTO public.pke_ci_rls_probe(owner_id,payload) VALUES (v_other,'must-deny');
+              RAISE EXCEPTION 'RLS write isolation failed: cross-user insert unexpectedly succeeded';
+            EXCEPTION WHEN insufficient_privilege THEN
+              NULL;
+            END;
+          END $$;
+          ROLLBACK;
+          SQL
       - name: Run isolated disposable PostgreSQL API/RLS acceptance
         env:
           CI: "true"

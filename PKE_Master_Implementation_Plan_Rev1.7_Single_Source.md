@@ -23561,3 +23561,38 @@ No claim is made that these cases passed; no direct browser session was executed
 - Compatibility is not yet established. Before implementing the job, inventory the exact base schema and all transitive dependencies for migrations 003/018/049/051/113/132/133/143/144 (plus prerequisite migrations), required PostgreSQL extensions, grants, triggers and SECURITY DEFINER functions. Verify availability of `pgcrypto`/UUID functions and any Neon-specific Auth/schema dependencies. Do not assume local PostgreSQL is Neon-equivalent; report unsupported dependencies and keep security proof OPEN until fidelity is demonstrated.
 - The current `AcceptanceApiPoolAdapter` uses a mock query adapter, so it can test HTTP/middleware behavior but cannot prove database RLS. Existing test JWT code cannot be enabled in the present smoke test using its dummy non-loopback `DATABASE_URL`; a separate test-only local URL is required and must be guarded against remote targets.
 - No code or workflow for the new CI-local PostgreSQL strategy was added in this session. It remains an explicit prerequisite design task, not implemented evidence.
+
+### P0 continuation audit — 20 December 2026 (main HEAD b9cb6414)
+
+**Exact-head CI reconciliation**
+- Unit Tests run 50569840178 (#6194): still `in_progress` at this audit; no PASS claim.
+- Dependency Audit Evidence run 50569840122 (#4535): `success` for this exact SHA.
+- Repository default branch is `main`; recursive Git tree contains only one branch reference in the reported branch listing. No branch was created.
+
+**Migration and manifest reconciliation**
+- The initial path lookup used incorrect names for migrations 113/114/132/133/143/144. Their actual source paths are:
+  - `migrations/113_pm_appointment_first_project_creation.sql`
+  - `migrations/114_pm_appointment_reactivation_restores_owned_project_assignments.sql`
+  - `migrations/132_pm_candidate_registry.sql`
+  - `migrations/133_pm_appointment_role_guard.sql`
+  - `migrations/143_pm_candidate_provisioning.sql`
+  - `migrations/144_global_user_registry_pm_appointment.sql`
+- Migration 144 release manifest explicitly states `retired_not_applied`, no UAT/Production target, and no database application authorization.
+- Historical migration 113/114 manifests still state prior UAT application on the retired UAT branch. Preserve these as historical provenance; do not interpret them as permission to recreate UAT or reapply.
+- Migration 135/136 SQL files remain in the repository history/tree. Their presence is not an active workflow by itself; continue checking executable references and ensure the retired UAT dispatch path remains absent.
+- Migration 001 requires `pgcrypto` for `gen_random_uuid()`. Migration 003 creates legacy RLS policies/context functions; 018 revises request-context cleanup; 019 adds major RBAC functions and policies; 020 requires `app_runtime_secure` and transfers grants away from `app_runtime`; 021 enforces least-privilege role properties; 043 adds role-assignment history, triggers and helper functions; 049 creates work-item/event tables with FORCE RLS and runtime grants; 051 adjusts task notification recipient policy; 055 adds Platform Admin PM governance policies.
+- Migrations 113, 132, 133, 143, 144 form overlapping PM appointment/candidate release history, with later forward replacements. For the Admin Golden Journey, test the current active policy/function definitions after applying the valid forward chain, not an isolated old function snapshot. Migration 144 remains retired/not-applied and must be excluded from the CI chain.
+- A final minimal migration chain is **not yet certified**: it requires a clean topological dependency analysis of base migrations and all required schema tables, enum types, roles, triggers, grant functions, and Neon-specific assumptions. The candidate sequence must not simply run every migration or reuse the UAT manifests.
+
+**Additional repository inconsistencies**
+- `package.json` still exposes `bootstrap:admin` pointing to `scripts/bootstrap-admin.mjs`, despite the file deletion reported in the cleanup. Remove this stale command and add a source guard asserting that the bootstrap script and command are absent.
+- UX specification file header currently shows Version 1.0 / 24 November 2026 / old working branch, while the master plan declares Rev4.79 as the controlling contract. This is a documentation identity mismatch: locate the authoritative Rev4.79 artifact/history and reconcile the canonical source reference before making UX acceptance claims.
+- `MANIFEST.json` is an older Document Review Package Rev03 manifest dated 9 November 2026; do not treat it as the migration ledger or current implementation manifest.
+
+**CI-local PostgreSQL work still required**
+1. Establish the exact active migration chain and verify all pinned file hashes against their release manifests. Separate historical UAT-applied migration evidence from the new ephemeral CI application list.
+2. Create the CI service only after the chain is certified: loopback-only mapping, dedicated disposable database/user, no Neon secrets, explicit URL host guard, test-only JWT, real API request transaction middleware and `app_runtime_secure`.
+3. Prove test coverage for Admin PM appointment/transfer, PM work-item lifecycle, and denial cases (wrong Project, non-member, revoked membership, wrong role, replay/concurrency); include database catalog assertions that RLS is enabled/forced where required and runtime role is non-superuser/NOBYPASSRLS.
+4. Run exact-head Unit Tests and Dependency Audit and inspect all jobs/steps. Do not interpret a pending run as PASS.
+
+**Current acceptance disposition:** Admin Golden Journey **OPEN**; PM Work Item Golden Journey **OPEN**; API/RLS proof **OPEN / NOT RUN**; PKE **PARTIAL / NOT UX-READY**. P1 remains blocked until all three P0 acceptance gates close. No Neon Production mutation, no Neon branch, no UAT recreation, no Admin account or bootstrap, and no deployment.

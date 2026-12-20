@@ -81,6 +81,7 @@ jobs:
           $function$;
           REVOKE ALL ON FUNCTION public.resolve_pke_user_by_neon_auth_user_id(uuid) FROM PUBLIC;
           GRANT EXECUTE ON FUNCTION public.resolve_pke_user_by_neon_auth_user_id(uuid) TO app_runtime_secure;
+          REVOKE EXECUTE ON FUNCTION public.resolve_pke_user_by_neon_auth_user_id(uuid) FROM app_runtime;
           CREATE TABLE public.pke_ci_rls_probe (owner_id uuid NOT NULL, payload text NOT NULL);
           ALTER TABLE public.pke_ci_rls_probe ENABLE ROW LEVEL SECURITY;
           ALTER TABLE public.pke_ci_rls_probe FORCE ROW LEVEL SECURITY;

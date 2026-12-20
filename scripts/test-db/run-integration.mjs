@@ -94,15 +94,15 @@ function runVitest(runtimeUrl) {
     for (const k of [...FORBIDDEN_ENV_VARS, "NEON_DATABASE_URL", "DIRECT_URL", "POSTGRES_URL", "PGHOST", "PGHOSTADDR", "PGPORT", "PGUSER", "PGPASSWORD", "PGDATABASE", "PGSSLMODE", "PGSERVICE", "PGSERVICEFILE", "POSTGRES_URL_NON_POOLING"]) {
       delete env[k];
     }
-    // The dedicated loopback URL is retained only for auth.ts test JWT gating.
     const vitestEntry = path.join(ROOT, "node_modules", "vitest", "vitest.mjs");
+    // Real-DB acceptance suite is opt-in by file path and must never inherit Neon secrets.
     const args = ["run", "--config", "vitest.config.integration.ts", "src/integration/", "--environment", "node"];
-    console.log("[run-integration] Starting integration Vitest (single-branch mode; QA fixtures must be namespaced tx/rollback with cleanup verification)... ");
+    console.log("[run-integration] Starting real PostgreSQL integration Vitest (loopback-only CI database)...");
     const child = spawn(process.execPath, [vitestEntry, ...args], { cwd: ROOT, stdio: "inherit", env, windowsHide: true, shell: false });
     child.once("error", (error) => { console.error("[run-integration] Vitest spawn error:", redactUrl(error.message)); resolve(1); });
     child.once("close", (code, signal) => {
-      if (signal) { console.error(`[run-integration] Vitest terminated by signal ${signal}`); resolve(1); return; }
-      console.log(`[run-integration] Vitest exited with code ${code}`);
+      if (signal) { console.error("[run-integration] Vitest terminated by signal " + signal); resolve(1); return; }
+      console.log("[run-integration] Vitest exited with code " + code);
       resolve(Number.isInteger(code) ? code : 1);
     });
   });

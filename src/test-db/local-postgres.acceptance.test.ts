@@ -1,8 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
-import { app, configureAcceptanceDependencies } from "../index";
-import { createTestJwt } from "../auth";
-import { MockStorageAdapter } from "../test/mock-storage-adapter";
 
 // Keep the application import in isolated test mode with non-routable HTTPS placeholders.
 process.env.VERCEL = process.env.VERCEL || "1";
@@ -15,6 +12,9 @@ const pool = new pg.Pool({ connectionString: url, max: 4, connectionTimeoutMilli
 const actorId = "10000000-0000-4000-8000-000000000001";
 const authSubject = "30000000-0000-4000-8000-000000000003";
 const otherId = "20000000-0000-4000-8000-000000000002";
+const { app, configureAcceptanceDependencies } = await import("../index");
+const { createTestJwt } = await import("../auth");
+const { MockStorageAdapter } = await import("../test/mock-storage-adapter");
 let server: ReturnType<typeof app.listen> | undefined;
 let baseUrl = "";
 let token = "";

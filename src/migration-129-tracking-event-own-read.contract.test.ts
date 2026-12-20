@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const migration = readFileSync(join(process.cwd(), "migrations/129_tracking_event_creator_read_policy.sql"), "utf8");
 

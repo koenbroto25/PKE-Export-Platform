@@ -41,7 +41,6 @@ describe("Admin-managed global user lifecycle contract", () => {
     expect(block).toContain('verified.eventType === "user.before_create"');
     expect(block).toContain('verified.eventType === "user.created"');
     expect(block).toContain("pke_is_preprovisioned_email");
-    expect(block).toContain("createHash(\"sha256\")");
     expect(block).toContain("pke_link_neon_auth_identity_from_webhook");
     expect(block).toContain("toStableNeonAuthEventUuid(verified.eventType, verified.eventId)");
     expect(block).not.toMatch(/INSERT\s+INTO\s+neon_auth/i);

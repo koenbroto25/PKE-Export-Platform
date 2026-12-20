@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const migration = readFileSync(join(process.cwd(), "migrations/130_truck_trip_driver_assignment_rls.sql"), "utf8");
 const api = readFileSync(join(process.cwd(), "src/index.ts"), "utf8");

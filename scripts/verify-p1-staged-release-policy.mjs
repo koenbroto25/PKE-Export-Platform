@@ -48,7 +48,7 @@ if (manifest.entries.some((entry) => Number(entry.id) >= 58 || /^0(5[8-9]|6[0-5]
 const runnerPath = path.join(root, "scripts", "migrate.mjs");
 const runner = fs.readFileSync(runnerPath, "utf8");
 if (!runner.includes("P1_STAGED_ONLY_START = 58") ||
-    !runner.includes("P1 migrations are staged-only") ||
+    !runner.includes("P1 migrations 058+ are staged-only") ||
     !runner.includes('["apply", "baseline"].includes(mode)')) {
   fail("generic migration runner is missing its explicit staged P1-only mutation guard.");
 }

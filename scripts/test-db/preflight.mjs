@@ -60,6 +60,42 @@ function redactUrl(url) {
 }
 function push(problems, code, message) { problems.push({ code, message }); }
 
+export const LOCAL_CI_TEST_ROLE = "pke_ci_runtime";
+export const LOCAL_CI_TEST_DATABASE = "pke_ci_test";
+export const LOCAL_CI_TEST_HOST = "127.0.0.1";
+export const LOCAL_CI_TEST_PORT = 5432;
+
+/**
+ * CI-only disposable PostgreSQL mode. It is deliberately disjoint from Neon:
+ * NODE_ENV=test + CI=true + an explicit LOCAL_TEST_DATABASE_URL to loopback.
+ * The caller must provide a maintenance URL separately for setup; neither URL
+ * is ever accepted by production preflight.
+ */
+export function validateLocalCiDatabaseUrl(rawUrl, env = {}) {
+  const problems = [];
+  if (env.NODE_ENV !== "test" || env.CI !== "true") push(problems, "CI_TEST_MODE_REQUIRED", "Local disposable PostgreSQL is permitted only with NODE_ENV=test and CI=true.");
+  if (!rawUrl || typeof rawUrl !== "string" || /\\s/.test(rawUrl)) {
+    push(problems, "LOCAL_TEST_URL_REQUIRED", "LOCAL_TEST_DATABASE_URL must be provided explicitly.");
+    return { ok: false, problems };
+  }
+  let parsed;
+  try { parsed = new URL(rawUrl); } catch {
+    push(problems, "LOCAL_TEST_URL_INVALID", "LOCAL_TEST_DATABASE_URL must be a valid PostgreSQL URL.");
+    return { ok: false, problems };
+  }
+  if (!["postgres:", "postgresql:"].includes(parsed.protocol)) push(problems, "LOCAL_TEST_PROTOCOL_INVALID", "Local CI URL must use PostgreSQL.");
+  if (parsed.hostname !== LOCAL_CI_TEST_HOST) push(problems, "LOCAL_TEST_HOST_INVALID", "Local CI URL must target exactly 127.0.0.1.");
+  if (Number(parsed.port || 5432) !== LOCAL_CI_TEST_PORT) push(problems, "LOCAL_TEST_PORT_INVALID", "Local CI PostgreSQL must use port 5432.");
+  if (parsed.pathname !== "/" + LOCAL_CI_TEST_DATABASE) push(problems, "LOCAL_TEST_DATABASE_INVALID", "Local CI database name must be pke_ci_test.");
+  if (decodeURIComponent(parsed.username || "") !== LOCAL_CI_TEST_ROLE) push(problems, "LOCAL_TEST_ROLE_INVALID", "Local CI runtime role must be pke_ci_runtime.");
+  if (!parsed.password) push(problems, "LOCAL_TEST_PASSWORD_REQUIRED", "Local CI runtime password is required.");
+  if (parsed.search || parsed.hash) push(problems, "LOCAL_TEST_URL_OPTIONS_INVALID", "Local CI URL must not contain query options or fragments.");
+  for (const k of ["DATABASE_URL", "NEON_DATABASE_URL", "POSTGRES_URL", "DIRECT_URL"]) {
+    if (env[k] && env[k] !== rawUrl) push(problems, "DATABASE_TARGET_AMBIGUOUS", k + " must not point to a different database in local CI mode.");
+  }
+  return { ok: problems.length === 0, problems, config: problems.length ? undefined : { host: LOCAL_CI_TEST_HOST, port: LOCAL_CI_TEST_PORT, database: LOCAL_CI_TEST_DATABASE, username: LOCAL_CI_TEST_ROLE } };
+}
+
 export function validateSingleBranchDatabaseUrl(rawUrl, env = {}, nowMs = Date.now()) {
   const problems = [];
   const validationFlag = typeof env.PKE_F0_VALIDATION_BRANCH === "string" ? env.PKE_F0_VALIDATION_BRANCH.trim() : "";

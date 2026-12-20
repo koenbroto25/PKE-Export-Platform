@@ -23596,3 +23596,30 @@ No claim is made that these cases passed; no direct browser session was executed
 4. Run exact-head Unit Tests and Dependency Audit and inspect all jobs/steps. Do not interpret a pending run as PASS.
 
 **Current acceptance disposition:** Admin Golden Journey **OPEN**; PM Work Item Golden Journey **OPEN**; API/RLS proof **OPEN / NOT RUN**; PKE **PARTIAL / NOT UX-READY**. P1 remains blocked until all three P0 acceptance gates close. No Neon Production mutation, no Neon branch, no UAT recreation, no Admin account or bootstrap, and no deployment.
+
+
+### P0 execution update — 20 December 2026 (live repository implementation)
+
+**Direct repository actions on `main`**
+- Removed the `bootstrap:admin` package script. Added `verify:p0-no-admin-bootstrap` and `scripts/verify-p0-no-admin-bootstrap.mjs` to fail if the retired Admin bootstrap command/script/workflow reference returns.
+- Added `validateLocalCiDatabaseUrl()` as a narrowly gated CI/test-only target validator: `NODE_ENV=test`, `CI=true`, exact loopback host `127.0.0.1`, port 5432, database `pke_ci_test`, role `pke_ci_runtime`. Existing single-Neon-Production validation remains separate.
+- `src/index.ts` now permits explicit `LOCAL_TEST_DATABASE_URL` only in test mode and only with loopback host plus explicit port. Existing `createTestJwt()` guard remains tied to `NODE_ENV=test` and loopback `LOCAL_TEST_DATABASE_URL`.
+- `scripts/test-db/run-integration.mjs` selects the CI disposable target only under explicit CI mode and removes Neon/alternate connection environment variables before spawning integration tests.
+- Unit Tests workflow now provisions ephemeral PostgreSQL on a loopback-only port, creates a dedicated `NOBYPASSRLS` runtime role, creates a forced-RLS ownership probe, verifies cross-user row visibility/write denial, runs the integration runner, and removes the container with an always-cleanup step.
+- Added static CI check for retirement of Admin bootstrap.
+
+**Evidence boundary / incomplete P0**
+- The new database workflow currently proves PostgreSQL connectivity, runtime-role flags, and a generic database-enforced RLS isolation probe. It does NOT yet apply the certified PKE migration dependency chain or run the real Admin and PM HTTP golden journeys against PKE schema. Do not label API/RLS PKE proof, Admin Journey, PM Work Item Journey or UX-ready as PASS.
+- The previous exact-head checks on commit `cb5e8a3d03cdb7f57e0c0100682b576e549a7cea` were Unit Tests #6195 PASS and Dependency Audit #4536 PASS. These do not validate the later P0 code commits; new exact-head checks are required.
+- Migration chain is still uncertified. Historical migration manifests document UAT-only application of 113/114, and 144 is explicitly retired/not applied. Do not recreate UAT or include historical UAT manifests as an apply authorization. The nested `migrations/migrations` directory duplicates early migration file content; chain must use one canonical location only.
+- `docs/PKE_UX_REBUILD_MASTER_SPEC.md` remains Version 1.0 dated 24 November 2026 and references an old working branch. No authoritative Rev4.79 spec was located in the current tree. Treat it as a historical UX design input subordinate to this Master Plan, not as a Rev4.79 artifact.
+- No Neon Production connection, Neon branch, UAT, Admin bootstrap, or deployment was used/started by this work.
+
+**Next blocking engineering steps**
+1. Run exact-head CI for the latest commit and fix any failure.
+2. Build a deterministic disposable-DB migration harness from verified SQL and current source checksums. Do not replay missing historical migrations 029–035 from guesses. Decide whether the base should be reconstructed from the current canonical source or use a separately documented minimal schema snapshot; must match relevant current PKE table/function/policy shapes.
+3. Apply the P0 schema subset in a fresh ephemeral DB only, in explicit order, with `pgcrypto`, owner/runtime roles, grants and SECURITY DEFINER helper setup; exclude UAT-only dispatch migrations and explicitly retired 144 unless separately validated as a CI candidate.
+4. Add real HTTP acceptance using `configureAcceptanceDependencies({pool: new pg.Pool(...), storage: MockStorageAdapter})`, test JWT from the guarded helper, and actual middleware transaction. Verify Admin PM candidate/appointment/Project ownership API, PM work-item lifecycle, wrong-project/member/role/revocation denials, idempotent replay and rollback.
+5. Update this ledger only with exact commit/run/job evidence after all three gates pass. P1 remains frozen until then.
+
+**Current P0 acceptance:** database generic RLS probe = implemented but CI-pending; PKE API/RLS proof = OPEN; Admin Golden Journey = OPEN; PM Work Item Golden Journey = OPEN; product acceptance = PARTIAL / NOT UX-READY.

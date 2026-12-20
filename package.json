@@ -44,7 +44,8 @@
     "migration:p17:verify": "node scripts/apply-p17-migrations.mjs verify",
     "verify:p19-assurance": "vitest run src/p19-operational-assurance.contract.test.ts",
     "verify:storage-roundtrip": "tsx scripts/verify-private-storage-roundtrip.ts",
-    "verify:p17d-110a": "node scripts/verify-p17d-110a.mjs"
+    "verify:p17d-110a": "node scripts/verify-p17d-110a.mjs",
+    "verify:p0-no-admin-bootstrap": "node scripts/verify-p0-no-admin-bootstrap.mjs"
   },
   "keywords": [],
   "author": "",

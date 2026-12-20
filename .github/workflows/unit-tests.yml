@@ -37,6 +37,8 @@ jobs:
           NODE_ENV: test
           LOCAL_TEST_DATABASE_URL: postgresql://pke_ci_runtime:ci_only_password@127.0.0.1:5432/pke_ci_test
         run: npm run test:integration
+      - name: Verify retired Admin bootstrap is absent
+        run: npm run verify:p0-no-admin-bootstrap
       - name: Emit the same backend JavaScript artifact used by the Vercel serverless entrypoint
         run: npx tsc -p api/tsconfig.json
       - name: Run offline security and unit tests against the emitted backend artifact

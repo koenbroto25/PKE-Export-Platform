@@ -48,7 +48,9 @@
       "status": "applied",
       "source_recovered": true,
       "reconstruction": "exact original raw SQL bytes recovered; SHA-256 matches applied migration_history; do not replay",
-      "applied_at": "2026-11-12T21:12:21.138Z"
+      "applied_at": "2026-11-12T21:12:21.138Z",
+      "repository_evidence_path": "docs/recovery/migration-reconstruction/033_candidate_tenant_scoped_relations_rls_gps_reports.sql",
+      "repository_evidence_status": "committed 2026-12-20; recovery/evidence only; intentionally outside migrations/; never replay"
     },
     {
       "id": 34,
@@ -112,6 +114,7 @@
         "source_recovered": false,
         "reason": "No original raw SQL file recovered; only historical filename/hash metadata and review-only candidates are available."
       }
-    ]
+    ],
+    "repository_note": "Migration 033 exact raw source was originally recovered from Library and is SHA-256 matched to the applied migration_history record. A text-preserved copy is additionally stored at docs/recovery/migration-reconstruction/033_candidate_tenant_scoped_relations_rls_gps_reports.sql; it is not in the executable migrations directory and must not be replayed."
   }
 }

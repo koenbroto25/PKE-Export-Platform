@@ -20,7 +20,7 @@ const expected = Object.freeze({
 });
 
 function fail(message) {
-  console.error(`P1 UAT RELEASE POLICY BLOCKED: ${message}`);
+  console.error(`P1 STAGED RELEASE POLICY BLOCKED: ${message}`);
   process.exit(1);
 }
 function sha256(file) {
@@ -30,29 +30,29 @@ function sha256(file) {
 const migrationsDir = path.join(root, "migrations");
 for (const [file, expectedSha] of Object.entries(expected)) {
   const fullPath = path.join(migrationsDir, file);
-  if (!fs.existsSync(fullPath)) fail(`required UAT migration missing: ${file}`);
+  if (!fs.existsSync(fullPath)) fail(`required staged P1 migration missing: ${file}`);
   const actual = sha256(fullPath);
-  if (actual !== expectedSha) fail(`UAT migration checksum mismatch: ${file} (expected ${expectedSha}, got ${actual})`);
+  if (actual !== expectedSha) fail(`staged P1 migration checksum mismatch: ${file} (expected ${expectedSha}, got ${actual})`);
 }
 
 const manifestPath = path.join(root, "migration_history_manifest_001_052.json");
 if (!fs.existsSync(manifestPath)) fail("Production history manifest 001-052 is missing.");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 if (manifest.applied_count !== 52 || manifest.entries?.length !== 52) {
-  fail("Production history manifest must remain the verified 001-052 baseline; P1 UAT migrations must not be added.");
+  fail("Production history manifest must remain the verified 001-052 baseline; staged P1 migrations must not be added.");
 }
 if (manifest.entries.some((entry) => Number(entry.id) >= 58 || /^0(5[8-9]|6[0-5])_/.test(entry.filename))) {
-  fail("P1 UAT migrations must never be included in the Production migration manifest.");
+  fail("staged P1 migrations must never be included in the Production migration manifest.");
 }
 
 const runnerPath = path.join(root, "scripts", "migrate.mjs");
 const runner = fs.readFileSync(runnerPath, "utf8");
 if (!runner.includes("P1_UAT_ONLY_START = 58") ||
-    !runner.includes("P1 migrations are UAT-only") ||
+    !runner.includes("P1 migrations are staged-only") ||
     !runner.includes('["apply", "baseline"].includes(mode)')) {
-  fail("generic migration runner is missing its explicit P1 UAT-only mutation guard.");
+  fail("generic migration runner is missing its explicit staged P1-only mutation guard.");
 }
 
-console.log("PASS: P1 migrations 058-065 match the exact UAT-applied SHA-256 pins.");
+console.log("PASS: P1 migrations 058-065 match the exact previously validated SHA-256 pins.");
 console.log("PASS: Production migration manifest remains unchanged at 001-052.");
-console.log("PASS: generic migration apply/baseline explicitly refuses P1 UAT-only migrations.");
+console.log("PASS: generic migration apply/baseline explicitly refuses staged P1-only migrations.");

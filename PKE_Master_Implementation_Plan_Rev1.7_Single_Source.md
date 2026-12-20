@@ -23491,3 +23491,63 @@ No claim is made that these cases passed; no direct browser session was executed
 - Do not mark P0, UX-READY or release-ready based solely on component presence, source scan, synthetic browser flow or CI success. Require the Rev4.79 end-to-end business outcome and negative security evidence.
 
 **Current disposition:** UAT infrastructure and all `pke_acceptance` databases removed; temporary cleanup compute removed; Production and recovery `neondb` preserved; exact-HEAD Unit Tests #6183 and Dependency Audit #4524 **PASS**. P0 Project-context browser slice **PASS**. Admin/PM golden journeys and real API/RLS negative acceptance remain **OPEN**. Overall product remains **PARTIAL / NOT UX-READY**.
+
+---
+
+## P0 continuation — UAT execution paths retired; golden journeys and API/RLS proof still open — 20 December 2026
+
+### Scope and safety boundary
+- Work was performed directly on GitHub `main`. Branch inventory after cleanup contains exactly one branch: `main`; no branch was created.
+- No Neon database, Production schema/data, migration ledger, Auth identity, role, or Production deployment was changed in this continuation.
+- No Admin account was created, and no first-Admin bootstrap path is retained.
+- UAT was not recreated. No UAT endpoint, Neon branch, or `pke_acceptance` target was invoked.
+- Historical migration and release provenance is retained where it records genuine past application. Historical provenance is not an executable test target or authorization to recreate UAT.
+
+### Repository cleanup completed
+- Deleted `.github/workflows/neon-auth-uat-webhook-acceptance.yml`, which still exposed a manual workflow pointing at a retired Neon Auth UAT endpoint.
+- Deleted `scripts/neon-auth-uat-webhook-acceptance.mjs`, `vitest.config.uat.integration.ts`, and `src/integration/uat-readonly.test.ts`; these were executable UAT test paths.
+- Deleted `scripts/bootstrap-admin.mjs`; it used a `neondb_owner` maintenance connection to link/insert the first active Admin in `public.users`, which conflicts with the current owner directive that Admin bootstrap is not required and no Admin account should be created.
+- Recursive repository-tree inspection confirms there is no remaining UAT webhook workflow/runner/config/test, no bootstrap-admin script, and no `pke-acceptance-database.yml`. Historical UAT manifests, reports, and Migration 135 SQL remain as provenance/checksum-pinned assets; they must not be executed or repurposed as live targets.
+- Migration 144 release manifest no longer names `pke_acceptance`, a UAT branch host, or UAT as a target. It now records `retired_not_applied` (20 December 2026). Its verifier retains the Migration 144 SHA-256, Platform Admin authorization, SECURITY DEFINER/search_path, active/Auth-linked identity, privilege ACL, transaction, and Production-not-authorized checks.
+- Historical Migration 113/114 UAT application records remain unchanged because they record actual historic ledger evidence; current removal of UAT does not rewrite the past.
+
+### Source audit — current P0 evidence, not yet golden-journey acceptance
+**Admin path**
+- Source inspection found Admin-only routes for PM candidate discovery, global PM appointment/status, Project-level PM governance/appointment/transfer, Person 360 and portfolio/work overview.
+- Migration 144 appointment function requires Platform Admin context and an active, Neon-Auth-linked global account; it does not require a global `pm` user role. It locks the target row, returns an existing active appointment on replay, and appends an appointment event for a new appointment.
+- Admin People & Work Center is presently a monitoring/profile surface; staffing and Work Item changes remain on their authorized canonical screens. Therefore component presence does not close the Admin Golden Journey.
+- Admin Golden Journey acceptance remains **OPEN** until the end-to-end Admin actor journey, permission-negative cases, audit/event evidence, UI state and final Project ownership are exercised in a supported isolated test path. No Admin account creation is part of this acceptance plan.
+
+**PM Work Item path**
+- Source inspection found Project-scoped Work Item create/transition/event routes and task engine policies. Create requires `project.tasks.create`, an active Project role and an eligible assignee; transitions check assigned active role or PM permissions; state changes append Work Item events and notification writes.
+- Contract tests cover task schema, forced RLS, append-only event permissions, role/assignee checks, transitions, notifications and event Project/work-item binding.
+- PM Work Item Golden Journey remains **OPEN** until lifecycle actions are exercised with positive and negative actor/context tests and persisted canonical event/evidence/notification outcomes. Source assertions alone do not demonstrate a successful operator journey.
+
+**API/RLS security**
+- Event route is authenticated and queries by both `project_id` and `work_item_id`; the database RLS policies must still be demonstrated under the actual runtime role for non-member, wrong-Project/object, expired/revoked membership and wrong recipient/event cases.
+- Current CI includes offline tests, source-contract tests, build/typechecks, release package verifiers, a loopback browser test and optional object-storage round-trip. These are not a substitute for a database-backed RLS proof.
+- API/RLS proof remains **OPEN / NOT RUN**. No request was redirected to Production after UAT retirement.
+
+### Exact HEAD and CI evidence
+- Current source HEAD at checkpoint preparation: `a77e9148ac3f79c71bba0db49d098573b6322db2`.
+- Dependency Audit Evidence run `50569610676`: **SUCCESS** on exact HEAD `a77e9148ac3f79c71bba0db49d098573b6322db2`.
+- Unit Tests run `50569610698`: still **IN PROGRESS** at checkpoint preparation. Steps 1–37 had completed successfully through backend/Docker build, frontend dependencies and frontend typecheck; frontend build was running. Playwright install, loopback browser acceptance and optional private storage PUT/HEAD/GET remained pending. Do not call Unit Tests or exact-head CI fully green until the run concludes and all required steps are inspected.
+- The earlier CI evidence for commit `07d70bb4dbcbb63c9c5cbc8a68d793057b959ac3` (Unit Tests #6184 and Dependency Audit #4525) predates the cleanup and does not replace exact-head verification.
+- Source inspection and cleanup do not establish P0 completion. Overall status remains **PARTIAL / NOT UX-READY**.
+
+### Next execution plan — preserve Rev4.79 order
+1. **Close Admin Golden Journey (P0):** add/run route and browser acceptance for PM candidate discovery → eligible Global PM Appointment → Project ownership and PM assignment → membership/role review → audit/event trace. Include inactive/Auth-unlinked target, non-Admin actor, duplicate/replay, invalid reason, wrong Project and stale UI response. Use synthetic fixtures only in an approved isolated environment; no Admin bootstrap.
+2. **Close PM Work Item Golden Journey (P0):** exercise create → assign → acknowledge → start → block → resume → submit → PM review/resolve → close/reopen/escalate as permitted. Verify event history, notification recipient, reason/evidence, dedupe and Project context. Include non-member, wrong-role, wrong-Project, expired/revoked, invalid transition and duplicate/concurrent attempts.
+3. **Prove API/RLS (P0):** assess the CI-local ephemeral PostgreSQL option under the already approved no-UAT/no-Production/no-new-Neon-branch constraint. Map required extensions, enum/schema dependencies, roles, grants, RLS helper functions, request-context transaction setup and migration subset. Make the CI environment disposable and isolated; use synthetic fixtures and test-only credentials; no persistent DB service or external Neon endpoint. Compare the local runtime with Neon-specific features and state any fidelity gaps. Do not claim Neon-equivalent RLS proof until those gaps are closed.
+4. Only after all three P0 workstreams have exact evidence, proceed to P1 Partner isolation/Field Capture, then reporting provenance and the release dossier, in the order defined by UX Spec Rev4.79.
+5. For every increment, inspect the exact source and contracts on `main`, run targeted tests, run Unit Tests and Dependency Audit on the resulting exact SHA, inspect all workflow steps, then update and reread this single master plan. Keep historical migration hashes intact.
+
+### Owner controls reaffirmed
+- `main` only; no branch creation.
+- No UAT or `pke_acceptance` recreation, no UAT-renamed acceptance workflow, and no Neon branch creation for testing.
+- No Admin account creation or first-Admin bootstrap.
+- No Production database/Auth/RLS/schema/data mutation, migration or deployment.
+- Do not equate synthetic UI, mocks, source contracts or green CI with live business acceptance or database RLS proof.
+- The UX product contract remains `docs/PKE_UX_REBUILD_MASTER_SPEC.md` Rev4.79; this master plan remains the only execution/status ledger; the 17 December audit remains historical.
+
+**Disposition at this checkpoint:** UAT execution paths and first-Admin bootstrap removed from active source; one Git branch (`main`); historical migration provenance retained; Migration 144 current target set to retired/not applied; Admin Golden Journey **OPEN**; PM Work Item Golden Journey **OPEN**; API/RLS proof **OPEN / NOT RUN**; PKE **PARTIAL / NOT UX-READY**.

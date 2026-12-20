@@ -86,7 +86,7 @@ describe("Revision 4 — single production database preflight (permanent single 
 });
 
 describe("disposable local GitHub Actions PostgreSQL preflight", () => {
-  const url = "postgresql://pke_ci_runtime:ci-only-password@127.0.0.1:5432/pke_ci_test";
+  const url = "postgresql://app_runtime_secure:ci-only-password@127.0.0.1:5432/pke_ci_test";
   const env = { NODE_ENV: "test", CI: "true", LOCAL_TEST_DATABASE_URL: url };
   it("accepts only the dedicated loopback CI test target", () => {
     expect(validateLocalCiDatabaseUrl(url, env).ok).toBe(true);
@@ -95,7 +95,7 @@ describe("disposable local GitHub Actions PostgreSQL preflight", () => {
     expect(validateLocalCiDatabaseUrl(url, { ...env, CI: "false" }).ok).toBe(false);
     expect(validateLocalCiDatabaseUrl(url.replace("127.0.0.1", "db.example.com"), env).ok).toBe(false);
     expect(validateLocalCiDatabaseUrl(url.replace("pke_ci_test", "neondb"), env).ok).toBe(false);
-    expect(validateLocalCiDatabaseUrl(url.replace("pke_ci_runtime", "app_runtime_secure"), env).ok).toBe(false);
+    expect(validateLocalCiDatabaseUrl(url.replace("app_runtime_secure", "app_runtime_secure"), env).ok).toBe(false);
   });
   it("rejects split database target configuration", () => {
     expect(validateLocalCiDatabaseUrl(url, { ...env, DATABASE_URL: url.replace("127.0.0.1", "example.com") }).ok).toBe(false);

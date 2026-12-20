@@ -52,8 +52,14 @@ jobs:
         env:
           PGPASSWORD: ci_only_password
         run: |
+          psql "postgresql://pke_ci_owner:ci_owner_password@127.0.0.1:5432/pke_ci_test" -v ON_ERROR_STOP=1 <<'SEED'
+          INSERT INTO public.pke_ci_rls_probe(owner_id,payload)
+          VALUES ('10000000-0000-4000-8000-000000000001','visible'),
+                 ('20000000-0000-4000-8000-000000000002','hidden');
+          SEED
           psql "postgresql://pke_ci_runtime:ci_only_password@127.0.0.1:5432/pke_ci_test" -v ON_ERROR_STOP=1 <<'SQL'
-          DO $$
+          BEGIN;
+          DO $
           DECLARE v_user uuid := '10000000-0000-4000-8000-000000000001';
                   v_other uuid := '20000000-0000-4000-8000-000000000002';
                   v_count integer;
@@ -65,8 +71,6 @@ jobs:
               RAISE EXCEPTION 'RLS must be enabled and forced';
             END IF;
             PERFORM set_config('app.current_user_id', v_user::text, true);
-            INSERT INTO public.pke_ci_rls_probe(owner_id,payload) VALUES (v_user,'visible');
-            INSERT INTO public.pke_ci_rls_probe(owner_id,payload) VALUES (v_other,'hidden');
             SELECT count(*) INTO v_count FROM public.pke_ci_rls_probe;
             IF v_count <> 1 THEN RAISE EXCEPTION 'RLS isolation failed: expected 1 row, got %',v_count; END IF;
             BEGIN
@@ -75,7 +79,7 @@ jobs:
             EXCEPTION WHEN insufficient_privilege THEN
               NULL;
             END;
-          END $$;
+          END $;
           ROLLBACK;
           SQL
       - name: Run isolated disposable PostgreSQL API/RLS acceptance

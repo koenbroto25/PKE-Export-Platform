@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "purpose": "prepared_global_user_registry_pm_appointment_uat_release",
+  "purpose": "prepared_global_user_registry_pm_appointment_no_database_target",
   "release": "PKE Global User Registry / PM appointment decoupling",
   "created_on": "2026-12-16",
   "source_branch": "main",
   "source_commit": "2ef8ae5e",
-  "target_environment": "isolated pke_acceptance / UAT only; no Production application",
+  "target_environment": "No UAT or Production database target. CI-only ephemeral PostgreSQL may be evaluated separately; migration remains unapplied.",
   "production_application": "not_authorized",
   "uat_application": {
-    "status": "prepared_not_applied",
-    "database": "pke_acceptance",
-    "branch_host": "ep-cold-term-b35ld1wx.c-4.ap-southeast-1.aws.neon.tech"
+    "status": "retired_not_applied",
+    "retired_on": "2026-12-20",
+    "reason": "UAT and pke_acceptance were retired. No current database application is authorized."
   },
   "owner_approval": {
     "status": "implementation_approved_database_application_not_approved",
@@ -36,5 +36,5 @@
     "PM portfolio includes only Projects owned by the appointed PM",
     "PM cannot access a Project outside assigned/owned scope"
   ],
-  "safety": "Prepared only. Do not apply to Production. Isolated acceptance application requires explicit confirmation and exact checksum."
+  "safety": "Prepared only. Do not apply to UAT or Production. Database validation requires a separately approved CI-only ephemeral PostgreSQL design."
 }

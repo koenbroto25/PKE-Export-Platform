@@ -31,7 +31,6 @@
     "migrate:preflight": "node scripts/migrate.mjs status",
     "test:revision028": "vitest run src/runtime-security.test.ts",
     "verify:runtime": "node scripts/verify-runtime-security.mjs",
-    "bootstrap:admin": "node scripts/bootstrap-admin.mjs",
     "verify:migrations": "node scripts/verify-migration-manifest.mjs",
     "verify:release-migrations": "node scripts/verify-migration-release-policy.mjs",
     "migrate:052:apply": "MIGRATE_CONFIRM=1 MIGRATE_052_CONFIRM=1 node scripts/apply-migration-052.mjs apply",

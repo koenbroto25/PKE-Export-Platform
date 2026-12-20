@@ -23393,3 +23393,43 @@ No claim is made that these cases passed; no direct browser session was executed
 4. Reread this plan and the UX master document before changing any Admin/PM provisioning behavior.
 
 **Disposition:** UAT branch and repository-specific UAT infrastructure retired. Normal Production user provisioning and Global PM Appointment preserved. Production database untouched. Overall PKE acceptance remains **PARTIAL / NOT UX-READY** while backend/API/RLS negative acceptance is unavailable.
+
+
+---
+
+## UAT retirement — final cleanup and CI reconciliation — 20 December 2026
+
+### Additional UAT dependencies removed after the first audit pass
+- Deleted UAT-only migrations 134, 137–141, 146–147. Migration 148 was already removed in the first pass.
+- Deleted the dedicated persistent-auth Preview workflow and smoke script.
+- Removed the stale `PKE_ACCEPTANCE_TEST_MODE` JWT allowlist for the nonexistent Production-host `pke_acceptance` database. Test JWT mode now requires `NODE_ENV=test` and a loopback `LOCAL_TEST_DATABASE_URL`.
+- Removed acceptance-only tracking diagnostics while restoring and preserving the tracking-event idempotency/savepoint implementation.
+- Removed the obsolete acceptance DB test-mode contract. Offline dependency-injection/API boundary tests remain; they do not connect to a UAT database.
+- Updated route-registry, P19, PM lifecycle, P36, migration-header, P66 and migration contract tests to match the retired UAT architecture. Shared `RoleGuard` and workspace UI helpers were restored and retained.
+
+### Database inventory after cleanup
+- Deleted `pke_acceptance` from recovery rehearsal branch `br-nameless-pond-b3zvbdda`; retained its `neondb` recovery copy.
+- Production branch `br-damp-shape-b3xlh4nr` contains only `neondb`; no `pke_acceptance` database exists there.
+- The retired UAT branch is absent. No `pke_acceptance` database remains on the inspected Neon branches.
+- Remaining Neon branches are Production plus named recovery/validation branches. These are not the retired UAT branch and were preserved; GitHub remains `main` only.
+- No Production database schema, rows, migration ledger, Auth identities, or roles were modified.
+
+### Exact-head CI checkpoint
+- Commit under verification: `89c6a85274fca485f81d2161b3ad6233462d0c46`.
+- Unit Tests #6180: offline security/unit suite **PASS — 144 files, 1,259 tests**.
+- Dependency Audit Evidence #4521: **PASS**.
+- P22 export lifecycle backtest, P23 operational UX gap matrix, P19 operational assurance contracts: **PASS**.
+- Migration ledger/release gates and all configured migration package verifiers: **PASS**.
+- Migration runner dry-run (no database connection): **PASS**.
+- Backend build and API typecheck: **PASS**.
+- Production Docker build: **PASS**.
+- Frontend typecheck and build: **PASS**.
+- Playwright/Chromium installation: **PASS**.
+- Loopback Manual Trial browser acceptance: **IN PROGRESS** at this checkpoint; private object-storage PUT/HEAD/GET checksum round-trip has not started yet. Do not call this exact-head workflow fully green until both finish successfully.
+
+### Remaining governance boundary
+- Removing UAT also removed the only isolated database-backed API/RLS acceptance runner. Therefore real DB acceptance for non-member denial, cross-Project denial, expired/revoked membership denial and `app_runtime_secure` remains **OPEN / NOT RUN**. No test was redirected to Production.
+- Some immutable historical migration files still carry legacy restricted-migration header markers. They are checksum-pinned release artifacts, not active UAT workflows or database targets. The migration header guard remains to prevent accidental Production application; do not rewrite historical SQL or bypass its guard merely to erase historical wording.
+- A recovery/restore branch remains intact by design. Its `neondb` copy was preserved; only the redundant `pke_acceptance` database was removed.
+
+**Disposition:** active UAT branch, workflows, first-Admin bootstrap path, receipt path, acceptance database, and stale acceptance JWT target are retired. Normal account provisioning and Global PM Appointment are retained. Production DB is untouched. PKE overall acceptance is still **PARTIAL** until the loopback browser/storage CI steps finish and the missing real DB/API/RLS acceptance strategy is explicitly resolved.

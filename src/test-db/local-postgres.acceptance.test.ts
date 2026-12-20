@@ -174,4 +174,5 @@ describe("P0 disposable PostgreSQL and real HTTP/RLS acceptance", () => {
     const verifyRolledBack = await request("/api/v1/__p0_acceptance/verify-payload", "POST", { payload: rolledBack });
     expect(verifyRolledBack.status).toBe(200);
     expect(await verifyRolledBack.json()).toMatchObject({ found: false });
-  });});
+  });
+});

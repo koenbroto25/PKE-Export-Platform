@@ -60,7 +60,7 @@ function redactUrl(url) {
 }
 function push(problems, code, message) { problems.push({ code, message }); }
 
-export const LOCAL_CI_TEST_ROLE = "pke_ci_runtime";
+export const LOCAL_CI_TEST_ROLE = "app_runtime_secure";
 export const LOCAL_CI_TEST_DATABASE = "pke_ci_test";
 export const LOCAL_CI_TEST_HOST = "127.0.0.1";
 export const LOCAL_CI_TEST_PORT = 5432;

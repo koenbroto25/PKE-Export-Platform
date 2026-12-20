@@ -59,6 +59,20 @@ jobs:
             USING (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid)
             WITH CHECK (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
           GRANT SELECT, INSERT, UPDATE, DELETE ON public.pke_ci_rls_probe TO pke_ci_runtime;
+          CREATE OR REPLACE FUNCTION public.resolve_pke_user_by_neon_auth_user_id(p_auth_user_id uuid)
+          RETURNS TABLE(id uuid, email text, name text, role text, is_active boolean)
+          LANGUAGE sql SECURITY DEFINER
+          SET search_path TO 'pg_catalog','public'
+          AS $function$
+            SELECT '10000000-0000-4000-8000-000000000001'::uuid,
+                   'pke-ci@example.invalid'::text,
+                   'PKE CI Runtime'::text,
+                   'admin'::text,
+                   true
+             WHERE p_auth_user_id = '30000000-0000-4000-8000-000000000003'::uuid
+          $function$;
+          REVOKE ALL ON FUNCTION public.resolve_pke_user_by_neon_auth_user_id(uuid) FROM PUBLIC;
+          GRANT EXECUTE ON FUNCTION public.resolve_pke_user_by_neon_auth_user_id(uuid) TO pke_ci_runtime;
           INSERT INTO public.pke_ci_rls_probe(owner_id,payload) VALUES
             ('10000000-0000-4000-8000-000000000001','visible'),
             ('20000000-0000-4000-8000-000000000002','hidden');

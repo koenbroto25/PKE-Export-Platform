@@ -23440,3 +23440,54 @@ No claim is made that these cases passed; no direct browser session was executed
 - Production does not contain `pke_acceptance`. The database is on a non-Production recovery branch.
 - Deleting the database was attempted but Neon rejected the operation because the branch has no read-write compute endpoint. No compute endpoint was created or started.
 - Do not delete the recovery branch or create/start a compute endpoint without the owner's explicit confirmation. The remaining database is the only outstanding `pke_acceptance` artifact found in the branch inventory.
+
+---
+
+## UAT retirement — recovery database removal and Rev4.79-aligned execution checkpoint — 20 December 2026
+
+### Recovery database cleanup — completed
+- Owner approved removal of the remaining `pke_acceptance` database on recovery branch `pre-migration-131-recovery-20261208` (`br-lingering-art-b3s0ibxr`).
+- Created one temporary read-write Neon compute endpoint on that exact recovery branch at the minimum 0.25 CU setting. The endpoint was used only to make the database deletion possible.
+- Deleted only database `pke_acceptance` from that recovery branch. The database deletion operation completed successfully.
+- Deleted the temporary compute endpoint immediately after the database deletion.
+- Post-action Neon database inventory for `br-lingering-art-b3s0ibxr` returns only `neondb`. The temporary endpoint is absent.
+- Production branch `br-damp-shape-b3xlh4nr` was separately re-inventoried and still contains only `neondb`.
+- The recovery branch itself was preserved. Its `neondb` database was preserved. No branch was created or deleted.
+- No Production database, schema, rows, migration ledger, roles, RLS, Auth identities, deployment or Admin account was changed.
+
+### Current CI reconciliation — exact repository HEAD
+- GitHub `main` HEAD: `54f59336a107d1c1bdf75b9cdb63185c081da84c`.
+- Unit Tests #6183 (run `50566049422`): **SUCCESS**. Every job step completed, including offline security/unit tests, P22/P23/P19, migration release verifiers and dry-run, backend/frontend builds and typechecks, Docker production build, loopback Manual Trial browser acceptance, and private storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence #4524 (run `50566049381`): **SUCCESS**. Root and frontend production dependency audits completed.
+- The 1,259-test count is confirmed by earlier Unit Tests #6180 on `89c6a852`; do not attribute that count to #6183 without reading its run log.
+- GitHub branch inventory remains `main` only. No deployment was performed.
+
+### Authoritative product contract and plan hierarchy
+- The current UX product contract is `docs/PKE_UX_REBUILD_MASTER_SPEC.md`, Rev4.79, including **FINAL COMPANY OPERATING MODEL & EXECUTION CONTRACT — Rev4.79** (owner direction consolidated 19 December 2026). Its product promise is “PKE — App for Simpler but Effective Work”; a rendered page, stored task, or green CI is not by itself a completed business outcome.
+- This file, `PKE_Master_Implementation_Plan_Rev1.7_Single_Source.md`, remains the **only execution/status ledger**. Do not create another roadmap or competing status document. The UX Master Spec defines product behavior and acceptance; this plan records implementation, evidence, blockers and next assignments.
+- The current Project-context source audit and browser evidence are recorded in the UX Master Spec's 20 December continuation. The source-level page-local permission identity fix and synthetic Project A/B direct-entry/refresh/delayed-response browser regression are implemented and passed their recorded CI evidence. They do not prove live API/RLS isolation.
+- The older UX execution audit file `docs/ux/UX-REVISION_EXECUTION_AUDIT_2026-12-17.md` is a dated historical audit snapshot, not a newer replacement for the Rev4.79 product contract or this living execution ledger.
+
+### Updated acceptance boundary after UAT retirement
+- UAT-specific branch, workflows, bootstrap-Admin path, migrations, provisioning runners, JWT acceptance mode, and all discovered `pke_acceptance` database copies have now been retired.
+- Real API/RLS negative acceptance remains **OPEN / NOT RUN**: non-member denial, wrong-Project/object-scope denial, expired/revoked membership, and `app_runtime_secure` behavior. Do not call these PASS based on offline tests, synthetic browser tests, or regular CI.
+- The retired UAT database workflow must not be recreated under a new name or redirected to Production. Production must not be used to seed synthetic acceptance fixtures.
+- The next technical task is to design and prove a **non-UAT, non-Production, no-Neon-branch-creation** isolated API/RLS test strategy. First assess whether an ephemeral CI-local PostgreSQL service can run the relevant schema, roles and policies with deterministic synthetic fixtures and test-only credentials. Explicitly identify Neon-specific features/extensions that cannot be represented locally. If fidelity is insufficient, document the precise gap and request a separate owner decision before any alternative infrastructure is created.
+- Historical migration SQL and checksum-pinned release artifacts remain governed by existing staged migration guards. Do not rewrite history or weaken release checks to remove legacy wording.
+
+### Next execution plan — ordered by Rev4.79 and the current P0 audit
+1. **Admin golden journey (P0):** trace Admin candidate discovery → Global PM Appointment → Project ownership → membership/role review → audit trace. Verify positive outcomes and negative cases for non-Admin, inactive/unlinked users, duplicate or already-active appointments, wrong Project and stale UI state. Preserve normal user provisioning; do not create an Admin account or restore first-Admin bootstrap.
+2. **PM Work Item golden journey (P0):** exercise create, assign, acknowledge, start, block, submit evidence, resolve, close, reopen and escalation where supported. Cover eligible/ineligible actors, invalid transitions, duplicate/concurrent submissions, stale/revoked membership and wrong-Project attempts. Trace the authoritative source event, deduplication key, canonical Work Item, next owner, evidence/review and persisted hand-off.
+3. **Security proof (P0):** map each consequential UI action through API handler, authentication, authorization, Project/object scope, RLS, persistence/event and notification recipient. Use only the isolated strategy approved in the preceding step; never use Production writes.
+4. **Partner isolation and Field Capture (P1):** validate partner/Project boundaries, local cache threat model, account switching, restart, weak/offline network, evidence recovery, retry idempotency and conflict/rejection behavior on an appropriate test device or deterministic harness.
+5. **Reporting provenance and release dossier (P1):** verify KPI/chart definitions, source, freshness, units, drill-through and exceptions; then assemble exact-head CI, journey, security, accessibility, device/offline, measured-usability and Product Owner acceptance evidence required by Rev4.79.
+6. For every bounded increment: inspect current `main` source and contracts; make only evidence-backed changes; run targeted regressions; run Unit Tests and Dependency Audit on the exact resulting SHA; inspect all job steps; update this master plan; reread the changed sections and UX contract before choosing the next increment.
+
+### Non-negotiable execution controls
+- GitHub `main` only. No branch creation, worktree branch, alternate development lane, deployment or release promotion.
+- No Production DB/Auth/RLS/schema/business-data mutation, migration, or Admin account creation.
+- No UAT recreation, UAT naming relabel, or `pke_acceptance` database recreation.
+- Preserve Global PM Appointment and normal user provisioning.
+- Do not mark P0, UX-READY or release-ready based solely on component presence, source scan, synthetic browser flow or CI success. Require the Rev4.79 end-to-end business outcome and negative security evidence.
+
+**Current disposition:** UAT infrastructure and all `pke_acceptance` databases removed; temporary cleanup compute removed; Production and recovery `neondb` preserved; exact-HEAD Unit Tests #6183 and Dependency Audit #4524 **PASS**. P0 Project-context browser slice **PASS**. Admin/PM golden journeys and real API/RLS negative acceptance remain **OPEN**. Overall product remains **PARTIAL / NOT UX-READY**.

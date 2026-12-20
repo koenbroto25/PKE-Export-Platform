@@ -30,7 +30,7 @@ const PREPARED_MIGRATION_PINS = Object.freeze({
   "052_funder_finance_report_scope_isolation.sql": "cc8d34c12d34eab9c4cc9aeabd46d9da59b1ec7ef0c7c89345d4b49455a6ac0b",
 });
 
-const P1_STAGED_ONLY_START = 58; // P1 domain workflows are applied and validated on the isolated UAT branch only.
+const P1_STAGED_ONLY_START = 58; // P1 domain workflow migrations remain staged and are not approved for Production.
 
 const LEGACY_HOST_HINTS = [
   "ep-restless-hat-b35j9x0d", "ep-blue-rice-b3ywrqrq",
@@ -117,8 +117,8 @@ async function main() {
   // Fail closed if unapproved/new migration files are present for mutating modes.
   const nums = files.map((f) => ({ f, n: parseMigrationNumber(f) })).filter((x) => Number.isInteger(x.n));
   const has036Plus = nums.some((x) => x.n >= 36);
-  const p1UatOnlyFiles = nums.filter((x) => x.n >= P1_STAGED_ONLY_START);
-  if (["apply", "baseline"].includes(mode) && p1UatOnlyFiles.length) {
+  const stagedP1Files = nums.filter((x) => x.n >= P1_STAGED_ONLY_START);
+  if (["apply", "baseline"].includes(mode) && stagedP1Files.length) {
     fail("P1 migrations 058+ are staged-only; generic Production migration apply/baseline is prohibited.");
   }
   const has029to032or035Gap = [29,30,31,32,35].some((n) => !files.some((f) => parseMigrationNumber(f) === n));

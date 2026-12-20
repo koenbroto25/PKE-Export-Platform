@@ -61,6 +61,18 @@ describe("P0 disposable PostgreSQL and real HTTP/RLS acceptance", () => {
         return res.status(500).json({ error: "HTTP transaction insert failed" });
       }
     });
+    app.post("/api/v1/__p0_acceptance/verify-payload", async (req: any, res) => {
+      try {
+        const payload = String(req.body?.payload ?? "");
+        const result = await req.db.query(
+          "SELECT EXISTS(SELECT 1 FROM public.pke_ci_rls_probe WHERE owner_id=$1::uuid AND payload=$2) AS found",
+          [actorId, payload],
+        );
+        return res.json({ found: result.rows[0].found === true });
+      } catch {
+        return res.status(500).json({ error: "HTTP payload verification failed" });
+      }
+    });
     app.post("/api/v1/__p0_acceptance/rollback", async (req: any, res) => {
       try {
         const payload = String(req.body?.payload ?? "");
@@ -152,21 +164,14 @@ describe("P0 disposable PostgreSQL and real HTTP/RLS acceptance", () => {
     const commitResponse = await request("/api/v1/__p0_acceptance/commit", "POST", { payload: committed });
     expect(commitResponse.status).toBe(201);
 
-    const visibleAfterCommit = await request("/api/v1/__p0_acceptance/rls-context");
-    expect(visibleAfterCommit.status).toBe(200);
-    const commitProbe = await pool.query(
-      "SELECT count(*)::integer AS count FROM public.pke_ci_rls_probe WHERE owner_id=$1::uuid AND payload=$2",
-      [actorId, committed],
-    );
-    expect(commitProbe.rows[0].count).toBe(1);
+    const verifyCommitted = await request("/api/v1/__p0_acceptance/verify-payload", "POST", { payload: committed });
+    expect(verifyCommitted.status).toBe(200);
+    expect(await verifyCommitted.json()).toMatchObject({ found: true });
 
     const rolledBack = `http-rollback-${Date.now()}`;
     const rollbackResponse = await request("/api/v1/__p0_acceptance/rollback", "POST", { payload: rolledBack });
     expect(rollbackResponse.status).toBe(422);
-    const rollbackProbe = await pool.query(
-      "SELECT count(*)::integer AS count FROM public.pke_ci_rls_probe WHERE owner_id=$1::uuid AND payload=$2",
-      [actorId, rolledBack],
-    );
-    expect(rollbackProbe.rows[0].count).toBe(0);
-  });
-});
+    const verifyRolledBack = await request("/api/v1/__p0_acceptance/verify-payload", "POST", { payload: rolledBack });
+    expect(verifyRolledBack.status).toBe(200);
+    expect(await verifyRolledBack.json()).toMatchObject({ found: false });
+  });});

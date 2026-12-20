@@ -8,7 +8,7 @@ import {
   Users, Wallet, X, Building2, MapPin, PackageCheck, TrendingUp, Workflow, Home,
 } from 'lucide-react';
 import { authClient, getBearerToken, manualTrialRequested, manualTrialBlocked } from './auth-client';
-import { api, get, patch, post, postPublic } from './api';
+import { api, get, patch, post } from './api';
 import AdminControlCenter from './AdminControlCenter';
 import PMProject360 from './PMProject360';
 import { permissionsForProject, resolveProjectRouteId } from './project-context';
@@ -29,7 +29,6 @@ type PageKey = 'dashboard' | 'field' | 'projects' | 'contracts' | 'operations' |
 
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
-const persistentAuthUatUiEnabled = import.meta.env.VITE_PKE_PERSISTENT_AUTH_UAT === 'true';
 
 const navItems: { to: string; key: PageKey; label: string; icon: typeof LayoutDashboard; group: string }[] = [
   { to: '/', key: 'dashboard', label: 'Ringkasan', icon: LayoutDashboard, group: 'WORKSPACE' },
@@ -269,17 +268,12 @@ function App() {
   };
 
   if (session.isPending) return <div className="screen-center"><div className="loader" /><span>Memuat sesi PKE…</span></div>;
-  if (user && location.pathname === '/bootstrap-admin/complete' && persistentAuthUatUiEnabled && !manualTrialRequested) {
-    return <BootstrapFirstAdminCompletion user={user} onNotice={notify} />;
-  }
   if (!user) return (
     <Routes>
       <Route path="/login" element={<LoginPage onNotice={notify} />} />
       <Route path="/login/" element={<LoginPage onNotice={notify} />} />
       <Route path="/login." element={<Navigate to={{ pathname: '/login', search: window.location.search }} replace />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage onNotice={notify} />} />
-      <Route path="/bootstrap-admin" element={persistentAuthUatUiEnabled ? <BootstrapFirstAdminPage onNotice={notify} /> : <Navigate to="/login" replace />} />
-      <Route path="/bootstrap-admin/complete" element={<Navigate to="/bootstrap-admin" replace />} />
       <Route path="/reset-password" element={<ResetPasswordPage onNotice={notify} />} />
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
@@ -412,24 +406,7 @@ function ProjectPicker({ value, onChange, platformAdmin }: { value: string; onCh
 }
 
 function IdentityLinkRequired({ message, onSignOut }: { message: string; onSignOut: () => void }) {
-  const [bootstrapBusy, setBootstrapBusy] = useState(false);
-  const [bootstrapMessage, setBootstrapMessage] = useState('');
-  const finalizeFirstAdmin = async () => {
-    if (bootstrapBusy || manualTrialRequested) return;
-    setBootstrapBusy(true);
-    setBootstrapMessage('');
-    try {
-      const result: any = await post('/auth/bootstrap-first-admin', {});
-      if (result?.error) throw new Error(result.error.message || 'Bootstrap belum dapat diselesaikan.');
-      setBootstrapMessage('Admin UAT berhasil diaktifkan. Memuat ulang sesi PKE…');
-      window.location.assign('/');
-    } catch (error) {
-      setBootstrapMessage(error instanceof Error ? error.message : 'Bootstrap Admin UAT belum dapat diselesaikan.');
-    } finally {
-      setBootstrapBusy(false);
-    }
-  };
-  return <div className="identity-screen"><div className="identity-card"><div className="identity-icon"><ShieldCheck size={24} /></div><div className="eyebrow">ACCOUNT LINK REQUIRED</div><h1>Akun belum terhubung ke PKE</h1><p>Sesi Neon Auth terdeteksi, tetapi API PKE belum mengenali akun ini sebagai pengguna aktif. Untuk Admin pertama UAT, penyelesaian hanya dapat dilakukan setelah email diverifikasi dan identitas Neon Auth memiliki role Admin.</p><div className="identity-error">{message}</div>{!manualTrialRequested && persistentAuthUatUiEnabled && <button className="primary-button" disabled={bootstrapBusy} onClick={finalizeFirstAdmin}>{bootstrapBusy ? 'Memverifikasi…' : 'Selesaikan bootstrap Admin UAT'}</button>}{bootstrapMessage && <p role="status" className="muted">{bootstrapMessage}</p>}<button className="secondary-button" onClick={onSignOut}><LogOut size={16} /> Keluar</button></div></div>;
+  return <div className="identity-screen"><div className="identity-card"><div className="eyebrow">ACCOUNT LINK REQUIRED</div><h1>Akun belum terhubung ke PKE</h1><p>Sesi autentikasi terdeteksi, tetapi identitas ini belum terhubung ke pengguna PKE yang aktif. Hubungi Platform Admin untuk memeriksa status akun dan keanggotaan.</p><div className="identity-error">{message}</div><button className="secondary-button" onClick={onSignOut}><LogOut size={16} /> Keluar</button></div></div>;
 }
 
 function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
@@ -526,7 +503,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
     <div className="login-form-side"><form className="login-card" onSubmit={submit}>
       <div className="login-kicker">{manualTrialRequested ? 'LOCAL SIMULATION' : 'WELCOME BACK'}</div><h2>{manualTrialRequested ? 'Masuk ke akun simulasi' : 'Masuk ke workspace'}</h2><p className="muted">{manualTrialRequested ? 'Manual Trial Mode: data sintetis, sesi lokal, dan tidak menggunakan Neon Auth.' : 'Gunakan akun PKE yang telah diaktifkan oleh Platform Admin.'}</p>
       {manualTrialRequested ? <>
-        <div className="identity-error" style={{ marginBottom: 12, borderColor: '#d7a64b' }}>{manualTrialBlocked ? 'Mode simulasi diblokir. Jalankan frontend hanya pada localhost/127.0.0.1.' : 'SIMULATION ONLY · Tidak ada data Production/UAT yang diakses.'}</div>
+        <div className="identity-error" style={{ marginBottom: 12, borderColor: '#d7a64b' }}>{manualTrialBlocked ? 'Mode simulasi diblokir. Jalankan frontend hanya pada localhost/127.0.0.1.' : 'SIMULATION ONLY · Tidak ada data Production yang diakses.'}</div>
         <label className="field"><span>Persona simulasi</span><select value={demoRole} onChange={e => setDemoRole(e.target.value)} disabled={manualTrialBlocked}>
 <option value="admin">Simulation Trainer / Admin</option><option value="platform_admin">Platform Administrator (simulated)</option><option value="project_admin">Project Administrator</option><option value="pm">Project Manager</option><option value="pm_secondary">Project Manager — Persona 2</option><option value="internal_auditor">Internal Auditor</option><option value="procurement">Procurement Officer</option><option value="pks_site_manager">PKS Site Manager</option><option value="supplier">Supplier</option><option value="buyer">Buyer</option><option value="contract_manager">Contract Manager</option><option value="production_manager">Production Manager</option><option value="packing_supervisor">Packing Supervisor</option><option value="qc_officer">Quality Control Officer</option><option value="qa_manager">Quality Assurance Manager</option><option value="laboratory_officer">Laboratory Officer</option><option value="hse_officer">HSE Officer</option><option value="warehouse_manager">Warehouse Manager</option><option value="warehouse_officer">Warehouse Officer</option><option value="inventory_controller">Inventory Controller</option><option value="transport_manager">Transport Manager</option><option value="dispatcher">Dispatcher</option><option value="transporter">Transporter</option><option value="checker">Checker</option><option value="driver">Driver</option><option value="master_of_loading">Master of Loading</option><option value="loading_supervisor">Loading Supervisor</option><option value="loading_operator">Loading Operator</option><option value="terminal_representative">Terminal Representative</option><option value="shipping_agent">Shipping Agent</option><option value="marine_surveyor">Marine Surveyor</option><option value="ship_master">Ship Master</option><option value="finance">Finance Officer</option><option value="accounting">Accountant</option><option value="accounting_checker">Accounting Checker</option><option value="cashier">Cashier</option><option value="funder">Project Funder</option><option value="document_officer">Document Officer</option><option value="external_provider">External Provider</option><option value="field_manager">Field Manager</option><option value="regulatory_compliance_officer">Regulatory & Compliance Officer</option><option value="viewer">Viewer</option><option value="warehouse">Warehouse (legacy alias)</option>
         </select></label>
@@ -584,7 +561,7 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
         <label className="field"><span>Email kerja</span><input autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@perusahaan.com" required maxLength={254} /></label>
         <label className="field"><span>Password</span><div className="password-wrap"><input autoComplete="current-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" required minLength={1} /><button type="button" className="text-button" onClick={() => setShowPassword(v => !v)}>{showPassword ? 'Sembunyikan' : 'Lihat'}</button></div></label>
         <button type="submit" className="primary-button login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Menghubungkan…</> : <>Masuk <ArrowRight size={17} /></>}</button>
-        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button>{persistentAuthUatUiEnabled && <Link className="text-button" to="/bootstrap-admin">Pengujian Auth Admin (UAT)</Link>}</div>
+        <div className="login-links"><button type="button" className="text-button" onClick={() => navigate('/forgot-password')}>Lupa password?</button></div>
         <div className="login-links"><button type="button" className="text-button" onClick={requestEmailVerification} disabled={verificationBusy}>{verificationBusy ? 'Memproses…' : verificationSent ? 'Kirim ulang kode verifikasi email' : 'Belum verifikasi email? Kirim kode OTP'}</button></div>
         {verificationSent && <div className="field"><span>Kode verifikasi email</span><div className="password-wrap"><input type="text" inputMode="numeric" autoComplete="one-time-code" value={verificationOtp} onChange={e => setVerificationOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="Masukkan kode OTP 6–8 digit" maxLength={8} /><button type="button" className="text-button" onClick={verifyEmailAddress} disabled={verificationBusy || verificationOtp.trim().length < 6}>{verificationBusy ? 'Memverifikasi…' : 'Verifikasi'}</button></div></div>}
         <div className="login-security"><ShieldCheck size={16} /><span>Autentikasi dikelola oleh Neon Auth. PKE tidak menyimpan password pengguna.</span></div>
@@ -594,241 +571,6 @@ function LoginPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info'
   </div>;
 }
 
-function BootstrapFirstAdminPage({ onNotice }: { onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
-  const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [emailVerified, setEmailVerified] = useState(false);
-  const [authAccountExists, setAuthAccountExists] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [statusMessage, setStatusMessage] = useState('');
-  const [provisionedEmailLoading, setProvisionedEmailLoading] = useState(true);
-  const [provisionedEmailError, setProvisionedEmailError] = useState('');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const loadPendingAdmin = async () => {
-      setProvisionedEmailLoading(true);
-      setProvisionedEmailError('');
-      try {
-        const response = await fetch('/api/v1/auth/bootstrap-first-admin/pending-email', {
-          method: 'GET', headers: { Accept: 'application/json' }, credentials: 'same-origin',
-          cache: 'no-store', signal: controller.signal,
-        });
-        const payload: any = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload?.error || 'Alamat Admin UAT belum dapat dimuat dari database.');
-        const pendingEmail = typeof payload?.email === 'string' ? payload.email.trim().toLowerCase() : '';
-        if (!/^[^@\s]+@[^\s@]+\.[^\s@]+$/.test(pendingEmail)) {
-          throw new Error('Database UAT belum mengembalikan alamat email Admin pending yang valid.');
-        }
-        setEmail(pendingEmail);
-        const hasAuthAccount = payload?.authAccountExists === true;
-        const isEmailVerified = payload?.emailVerified === true;
-        setAuthAccountExists(hasAuthAccount);
-        setOtpSent(hasAuthAccount);
-        setEmailVerified(hasAuthAccount && isEmailVerified);
-        if (hasAuthAccount) {
-          setStatusMessage(isEmailVerified
-            ? 'Akun Admin UAT sudah dibuat dan email telah terverifikasi. Masukkan password akun tersebut untuk melanjutkan aktivasi.'
-            : 'Akun Admin UAT sudah dibuat. Masukkan password yang tadi dibuat, lalu gunakan OTP dari email atau kirim ulang kode verifikasi.');
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) setProvisionedEmailError(error instanceof Error ? error.message : 'Alamat Admin UAT belum dapat dimuat.');
-      } finally {
-        if (!controller.signal.aborted) setProvisionedEmailLoading(false);
-      }
-    };
-    void loadPendingAdmin();
-    return () => controller.abort();
-  }, []);
-
-  if (manualTrialRequested || !persistentAuthUatUiEnabled) return <Navigate to="/login" replace />;
-
-  const startEmailPasswordBootstrap = async () => {
-    if (busy || !email) return;
-    if ((authAccountExists || !otpSent) && password.length < 8) {
-      const message = authAccountExists
-        ? 'Masukkan password akun Admin UAT yang sudah dibuat.'
-        : 'Password minimal 8 karakter.';
-      setStatusMessage(message);
-      onNotice('error', message);
-      return;
-    }
-    setBusy(true);
-    try {
-      if (!otpSent) {
-        setStatusMessage('Memeriksa akun Admin UAT yang telah disetujui…');
-        const eligibility: any = await postPublic('/auth/bootstrap-first-admin/check-email', { email });
-        if (eligibility?.eligible !== true) throw new Error('Email belum cocok dengan akun Admin UAT yang diprovisikan.');
-        const result: any = await authClient.signUp.email({
-          email,
-          password,
-          name: 'PKE Platform Admin',
-          callbackURL: window.location.origin + '/bootstrap-admin/complete',
-        });
-        const signupError = result?.error?.message || result?.error;
-        if (signupError) throw new Error(typeof signupError === 'string' ? signupError : 'Pendaftaran Email + Password ditolak oleh Neon Auth.');
-        setAuthAccountExists(true);
-        setOtpSent(true);
-        setStatusMessage('Kode verifikasi telah diminta melalui email. Masukkan kode tersebut untuk mengaktifkan sesi Admin.');
-        onNotice('info', 'Pendaftaran diterima. Periksa email Admin UAT untuk kode verifikasi.');
-        return;
-      }
-
-      if (!emailVerified) {
-        if (!/^\d{6,8}$/.test(otp.trim())) throw new Error('Masukkan kode verifikasi 6–8 digit.');
-        setStatusMessage('Memverifikasi email dan membuat sesi login…');
-        const verified: any = await authClient.emailOtp.verifyEmail({ email, otp: otp.trim() });
-        const verifyError = verified?.error?.message || verified?.error;
-        if (verifyError) throw new Error(typeof verifyError === 'string' ? verifyError : 'Kode verifikasi email tidak valid atau kedaluwarsa.');
-        setEmailVerified(true);
-      }
-
-      let lastError = 'Sesi Neon Auth belum tersedia setelah verifikasi email.';
-      for (let attempt = 0; attempt < 20; attempt += 1) {
-        try {
-          try {
-            await getBearerToken();
-          } catch {
-            const login: any = await authClient.signIn.email({ email, password });
-            const loginError = login?.error?.message || login?.error;
-            if (loginError) throw new Error(typeof loginError === 'string' ? loginError : 'Login Email + Password setelah verifikasi gagal.');
-            await getBearerToken();
-          }
-          const finalized: any = await post('/auth/bootstrap-first-admin', {});
-          if (finalized?.ok === true && ['bootstrapped', 'already_bootstrapped'].includes(finalized?.state)) {
-            setStatusMessage('Admin UAT berhasil diverifikasi dan diaktifkan. Membuka workspace…');
-            onNotice('success', 'Aktivasi Admin UAT melalui Email + Password berhasil.');
-            window.location.replace('/');
-            return;
-          }
-          lastError = 'Database belum mengonfirmasi aktivasi Admin UAT.';
-        } catch (error) {
-          lastError = error instanceof Error ? error.message : 'Sesi atau webhook Neon Auth belum siap.';
-        }
-        await new Promise(resolve => window.setTimeout(resolve, 1000));
-      }
-      throw new Error(lastError);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Aktivasi Admin UAT melalui Email + Password gagal.';
-      setStatusMessage(message);
-      onNotice('error', message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const resendVerificationCode = async () => {
-    if (busy || !email) return;
-    setBusy(true);
-    try {
-      const result: any = await authClient.emailOtp.sendVerificationOtp({ email });
-      const error = result?.error?.message || result?.error;
-      if (error) throw new Error(typeof error === 'string' ? error : 'Kode verifikasi tidak dapat dikirim ulang.');
-      setStatusMessage('Permintaan pengiriman kode verifikasi ulang berhasil diterima.');
-      onNotice('success', 'Permintaan kode verifikasi ulang dikirim.');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Kode verifikasi tidak dapat dikirim ulang.';
-      setStatusMessage(message);
-      onNotice('error', message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return <div className="identity-screen"><div className="identity-card">
-    <div className="identity-icon"><ShieldCheck size={24} /></div>
-    <div className="eyebrow">ISOLATED UAT AUTH TEST</div>
-    <h1>Aktivasi Admin UAT</h1>
-    <p>Gunakan Email + Password. Kode verifikasi email hanya untuk memastikan kepemilikan alamat sebelum akun Admin pertama diaktifkan. Google OAuth tidak digunakan.</p>
-    <div className="form-grid">
-      <label className="field"><span>Email Admin UAT yang diprovisikan</span><input type="email" autoComplete="email" value={email} readOnly required maxLength={254} placeholder={provisionedEmailLoading ? 'Memuat alamat Admin UAT…' : 'Email belum tersedia'} aria-busy={provisionedEmailLoading} /></label>
-{(!otpSent || authAccountExists) && <label className="field"><span>{authAccountExists ? 'Password akun Admin UAT' : 'Password baru'}</span><input type="password" autoComplete={authAccountExists ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} required minLength={8} maxLength={128} placeholder={authAccountExists ? 'Masukkan password yang tadi dibuat' : 'Minimal 8 karakter'} /></label>}
-      {otpSent && !emailVerified && <label className="field"><span>Kode verifikasi email</span><input type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} required minLength={6} maxLength={8} placeholder="Masukkan kode dari email" /></label>}
-      {provisionedEmailError && <p role="alert" className="muted">{provisionedEmailError}</p>}
-      <button type="button" className="primary-button" onClick={startEmailPasswordBootstrap} disabled={busy || provisionedEmailLoading || !email || Boolean(provisionedEmailError)}>{busy ? 'Memproses…' : otpSent ? (emailVerified ? 'Masuk & aktifkan Admin' : 'Verifikasi dan aktifkan Admin') : 'Daftar dengan Email + Password'}</button>
-      {otpSent && !emailVerified && <button type="button" className="secondary-button" onClick={resendVerificationCode} disabled={busy}>Kirim ulang kode verifikasi</button>}
-      <button type="button" className="secondary-button" onClick={() => navigate('/login')}>Kembali</button>
-    </div>
-    {statusMessage && <p role="status" aria-live="polite" className="muted">{statusMessage}</p>}
-  </div></div>;
-}
-function BootstrapFirstAdminCompletion({ user, onNotice }: { user: AnyRecord; onNotice: (kind: 'success' | 'error' | 'info', text: string) => void }) {
-  const [statusMessage, setStatusMessage] = useState('Memeriksa identitas Email + Password dan menunggu webhook Neon Auth…');
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    const finishBootstrap = async () => {
-      try {
-        const sessionEmail = typeof user?.email === 'string' ? user.email.trim().toLowerCase() : '';
-        if (!sessionEmail) throw new Error('Neon Auth tidak mengembalikan alamat email pada sesi terverifikasi.');
-        const pendingResponse = await fetch('/api/v1/auth/bootstrap-first-admin/pending-email', {
-          method: 'GET', headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store',
-        });
-        const pendingPayload: any = await pendingResponse.json().catch(() => ({}));
-        if (!pendingResponse.ok) throw new Error(pendingPayload?.error || 'Status Admin UAT tidak dapat diverifikasi.');
-        const pendingEmail = typeof pendingPayload?.email === 'string' ? pendingPayload.email.trim().toLowerCase() : '';
-        if (!pendingEmail || sessionEmail !== pendingEmail) {
-          throw new Error('Akun yang digunakan tidak sama dengan email Admin UAT yang diprovisikan. Tidak ada akun yang diaktifkan.');
-        }
-        let lastError = 'Webhook Neon Auth belum mencatat identitas.';
-        for (let attempt = 0; attempt < 20; attempt += 1) {
-          if (!active) return;
-          try {
-            const finalized: any = await post('/auth/bootstrap-first-admin', {});
-            if (finalized?.ok !== true || !['bootstrapped', 'already_bootstrapped'].includes(finalized?.state)) {
-              throw new Error('Database belum mengonfirmasi aktivasi Admin UAT.');
-            }
-            if (!active) return;
-            setStatusMessage('Admin UAT berhasil diverifikasi dan diaktifkan. Memuat ulang workspace…');
-            onNotice('success', 'Bootstrap Admin UAT melalui Email + Password berhasil.');
-            window.location.replace('/');
-            return;
-          } catch (error) {
-            lastError = error instanceof Error ? error.message : 'Webhook belum selesai diproses.';
-          }
-          await new Promise(resolve => window.setTimeout(resolve, 1000));
-        }
-        throw new Error(lastError);
-      } catch (error) {
-        if (!active) return;
-        const message = error instanceof Error ? error.message : 'Bootstrap Admin UAT belum selesai.';
-        setStatusMessage(message);
-        setFailed(true);
-        onNotice('error', message);
-      }
-    };
-    void finishBootstrap();
-    return () => { active = false; };
-  }, [user?.email, onNotice]);
-
-  return <div className="identity-screen"><div className="identity-card">
-    <div className="identity-icon"><ShieldCheck size={24} /></div>
-    <div className="eyebrow">ISOLATED UAT AUTH TEST</div>
-    <h1>Memverifikasi Admin UAT</h1>
-    <p>{statusMessage}</p>
-    {failed && <button type="button" className="secondary-button" onClick={async () => { await authClient.signOut(); window.location.assign('/bootstrap-admin'); }}>Kembali ke aktivasi Admin UAT</button>}
-  </div></div>;
-}
-function RoleGuard({ children, allowedKeys, activeUser }: { children: ReactNode; allowedKeys: string[]; activeUser: AnyRecord | undefined }) {
-  if (!activeUser) return <div className="panel"><p>Memuat identitas pengguna…</p></div>;
-  if (activeUser.projectPermissionsLoading) return <Loading text="Memverifikasi permission Project…" />;
-  if (activeUser.projectPermissionsError && activeUser.selectedProjectId && activeUser.platformAdmin !== true) {
-    return <ErrorState message="Hak akses Project tidak dapat diverifikasi. Akses ditutup sementara." />;
-  }
-  const allowed = allowedKeys.some(key => hasPageAccess(key, activeUser));
-  if (!allowed) return <div className="panel"><p style={{ color: '#c45555' }}><CircleAlert size={18} /> Akses tidak diizinkan. Pastikan Project yang benar dipilih dan role Anda aktif pada Project tersebut.</p></div>;
-  return <>{children}</>;
-}
-
-function PageTitle({ eyebrow, title, subtitle, actions }: { eyebrow: string; title: string; subtitle?: string; actions?: ReactNode }) {
-  return <div className="page-title-row"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{actions && <div className="page-actions">{actions}</div>}</div>;
-}
-function Card({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) { return <section id={id} className={`panel ${className}`}>{children}</section>; }
-function PanelHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) { return <div className="panel-heading"><div><h3>{title}</h3>{description && <p>{description}</p>}</div>{action}</div>; }
 function Loading({ text = 'Memuat data…' }: { text?: string }) { return <div className="loading-state"><div className="loader loader-small" />{text}</div>; }
 function ErrorState({ message, retry }: { message: string; retry?: () => void }) { return <div className="error-state"><CircleAlert size={18} /><span>{message}</span>{retry && <button className="text-button" onClick={retry}>Coba lagi</button>}</div>; }
 function EmptyState({ title, desc }: { title: string; desc: string }) { return <div className="empty-state"><div className="empty-icon"><Boxes size={21} /></div><strong>{title}</strong><span>{desc}</span></div>; }
@@ -909,7 +651,7 @@ function DashboardPage({ projectId, activeUser, onNotice }: { projectId: string;
         <div><span>Kontrak & Contract Program</span><strong>{countText(contractRows)} kontrak · {countText(programRows)} program</strong><small>{contracts.error || contractPrograms.error ? "Sumber tidak dapat diverifikasi" : contractRows === null || programRows === null ? "Payload belum terverifikasi" : (contractRows.length || programRows.length) ? "Data tersedia · perlu review siklus/CoB" : "Belum ada data kontrak/program"}</small></div>
         <div><span>Warehouse & inventory</span><strong>{countText(lotRows)} lot tercatat</strong><small>{inventoryLots.error ? "Sumber tidak dapat diverifikasi" : lotRows === null ? "Payload belum terverifikasi" : lotRows.length ? "Lot tersedia · status hold/reservation perlu diperiksa" : "Belum ada lot inventori"}</small></div>
         <div><span>Inland logistics</span><strong>{countText(tripRowsVerified ? tripRows : null)} perjalanan</strong><small>{trips.error ? "Sumber tidak dapat diverifikasi" : !tripRowsVerified ? "Payload belum terverifikasi" : tripRows.length ? "Trip tercatat · cek checkpoint dan keterlambatan" : "Belum ada trip tercatat"}</small></div>
-        <div><span>Export documents</span><strong>{countText(documentRows)} dokumen / {countText(requirementRows)} persyaratan</strong><small>{projectDocuments.error?.includes("P16 document project-context") || documentRequirements.error?.includes("P16 document project-context") ? "Modul dokumen belum dirilis ke Production; resolver P16 menunggu migrasi dan UAT." : projectDocuments.error || documentRequirements.error ? "Sumber tidak dapat diverifikasi" : documentRows === null || requirementRows === null ? "Payload belum terverifikasi" : requirementRows.length ? "Checklist tersedia · verifikasi status dan bukti" : "Persyaratan dokumen belum dikonfigurasi"}</small></div>
+        <div><span>Export documents</span><strong>{countText(documentRows)} dokumen / {countText(requirementRows)} persyaratan</strong><small>{projectDocuments.error?.includes("P16 document project-context") || documentRequirements.error?.includes("P16 document project-context") ? "Modul dokumen belum dirilis ke Production; resolver P16 menunggu migrasi dan verifikasi rilis." : projectDocuments.error || documentRequirements.error ? "Sumber tidak dapat diverifikasi" : documentRows === null || requirementRows === null ? "Payload belum terverifikasi" : requirementRows.length ? "Checklist tersedia · verifikasi status dan bukti" : "Persyaratan dokumen belum dikonfigurasi"}</small></div>
         <div><span>Finance & RAB</span><strong>{projectReport.data?.approvedBudget !== undefined && projectReport.data?.approvedBudget !== null && !projectReport.error ? idr(projectReport.data.approvedBudget) : "—"}</strong><small>{projectReport.error ? "Sumber laporan tidak dapat diverifikasi" : projectReport.data?.approvedBudget === null || projectReport.data?.approvedBudget === undefined ? "Budget belum terverifikasi" : Number(projectReport.data.approvedBudget) > 0 ? "RAB tercatat · bukan bukti pembayaran/LC cair" : "Belum ada RAB yang tercatat"}</small></div>
         <div><span>Production & QA release</span><strong>Belum terintegrasi</strong><small>Belum tersedia sumber batch produksi, hasil QC/Lab dan keputusan QA release yang dapat dijadikan readiness.</small></div>
         <div><span>Vessel, loading & laytime</span><strong>Belum terintegrasi</strong><small>Vessel call, berth, shift loading, survey dan laytime planner belum tersedia sebagai workflow operasional.</small></div>
@@ -1363,7 +1105,7 @@ function PksSitesPage({ projectId, activeUser, onNotice }: { projectId: string; 
           <FormField label="Catatan kerja" wide><textarea rows={3} value={candidateForm.notes} onChange={e => setCandidateForm(v => ({ ...v, notes: e.target.value }))} /></FormField>
           <div className="form-actions"><ActionButton variant="secondary" onClick={resetCandidateForm}>Batal</ActionButton><button className="primary-button" disabled={candidateBusy}>{candidateBusy ? 'Menyimpan…' : 'Simpan kandidat'}</button></div>
         </form>}
-        {candidates.loading ? <Loading /> : candidates.error?.includes('P2A candidate register schema') ? <div className="empty-state"><strong>Register kandidat P2A belum dirilis ke Production</strong><span>Migration kandidat, guard verifikasi, trigger audit, dan kebijakan RLS belum tersedia di database Production. Pendaftaran kandidat dinonaktifkan sampai paket P2A lulus UAT dan disetujui untuk rilis.</span></div> : candidates.error ? <ErrorState message={candidates.error} retry={candidates.refresh} /> : <DataTable rows={candidates.data?.candidates || []} columns={[
+        {candidates.loading ? <Loading /> : candidates.error?.includes('P2A candidate register schema') ? <div className="empty-state"><strong>Register kandidat P2A belum dirilis ke Production</strong><span>Migration kandidat, guard verifikasi, trigger audit, dan kebijakan RLS belum tersedia di database Production. Pendaftaran kandidat dinonaktifkan sampai paket P2A lulus verifikasi dan disetujui untuk rilis.</span></div> : candidates.error ? <ErrorState message={candidates.error} retry={candidates.refresh} /> : <DataTable rows={candidates.data?.candidates || []} columns={[
           { key: 'candidate_name', label: 'Kandidat', render: r => <div className="primary-cell"><strong>{r.candidate_name}</strong><small>{r.candidate_type} · {r.candidate_category || 'Kategori belum dipastikan'}</small></div> },
           { key: 'location_text', label: 'Lokasi', render: r => r.location_text || 'Belum tersedia' },
           { key: 'source_name', label: 'Sumber', render: r => <div className="primary-cell"><strong>{r.source_name}</strong><small>{r.source_reference}</small></div> },
@@ -2820,20 +2562,10 @@ function AccessPage({ activeUser, onNotice, projectId }: { activeUser?: AnyRecor
       });
       if (authResult?.error) throw new Error(authResult.error.message || 'Neon Auth menolak pembuatan identitas.');
 
-      // The UAT webhook first persists a durable provider receipt; it deliberately
-      // does not link the identity inline. Reconcile that receipt through the
-      // Admin-only API before checking the global directory. Other environments
-      // use the immediate signed-webhook linker and must not call the UAT-only SQL path.
+      // Production identity linking is performed by the signed webhook.
+      // Poll the canonical user directory and never activate an unlinked identity.
       let linkedUser: AnyRecord | undefined;
       for (let attempt = 0; attempt < 20; attempt += 1) {
-        if (persistentAuthUatUiEnabled) {
-          try {
-            await post('/admin/provisioning/reconcile', {});
-          } catch {
-            // Provider delivery and receipt visibility can race. Retry within the
-            // bounded polling window; never activate without observing the Auth link.
-          }
-        }
         const directory: any = await get('/users');
         linkedUser = (directory?.users || []).find((user: AnyRecord) =>
           String(user.id) === pkeUserId && Boolean(user.neon_auth_user_id)

@@ -23410,7 +23410,7 @@ No claim is made that these cases passed; no direct browser session was executed
 ### Database inventory after cleanup
 - Deleted `pke_acceptance` from recovery rehearsal branch `br-nameless-pond-b3zvbdda`; retained its `neondb` recovery copy.
 - Production branch `br-damp-shape-b3xlh4nr` contains only `neondb`; no `pke_acceptance` database exists there.
-- The retired UAT branch is absent. No `pke_acceptance` database remains on the inspected Neon branches.
+- The retired UAT branch is absent. Production and the recovery-restore-rehearsal branch have no `pke_acceptance` database. A second copy remains on `pre-migration-131-recovery-20261208` (`br-lingering-art-b3s0ibxr`); its database metadata is present but the branch has no compute endpoint, so the delete operation was rejected. No endpoint was created or started.
 - Remaining Neon branches are Production plus named recovery/validation branches. These are not the retired UAT branch and were preserved; GitHub remains `main` only.
 - No Production database schema, rows, migration ledger, Auth identities, or roles were modified.
 
@@ -23430,6 +23430,13 @@ No claim is made that these cases passed; no direct browser session was executed
 ### Remaining governance boundary
 - Removing UAT also removed the only isolated database-backed API/RLS acceptance runner. Therefore real DB acceptance for non-member denial, cross-Project denial, expired/revoked membership denial and `app_runtime_secure` remains **OPEN / NOT RUN**. No test was redirected to Production.
 - Some immutable historical migration files still carry legacy restricted-migration header markers. They are checksum-pinned release artifacts, not active UAT workflows or database targets. The migration header guard remains to prevent accidental Production application; do not rewrite historical SQL or bypass its guard merely to erase historical wording.
-- A recovery/restore branch remains intact by design. Its `neondb` copy was preserved; only the redundant `pke_acceptance` database was removed.
+- Recovery/restore branches remain intact by design. Their `neondb` copies were preserved. One redundant `pke_acceptance` database was removed from `recovery-restore-rehearsal`; the copy on `pre-migration-131-recovery` remains pending explicit approval to create a compute endpoint and delete it.
 
 **Disposition:** active UAT branch, workflows, first-Admin bootstrap path, receipt path, acceptance database, and stale acceptance JWT target are retired. Normal account provisioning and Global PM Appointment are retained. Production DB is untouched. PKE overall acceptance is still **PARTIAL** until the loopback browser/storage CI steps finish and the missing real DB/API/RLS acceptance strategy is explicitly resolved.
+
+
+### Remaining recovery-branch database action — pending owner approval
+- Read-only Neon inventory found `pke_acceptance` on `br-lingering-art-b3s0ibxr` (`pre-migration-131-recovery-20261208`), in addition to `neondb`.
+- Production does not contain `pke_acceptance`. The database is on a non-Production recovery branch.
+- Deleting the database was attempted but Neon rejected the operation because the branch has no read-write compute endpoint. No compute endpoint was created or started.
+- Do not delete the recovery branch or create/start a compute endpoint without the owner's explicit confirmation. The remaining database is the only outstanding `pke_acceptance` artifact found in the branch inventory.

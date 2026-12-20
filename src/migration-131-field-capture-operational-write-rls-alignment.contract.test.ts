@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const root = process.cwd();
 const migration = fs.readFileSync(path.join(root, "migrations/131_field_capture_operational_write_rls_alignment.sql"), "utf8");
-const runner = fs.readFileSync(path.join(root, "scripts/test-db/apply-acceptance-migration-131.mjs"), "utf8");
+const runner = fs.readFileSync(path.join(root, "scripts/migrate.mjs"), "utf8");
 const api = fs.readFileSync(path.join(root, "src/index.ts"), "utf8");
 const EXPECTED_SHA256 = "7312c51c99c1054f50713eb098f05c0cdbbdb79bb8f56070a0d37293b004892d";
 
@@ -31,12 +31,10 @@ describe("Migration 131 Field Capture operational write RLS alignment", () => {
     expect(migration).toContain("wi.status NOT IN ('resolved', 'closed', 'cancelled')");
   });
 
-  it("pins the exact migration bytes and restricts the acceptance runner to pke_acceptance", () => {
+  it("pins the exact migration bytes and keeps staged migrations outside generic Production apply", () => {
     const actual = crypto.createHash("sha256").update(migration).digest("hex");
     expect(actual).toBe(EXPECTED_SHA256);
-    expect(runner).toContain(EXPECTED_SHA256);
-    expect(runner).toContain('!== "pke_acceptance"');
-    expect(runner).toContain('!== "neondb_owner"');
-    expect(runner).toContain("productionDatabaseChanged: false");
+    expect(runner).toContain("P1_STAGED_ONLY_START = 58");
+    expect(runner).toContain("P1 migrations 058+ are staged-only");
   });
 });

@@ -98,8 +98,6 @@ jobs:
         run: npm run test:integration
       - name: Verify retired Admin bootstrap is absent
         run: npm run verify:p0-no-admin-bootstrap
-      - name: Verify retired Admin bootstrap is absent
-        run: npm run verify:p0-no-admin-bootstrap
       - name: Emit the same backend JavaScript artifact used by the Vercel serverless entrypoint
         run: npx tsc -p api/tsconfig.json
       - name: Run offline security and unit tests against the emitted backend artifact

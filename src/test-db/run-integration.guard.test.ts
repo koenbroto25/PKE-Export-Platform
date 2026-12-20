@@ -35,6 +35,24 @@ describe("Revision 4 — run-integration single-branch guard (fail-closed, no br
     }
   });
 
+  it("allows only the exact loopback disposable CI target and rejects all other local modes", () => {
+    const localUrl = "postgresql://app_runtime_secure:ci-only-password@127.0.0.1:5432/pke_ci_test";
+    expect(assertNoForbiddenTestEnv({
+      CI: "true", NODE_ENV: "test", LOCAL_TEST_DATABASE_URL: localUrl,
+    })).toBe(true);
+    expect(() => assertNoForbiddenTestEnv({
+      NODE_ENV: "test", LOCAL_TEST_DATABASE_URL: localUrl,
+    })).toThrow(/FORBIDDEN/);
+    expect(() => assertNoForbiddenTestEnv({
+      CI: "true", NODE_ENV: "test",
+      LOCAL_TEST_DATABASE_URL: localUrl.replace("127.0.0.1", "db.example.com"),
+    })).toThrow(/FORBIDDEN/);
+    expect(() => assertNoForbiddenTestEnv({
+      CI: "true", NODE_ENV: "test", LOCAL_TEST_DATABASE_URL: localUrl,
+      LOCAL_TEST_MAINTENANCE_DATABASE_URL: localUrl,
+    })).toThrow(/FORBIDDEN/);
+  });
+
   it("rejects legacy project/hosts/branch IDs and any non-mandated host", () => {
     expect(validateSingleBranchDatabaseUrl(`postgres://app_runtime_secure:${PW}@${LEGACY_PROD_HOST}:5432/neondb?sslmode=require`, {}).ok).toBe(false);
     expect(validateSingleBranchDatabaseUrl(`postgres://app_runtime_secure:${PW}@${LEGACY_VALIDATION_HOST}:5432/neondb?sslmode=require`, {}).ok).toBe(false);

@@ -29,8 +29,8 @@ jobs:
           cache: npm
       - name: Install root dependencies (refreshed lockfiles)
         run: npm ci --include=dev --no-audit
-      - name: Verify acceptance harness syntax without opening database connections
-        run: npm run verify:acceptance-scripts
+      - name: Verify single-Production-branch integration guard syntax
+        run: node --check scripts/test-db/preflight.mjs && node --check scripts/test-db/run-integration.mjs
       - name: Emit the same backend JavaScript artifact used by the Vercel serverless entrypoint
         run: npx tsc -p api/tsconfig.json
       - name: Run offline security and unit tests against the emitted backend artifact
@@ -61,11 +61,11 @@ jobs:
         run: npm run verify:pm144-release
       - name: Verify prepared Field Capture Migration 115 release package
         run: npm run verify:pm115-release
-      - name: Verify isolated UAT Migration 116 release package
+      - name: Verify staged Field Capture Migration 116 release package
         run: npm run verify:pm116-release
-      - name: Verify isolated UAT Migration 117 release package
+      - name: Verify staged Field Capture Migration 117 release package
         run: npm run verify:pm117-release
-      - name: Verify P36 Migration 118 applied-UAT+Production tracking-event permission package
+      - name: Verify P36 Migration 118 tracking-event permission package
         run: npm run verify:p36:118
       - name: Verify prepared P36 Migration 119 tracking-event type package
         run: npm run verify:p36:119

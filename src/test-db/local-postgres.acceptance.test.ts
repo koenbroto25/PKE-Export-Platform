@@ -37,7 +37,9 @@ describe("P0 disposable PostgreSQL runtime isolation", () => {
       const otherId = "20000000-0000-4000-8000-000000000002";
       await client.query("SELECT set_config('app.current_user_id', $1, true)", [userId]);
       await client.query("INSERT INTO public.pke_ci_rls_probe(owner_id, payload) VALUES ($1, $2)", [userId, "mine"]);
+      await client.query("SELECT set_config('app.current_user_id', $1, true)", [otherId]);
       await client.query("INSERT INTO public.pke_ci_rls_probe(owner_id, payload) VALUES ($1, $2)", [otherId, "other"]);
+      await client.query("SELECT set_config('app.current_user_id', $1, true)", [userId]);
       const visible = await client.query("SELECT owner_id::text, payload FROM public.pke_ci_rls_probe");
       expect(visible.rows).toEqual([{ owner_id: userId, payload: "mine" }]);
 

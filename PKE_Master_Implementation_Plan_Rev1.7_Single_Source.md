@@ -23623,3 +23623,10 @@ No claim is made that these cases passed; no direct browser session was executed
 5. Update this ledger only with exact commit/run/job evidence after all three gates pass. P1 remains frozen until then.
 
 **Current P0 acceptance:** database generic RLS probe = implemented but CI-pending; PKE API/RLS proof = OPEN; Admin Golden Journey = OPEN; PM Work Item Golden Journey = OPEN; product acceptance = PARTIAL / NOT UX-READY.
+
+
+### P0 CI backtest correction — 20 December 2026
+- Exact-head run for `4fec3680fa224541cddb7b6917e65e74ccc6fa5f`: Unit Tests #6209 **FAIL**, Dependency Audit #4550 **PASS**. Failure was isolated to the generic PostgreSQL RLS probe seeding the second owner row after setting the first user's GUC, so the database correctly rejected the fixture insert before visibility testing. The container setup and cleanup completed successfully.
+- The runner was corrected to select only `src/test-db/local-postgres.acceptance.test.ts`, not the existing `src/integration/` suite. The latter includes a Neon Production read-only identity test and must never be included in a disposable-DB CI job.
+- The disposable test now seeds each synthetic row under its own owner context and switches back before verifying visibility and cross-user write denial. The workflow seed step was likewise changed to seed with owner connection; test role runs the RLS assertions.
+- These fixes are committed on `main`; they have not yet been validated by exact-head CI at the time of this ledger update. API/PKE schema acceptance remains OPEN.

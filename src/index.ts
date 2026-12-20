@@ -63,10 +63,9 @@ if (manualTrialMode.blocked) {
   failClosed(manualTrialMode.blocked);
 }
 
-// In test mode, do not override DATABASE_URL with local test URLs (local DB forbidden).
-// Integration tests run only against mandated single-branch DATABASE_URL when explicitly configured;
-// otherwise DB-dependent integration remains fail-closed in the test harness.
-// Test mode may only receive an explicitly supplied disposable loopback database URL.
+// CI/test-only exception: accept a dedicated disposable PostgreSQL URL on loopback.
+// This URL is restricted by validateLocalCiDatabaseUrl() in the integration runner and by
+// the JWT test guard in auth.ts. No production/non-test path accepts this target.
 // Production and non-test startup continue to use the strict single-branch Neon preflight.
 if (process.env.NODE_ENV === "test" && process.env.LOCAL_TEST_DATABASE_URL) {
   const localTestUrl = new URL(process.env.LOCAL_TEST_DATABASE_URL);

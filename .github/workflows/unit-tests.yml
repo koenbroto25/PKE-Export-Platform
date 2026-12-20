@@ -13,6 +13,20 @@ jobs:
   unit:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: pke_ci_test
+          POSTGRES_USER: pke_ci_owner
+          POSTGRES_PASSWORD: ci_owner_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pke_ci_owner -d pke_ci_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       PKE_STORAGE_ENDPOINT: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
       PKE_STORAGE_REGION: ${{ secrets.AWS_REGION }}
@@ -31,23 +45,24 @@ jobs:
         run: npm ci --include=dev --no-audit
       - name: Verify single-Production-branch and disposable CI database guards
         run: node --check scripts/test-db/preflight.mjs && node --check scripts/test-db/run-integration.mjs
-      - name: Start disposable PostgreSQL and prepare restricted CI database roles
+      - name: Prepare restricted CI runtime role and database RLS probe
         run: |
-          docker run --rm -d --name pke-ci-postgres -p 127.0.0.1:5432:5432 \
-            -e POSTGRES_DB=pke_ci_test -e POSTGRES_USER=pke_ci_owner \
-            -e POSTGRES_PASSWORD=ci_owner_password postgres:16
-          for i in $(seq 1 30); do
-            docker exec pke-ci-postgres pg_isready -U pke_ci_owner -d pke_ci_test && break
-            sleep 1
-          done
-          docker exec pke-ci-postgres psql -v ON_ERROR_STOP=1 -U pke_ci_owner -d pke_ci_test -c \
-            "CREATE ROLE pke_ci_runtime LOGIN PASSWORD 'ci_only_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;"
-          docker exec pke-ci-postgres psql -v ON_ERROR_STOP=1 -U pke_ci_owner -d pke_ci_test -c \
-            "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
-          docker exec pke-ci-postgres psql -v ON_ERROR_STOP=1 -U pke_ci_owner -d pke_ci_test -c \
-            "GRANT CONNECT ON DATABASE pke_ci_test TO pke_ci_runtime; GRANT USAGE ON SCHEMA public TO pke_ci_runtime;"
-          docker exec pke-ci-postgres psql -v ON_ERROR_STOP=1 -U pke_ci_owner -d pke_ci_test -c \
-            "CREATE TABLE public.pke_ci_rls_probe (owner_id uuid NOT NULL, payload text NOT NULL); ALTER TABLE public.pke_ci_rls_probe ENABLE ROW LEVEL SECURITY; ALTER TABLE public.pke_ci_rls_probe FORCE ROW LEVEL SECURITY; CREATE POLICY pke_ci_rls_probe_owner ON public.pke_ci_rls_probe USING (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid) WITH CHECK (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid); GRANT SELECT, INSERT, UPDATE, DELETE ON public.pke_ci_rls_probe TO pke_ci_runtime;"
+          PGPASSWORD=ci_owner_password psql "postgresql://pke_ci_owner:ci_owner_password@127.0.0.1:5432/pke_ci_test" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE pke_ci_runtime LOGIN PASSWORD 'ci_only_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+          GRANT CONNECT ON DATABASE pke_ci_test TO pke_ci_runtime;
+          GRANT USAGE ON SCHEMA public TO pke_ci_runtime;
+          CREATE TABLE public.pke_ci_rls_probe (owner_id uuid NOT NULL, payload text NOT NULL);
+          ALTER TABLE public.pke_ci_rls_probe ENABLE ROW LEVEL SECURITY;
+          ALTER TABLE public.pke_ci_rls_probe FORCE ROW LEVEL SECURITY;
+          CREATE POLICY pke_ci_rls_probe_owner ON public.pke_ci_rls_probe
+            USING (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid)
+            WITH CHECK (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+          GRANT SELECT, INSERT, UPDATE, DELETE ON public.pke_ci_rls_probe TO pke_ci_runtime;
+          INSERT INTO public.pke_ci_rls_probe(owner_id,payload) VALUES
+            ('10000000-0000-4000-8000-000000000001','visible'),
+            ('20000000-0000-4000-8000-000000000002','hidden');
+          SQL
       - name: Verify disposable PostgreSQL runtime role and database-enforced RLS
         env:
           PGPASSWORD: ci_only_password

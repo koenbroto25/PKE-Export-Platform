@@ -152,7 +152,7 @@ describe("P0 disposable PostgreSQL and real HTTP/RLS acceptance", () => {
     const response = await request("/api/v1/__p0_acceptance/rls-context");
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
-      db_role: "pke_ci_runtime",
+      db_role: "app_runtime_secure",
       actor_id: actorId,
       actor_role: "admin",
       visible_rows: 1,

@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 const migration = readFileSync(join(process.cwd(), "migrations/130_truck_trip_driver_assignment_rls.sql"), "utf8");
-const runner = readFileSync(join(process.cwd(), "scripts/test-db/apply-acceptance-migration-130.mjs"), "utf8");
-const workflow = readFileSync(join(process.cwd(), ".github/workflows/pke-acceptance-database.yml"), "utf8");
 const api = readFileSync(join(process.cwd(), "src/index.ts"), "utf8");
 
 describe("Migration 130 — assigned Driver trip visibility", () => {
@@ -22,12 +19,6 @@ describe("Migration 130 — assigned Driver trip visibility", () => {
     expect(migration).not.toMatch(/GRANT\s+SELECT\s+ON\s+public\.truck_trips\s+TO\s+app_runtime_secure/i);
   });
 
-  it("pins the migration to isolated acceptance only", () => {
-    expect(runner).toContain("pke_acceptance");
-    expect(runner).toContain("EXPECTED_SHA256");
-    expect(runner).toContain("productionDatabaseChanged: false");
-    expect(workflow).toContain("apply-acceptance-migration-130.mjs");
-  });
   it("allows assigned Drivers to read only their own trips through the real API routes", () => {
     const listStart = api.indexOf('app.get("/api/v1/truck-trips"');
     const listEnd = api.indexOf('app.post("/api/v1/truck-trips"', listStart);

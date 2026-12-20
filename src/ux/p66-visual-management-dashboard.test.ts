@@ -53,11 +53,10 @@ describe("P66 visual management dashboard contract", () => {
     expect(pmProject360).toContain("No Data terverifikasi");
   });
 
-  it("keeps CI on main and retires the alternate Neon UAT branch runner", () => {
-    expect(unitWorkflow).toContain("branches:\n      - main");
-    expect(unitWorkflow).not.toContain("br-ancient-sun-b34xn9ko");
-    expect(retiredUatRunner).toContain("fail-closed");
-    expect(retiredUatRunner).not.toContain("br-ancient-sun-b34xn9ko");
+  it("keeps CI on main and restricts the database preflight to explicit targets", () => {
+    expect(unitWorkflow).toContain("branches: [main]");
+    expect(databasePreflight).toContain('export const EXPECTED_BRANCH_NAME = "production"');
+    expect(databasePreflight).toContain("F0_VALIDATION_TARGET");
   });
 
   it("renders evidence-qualified quantity progress on Admin and PM workspaces", () => {

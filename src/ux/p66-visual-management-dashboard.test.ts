@@ -54,7 +54,7 @@ describe("P66 visual management dashboard contract", () => {
   });
 
   it("keeps CI on main and restricts the database preflight to explicit targets", () => {
-    expect(unitWorkflow).toContain("branches: [main]");
+    expect(unitWorkflow).toContain("branches:\n      - main");
     expect(databasePreflight).toContain('export const EXPECTED_BRANCH_NAME = "production"');
     expect(databasePreflight).toContain("F0_VALIDATION_TARGET");
   });

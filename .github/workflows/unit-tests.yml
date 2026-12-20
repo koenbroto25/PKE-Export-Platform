@@ -45,34 +45,49 @@ jobs:
         run: npm ci --include=dev --no-audit
       - name: Verify single-Production-branch and disposable CI database guards
         run: node --check scripts/test-db/preflight.mjs && node --check scripts/test-db/run-integration.mjs
-      - name: Prepare restricted CI runtime role and database RLS probe
+      - name: Prepare restricted CI runtime role and PKE authentication/RLS fixture
         run: |
           PGPASSWORD=ci_owner_password psql "postgresql://pke_ci_owner:ci_owner_password@127.0.0.1:5432/pke_ci_test" -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE ROLE pke_ci_runtime LOGIN PASSWORD 'ci_only_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+          CREATE ROLE app_runtime_secure LOGIN PASSWORD 'ci_only_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+          CREATE ROLE app_runtime NOLOGIN;
           CREATE EXTENSION IF NOT EXISTS pgcrypto;
-          GRANT CONNECT ON DATABASE pke_ci_test TO pke_ci_runtime;
-          GRANT USAGE ON SCHEMA public TO pke_ci_runtime;
+          GRANT CONNECT ON DATABASE pke_ci_test TO app_runtime_secure;
+          GRANT USAGE ON SCHEMA public TO app_runtime_secure;
+          DO $$ BEGIN CREATE TYPE public.user_role AS ENUM ('admin','pm','field_manager','procurement','checker','warehouse_manager','packing_supervisor','loading_manager','document_officer','finance','cashier','accounting','funder','buyer','supplier','transporter','external_provider','viewer'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+          CREATE TABLE public.users (
+            id uuid PRIMARY KEY,
+            email text NOT NULL UNIQUE,
+            name text,
+            role public.user_role NOT NULL DEFAULT 'viewer',
+            password_hash text NOT NULL DEFAULT 'disabled-ci-fixture',
+            mfa_enabled boolean NOT NULL DEFAULT false,
+            is_active boolean NOT NULL DEFAULT true,
+            neon_auth_user_id uuid UNIQUE,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now()
+          );
+          INSERT INTO public.users(id,email,name,role,is_active,neon_auth_user_id)
+          VALUES ('10000000-0000-4000-8000-000000000001','pke-ci@example.invalid','PKE CI Runtime','admin',true,'30000000-0000-4000-8000-000000000003');
+          CREATE OR REPLACE FUNCTION public.resolve_pke_user_by_neon_auth_user_id(p_neon_auth_user_id uuid)
+          RETURNS TABLE (id uuid, email text, name text, role text, is_active boolean)
+          LANGUAGE sql STABLE SECURITY DEFINER
+          SET search_path = pg_catalog, public
+          AS $function$
+            SELECT u.id, u.email, u.name, u.role::text, u.is_active
+              FROM public.users AS u
+             WHERE u.neon_auth_user_id = p_neon_auth_user_id
+               AND u.is_active = true
+             LIMIT 1;
+          $function$;
+          REVOKE ALL ON FUNCTION public.resolve_pke_user_by_neon_auth_user_id(uuid) FROM PUBLIC;
+          GRANT EXECUTE ON FUNCTION public.resolve_pke_user_by_neon_auth_user_id(uuid) TO app_runtime_secure;
           CREATE TABLE public.pke_ci_rls_probe (owner_id uuid NOT NULL, payload text NOT NULL);
           ALTER TABLE public.pke_ci_rls_probe ENABLE ROW LEVEL SECURITY;
           ALTER TABLE public.pke_ci_rls_probe FORCE ROW LEVEL SECURITY;
           CREATE POLICY pke_ci_rls_probe_owner ON public.pke_ci_rls_probe
             USING (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid)
             WITH CHECK (owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
-          GRANT SELECT, INSERT, UPDATE, DELETE ON public.pke_ci_rls_probe TO pke_ci_runtime;
-          CREATE OR REPLACE FUNCTION public.resolve_pke_user_by_neon_auth_user_id(p_auth_user_id uuid)
-          RETURNS TABLE(id uuid, email text, name text, role text, is_active boolean)
-          LANGUAGE sql SECURITY DEFINER
-          SET search_path TO 'pg_catalog','public'
-          AS $function$
-            SELECT '10000000-0000-4000-8000-000000000001'::uuid,
-                   'pke-ci@example.invalid'::text,
-                   'PKE CI Runtime'::text,
-                   'admin'::text,
-                   true
-             WHERE p_auth_user_id = '30000000-0000-4000-8000-000000000003'::uuid
-          $function$;
-          REVOKE ALL ON FUNCTION public.resolve_pke_user_by_neon_auth_user_id(uuid) FROM PUBLIC;
-          GRANT EXECUTE ON FUNCTION public.resolve_pke_user_by_neon_auth_user_id(uuid) TO pke_ci_runtime;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON public.pke_ci_rls_probe TO app_runtime_secure;
           INSERT INTO public.pke_ci_rls_probe(owner_id,payload) VALUES
             ('10000000-0000-4000-8000-000000000001','visible'),
             ('20000000-0000-4000-8000-000000000002','hidden');

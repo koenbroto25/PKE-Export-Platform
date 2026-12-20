@@ -30,6 +30,7 @@ jobs:
       PKE_STORAGE_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       PKE_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       PKE_PRIVATE_BUCKET: pke-private-documents
+      PKE_ACCEPTANCE_MIGRATION_144_CONFIRM: 200f0b091ae9b0b00a75b50d47c4a663bd7f133802f7edd781d2d30ebaa460cd
     steps:
       - name: Checkout canonical main source
         uses: actions/checkout@v4
@@ -61,8 +62,10 @@ jobs:
           psql --version | grep -F ' 18.'
       - name: Install dependencies
         run: npm ci --include=dev --no-audit
-      - name: Verify acceptance runner syntax
-        run: npm run verify:acceptance-scripts
+      - name: Verify acceptance runner syntax and Migration 144 release contract
+        run: |
+          npm run verify:acceptance-scripts
+          npm run verify:pm144-release
       - name: Provision schema-only acceptance database
         run: npm run provision:acceptance-schema
       - name: Apply checksum-pinned Migration 126 only to isolated acceptance database
@@ -79,6 +82,8 @@ jobs:
         run: node scripts/test-db/apply-acceptance-migration-142.mjs
       - name: Apply checksum-pinned PM candidate provisioning Migration 143 only to isolated acceptance database
         run: node scripts/test-db/apply-acceptance-migration-143.mjs
+      - name: Apply checksum-pinned global user registry PM appointment Migration 144 only to isolated acceptance database
+        run: node scripts/test-db/apply-acceptance-migration-144.mjs
       - name: Compile the serverless API artifact used by production entrypoint
         run: npx tsc -p api/tsconfig.json
       - name: Run isolated real API and RLS smoke tests against compiled artifact

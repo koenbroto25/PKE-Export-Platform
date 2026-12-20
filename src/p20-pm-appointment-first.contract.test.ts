@@ -80,14 +80,13 @@ describe("P20 appointment-first PM workflow contract",()=>{
     expect(route).toContain("WHERE id = $1::uuid AND project_id = $4::uuid AND revoked_at IS NULL");
     expect(route).toContain("[current.assignment_id, req.user?.id, reason, projectId]");
   });
-  it("pins Migration 113 to the UAT-applied, Production-unauthorized release package",()=>{
+  it("preserves Migration 113 historical provenance without requiring retired UAT infrastructure",()=>{
     const manifest=JSON.parse(read("migration_release_manifest_p20_pm_appointment_first_113.json"));
     expect(manifest.owner_approval.status).toBe("approved");
-    expect(manifest.uat_application.status).toBe("applied");
-    expect(manifest.uat_application.branch_id).toBe("br-winter-butterfly-b3tnsao9");
-    expect(manifest.uat_application.ledger_id).toBe(113);
     expect(manifest.production_application).toBe("not_authorized");
     expect(manifest.migrations[0].status).toBe("prepared");
+    expect(manifest.uat_application).toMatchObject({ status: "applied", ledger_id: 113 });
+    expect(manifest.uat_application.branch_id).toBeTruthy();
     expect(createHash("sha256").update(migration).digest("hex")).toBe(manifest.migrations[0].sha256);
   });
   it("validates commercial basis and preserves Project scope for Contract and Program",()=>{

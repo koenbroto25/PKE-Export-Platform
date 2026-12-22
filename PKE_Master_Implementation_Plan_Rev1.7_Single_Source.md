@@ -24601,3 +24601,69 @@ Limit: these are application-route mitigations. The Production SECURITY DEFINER 
 - No Vercel deployment was performed.
 
 Disposition: PM lifecycle remains PARTIAL. Application routes now fail closed for the identified identity eligibility cases, but database-level enforcement remains an owner-authorized Production remediation. Field Capture encryption remains OPEN; overall PKE remains NOT RELEASE-READY.
+
+## Rev4.90 — PM lifecycle, canonical Project Role RLS, and Field Capture encryption checkpoint (22 December 2026)
+
+### 1. Exact-HEAD implementation and CI
+
+- Current repository HEAD on `main`: `d6b65c8682e6195e5652471b2dde974f6c0f77b0`.
+- Unit Tests run `51061107902`: **SUCCESS**.
+- Dependency Audit Evidence run `51061107962`: **SUCCESS**.
+- Unit suite: **146 test files / 1,285 tests passed**.
+- Disposable loopback PostgreSQL acceptance for migrations 145 and 146 passed. This is CI evidence only; it is not a Production migration application.
+- Frontend and backend typechecks/builds passed.
+- Loopback Manual Trial browser acceptance passed, including the existing multi-role/Field Capture synthetic flow.
+- Field Capture encryption browser acceptance passed: v3-to-v4 migration, ciphertext-only v4 stores, non-extractable principal keys, browser-restart recovery, principal isolation, interrupted migration retry/idempotency, revoked-assignment retention, logout retention, and missing-key fail-closed.
+- Neon private object storage real PUT/HEAD/GET checksum round-trip passed.
+- No Vercel deployment was performed.
+
+### 2. Blocker 2 — PM lifecycle and Admin-first registration
+
+**Implementation status: prepared and CI-verified; Neon Production application remains unauthorized.**
+
+- New migration: `migrations/145_pm_lifecycle_authorization_and_deactivation.sql`.
+- SHA-256: `2408ee060ad33978d9ef4c38ad13b8d1f33bc786ec78b869de79a153bde3b054`.
+- Release manifest: `migration_release_manifest_p20_pm_lifecycle_145.json`.
+- The PM eligibility boundary requires a user row provisioned through an explicit Platform Admin action, active account state, a linked Neon Auth identity, and a succeeded `admin_user_provisioned` event before appointment/reactivation or Project ownership can be written.
+- The ownership trigger requires the same PM user and matching active global appointment. This closes the direct SECURITY DEFINER write paths for appointment, Project creation, and transfer.
+- Admin deactivation revokes active PM appointments/role assignments, clears the current PM pointer while retaining the Project, and writes ownership/audit history. Reassignment to another eligible PM remains possible.
+- Read-only Production preflight found five active legacy PM accounts without Auth/Admin provisioning and four active PM role assignments without an eligible active PM appointment. The migration is prepared to deactivate the five accounts and revoke the four orphan assignments with audit evidence; no record deletion is planned.
+- Read-only Production checks found zero active PM appointments for ineligible accounts and zero current PM ownership rows.
+- Migration 145 is absent from Production `migration_history`; it has not been applied.
+
+### 3. Blocker 3 — canonical Project Role RLS
+
+**Implementation status: prepared and CI-verified; Neon Production application remains unauthorized.**
+
+- New migration: `migrations/146_canonical_project_role_policy_rls.sql`.
+- SHA-256: `ec960d472fc4530434ef08fd117788ea67f23297da5336582582447025068d17`.
+- Release manifest: `migration_release_manifest_p20_canonical_project_role_rls_146.json`.
+- RLS is enabled by the prepared SQL on `pke_project_role_permission_allowlist` and `pke_project_role_policy`.
+- `app_runtime_secure` retains SELECT-only access to the allowlist through a narrowly scoped SELECT policy. It receives no write privilege there.
+- The runtime role receives no direct privilege or RLS policy on `pke_project_role_policy`. Existing SECURITY DEFINER guards remain owned by `neondb_owner`, whose BYPASSRLS status is checked by migration preflight.
+- A source inventory inspected 92 runtime files under `src/`, `api/`, and `functions/`, plus `src/index.ts` and `src/p17-maritime.ts`. One direct runtime SQL consumer was found: the allowlist SELECT in `src/index.ts`. No direct runtime read of `pke_project_role_policy` was found. Migration 128 and the SECURITY DEFINER guard functions remain the database-side consumers of both canonical tables.
+- Real PostgreSQL tests verify allowlist SELECT, denial of direct policy-table SELECT, denial of direct writes, and successful/negative SECURITY DEFINER trigger guard behavior.
+- Read-only Production catalog verification still shows both tables with RLS disabled and the pre-migration ACL boundary unchanged. Migration 146 is absent from Production `migration_history`; it has not been applied.
+
+### 4. Blocker 4 — Field Capture local encryption
+
+**Implementation status: committed to `main` and browser/CI-verified.**
+
+- `src/components/field/field-offline-queue.ts` now uses IndexedDB schema v4 with separate encrypted draft and assignment-cache stores. The v3 stores remain migration sources and are emptied only after encrypted copies decrypt and verify.
+- Draft metadata, GPS, notes, evidence Blobs, and assignment cache payloads are encrypted with AES-GCM-256. A random DEK is generated per draft/cache record and wrapped with AES-KW-256.
+- The per-principal AES-KW key is non-extractable and stored as a CryptoKey in a separate `pke-field-keys` IndexedDB database. The AAD binds principal, Project, record ID, schema version, and field name.
+- Only minimum routing metadata and wrapped key/ciphertext/nonce fields remain outside the encrypted payload.
+- Migration is retryable and idempotent: the legacy v3 source record is deleted only after the encrypted copy has been decrypted and verified, including evidence checksum/size.
+- Missing or mismatched keys fail closed. The system does not generate a replacement key for an account that already has encrypted records, does not read plaintext as a fallback, and does not delete ciphertext.
+- User separation is principal-keyed. Logout clears assignment caches only and preserves encrypted drafts and keys. Explicit local-data deletion remains a separate destructive operation that removes the principal's drafts, caches, and key.
+- Revoked-assignment drafts remain encrypted and retained for review; they are not silently deleted or uploaded through a plaintext path.
+- Recovery is scoped to the same browser profile/device where the non-extractable key is stored. Cross-device recovery is not included in this first implementation and requires a separately designed recovery mechanism.
+
+### 5. Production boundary and next sequential actions
+
+- No Neon Production SQL, DDL, DML, role, ACL, RLS, or Auth write was performed in this checkpoint.
+- Production `migration_history` contains neither migration 145 nor 146. The two target RLS tables remain unchanged in Production.
+- The owner approved the recommendations and implementation direction. Each exact Production migration still requires a separate explicit owner approval before execution.
+- Required sequence after approval: review/apply migration 145, verify Production postconditions and CI/source status; then separately review/apply migration 146 and verify live RLS/ACL behavior. Do not combine the two Production transactions.
+- Continue to preserve the single `main` branch, no temporary Neon/UAT branch, no Vercel deployment, and this master plan as the only implementation roadmap.
+- Migration 034/035 authentic-source provenance and the broader G1/G7 authorization, UX/accessibility, and release gates remain separate open items. The product remains **PARTIAL / NOT RELEASE-READY** until all required gates are closed and Production acceptance is independently verified.

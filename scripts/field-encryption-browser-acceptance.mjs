@@ -30,7 +30,7 @@ try{
  page.on("pageerror",error=>errors.push(error.message));
  await page.goto(origin,{waitUntil:"domcontentloaded"});
  await page.setContent("<!doctype html><html><body></body></html>");
- const modulePath="/@fs"+path.join(root,"src","components","field","field-offline-queue.ts").replace(/\\\\/g,"/");
+ const modulePath="/src/field-encryption-test-harness.ts";
  const result=await page.evaluate(async(moduleUrl)=>{
   const deleteDb=(name)=>new Promise((resolve,reject)=>{const request=indexedDB.deleteDatabase(name);request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error);request.onblocked=()=>reject(new Error("database delete blocked: "+name));});
   const openDb=(name,version)=>new Promise((resolve,reject)=>{const request=indexedDB.open(name,version);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});

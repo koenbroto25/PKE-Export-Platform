@@ -47,7 +47,7 @@ describe("field logout retention contract",()=>{
   expect(signOut).toContain("deleteFieldAssignmentCachesForPrincipal(principalId)");
   expect(signOut).not.toContain("deleteFieldLocalDataForPrincipal");
   expect(signOut).not.toContain("deleteFieldDrafts");
-  expect(queue).toContain("const request=store.index(\"principalId\").getAll(principalId)");
+  expect(queue).toContain("tx.objectStore(storeName).index(\"principalId\").getAll(principalId)");
  });
 });
 

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "purpose": "prepared_pm_lifecycle_authorization_and_deactivation",
+  "release": "PKE PM Lifecycle Authorization and Admin-provisioned identity enforcement",
+  "created_on": "2026-12-22",
+  "source_branch": "main",
+  "source_parent_commit": "75aa31f30688a5d697169b834a7b7e44b7a0498c",
+  "target_environment": "Neon Production only after a separate explicit owner approval. No Neon temporary branches or UAT branches are permitted.",
+  "production_application": "not_authorized",
+  "uat_application": {
+    "status": "not_used_no_neon_branch",
+    "reason": "The owner no-branch policy prohibits temporary Neon branches. Real PostgreSQL validation runs only in the disposable loopback CI database."
+  },
+  "owner_approval": {
+    "status": "implementation_approved_database_application_not_approved",
+    "reference": "Owner approved the PM lifecycle recommendations and Admin-first registration rule on 22 December 2026. The exact Production SQL still requires a separate explicit approval."
+  },
+  "migrations": [
+    {
+      "migration_number": 145,
+      "filename": "145_pm_lifecycle_authorization_and_deactivation.sql",
+      "sha256": "195a99ea79006972c4a706c36d63416af7a87e434ac80ba31b43073b0da834f8",
+      "status": "prepared",
+      "application_status": "not_applied"
+    }
+  ],
+  "acceptance_scenarios": [
+    "active PM appointment requires Platform Admin context",
+    "PM user must be active, linked to Neon Auth, and have a succeeded Admin provisioning record",
+    "appointment reactivation rejects inactive, unlinked, or non-Admin-provisioned users",
+    "Project ownership must reference the matching active appointment for the same PM",
+    "Project creation and PM transfer are guarded at the ownership write boundary",
+    "direct ownership unassignment is rejected while the PM account or appointment remains active",
+    "Admin deactivation revokes active PM appointments and PM role assignments",
+    "Admin deactivation clears the current PM pointer but retains the Project and ownership history",
+    "unassigned Project can later be assigned to another eligible PM",
+    "repeated deactivation is idempotent",
+    "existing forced ownership RLS and function ACLs remain intact"
+  ],
+  "safety": "Prepared only. Do not apply to Neon Production until the owner reviews the exact SQL, test results, impact, and explicitly approves the Production migration."
+}

@@ -23872,3 +23872,35 @@ Next parallel sequence:
 - Freeze code, run exact-HEAD Unit Tests + Dependency Audit, then request Owner release sign-off. Do not deploy before sign-off.
 
 **Scope of this session:** repository/database audit reconciliation and this master-plan update are completed. Application-code remediation, real-identity UAT, device lab acceptance, certified business-schema replay, and release sign-off remain open; this checkpoint does not claim those activities were executed.
+
+
+---
+
+## Rev4.80 — Field Capture and Neon Auth re-verification after parallel audit (22 December 2026)
+
+This addendum records direct source/configuration checks performed after Rev4.79. It is read-only evidence; no application source, Neon Auth setting, Production data, or schema was changed.
+
+### R-1 / G6 — current-HEAD Field Capture re-check
+
+- Current `src/components/field/field-offline-queue.ts` stores draft metadata and evidence Blob in IndexedDB database `pke-field-local`, object stores `drafts` and `assignment-cache`.
+- `crypto.subtle` is used for SHA-256 evidence checksum only. No encryption operation is present for notes, GPS metadata, Blob evidence, or assignment cache.
+- `frontend/src/App.tsx` current `signOut()` still calls `authClient.signOut()` and navigates to `/login`; it does not invoke local IndexedDB cleanup.
+- `deleteFieldLocalDataForPrincipal(principalId)` exists and deletes all principal drafts plus assignment caches, but it is exposed as an explicit manual action in Field Capture. It is not bound to logout and would delete queued unsynchronized evidence if called indiscriminately.
+- **Disposition:** R-1 remains OPEN and is confirmed in current source. Do not wire the all-drafts deletion helper into logout. Preserve queued, syncing, failed, conflict, and needs-review drafts until the Owner approves a retention/disposition policy. A safe implementation must distinguish synced/reconstructible cache from unresolved evidence and must surface cleanup failure without silently claiming data was erased. Encryption-at-rest remains a separate design and acceptance item.
+- Required next action: record Owner decision OQ-3; then implement the approved retention behavior and add unit/browser coverage. Complete Android + iOS/alternative offline-restart, weak-network, retry/idempotency, revoked-assignment, and conflict tests with evidence.
+
+### Neon Auth configuration re-check (Production, read-only)
+
+- `email_password.enabled=true`; `allow_sign_up=false`; email verification required for sign-up and sign-in; verification method is OTP; automatic sign-in after verification is enabled; sessions are revoked on password reset.
+- `allow_localhost=false`; the only trusted origin returned is `https://pke-export-platform.vercel.app`; no OAuth providers are configured.
+- Neon Auth webhook reports enabled while the inspected configuration has no URL configured. Treat this as an integration/configuration item to investigate, not proof that webhook delivery is functioning.
+- Do not loosen trusted origins, enable sign-up, add OAuth, create users, or modify webhook settings without Owner authorization and a controlled non-Production acceptance plan.
+- Combined with the live catalog counts already recorded in Rev4.79 (24 active PKE users, 1 linked Neon Auth identity, 1 Neon Auth user, 0 PM appointments), real Admin/PM identity acceptance remains blocked.
+
+### Exact-HEAD CI status at this addendum
+
+- Rev4.79 documentation commit `017a9ca2511c54fb1e9f9d6710c294446334a403`: Dependency Audit Evidence #4630 SUCCESS.
+- Unit Tests #6289 was still IN PROGRESS at the last observation; disposable PostgreSQL/API acceptance, offline security/unit suite, P22/P23/P19 and P24/P25/P27 checks, migration release checks, backend build/typecheck, Docker build and frontend typecheck had completed successfully; frontend build was running. Do not report exact-HEAD Unit Tests PASS until the workflow completes.
+- The next documentation-only commit created by this addendum requires its own exact-HEAD Unit Tests and Dependency Audit results. Prior code SHA `223b9360` remains green on Unit Tests #6286 and Dependency Audit #4627.
+
+**Disposition:** R-1/G6 and Neon Auth identity readiness are confirmed OPEN. The database migration provenance, G7 business-object negative API/RLS suite, G1 action matrix, G5 Admin/PM live journey, G2/G3 manual UX acceptance, and G4 metric provenance remain open as recorded in Rev4.79. Overall status remains **PARTIAL / NOT RELEASE-READY**. No Production mutation, branch operation, Auth change, or deployment occurred.

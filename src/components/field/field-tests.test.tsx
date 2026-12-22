@@ -1,4 +1,6 @@
 import {describe,it,expect} from "vitest";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
 import {createFieldDraft} from "./field-offline-queue";
 describe("field offline draft contract",()=>{
  it("creates an immutable local draft with unique id, capture time and queued state",async()=>{
@@ -30,5 +32,21 @@ describe("field draft input validation backtest",()=>{
   await expect(createFieldDraft({principalId:"U",projectId:"P",assignmentId:"A",kind:"inspection",note:"ok",evidenceName:"large.jpg",evidenceType:"image/jpeg",evidenceSize:large.size,evidenceBlob:large})).rejects.toThrow(/15 MB/);
   const valid=new Blob(["abc"],{type:"image/jpeg"});
   await expect(createFieldDraft({principalId:"U",projectId:"P",assignmentId:"A",kind:"inspection",note:"ok",evidenceName:"photo.jpg",evidenceType:"image/jpeg",evidenceSize:99,evidenceBlob:valid})).rejects.toThrow(/evidenceSize/);
+ });
+});
+
+
+describe("field logout retention contract",()=>{
+ it("clears only the exiting principal's assignment cache and never deletes queued drafts on logout",()=>{
+  const queue=readFileSync(join(process.cwd(),"src/components/field/field-offline-queue.ts"),"utf8");
+  const app=readFileSync(join(process.cwd(),"frontend/src/App.tsx"),"utf8");
+  const start=app.indexOf("const signOut = async () => {");
+  const end=app.indexOf("\n  };",start);
+  const signOut=app.slice(start,end);
+  expect(queue).toContain("export async function deleteFieldAssignmentCachesForPrincipal(principalId:string):Promise<number>");
+  expect(signOut).toContain("deleteFieldAssignmentCachesForPrincipal(principalId)");
+  expect(signOut).not.toContain("deleteFieldLocalDataForPrincipal");
+  expect(signOut).not.toContain("deleteFieldDrafts");
+  expect(queue).toContain("const request=store.index(\"principalId\").getAll(principalId)");
  });
 });

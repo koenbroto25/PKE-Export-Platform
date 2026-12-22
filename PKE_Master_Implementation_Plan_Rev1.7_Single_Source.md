@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.83 — single-branch, no-UAT and Field Capture logout retention contract
+# Master Implementation Plan Rev4.86 — single-branch, no-UAT, security and Field Capture finalization
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.83 (22 December 2026 — logout retention contract added; latest exact-HEAD CI running)  
+**Revision:** 4.86 (22 December 2026 — latest exact-HEAD CI verified; migration provenance, Neon authorization, Field Capture and finalization re-audited)  
 
 **Tanggal dokumen:** 22 December 2026  
 
@@ -24204,3 +24204,170 @@ Overall remains **PARTIAL / NOT RELEASE-READY**. The passing CI runs close the s
 - Changed in this session: this Master Implementation Plan only (documentation update). No application source, migrations, database data/schema, Neon settings, secrets, Auth configuration or deployment settings changed.
 - Current disposition: **PARTIAL / NOT RELEASE-READY**. Branch consolidation and no-UAT governance are verified. CI checkpoint is successful. Migration provenance, G1/G7 authorization closure, complete PM/Admin lifecycle, Field Capture encryption/offline recovery, UX/accessibility acceptance and final release review remain open.
 - Next execution must begin with A1/B1 and proceed through G1; any gate lacking evidence remains BLOCKED/PARTIAL rather than being marked complete.
+
+
+---
+
+## Rev4.86 — marathon finalization audit and evidence reconciliation (22 December 2026)
+
+### 1. Execution model and immutable owner constraints
+
+This session consolidated finalization workstreams A–G using parallel read-only repository, CI and Neon inspections. All source and evidence were reconciled against the current default branch and operational Production project.
+
+- GitHub repository: `koenbroto25/PKE-Export-Platform`; default branch: `main`.
+- Exact current HEAD: `81054d21c29366242563bcbd2439312232cfb1d7` — `docs(pke): update master plan Rev4.85 live audit and finalization gates`.
+- Previous parent: `84e8951f9cccd7bfe1f124102fb87efa91586948`.
+- GitHub branch listing: `main` only; follow-up branch page empty. Exactly one branch confirmed.
+- Neon operational project: `purple-base-63944903`, branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`, region `aws-ap-southeast-1`, PostgreSQL 18. Exactly one active branch confirmed, state `ready`.
+- Separate legacy migration-source project `lucky-glitter-99553107` remains in the account. It is not an active application project or an extra branch. It was not modified/deleted; retirement requires separate explicit owner instruction and provenance/dependency review.
+- No branch, UAT environment, persistent test database, Vercel deployment, Neon schema/data change, migration, role, Auth, secret or runtime setting was created or changed.
+- All database statements executed in this audit were SELECT-only. The owner connection reported `current_user=neondb_owner` and `transaction_read_only=off`; do not describe the connection as a read-only transaction. The runtime-role identity query confirmed `app_runtime_secure` but it could not read `public.migration_history` (0 rows visible), so migration ledger evidence below comes from the owner connection.
+
+### 2. Exact-HEAD CI evidence
+
+GitHub Actions runs were retrieved for the current HEAD `81054d21c29366242563bcbd2439312232cfb1d7` (push event):
+
+| Workflow | Run ID | Run number | Conclusion |
+|---|---:|---:|---|
+| Unit Tests | 50985686996 | #6298 | SUCCESS |
+| Dependency Audit Evidence | 50985687000 | #4639 | SUCCESS |
+
+Unit Tests job `157404043073` completed every reported step successfully, including:
+
+- single-Production-branch / disposable-CI database guards;
+- restricted disposable PostgreSQL runtime role and authentication/RLS fixture;
+- disposable PostgreSQL API/RLS acceptance;
+- offline security/unit tests against emitted backend artifact;
+- P22 export lifecycle backtest, P23 UX gap matrix and P19 operational assurance;
+- Migration 110a / 113 / 114 / 144 and Field Capture release-package checks;
+- Field Capture upload proxy, server sync and review workflow contracts;
+- P24 AI readiness, P25 security readiness and P27 operational vertical-slice checks;
+- backend build/typecheck, Docker image build, frontend typecheck/build;
+- loopback browser acceptance and private object-storage PUT/HEAD/GET checksum round-trip.
+
+Dependency Audit job `157404043290` completed root and frontend production dependency audits successfully.
+
+These are direct current-HEAD CI results. The PostgreSQL service is scoped to the CI job and is not a persistent UAT system. CI success does not waive source provenance, live role authorization, browser/device acceptance or owner release approval.
+
+### 3. Migration history reconciliation — corrected finding
+
+The live Production `public.migration_history` contains 97 ledger rows: 16 rows with status `baselined` (IDs 1–16) and 81 rows with status `applied` (IDs 17–97). The highest ledger ID is 97; its filename is `144_global_user_registry_pm_appointment.sql`. Ledger row IDs must not be confused with migration filename numbers.
+
+Production rows 29–38 were read directly. They confirm:
+
+- ledger row 34: `034_harden_trigger_function_execute_privileges.sql`, SHA-256 `c0265dfe554e55bebe5061ea90a41e74c10e1ff353616174cbfd0f590d46596a`, applied 13 November 2026;
+- ledger row 35: `035_remove_redundant_ai_rls_policies.sql`, SHA-256 `6f4425f297202a5618e4914705ea610d2058ef0fe01ebab5468af5824a84fa45`, applied 14 November 2026.
+
+The repository migration directory contains a file named `migrations/034_regulatory_document_engine.sql` (Git blob SHA `1d6e697d7c94a8ea6dcf34b9acceae62bc2c7b34`). This is a different migration name and purpose from the applied Production ledger row 34. It is **not** proof of authentic source recovery for applied Migration 034. The authentic `035_remove_redundant_ai_rls_policies.sql` source is absent from the inspected migration directory. The existing `migration_history_manifest_001_045.json` explicitly says migrations 029–035 are recorded in Production but authentic byte-for-byte source has not been recovered and reconstructed candidates/catalog snapshots are not executable substitutes.
+
+**Disposition A — BLOCKED / source provenance.** Do not hash the unrelated 034 regulatory candidate as Migration 034, do not rename it to impersonate the applied migration, do not fabricate Migration 035, and do not replay/apply either candidate. Recover the exact original SQL bytes and independently verify SHA-256 from an authoritative repository history, backup or source artifact. If recovery is not possible, retain this explicit blocker.
+
+The repository contains a historical `036_validate_production_schema_invariants.sql` file whose guard expects exactly 35 ledger rows. Production now has 97 ledger rows. This is an immutable historical migration that is already recorded as applied; it must never be rerun as a current-state health check. Use dedicated read-only audit queries for present-day checks.
+
+### 4. Neon authorization and RLS observations
+
+Live catalog inspection on the single Production branch found 184 public tables/partitioned tables; 182 have RLS enabled. The two tables without RLS are:
+
+- `public.pke_project_role_permission_allowlist`
+- `public.pke_project_role_policy`
+
+Both have zero RLS policies and `relforcerowsecurity=false`. Their live ACLs were also inspected:
+
+- `pke_project_role_permission_allowlist`: owner `neondb_owner`; `app_runtime_secure` has SELECT only; no runtime INSERT; Neon Auth role `authenticated` has no SELECT.
+- `pke_project_role_policy`: owner `neondb_owner`; no `app_runtime_secure` table privileges; Neon Auth role `authenticated` has no SELECT.
+- No mass RLS alteration was performed. The two tables remain an explicit catalog exception requiring code-path and least-privilege review, not an automatic migration target.
+
+For public SECURITY DEFINER functions, aggregate catalog checks returned 121 functions total, 74 trigger-returning functions, zero callable functions missing runtime EXECUTE, and zero functions executable by role `authenticated` in the inspected set. Trigger functions that are not directly callable are not expected to receive runtime EXECUTE merely to satisfy a blanket count. These aggregate checks do not replace a per-function owner/search_path/ACL review.
+
+A separate runtime-role query confirmed that `app_runtime_secure` can connect as that role, but returned zero visible rows from `public.migration_history`. The ledger is therefore not independently readable by this role; do not claim the runtime role itself verified the migration ledger.
+
+**Disposition B — PARTIAL / RECONCILIATION REQUIRED.** Preserve the two-table no-RLS exception until their access paths and intended exposure are fully mapped. Verify all API read/write handlers against canonical permissions, project scope, RLS predicates and negative cases. Do not grant broad runtime access or change Production ACL/RLS without exact SQL review and separate owner authorization.
+
+### 5. Source-level lane review
+
+#### C — Admin / PM lifecycle
+
+Repository source includes appointment-first PM implementation artifacts and contracts:
+
+- `migrations/113_pm_appointment_first_project_creation.sql`;
+- `migrations/114_pm_appointment_reactivation_restores_owned_project_assignments.sql`;
+- `migrations/144_global_user_registry_pm_appointment.sql`;
+- `src/p20-pm-appointment-first.contract.test.ts`;
+- `src/p20-pm-appointment-reactivation.contract.test.ts`;
+- Admin People Work Center and PM Project 360 frontend components.
+
+The source contract asserts that Admin appointment precedes PM project creation, that PM creation requires an active global appointment and buyer/commercial basis, and that project ownership/role/membership/idempotency records are linked atomically. The Production schema inventory includes related PM appointment, ownership and event objects. This is strong implementation evidence, but it does not establish every endpoint's live action permission and negative RLS behavior.
+
+Preserve the owner workflow: **Admin appoints/assigns PM first; PM then negotiates with buyer and creates the Project.** Do not reverse this sequence.
+
+**Disposition C — PARTIAL.** Finish endpoint-by-endpoint permission and transition coverage, including inactive/revoked PM, reactivation, ownership transfer, replay/idempotency, audit events and cross-project denial.
+
+#### D — Field Capture
+
+Direct source inspection of `src/components/field/field-offline-queue.ts` confirms that evidence Blobs and metadata are stored in IndexedDB database `pke-field-local` (DB version 3). The source computes SHA-256 over the evidence Blob when WebCrypto is available. SHA-256 is an integrity checksum; it is not authenticated encryption or encryption-at-rest. No encryption/key-management layer is present in this queue source.
+
+The logout-retention implementation separates assignment-cache cleanup from local evidence deletion. `deleteFieldAssignmentCachesForPrincipal` removes assignment caches while `deleteFieldLocalDataForPrincipal` is a separate destructive helper. The current Field Capture sign-out regression contract preserves unsynchronized drafts and removes assignment cache data.
+
+**Disposition D — OPEN.** Implement authenticated encryption for local evidence and sensitive draft fields with a reviewed key lifecycle; define recovery behavior when the key is unavailable; verify browser/device persistence, logout, user switching, offline restart, interrupted sync, retries, idempotency, revoked assignments and conflict resolution. Do not use a key stored unprotected beside the ciphertext in the same IndexedDB database. Do not erase unsynchronized evidence as a shortcut. Use CI-only disposable fixtures and browser acceptance; no synthetic Production records.
+
+#### E — Admin and PM UX
+
+Source exists for `frontend/src/AdminControlCenter.tsx`, `frontend/src/AdminPeopleWorkCenter.tsx`, `frontend/src/PMProject360.tsx` and shared `UXFoundation` components. The inspected Admin and PM views include data-validity checks, freshness/unknown states, and guardrails against treating incomplete project or allocation values as confirmed progress. PM Project 360 has responsive grid rules at narrow viewport breakpoints.
+
+**Disposition E — PARTIAL.** Component presence and CSS breakpoints are not full UX acceptance. Complete role-by-role navigation/action review, responsive testing at phone/tablet/desktop widths, keyboard-only navigation, visible focus, labels/announcements for screen readers, empty/loading/error/stale/denied states, and evidence that KPIs are derived only from authorized and confirmed source data. Admin and PM remain the primary UX acceptance roles.
+
+#### F — QA and release evidence
+
+The current exact-HEAD CI runs passed, including the loopback browser acceptance and object-storage checksum round-trip. This closes the automated CI gate for this exact HEAD only. It does not certify actual browser/device offline behavior with encrypted queue data, full live Production API authorization for every route, migration source recovery, or final owner acceptance.
+
+**Disposition F — PASS for current automated CI checkpoint; PARTIAL for complete product acceptance.** Any subsequent application-code change must receive new exact-HEAD CI evidence. Documentation-only updates must not be described as new application implementation.
+
+### 6. Updated Lane A–G roadmap and parallel work order
+
+Parallel execution is allowed by independent source/test ownership, not by creating branches or simultaneously overwriting the same files. Each lane must declare touched files, prerequisites and acceptance evidence before integration. Integrate sequentially to `main` and rerun exact-HEAD CI after code changes.
+
+| Lane | Current status | Work package | Acceptance gate |
+|---|---|---|---|
+| A — Migration provenance | **BLOCKED_EXTERNAL** | Recover authentic Migration 034/035 source bytes; verify hashes against Production ledger and provenance | Exact source filename/bytes/origin/hash match; otherwise remain blocked |
+| B — Security / RBAC / RLS | **PARTIAL** | Inventory all routes and mutating actions; map Admin, PM, Master of Loading, Finance/report-only and external roles; review the two no-RLS tables and SECURITY DEFINER functions | Allow/deny matrix, project-scope negative tests, ACL and audit evidence; no unexplained exposure |
+| C — Admin / PM lifecycle | **PARTIAL** | Complete appointment-first API and transition contracts, revocation/reactivation/transfer and idempotency | Admin appoints PM first; PM negotiates then creates project; forbidden transitions denied and audited |
+| D — Field Capture | **OPEN** | Authenticated encryption, key lifecycle, evidence preservation, offline restart, retries, idempotency and conflicts | Browser/device tests prove ciphertext at rest, authorized recovery, safe logout and no evidence loss |
+| E — UX | **PARTIAL** | Admin Control Center, Admin People Work Center and PM Project 360 acceptance | Responsive, accessible, permission-aware, source-backed states across role workflows |
+| F — QA / integration | **PASS current CI / PARTIAL full acceptance** | Run full regression after each integrated code wave; retain artifacts and exact commit/run IDs | Unit Tests + Dependency Audit + backend/frontend builds/typechecks + browser/storage contracts all pass on same HEAD |
+| G — release governance | **OPEN** | Consolidate provenance, permissions, UX, offline, observability, backup/restore and owner approval | No S1/S2 blocker; no unsupported claim; explicit owner release decision |
+
+Recommended parallel waves:
+
+1. **Wave 1 (A + B + E discovery):** A works only on source provenance and hashes; B inventories route/permission/ACL boundaries; E performs UX and accessibility source review. These lanes must not modify Production.
+2. **Wave 2 (B + C + D implementation):** B closes safe API authorization gaps; C closes appointment-first lifecycle contracts; D designs and implements encrypted queue only after key lifecycle and recovery design are tested. Avoid concurrent edits to `src/index.ts`, shared auth middleware or the same migration files.
+3. **Wave 3 (E + F):** integrate UX changes and automated acceptance. Keep tests isolated by file ownership and ensure each contract tests behavior, not merely string presence.
+4. **Wave 4 (F + G):** run exact-HEAD CI, inspect job steps/logs, reconcile every failed/skipped gate, record evidence and prepare owner release review.
+5. **A dependency rule:** if authentic Migration 034/035 bytes cannot be recovered, do not block unrelated source/test work, but keep the migration-integrity release gate BLOCKED. Do not invent an alternative migration to make the dashboard green.
+
+### 7. Safety boundaries for the next execution
+
+- GitHub `main` only. Never create a branch, including temporary, preview, testing or backup branches.
+- Neon `purple-base-63944903` / `production` only. No other active branch, database, UAT, preview or persistent test environment.
+- CI's disposable loopback PostgreSQL service remains permitted as a workflow-scoped test fixture; it is not UAT and must never be used as application runtime.
+- No Vercel deployment or promotion.
+- No Production DDL/DML, migration, data seeding, deletion, role/Auth/ACL change or secret mutation without a separately scoped owner instruction and exact reviewed change.
+- Do not delete the separate legacy migration-source project until its provenance/recovery dependencies have been reviewed and the owner explicitly authorizes retirement.
+- Do not create another Markdown roadmap, audit report, sprint log or status file. Continue updating this Master Implementation Plan only.
+
+### 8. Session result and disposition
+
+Completed in this session:
+
+- Re-read the actual latest Master Implementation Plan and identified its baseline as Rev4.85.
+- Rechecked GitHub HEAD, repository branch listing and branch pagination.
+- Rechecked Neon operational project and active branch inventory.
+- Inspected migration directory, applied Production ledger rows 29–38 and current migration ledger aggregate.
+- Corrected the Migration 034/035 provenance finding: the repository's 034 regulatory file is not the applied Production 034 source.
+- Inspected current-HEAD CI runs #6298 and #4639 and their job-step results.
+- Inspected Production table RLS/ACL counts, two no-RLS tables, SECURITY DEFINER function aggregates and runtime-role ledger visibility.
+- Inspected Field Capture IndexedDB queue, logout/cache retention code, Admin Control Center, PM Project 360, UX foundation and PM appointment-first contracts.
+- Updated this single Master Implementation Plan to Rev4.86.
+
+Changes made: **this Master Implementation Plan only**. No application source, migration SQL, database schema/data, Neon configuration, Auth, secrets, branch, UAT or deployment was changed.
+
+**Overall disposition: PARTIAL / NOT RELEASE-READY.** Automated CI at the current HEAD is green. The remaining critical gates are authentic Migration 034/035 provenance, complete backend authorization/RLS evidence, Field Capture encryption and offline recovery, full Admin/PM UX accessibility acceptance, and final release governance. Do not label PKE complete until these gates are independently evidenced.

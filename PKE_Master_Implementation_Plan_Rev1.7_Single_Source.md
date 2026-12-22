@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.77 — Global UX keyboard focus and accessible workspace controls verified
+# Master Implementation Plan Rev4.78 — PKE repository and Neon Production audit reconciliation
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.77 (18 December 2026 — global native-select keyboard focus and accessible logout control verified on exact HEAD; UX Final Product Blueprint v1.0 appended as controlling design baseline)  
+**Revision:** 4.78 (22 December 2026 — exact-HEAD GitHub and read-only Neon Production audit reconciled; migration provenance and Admin/PM acceptance gaps recorded)  
 
-**Tanggal dokumen:** 18 December 2026  
+**Tanggal dokumen:** 22 December 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -23687,3 +23687,110 @@ No claim is made that these cases passed; no direct browser session was executed
 - Recovery source status correction: 029–033 have original historical sources checksum matched to applied migration history. 029–032 are retained under recovery evidence; 033 is now preserved under `docs/recovery/migration-reconstruction/` and recorded in README/manifest, never executable/replayed. 034 and 035 still have no authentic recovered source. This does not solve the newer complete clean-install baseline needed for Admin/PM acceptance.
 
 **Disposition superseding stale notes:** exact-head Unit #6247/Audit #4588 still pending; older full CI #6242 and previous exact-head audit #4586 are green. Generic real-Postgres API middleware/RLS proof = PASS; Bootstrap Admin retirement = PASS. Full PKE schema migration/real-DB proof = OPEN; Admin PM-appointment Golden Journey = OPEN; PM Work Item Golden Journey = OPEN. Overall P0 remains **PARTIAL / NOT UX-READY**, P1 frozen. No Neon Production connection or write, no Neon branch, no UAT, no Admin bootstrap, no deploy.
+
+
+---
+
+## PKE finalization audit checkpoint — 22 December 2026
+
+**Audit mode:** read-only inspection of GitHub `main` and Neon Production. No Production DDL/DML, no migration execution, no branch creation, no Neon Auth mutation, and no Vercel deployment were performed. This checkpoint supersedes stale status claims only where the direct evidence below explicitly establishes the correction.
+
+### 1. Exact repository and CI checkpoint
+
+- Repository: `koenbroto25/PKE-Export-Platform`; default branch: `main`.
+- Exact HEAD observed: `223b9360a3e3c744bc7283fc0f1a1b711e69a5f1`, commit time 2026-12-21 19:29:09 UTC.
+- Exact-HEAD Unit Tests run #6286: SUCCESS.
+- Exact-HEAD Dependency Audit Evidence run #4627: SUCCESS.
+- Latest commit closes the stale `frontend/vite.config.js` shadowing issue by deleting the 35-line JS twin. `frontend/vite.config.ts` remains canonical, binds the dev server to `127.0.0.1`, and includes fail-closed Manual Trial API-origin validation. The commit records 144 test files / 1,263 tests in the local post-sweep deletion simulation; do not reinterpret this as human UAT.
+- The P1/R-4 cleanup is materially advanced but must not be declared globally complete from one final config deletion. Continue the per-file inventory and issue #32 acceptance criteria; preserve `src/service-worker.js` unless its runtime role is conclusively disproved.
+
+### 2. Current API acceptance boundary
+
+- `src/integration/` currently contains only `integration.test.ts` and `sd176-neon-readonly.test.ts`. `src/integration/acceptance-api-smoke.test.ts` is absent at this HEAD.
+- `src/test-db/local-postgres.acceptance.test.ts` exists and executes three generic disposable-PostgreSQL/API-middleware probes: least-privilege runtime role + forced RLS probe table; signed test JWT through the real `/api/v1` middleware; HTTP commit/rollback behavior.
+- This is useful real-PostgreSQL middleware evidence, but it does not exercise PKE business Project, PM appointment, Work Item, buyer/supplier, notification-recipient, shipment, warehouse, or finance objects. It does not close G7 or the action-level portion of G1.
+- Therefore the negative cross-Project / cross-partner business API gate remains OPEN. Do not claim the missing business acceptance file or workflow exists.
+
+### 3. Neon Production — observed state
+
+**Target:** project `purple-base-63944903`, branch `production` (`br-damp-shape-b3xlh4nr`), database `neondb`, PostgreSQL 18, AWS Singapore. Production branch state was `ready`; Neon metadata reports `protected=false`. Five branches exist: Production, two archived recovery/validation branches, one ready pre-migration-131 recovery branch (expires 2027-01-07), and one ready restore-rehearsal branch. Preserve the absolute no-new-branch directive.
+
+**Catalog and runtime security:**
+
+| Measure | Direct Production observation |
+|---|---:|
+| Public base tables | 184 |
+| Public tables with RLS enabled | 182 |
+| Public tables with FORCE RLS | 91 |
+| Public RLS policies | 552 |
+| Tables without RLS | 2 |
+| Migration history rows | 97 |
+
+- The two tables without RLS are `pke_project_role_permission_allowlist` and `pke_project_role_policy`. Direct login as `app_runtime_secure` can SELECT the allowlist (438 rows), cannot SELECT `pke_project_role_policy` (permission denied), and sees zero rows in `migration_history`. Treat the allowlist read as an explicit global read surface to review, not automatically as a vulnerability; preserve the policy-catalog table's denied runtime access unless a reviewed requirement says otherwise.
+- `app_runtime_secure` is present with `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, and `NOBYPASSRLS`. It can execute `public.pke_admin_appoint_pm(uuid,text)`; PUBLIC cannot.
+- `projects`, `users`, `pm_appointments`, `pm_appointment_events`, and `project_work_items` have RLS enabled. PM appointment and event tables plus Project Work Items have FORCE RLS in the observed catalog.
+- The RLS catalog count is structural evidence only; it is not a substitute for per-action, per-role, cross-Project negative API execution.
+
+**Current record and identity readiness (counts only; no personal data):**
+
+| Measure | Production count |
+|---|---:|
+| Projects | 3 (2 active, 1 draft) |
+| Active PKE users | 24 |
+| PKE users linked to Neon Auth | 1 |
+| Neon Auth users | 1 |
+| Project role assignments | 24 |
+| PM appointments | 0 |
+| PM appointment events | 0 |
+| Project Work Items | 1 |
+
+- Migration 144's appointment function exists and has the intended execute boundary, but there are zero PM appointment records. Only one of 24 active PKE users is linked to Neon Auth; the Neon Auth schema has one user. The Admin → appoint PM → PM accept/operate journey is therefore not evidenced and is operationally blocked until real test identities are provisioned and verified.
+- Neon Auth currently has email/password enabled, sign-up disabled, OTP email verification required, one trusted origin (`https://pke-export-platform.vercel.app`), and `allow_localhost=false`. No OAuth provider is configured. Do not loosen these settings or create identities without Owner authorization. The existing production origin does not constitute a successful real-user UAT.
+
+### 4. Migration history and provenance reconciliation
+
+The live Production `migration_history` contains 97 applied/baselined records. Direct checks established:
+
+- Migration 131, 132, 133, 113, 114, and 144 are recorded as applied. The current repository files for 131, 132, 133, 113, 114, and 144 have SHA-256 values matching their corresponding Production `migration_history` records.
+- **Correction — Migration 144:** Production records `144_global_user_registry_pm_appointment.sql` as applied on 2026-12-16 04:32:44 UTC with SHA-256 `200f0b091ae9b0b00a75b50d47c4a663bd7f133802f7edd781d2d30ebaa460cd`. The current `migrations/144_global_user_registry_pm_appointment.sql` hashes to that exact value. Earlier Master Plan wording that Migration 144 is retired/not applied is incorrect and is superseded by this direct evidence. This correction is not permission to replay it.
+- Migrations 113 and 114 are also recorded as applied on Production (2026-12-04); their current repository files match the recorded hashes. Their historical application must be distinguished from any prohibition on replaying them into a disposable clean-install fixture.
+- Migrations 029–033 remain source-recovered in the recovery manifest and are historical evidence only; never replay them.
+- Migrations 034 and 035 are recorded as applied in Production, but their original raw SQL sources remain unrecovered. The files under `docs/recovery/migration-reconstruction/` are review-only candidates and their computed SHA-256 values do **not** match the authoritative Production hashes. Keep the provenance status BLOCKED; do not substitute the candidates or promote them into executable migrations.
+- The active `migrations/` directory contains `034_regulatory_document_engine.sql`, which is not the historical applied `034_harden_trigger_function_execute_privileges.sql`. Likewise, `migrations/033_candidate_truck_trip_gps_and_fk_indexes.sql` is not historical applied Migration 033. Numeric filename alone is not identity.
+- The ledger includes non-linear history and a 110 / 110a pair. A complete, certified clean-install path from the repository's executable migration directory is still OPEN. Do not infer clean-install readiness from 97 Production ledger rows or from matching individual later migrations.
+
+### 5. Updated release gap register
+
+| Priority | Gap | Evidence / required closure |
+|---|---|---|
+| P0 | G7 — business-object API/RLS negative tests | Rebuild reproducible disposable-PostgreSQL scenarios for cross-Project read/event/mutation, unassigned viewer, cross-Buyer/Supplier, direct object-ID, deep-link/task/notification recipient isolation; prove server denial and record endpoint + role. |
+| P0 | G1 — role × route × action matrix | Extend beyond route visibility to consequential API actions and exact endpoint/permission/RLS evidence for create, assign, review, approve, reject, post, reverse, export, upload and delete. |
+| P0 | G5 — Admin / PM golden journey | Provision and verify real Neon Auth UAT identities with Owner approval; complete Admin appointment and PM accept/create/operate journey with audit trail. Current appointment table is empty. |
+| P0 | Migration provenance / clean-install | Keep 034/035 blocked until original raw sources are recovered or a separately approved forward-only baseline is proven; reconcile all manifest and executable migration identities. Never replay applied history. |
+| P0 | R-1 / G6 — Field Capture local data | Uploaded UX Release Manager audit reports plaintext IndexedDB drafts/cache and no logout-bound cleanup. Re-verify against current HEAD; settle Owner retention policy before deleting queued evidence; complete Android + iOS/alternative real-device restart, weak-network, duplicate retry, revoke and conflict tests. |
+| P0 | G4 — metric provenance and truthful states | Per-role metric inventory with source, cut-off, freshness and unknown/stale/error/partial/zero tests; no false zero. |
+| P1 | G2 / G3 — responsive and accessibility acceptance | Extend viewport coverage across all level-2 modules; perform physical-device, keyboard-only, screen-reader and contrast walkthroughs with recorded evidence. |
+| P1 | R-4 — stale JS/config cleanup | Continue issue #32 per-file census and deletion/retention proof; do not mass-delete runtime assets such as service workers. |
+| P1 | G1/G5 partner and revoked-identity journeys | Verify buyer/supplier grants, deep links, revoked/expired identity and direct object-ID denial using real or controlled identities. |
+
+### 6. Owner decisions / prerequisites
+
+1. Confirm canonical role basis for acceptance: `src/role-catalogue.ts` versus rendered personas and legacy role catalog.
+2. Approve how partner identities are provisioned and verified for cross-Buyer/Supplier negative tests.
+3. Decide Field Capture local retention on logout, especially queued unsynced evidence; no automatic deletion of queued records before this decision.
+4. Confirm disposable CI PostgreSQL with synthetic business fixtures as the target G7 evidence, rather than a separate Neon UAT branch. The no-new-branch rule remains in force.
+5. Approve the scope and source of a certified clean-install schema baseline; do not use incomplete historical recovery artifacts as a substitute.
+6. Keep deployment disabled until UX/security/operational DoD and Owner sign-off are complete.
+
+### 7. Parallel finalization execution plan
+
+All work remains directly on `main`, divided by non-overlapping files/ownership; no branch creation.
+
+- **Lane A — migration integrity (BE/DB):** reconcile migration manifest, Production ledger, exact source hashes and the 034/035 recovery blocker; design a clean-install baseline without touching Production.
+- **Lane B — API/RLS security (BE/QA):** build synthetic business fixtures and G7 negative scenarios in disposable local PostgreSQL; produce the G1 action-to-endpoint matrix from the same test inventory.
+- **Lane C — identity and Admin/PM (Owner + BE/QA):** Owner provisions test identities; verify OTP sign-in; execute appointment-first Admin → PM journey and record the audit trail. No Production user creation by an agent.
+- **Lane D — Field Capture (FE/QA):** review cache ownership, encryption/retention and logout/account-switch behavior; run real-device and weak-network tests after the Owner retention decision.
+- **Lane E — UX truthfulness and accessibility (FE/QA):** close G4 source/freshness states, expand G2 viewport coverage, and complete G3 keyboard/screen-reader/contrast walkthroughs.
+- **Integration gate:** merge only after each lane's evidence is committed; run Unit Tests and Dependency Audit on exact final HEAD; compile one evidence index and obtain Owner release sign-off.
+
+**Current disposition:** P1/R-4 cleanup has advanced and exact-HEAD CI is green, but P0 business API/RLS, Admin/PM golden journey, migration clean-install provenance, Field Capture device acceptance and UX manual gates remain open. Overall status remains **PARTIAL / NOT RELEASE-READY**. No Vercel deployment and no Production mutation are authorized by this checkpoint.

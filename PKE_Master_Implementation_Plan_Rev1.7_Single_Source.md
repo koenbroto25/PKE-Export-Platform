@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.82 — single-branch, no-UAT and Field Capture logout hardening
+# Master Implementation Plan Rev4.83 — single-branch, no-UAT and Field Capture logout retention contract
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.82 (22 December 2026 — single-branch/no-UAT enforced; Field Capture logout cache cleanup added)  
+**Revision:** 4.83 (22 December 2026 — logout retention contract added; latest exact-HEAD CI running)  
 
 **Tanggal dokumen:** 22 December 2026  
 
@@ -24037,3 +24037,50 @@ For code commit `49dfa9a339219c5a8b33a15493e3da3a1767270d`:
 - Recover original migration 034/035 sources and exact hashes; do not replay Production migrations or use temporary branches.
 - Complete dashboard provenance/freshness, responsive, and accessibility checks.
 - Re-run and record Unit Tests and Dependency Audit for the exact final HEAD after all code changes. Application status remains **PARTIAL / NOT RELEASE-READY** until these items have evidence and Owner release review.
+
+
+---
+
+## Rev4.83 — Field Capture logout retention contract and migration provenance re-check (22 December 2026)
+
+### 1. Logout retention contract — source and test updated
+
+- `src/components/field/field-offline-queue.ts` now exports `deleteFieldAssignmentCachesForPrincipal(principalId)`. The helper deletes only assignment-cache rows indexed to that principal.
+- `frontend/src/App.tsx` calls the helper during sign-out. If cache cleanup fails, the failure is logged and Auth sign-out continues.
+- `src/components/field/field-tests.test.tsx` now includes a regression contract verifying that sign-out calls the assignment-cache cleanup and does **not** call `deleteFieldLocalDataForPrincipal` or `deleteFieldDrafts`.
+- The preservation invariant remains: queued, syncing, failed, conflict, and needs-review drafts/evidence are not deleted on logout. This is intentionally conservative because unsynchronized evidence must not be discarded silently.
+- Source files were re-fetched from `main` after commit; helper, sign-out call, and regression contract were confirmed present.
+
+Relevant commits:
+- `fa11c1c74d4b6f6634b30b90043ba034b1124328` — cache cleanup helper.
+- `49dfa9a339219c5a8b33a15493e3da3a1767270d` — sign-out integration.
+- `85f4c906ae2af775477657ba04f616ad4b6cc470` — logout retention regression contract.
+
+**Remaining Field Capture work:** encryption-at-rest is not implemented by these changes. Device/offline restart, weak network, retry/idempotency, revoked assignment and conflict scenarios still need further source implementation and suitable automated coverage. The cleanup helper clears cached assignment metadata only; it does not claim to encrypt or erase drafts.
+
+### 2. Migration 034/035 provenance re-check
+
+- GitHub commit history search found only review-only reconstructed artifacts for the two historical migration names.
+- Migration 034 candidate commit: `ac846172a5ca7928fca7af46e6ef18b49516dcb8`; the artifact explicitly says reconstructed candidate, not authentic source. Its diff is a 23-line inferred trigger-function EXECUTE revocation.
+- Migration 035 candidate commit: `44e91d59dfd9ad67db87fd20536d8c1fc90202ce`; the artifact explicitly says inferred, not authentic source. Its diff alters two AI RLS policies.
+- Neither artifact is evidence of the original SQL bytes and neither is authorized to replace the historical source hash. **034/035 provenance remains BLOCKED.** Do not promote, replay, or use these candidates as executable migrations.
+
+### 3. Exact-HEAD CI
+
+For latest code commit `85f4c906ae2af775477657ba04f616ad4b6cc470`:
+- Unit Tests #6295: **IN PROGRESS** at last observation.
+- Dependency Audit Evidence #4636: **IN PROGRESS** at last observation.
+- No failed step was observed at that checkpoint. Do not report PASS until each workflow completes successfully.
+- The earlier Dependency Audit #4634 completed SUCCESS for commit `49dfa9a`; it does not replace #4636 for the newer test commit.
+
+### 4. Consolidated branch / environment status
+
+- GitHub: exactly one branch, `main` (first page shows `main`; follow-up page is empty).
+- Neon: exactly one active branch, `production` (`br-damp-shape-b3xlh4nr`, state `ready`).
+- No UAT environment, account, tenant, Neon branch, or database exists or is being planned.
+- CI's loopback PostgreSQL fixture is a short-lived automated test dependency inside a CI job, not a persistent UAT system and not a Neon branch. No UAT sign-off gate is required.
+- No Production database mutation, migration, identity, Auth, role, or business-data change; no Vercel deployment.
+
+### 5. Current release disposition
+
+**PARTIAL / NOT RELEASE-READY.** Branch consolidation and no-UAT policy are complete. Field Capture logout cache behavior has been hardened and given a source regression contract, but its CI is pending and encryption/device acceptance remain open. Migration 034/035 source provenance, API action-level authorization evidence, dashboard provenance, responsive/accessibility evidence, and final exact-HEAD CI remain open. Continue all work directly on `main`; do not create a branch or UAT environment.

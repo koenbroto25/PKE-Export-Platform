@@ -9,6 +9,10 @@ ownerUrl.password = "ci_owner_password";
 const ownerPool = new pg.Pool({ connectionString: ownerUrl.toString(), max: 2 });
 const runtimePool = new pg.Pool({ connectionString: url, max: 2 });
 const admin = "10000000-0000-4000-8000-000000000001";
+const legacyPm = "40000000-0000-4000-8000-000000000004";
+const legacyProject = "50000000-0000-4000-8000-000000000003";
+const legacyRole = "70000000-0000-4000-8000-000000000002";
+const legacyAssignment = "80000000-0000-4000-8000-000000000002";
 const pm1 = "40000000-0000-4000-8000-000000000001";
 const pm2 = "40000000-0000-4000-8000-000000000002";
 const unprovisioned = "40000000-0000-4000-8000-000000000003";
@@ -29,6 +33,23 @@ async function adminQuery(sql: string, params: unknown[] = []) {
     const result = await c.query(sql, params);
     await c.query("COMMIT");
     return result;
+  } catch (error) {
+    await c.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally { c.release(); }
+}
+
+async function provisionLegacyPm() {
+  const c = await runtimePool.connect();
+  try {
+    await c.query("BEGIN");
+    await c.query("SELECT set_config('app.current_user_id',$1,true)", [admin]);
+    const result = await c.query(
+      "SELECT * FROM public.pke_admin_provision_user($1::text,$2::text,$3::text)",
+      ["legacy.pm@example.invalid", "Legacy PM", "Admin-approved legacy PM re-provision test"],
+    );
+    await c.query("COMMIT");
+    return result.rows[0];
   } catch (error) {
     await c.query("ROLLBACK").catch(() => {});
     throw error;
@@ -69,6 +90,7 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
         DROP FUNCTION IF EXISTS public.pke_after_user_deactivation_pm_cleanup() CASCADE;
         DROP FUNCTION IF EXISTS public.pke_guard_project_pm_ownership_eligibility() CASCADE;
         DROP FUNCTION IF EXISTS public.pke_guard_pm_appointment_eligibility() CASCADE;
+        DROP FUNCTION IF EXISTS public.pke_admin_provision_user(text,text,text) CASCADE;
         DROP FUNCTION IF EXISTS public.pke_admin_set_user_active(uuid,boolean,text) CASCADE;
         DROP FUNCTION IF EXISTS public.pke_admin_set_pm_appointment_status(uuid,text,text) CASCADE;
         DROP FUNCTION IF EXISTS public.pke_is_platform_admin() CASCADE;
@@ -81,7 +103,7 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
           created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
         );
         CREATE TABLE public.audit_events(
-          id bigserial PRIMARY KEY, actor_user_id uuid NOT NULL, actor_type text NOT NULL,
+          id bigserial PRIMARY KEY, actor_user_id uuid, actor_type text NOT NULL,
           actor_role text NOT NULL, action text NOT NULL, target_type text NOT NULL,
           target_id uuid NOT NULL, project_id uuid, reason text, before_snapshot jsonb,
           after_snapshot jsonb, metadata jsonb, outcome text NOT NULL, created_at timestamptz DEFAULT now()
@@ -168,6 +190,18 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
         GRANT EXECUTE ON FUNCTION public.pke_admin_set_pm_appointment_status(uuid,text,text) TO app_runtime_secure;
         GRANT EXECUTE ON FUNCTION public.pke_admin_set_user_active(uuid,boolean,text) TO app_runtime_secure;
       `);
+      await c.query("ALTER TABLE public.users ALTER COLUMN password_hash DROP NOT NULL");
+      await c.query(`
+        INSERT INTO public.users(id,email,name,role,password_hash,is_active,neon_auth_user_id)
+        VALUES ('${legacyPm}','legacy.pm@example.invalid','Legacy PM','pm',NULL,true,NULL);
+        INSERT INTO public.projects(id) VALUES ('${legacyProject}');
+        INSERT INTO public.project_roles(id,project_id,role_code)
+        VALUES ('${legacyRole}','${legacyProject}','pm');
+        INSERT INTO public.project_role_assignments
+          (id,project_id,project_member_id,user_id,project_role_id,is_active,assigned_by)
+        VALUES ('${legacyAssignment}','${legacyProject}','90000000-0000-4000-8000-000000000002',
+          '${legacyPm}','${legacyRole}',true,'${admin}');
+      `);
       await c.query(migration);
       await c.query(`
         INSERT INTO public.users(id,email,name,role,is_active,neon_auth_user_id) VALUES
@@ -208,7 +242,8 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
         DROP FUNCTION IF EXISTS public.pke_admin_set_pm_appointment_status(uuid,text,text) CASCADE;
         DROP FUNCTION IF EXISTS public.pke_is_platform_admin() CASCADE;
         DROP FUNCTION IF EXISTS public.pke_current_user_id() CASCADE;
-        DELETE FROM public.users WHERE id IN ('${pm1}','${pm2}','${unprovisioned}');
+        DELETE FROM public.users WHERE id IN ('${pm1}','${pm2}','${unprovisioned}','${legacyPm}');
+        ALTER TABLE public.users ALTER COLUMN password_hash SET NOT NULL;
         REVOKE ALL ON public.users FROM neondb_owner;
         REVOKE ALL ON SCHEMA public FROM neondb_owner;
       `);
@@ -218,6 +253,36 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
   });
 
   it("enforces Admin provisioning, matching ownership, deactivation cleanup, idempotency, and reassignment", async () => {
+    const legacy = await ownerPool.query(`
+      SELECT u.is_active, (u.neon_auth_user_id IS NOT NULL) AS auth_linked,
+             pra.is_active AS assignment_active, pra.revoked_at IS NOT NULL AS assignment_revoked,
+             EXISTS(SELECT 1 FROM public.audit_events e
+               WHERE e.action='user.pm_legacy_account_deactivated_unregistered' AND e.target_id=u.id) AS user_audited,
+             EXISTS(SELECT 1 FROM public.audit_events e
+               WHERE e.action='project.pm.assignment_revoked_unregistered_legacy_account' AND e.target_id=pra.id) AS assignment_audited
+        FROM public.users u
+        JOIN public.project_role_assignments pra ON pra.user_id=u.id
+       WHERE u.id=$1::uuid
+    `,[legacyPm]);
+    expect(legacy.rows[0]).toMatchObject({
+      is_active:false,auth_linked:false,assignment_active:false,assignment_revoked:true,
+      user_audited:true,assignment_audited:true
+    });
+
+    const provisioned = await provisionLegacyPm();
+    expect(provisioned).toMatchObject({
+      user_id:legacyPm,role:"pm",is_active:false,neon_auth_user_id:null,provisioning_state:"pending_auth"
+    });
+    const pendingEvent = await ownerPool.query(
+      "SELECT status,approved_by FROM public.approval_events WHERE entity_type='user' AND entity_id=$1::uuid AND action='admin_user_provisioned' ORDER BY id DESC LIMIT 1",
+      [legacyPm],
+    );
+    expect(pendingEvent.rows[0]).toMatchObject({ status:"pending",approved_by:admin });
+    await expect(adminQuery(`
+      INSERT INTO public.pm_appointments(id,user_id,status,appointed_by)
+      VALUES ('60000000-0000-4000-8000-000000000005','${legacyPm}','active','${admin}')
+    `)).rejects.toMatchObject({ code:"23514" });
+
     await expect(adminQuery(`
       INSERT INTO public.pm_appointments(id,user_id,status,appointed_by)
       VALUES ('60000000-0000-4000-8000-000000000004','${unprovisioned}','active','${admin}')

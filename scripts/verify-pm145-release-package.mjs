@@ -9,10 +9,16 @@ const migrationPath = path.join(root, "migrations", "145_pm_lifecycle_authorizat
 const migration = fs.readFileSync(migrationPath);
 const sql = migration.toString("utf8");
 const actual = crypto.createHash("sha256").update(migration).digest("hex");
-const expected = "195a99ea79006972c4a706c36d63416af7a87e434ac80ba31b43073b0da834f8";
+const expected = "2408ee060ad33978d9ef4c38ad13b8d1f33bc786ec78b869de79a153bde3b054";
 const fail = (message) => { console.error("BLOCKED:", message); process.exitCode = 1; };
 
 if (manifest.production_application !== "not_authorized") fail("Production application must remain unauthorized.");
+if (manifest.production_preflight_observations?.active_legacy_pm_accounts_without_auth_or_admin_provisioning !== 5 ||
+    manifest.production_preflight_observations?.active_pm_role_assignments_without_eligible_active_appointment !== 4 ||
+    manifest.production_preflight_observations?.active_pm_appointments_for_ineligible_accounts !== 0 ||
+    manifest.production_preflight_observations?.current_project_pm_ownership_rows !== 0) {
+  fail("Production legacy PM reconciliation observations do not match the read-only preflight.");
+}
 if (manifest.owner_approval?.status !== "implementation_approved_database_application_not_approved") fail("Separate Production approval gate is missing.");
 if (manifest.uat_application?.status !== "not_used_no_neon_branch") fail("No-branch policy must remain in force.");
 if (manifest.migrations?.length !== 1 || migrationEntry?.migration_number !== 145 ||
@@ -35,7 +41,13 @@ for (const token of [
   "ALTER COLUMN pm_user_id DROP NOT NULL",
   "ALTER COLUMN appointment_id DROP NOT NULL",
   "ALTER COLUMN to_pm_user_id DROP NOT NULL",
-  "project_pm_ownership_pm_appointment_pair_check"
+  "project_pm_ownership_pm_appointment_pair_check",
+  "project.pm.assignment_revoked_unregistered_legacy_account",
+  "user.pm_legacy_account_deactivated_unregistered",
+  "user.provisioning_restarted_for_legacy_pm",
+  "REVOKE ALL ON FUNCTION public.pke_admin_provision_user(text,text,text) FROM PUBLIC",
+  "GRANT EXECUTE ON FUNCTION public.pke_admin_provision_user(text,text,text) TO app_runtime_secure",
+  "status IN ('pending', 'succeeded')"
 ]) if (!sql.includes(token)) fail("Required PM lifecycle invariant missing: " + token);
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));

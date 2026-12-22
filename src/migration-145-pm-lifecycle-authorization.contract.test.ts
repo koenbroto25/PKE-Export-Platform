@@ -18,6 +18,8 @@ describe("Migration 145 PM lifecycle authorization and deactivation", () => {
     expect(api).toContain('app.post("/api/v1/admin/users/provision", requireAuth, requireAdmin');
     expect(api).toContain("public.pke_admin_provision_user($1::text, $2::text, $3::text)");
     expect(provisioning).toContain("ae.action = 'admin_user_provisioned'");
+    expect(migration).toContain("user.provisioning_restarted_for_legacy_pm");
+    expect(migration).toContain("status IN ('pending', 'succeeded')");
   });
 
   it("requires Project ownership to match an active appointment for the same eligible PM", () => {
@@ -38,6 +40,13 @@ describe("Migration 145 PM lifecycle authorization and deactivation", () => {
     expect(migration).toContain("to_pm_user_id, actor_user_id, reason");
     expect(migration).toContain("'project.pm.ownership_cleared_user_deactivated'");
     expect(migration).toContain("'project.pm.assignments_revoked_user_deactivated'");
+  });
+
+  it("reconciles legacy unregistered PM accounts and orphaned PM assignments with audit records", () => {
+    expect(migration).toContain("project.pm.assignment_revoked_unregistered_legacy_account");
+    expect(migration).toContain("user.pm_legacy_account_deactivated_unregistered");
+    expect(migration).toContain("u.role::text = 'pm'");
+    expect(migration).toContain("'system', 'migration'");
   });
 
   it("allows explicit unassignment without deleting Project or ownership history", () => {

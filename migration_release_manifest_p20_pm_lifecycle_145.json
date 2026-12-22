@@ -4,7 +4,7 @@
   "release": "PKE PM Lifecycle Authorization and Admin-provisioned identity enforcement",
   "created_on": "2026-12-22",
   "source_branch": "main",
-  "source_parent_commit": "75aa31f30688a5d697169b834a7b7e44b7a0498c",
+  "source_parent_commit": "ac8cb42245ced91716a053b163256f2782549199",
   "target_environment": "Neon Production only after a separate explicit owner approval. No Neon temporary branches or UAT branches are permitted.",
   "production_application": "not_authorized",
   "uat_application": {
@@ -15,17 +15,26 @@
     "status": "implementation_approved_database_application_not_approved",
     "reference": "Owner approved the PM lifecycle recommendations and Admin-first registration rule on 22 December 2026. The exact Production SQL still requires a separate explicit approval."
   },
+  "production_preflight_observations": {
+    "active_legacy_pm_accounts_without_auth_or_admin_provisioning": 5,
+    "active_pm_role_assignments_without_eligible_active_appointment": 4,
+    "active_pm_appointments_for_ineligible_accounts": 0,
+    "current_project_pm_ownership_rows": 0,
+    "action": "The migration will deactivate the five legacy PM accounts, revoke the four orphaned PM role assignments, and retain all records with audit evidence. Admin can re-provision an inactive legacy PM account through the updated Admin-only provisioning function."
+  },
   "migrations": [
     {
       "migration_number": 145,
       "filename": "145_pm_lifecycle_authorization_and_deactivation.sql",
-      "sha256": "195a99ea79006972c4a706c36d63416af7a87e434ac80ba31b43073b0da834f8",
+      "sha256": "2408ee060ad33978d9ef4c38ad13b8d1f33bc786ec78b869de79a153bde3b054",
       "status": "prepared",
       "application_status": "not_applied"
     }
   ],
   "acceptance_scenarios": [
     "active PM appointment requires Platform Admin context",
+    "legacy unregistered PM users are deactivated and their invalid PM role assignments are revoked with system audit records",
+    "legacy PM accounts can be re-provisioned only by an explicit Admin action that creates a pending Auth-link event",
     "PM user must be active, linked to Neon Auth, and have a succeeded Admin provisioning record",
     "appointment reactivation rejects inactive, unlinked, or non-Admin-provisioned users",
     "Project ownership must reference the matching active appointment for the same PM",

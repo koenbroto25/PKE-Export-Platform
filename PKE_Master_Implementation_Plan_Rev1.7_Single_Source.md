@@ -24084,3 +24084,55 @@ For latest code commit `85f4c906ae2af775477657ba04f616ad4b6cc470`:
 ### 5. Current release disposition
 
 **PARTIAL / NOT RELEASE-READY.** Branch consolidation and no-UAT policy are complete. Field Capture logout cache behavior has been hardened and given a source regression contract, but its CI is pending and encryption/device acceptance remain open. Migration 034/035 source provenance, API action-level authorization evidence, dashboard provenance, responsive/accessibility evidence, and final exact-HEAD CI remain open. Continue all work directly on `main`; do not create a branch or UAT environment.
+
+
+---
+
+## Rev4.84 — exact-HEAD CI closure and finalization re-audit (22 December 2026)
+
+### 1. Repository / CI verification (directly rechecked)
+
+- Repository default branch is `main`; branch search returned `main` as the only branch (the API cursor indicates one follow-up page; the prior Rev4.83 ledger records the follow-up page empty).
+- Latest implementation commit checked: `85f4c906ae2af775477657ba04f616ad4b6cc470`.
+- Unit Tests #6295: **SUCCESS** (workflow run `50940283586`).
+- Dependency Audit Evidence #4636: **SUCCESS** (workflow run `50940283743`).
+- Master-plan commit `f70e38270ebb0996aea3f8a17d4a567a9462c23d` also received exact-HEAD Unit Tests #6296 **SUCCESS** (run `50940356654`) and Dependency Audit Evidence #4637 **SUCCESS** (run `50940356626`). This certifies the documentation HEAD and its parent code state; it does not certify later code changes.
+- The commit status endpoint for `85f4c906` returned no legacy commit-status entries; workflow run conclusions above are the direct Actions evidence.
+
+### 2. Neon Production read-only verification
+
+- Project: `purple-base-63944903`; branch: `production` / `br-damp-shape-b3xlh4nr`; database: `neondb`.
+- Neon branch list returned exactly one active branch, `production`, state **ready**.
+- Read-only identity query using `app_runtime_secure` returned database `neondb`, role `app_runtime_secure`, checked at `2026-12-22T01:06:37Z`; the transaction's `transaction_read_only` was `off` (the query itself was SELECT only). No DDL/DML was executed.
+- Branch metadata reported `written_data_bytes=0` at the observation time. Do not interpret this as proof that no earlier writes ever occurred.
+- Schema inventory includes `pm_appointments`, `pm_appointment_events`, `project_pm_ownership`, `project_pm_ownership_events`, and `project_commercial_basis`; these names align with the appointment-first PM model. Their presence is not proof that migration 113's full definition/policies match source, nor a blanket RLS certification.
+
+### 3. Source audit findings
+
+- Field Capture queue currently persists evidence as Blob values in IndexedDB database `pke-field-local` (DB version 3). `createFieldDraft` computes SHA-256 checksum when WebCrypto is available; checksum is integrity metadata, **not encryption-at-rest**. No key-management/encryption layer was verified in the inspected queue source. Lane D remains **OPEN** for authenticated encryption, lifecycle/key handling, browser/device acceptance, retry/idempotency/offline-restart behavior and conflict recovery.
+- Logout helper `deleteFieldAssignmentCachesForPrincipal` and its App sign-out integration are present. Regression test verifies sign-out invokes that helper and does not call `deleteFieldLocalDataForPrincipal` or `deleteFieldDrafts`; preserve all unsynchronized evidence states.
+- Migration 034 and 035 authentic SQL files were not found at the expected migration paths on `main`. The previously cited reconstructed candidates remain explicitly non-authentic and must not be promoted, replayed or hashed as if original. Lane A remains **BLOCKED_EXTERNAL/source provenance** pending recovery from an authentic repository history/artifact/backup/source owner.
+- The PM appointment-first source contract is present in `src/p20-pm-appointment-first.contract.test.ts`; the contract checks migration 113, API route markers and frontend appointment-first workflow. Production schema inventory contains related tables. Endpoint-by-endpoint action permission and negative RLS evidence for all G1/G7 scope remains **OPEN**; source contracts and CI disposable fixture do not replace live Production authorization proof.
+- Admin Control Center / PM Project 360 source exists. Inspected components explicitly mark incomplete/unverified source data as unknown/partial and avoid treating planned/allocation quantities as accepted progress. Full responsive and keyboard/screen-reader inspection remains **OPEN**; component presence is not visual acceptance.
+
+### 4. Safety boundaries and no-UAT policy
+
+- The current Unit Tests workflow creates a disposable loopback PostgreSQL service inside the CI job for automated API/RLS acceptance. It is not a persistent UAT environment, Neon branch, or business-data store.
+- No Neon Production DDL/DML, migration, identity, Auth or role change was made in this audit.
+- No Vercel deployment was started. No branch was created. No UAT system/account/tenant is introduced.
+- Existing historical tests may contain legacy validation fixtures; the active owner directive and current runtime preflight remain controlling. Do not reintroduce the retired Neon validation branch or any preview database exception into application runtime.
+
+### 5. Updated Lane A–F disposition
+
+| Lane | Status | Evidence / remaining gate |
+|---|---|---|
+| A — Migration integrity | **BLOCKED** | Authentic 034/035 bytes + independently sourced SHA-256 absent. No reconstructed candidate accepted. |
+| B — Backend security | **PARTIAL / OPEN** | CI and runtime role contracts exist; finish G1/G7 endpoint/action matrix and negative tests, distinguish test fixture from live RLS proof. |
+| C — Admin/PM workflow | **PARTIAL** | Appointment-first contract and schema objects exist; complete full API permission, state-transition, and audit trail coverage. |
+| D — Field Capture | **OPEN** | Logout cache cleanup + preservation regression present; encryption-at-rest and retry/offline/revoked/conflict acceptance remain. |
+| E — UX/dashboard | **PARTIAL** | Admin Control Center / PM Project 360 components exist with source-state guardrails; responsive/accessibility/manual acceptance not evidenced. |
+| F — QA/integration | **PASS at Rev4.83 HEAD** | Unit Tests #6296 and Dependency Audit #4637 passed for documentation HEAD; rerun exact-HEAD CI after any subsequent code change. |
+
+### 6. Release disposition
+
+Overall remains **PARTIAL / NOT RELEASE-READY**. The passing CI runs close the specific Rev4.83 checkpoint, not the open source provenance, G1/G7, encryption, complete workflow, UX/accessibility, and final owner release-review gates. Continue on `main` only; Neon `production` only; no UAT, no new branch, no Vercel deployment, and no Production writes without explicit scoped authorization.

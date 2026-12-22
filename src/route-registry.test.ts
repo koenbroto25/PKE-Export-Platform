@@ -424,5 +424,64 @@ describe("API route registry (regression)", () => {
     expect(duplicates).toEqual([]);
   });
 
-});
 
+  it("keeps API routes behind the global authentication and request-scoped RLS boundaries", () => {
+    const authBoundary = INDEX_SRC.indexOf('app.use("/api/v1", async (req: express.Request, res: express.Response, next: express.NextFunction) => {');
+    const rlsBoundary = INDEX_SRC.indexOf("// P03_RLS_REQUEST_TRANSACTION_MIDDLEWARE");
+    expect(authBoundary).toBeGreaterThanOrEqual(0);
+    expect(rlsBoundary).toBeGreaterThan(authBoundary);
+
+    const routePattern = /app\.(get|post|patch|put|delete)\s*\(\s*["'](\/api\/v1\/[^"']+)["']/g;
+    const registrations: Array<{ method: string; path: string; index: number }> = [];
+    let match: RegExpExecArray | null;
+    while ((match = routePattern.exec(INDEX_SRC)) !== null) {
+      registrations.push({ method: match[1].toUpperCase(), path: match[2], index: match.index });
+    }
+
+    const beforeAuth = registrations.filter((route) => route.index < authBoundary);
+    expect(beforeAuth.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      "GET /api/v1/health/live",
+      "GET /api/v1/health",
+      "POST /api/v1/webhooks/neon-auth",
+      "GET /api/v1/admin/provisioning/status",
+    ]);
+
+    const provisioning = beforeAuth[3];
+    const provisioningEnd = registrations.find((route) => route.index > provisioning.index)?.index ?? INDEX_SRC.length;
+    const provisioningSource = INDEX_SRC.slice(provisioning.index, provisioningEnd);
+    expect(provisioningSource).toContain("requireAuth");
+    expect(provisioningSource).toContain("requireAdmin");
+
+    const webhook = beforeAuth[2];
+    const webhookEnd = registrations.find((route) => route.index > webhook.index)?.index ?? INDEX_SRC.length;
+    const webhookSource = INDEX_SRC.slice(webhook.index, webhookEnd);
+    expect(webhookSource).toContain("verifyNeonAuthWebhook");
+    expect(webhookSource).toContain('NEON_AUTH_WEBHOOK_ENABLED !== "true"');
+
+    const routesAfterGlobalAuth = registrations.filter((route) => route.index > authBoundary);
+    expect(routesAfterGlobalAuth.length).toBeGreaterThan(200);
+  });
+
+  it("keeps appointment-first PM mutations on the authenticated Admin/PM and database-function paths", () => {
+    const routeSource = (path: string) => {
+      const start = INDEX_SRC.indexOf(`app.post("${path}"`);
+      expect(start).toBeGreaterThanOrEqual(0);
+      const next = INDEX_SRC.indexOf('app.', start + 8);
+      return INDEX_SRC.slice(start, next < 0 ? INDEX_SRC.length : next);
+    };
+
+    const appoint = routeSource("/api/v1/admin/pm-appointments");
+    expect(appoint).toContain("requireAuth, requireAdmin");
+    expect(appoint).toContain("pke_admin_appoint_pm");
+
+    const createProject = routeSource("/api/v1/pm/projects");
+    expect(createProject).toContain("requireAuth");
+    expect(createProject).toContain("isValidPMProjectCreateInput");
+    expect(createProject).toContain("pke_pm_create_project");
+
+    const transfer = routeSource("/api/v1/admin/projects/:projectId/pm-transfer");
+    expect(transfer).toContain("requireAuth, requireAdmin");
+    expect(transfer).toContain("pke_admin_transfer_project_pm");
+  });
+
+});

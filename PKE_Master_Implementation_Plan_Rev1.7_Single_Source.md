@@ -24467,3 +24467,80 @@ Parallel work is limited to independent review/test ownership; all integration r
 - No application source, executable migration, Production schema/data, Neon role/ACL/Auth/secret/configuration, branch, UAT, or deployment was changed in this checkpoint. The only repository write in this checkpoint is this Master Implementation Plan update.
 
 **Overall: PARTIAL / NOT RELEASE-READY.** Rev4.87 records current evidence and narrows the remaining work. It does not claim application implementation is complete. Continue on `main` only and Production read-only until a separately scoped Production change is explicitly authorized.
+
+
+---
+
+## 10. Rev4.88 — Wave 1 / Wave 2 continuation checkpoint (22 December 2026)
+
+### 10.1 Exact baseline and CI — VERIFIED
+
+- Repository `koenbroto25/PKE-Export-Platform`, branch `main`, baseline HEAD before this checkpoint: `7bf74899da9e0911f86d4a4ad6b5639cf4b9cb13`.
+- GitHub default branch remains `main`; no additional repository branch was created.
+- Neon operational project `purple-base-63944903` has exactly one active branch, `production` (`br-damp-shape-b3xlh4nr`), state `ready`; no Neon branch was created.
+- Exact-baseline Unit Tests #6300 (run `50987484357`) completed **SUCCESS**. Its job steps, including backend/API typecheck, frontend typecheck/build and loopback browser acceptance, completed successfully. The conditional storage round-trip step is subject to its configured secrets.
+- Exact-baseline Dependency Audit #4641 (run `50987484366`) completed **SUCCESS**.
+- No Vercel deployment was performed.
+
+### 10.2 Wave 1A — Migration 034/035 provenance — STILL BLOCKED
+
+- GitHub commit-history API returned zero commits for the purported original source paths `migrations/034_harden_trigger_function_execute_privileges.sql` and `migrations/035_remove_redundant_ai_rls_policies.sql`.
+- The only history found for the recovery artifacts is the November 17 review-only placeholder/candidate addition for 034 and the placeholder plus explicit withdrawal of unsupported inference for 035.
+- This strengthens, but does not resolve, the Rev4.87 finding: the original applied bytes are not recoverable from the current repository path history. The applied Production SHA-256 values in §9.2 remain the comparison targets.
+- No reconstruction, rename, replay, migration edit or Production operation was performed. Disposition remains **BLOCKED_EXTERNAL** pending authoritative backup/source artifact or byte-identical history.
+
+### 10.3 Wave 1B — API authorization inventory — SOURCE INVENTORY COMPLETED; NEGATIVE PROOF PARTIAL
+
+- A source scan across all 9,675 lines of `src/index.ts` identified 260 literal HTTP route registrations and three API middleware mounts (the route registry includes the mounts separately).
+- The API prefix has a global `requireAuth` boundary followed by the request-scoped RLS transaction middleware that establishes `app.current_user_id` and `app.current_role`.
+- Exactly four HTTP handlers are registered before the global API authentication boundary: public liveness, public health, signed Neon Auth webhook, and Admin provisioning status. The provisioning-status route explicitly uses `requireAuth` and `requireAdmin`; the webhook rejects when disabled and calls `verifyNeonAuthWebhook`.
+- The remaining route handlers are registered after the global authentication boundary. This does not prove that every business action has the correct permission or Project scope; the route-by-route permission matrix and negative tests remain required.
+- Added a regression guard to `src/route-registry.test.ts` to fail if a new pre-auth API handler is introduced outside the explicit allowlist, if the Admin provisioning status loses its explicit guards, if the webhook loses signature verification/disabled-state checks, or if the global auth/RLS middleware ordering changes.
+- No broad auth wrapper, route behavior change, RLS change, ACL change or Production write was made.
+
+### 10.4 Wave 2B — Authorization implementation — PARTIAL
+
+- The existing global auth/RLS boundary is confirmed and should be preserved; do not duplicate or reorder it.
+- Remaining work is permission semantics: verify each read/write handler's required permission, Project ID source, row-level scope, owner/runtime connection and negative IDOR/cross-Project cases. Pay particular attention to handlers that rely on SQL SECURITY DEFINER functions or table RLS rather than inline `requireProjectPermission`.
+- The new inventory regression test is a guardrail, not a substitute for endpoint-level authorization tests. Its result is pending the CI run triggered by this checkpoint commit.
+
+### 10.5 Wave 2C — PM/Admin lifecycle — SOURCE PATH PRESENT; END-TO-END ACCEPTANCE PARTIAL
+
+- Admin global appointment route requires `requireAuth, requireAdmin`, locks the target global user row, checks active state and Neon Auth linkage, then calls `pke_admin_appoint_pm`.
+- PM Project creation route requires authentication, validates commercial-basis input, and delegates atomic creation to `pke_pm_create_project`; the database function is intended to enforce active appointment and create the Project/ownership/role/basis/idempotency records together.
+- Admin PM transfer route requires `requireAuth, requireAdmin` and calls `pke_admin_transfer_project_pm`.
+- Existing tests include static source contracts and pure-rule/idempotency tests. They do not yet provide complete runtime positive/negative tests for every appointment status transition, buyer-agreement gate, duplicate retry, transfer/revocation and Project isolation. The required business order remains Admin appointment → PM buyer negotiation/agreement → PM Project creation.
+- Added regression assertions for the Admin appointment, PM Project creation and Admin transfer route guards/database-function paths. No PM lifecycle database function, migration, schema or Production data was changed.
+
+### 10.6 Wave 2D — Field Capture encryption — OPEN; SAFE DESIGN GATE REQUIRED
+
+- The active queue implementation remains IndexedDB version 3. Draft payloads/evidence Blob and assignment-cache contents are stored as ordinary structured data. SHA-256 is integrity evidence only, not encryption.
+- The frontend uses this local queue for drafts and assignment cache. Logout cache deletion remains separate from draft retention; preserve queued evidence on logout and user switching.
+- Do not claim Field Capture encrypted and do not add a plaintext key to IndexedDB, localStorage, sessionStorage, source code or a colocated ciphertext record.
+- Before persistence changes, complete and test a key lifecycle that supports offline restart, authenticated recovery on another authorized session/device, user switching, revoked assignment, logout, key rotation and legacy-v3 migration. A viable design must use authenticated encryption (AES-256-GCM or equivalent), unique nonces, authenticated associated data bound to principal/project/draft/schema version, and a recoverable wrapped data key whose wrapping secret is never persisted beside the ciphertext.
+- Migration must be atomic and preserve the legacy evidence until the encrypted copy has been written and successfully decrypted/verified. If recovery is unavailable or authentication fails, fail closed without deleting the only evidence copy.
+- No source queue migration or encryption claim was made in this checkpoint. Disposition remains **OPEN** pending the key-recovery contract and device/browser acceptance design.
+
+### 10.7 Wave 2 execution ledger and next actions
+
+| Workstream | Checkpoint result | Next action | Exit evidence |
+|---|---|---|---|
+| A — Migration provenance | BLOCKED_EXTERNAL | Obtain authoritative original 034/035 bytes and compare raw SHA-256 | Both byte-identical to Production ledger |
+| B — Authorization | Inventory + boundary regression guard | Complete per-route permission/scope matrix and negative API/IDOR tests; fix only proven gaps | Every route has positive and negative authorization evidence |
+| C — PM lifecycle | Route paths verified; E2E partial | Add runtime route/DB contract tests for appoint, suspend, revoke, reactivate, negotiation basis, idempotency and transfer | Correct order and all forbidden transitions denied/audited |
+| D — Field Capture | OPEN | Approve recovery/key-envelope architecture; implement encrypted draft + assignment cache only after testable recovery path exists | Ciphertext-at-rest, cross-session recovery, logout/revocation/restart and no-loss migration tests |
+| E — Admin/PM UX | PARTIAL | Complete responsive, accessibility, keyboard and workflow acceptance after security gates | Evidence by role and device class |
+| F — CI | Baseline exact HEAD PASS; new commit pending | Inspect exact-HEAD Unit Tests and Dependency Audit after this commit | Both SUCCESS on same new HEAD |
+| G — Release | NOT READY | Reconcile A–F and obtain owner release decision | No critical blocker and documented acceptance |
+
+### 10.8 Safety and execution boundaries reaffirmed
+
+- GitHub `main` only; no temporary, UAT, preview or backup branch.
+- Neon `purple-base-63944903/production` only; read-only for this work.
+- No PostgreSQL local/persistent test database. The existing workflow-scoped disposable loopback PostgreSQL CI fixture is allowed and is not a persistent UAT environment.
+- No Vercel deployment.
+- No Production migration, DDL, DML, seed, deletion, role, RLS, ACL, Auth, secret or configuration change.
+- Keep the legacy migration-source project; do not delete it.
+- Update this Master Implementation Plan only; do not create another roadmap or audit report.
+
+**Disposition:** Wave 1 source inventory is materially advanced. Wave 2 has a new authorization-boundary regression guard and verified PM route/function paths, but authorization semantics, PM runtime acceptance and Field Capture encryption remain incomplete. Overall PKE remains **PARTIAL / NOT RELEASE-READY**.

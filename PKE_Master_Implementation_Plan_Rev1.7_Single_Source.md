@@ -24544,3 +24544,60 @@ Parallel work is limited to independent review/test ownership; all integration r
 - Update this Master Implementation Plan only; do not create another roadmap or audit report.
 
 **Disposition:** Wave 1 source inventory is materially advanced. Wave 2 has a new authorization-boundary regression guard and verified PM route/function paths, but authorization semantics, PM runtime acceptance and Field Capture encryption remain incomplete. Overall PKE remains **PARTIAL / NOT RELEASE-READY**.
+
+
+---
+
+## 11. Rev4.89 — PM lifecycle Production finding and application-layer mitigation (22 December 2026)
+
+### 11.1 Production migration provenance — VERIFIED
+
+Read-only inspection of Neon Production purple-base-63944903 / production / neondb using the database owner connection confirmed:
+
+| Ledger ID | Filename | Status | Applied SHA-256 |
+|---:|---|---|---|
+| 76 | 113_pm_appointment_first_project_creation.sql | applied | 922a810c9133a8c08be4ca98173a3a59076f7adbe737af62e3b754ce6790fdd2 |
+| 77 | 114_pm_appointment_reactivation_restores_owned_project_assignments.sql | applied | 1b33913f2d092c8a70411c4fbe978f46bdfe2d5d966ab65d3b1e3c626decae12 |
+| 97 | 144_global_user_registry_pm_appointment.sql | applied | 200f0b091ae9b0b00a75b50d47c4a663bd7f133802f7edd781d2d30ebaa460cd |
+
+The Migration 114 Production hash exactly matches the repository source hash pinned by its release manifest. The manifest's historical description of an isolated UAT application is not the current Production truth; the Production ledger is authoritative.
+
+### 11.2 Critical PM identity eligibility gap — CONFIRMED
+
+Read-only pg_get_functiondef inspection of the live Production functions established:
+
+- pke_admin_appoint_pm checks both users.is_active=true and users.neon_auth_user_id IS NOT NULL.
+- The applied pke_admin_set_pm_appointment_status function in Migration 114 checks user active state on reactivation, but does not check neon_auth_user_id.
+- pke_admin_transfer_project_pm checks for an active PM appointment, but does not independently verify the target user's active/Auth-linked identity.
+- pke_pm_create_project checks for an active global PM appointment; the API route's requireAuth is also required, but a database-level identity eligibility guard is absent.
+- pke_admin_set_user_active changes the user's active flag and audits the operation; it does not revoke the global PM appointment or its Project assignments. Reauthentication remains gated by the user active state, but appointment/ownership rows can remain active.
+
+This is a real authorization/lifecycle gap, not merely a missing test. Do not state that PM reactivation, transfer or appointment identity lifecycle is fully hardened.
+
+### 11.3 Application-layer mitigation committed — DB STILL REQUIRES OWNER-AUTHORIZED CORRECTION
+
+Updated src/index.ts so that, before invoking the relevant SECURITY DEFINER functions:
+
+1. PM appointment reactivation locks and checks the associated user row; it returns 404 for a missing appointment and 409 PM_USER_NOT_READY unless the user is active and Neon Auth-linked.
+2. Admin PM transfer locks and checks the target user row; inactive or unlinked users are rejected before the transfer function is called.
+3. PM Project creation locks and checks the authenticated user's active/Auth-linked record before calling pke_pm_create_project.
+
+The row locks keep eligibility stable through the request-scoped transaction. Added source contract tests for all three guards in src/p20-pm-appointment-reactivation.contract.test.ts.
+
+Limit: these are application-route mitigations. The Production SECURITY DEFINER functions remain directly executable by the server runtime role according to their existing grants and still need a separately authorized corrective migration. Do not treat this code change as equivalent to database-level enforcement.
+
+### 11.4 Production and migration boundaries
+
+- No Migration 113, 114 or 144 file was edited.
+- No new migration file was created.
+- No Production SQL write, DDL, DML, function replacement, RLS/ACL change or role change was executed.
+- The corrective database migration is a separate owner-approval gate. Its required assertions are: active user, non-null Neon Auth identity, active appointment, locked identity row, transfer/re-activation eligibility, and regression tests for inactive/unlinked targets.
+- Do not change the historical hash or manifest for applied Migration 114. A corrective migration must have a new migration number and its own provenance/hash/review package after explicit authorization.
+
+### 11.5 CI and acceptance
+
+- The preceding Rev4.88 commit eec7ac5cf64b36f987172faf375329608db9a2dc triggered Unit Tests #6301 and Dependency Audit #4642. Dependency Audit #4642 completed SUCCESS; Unit Tests #6301 was still in progress at the time of this update.
+- The PM identity guard source changes and their tests are committed in this checkpoint; exact-HEAD CI for this new commit is required before these changes are accepted.
+- No Vercel deployment was performed.
+
+Disposition: PM lifecycle remains PARTIAL. Application routes now fail closed for the identified identity eligibility cases, but database-level enforcement remains an owner-authorized Production remediation. Field Capture encryption remains OPEN; overall PKE remains NOT RELEASE-READY.

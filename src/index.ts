@@ -8701,6 +8701,14 @@ app.post("/api/v1/pm/projects", requireAuth, async (req: express.Request, res: e
     return res.status(400).json({error:"Project name, active Buyer, agreement/contract basis, valid quantity/unit, and idempotency key are required.",code:"INVALID_PM_PROJECT_INPUT"});
   }
   try {
+    const actorId = typeof req.user?.id === "string" ? req.user.id : "";
+    const { rows: identityRows } = await req.db.query(
+      "SELECT is_active, neon_auth_user_id FROM public.users WHERE id = $1::uuid FOR UPDATE",
+      [actorId],
+    );
+    if (identityRows.length !== 1 || identityRows[0].is_active !== true || !identityRows[0].neon_auth_user_id) {
+      return res.status(403).json({ error: "Project creation requires an active PM account linked to Neon Auth.", code: "PM_IDENTITY_NOT_READY" });
+    }
     const {rows}=await req.db.query(
       `SELECT public.pke_pm_create_project($1::uuid,$2::text,$3::text,$4::uuid,$5::text,$6::text,$7::date,$8::text,$9::text,$10::jsonb,$11::text,$12::numeric,$13::text) AS result`,
       [idempotencyKey,name,typeof b.description==="string"?b.description:null,buyerId,basisType,basisReference,basisDate,contractReference||null,evidenceUrl,JSON.stringify(commercialTerms),settlementUnit,targetQuantity,exportCountryCode]
@@ -8770,6 +8778,18 @@ app.patch("/api/v1/admin/pm-appointments/:appointmentId", requireAuth, requireAd
     return res.status(400).json({error:"Appointment ID, supported status, and audit reason are required.",code:"INVALID_PM_APPOINTMENT_STATUS",invalidFields});
   }
   try {
+    if (status === "active") {
+      const { rows: eligibilityRows } = await req.db.query(
+        "SELECT u.is_active, u.neon_auth_user_id FROM public.pm_appointments a JOIN public.users u ON u.id = a.user_id WHERE a.id = $1::uuid FOR UPDATE OF u",
+        [appointmentId],
+      );
+      if (eligibilityRows.length !== 1) {
+        return res.status(404).json({ error: "Appointment not found.", code: "APPOINTMENT_NOT_FOUND" });
+      }
+      if (eligibilityRows[0].is_active !== true || !eligibilityRows[0].neon_auth_user_id) {
+        return res.status(409).json({ error: "PM reactivation requires an active account linked to Neon Auth.", code: "PM_USER_NOT_READY" });
+      }
+    }
     const {rows}=await req.db.query("SELECT * FROM public.pke_admin_set_pm_appointment_status($1::uuid,$2::text,$3::text)",[appointmentId,status,reason]);
     return res.json({appointment:rows[0]});
   } catch(error:any) {
@@ -8787,6 +8807,16 @@ app.post("/api/v1/admin/projects/:projectId/pm-transfer", requireAuth, requireAd
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)||reason.length<5)
     return res.status(400).json({error:"Project, new PM, and audited transfer reason are required.",code:"INVALID_PM_TRANSFER"});
   try {
+    const { rows: eligibleRows } = await req.db.query(
+      "SELECT is_active, neon_auth_user_id FROM public.users WHERE id = $1::uuid FOR UPDATE",
+      [userId],
+    );
+    if (eligibleRows.length !== 1) {
+      return res.status(404).json({ error: "PM user not found.", code: "PM_TRANSFER_NOT_FOUND" });
+    }
+    if (eligibleRows[0].is_active !== true || !eligibleRows[0].neon_auth_user_id) {
+      return res.status(409).json({ error: "A PM transfer requires an active account linked to Neon Auth.", code: "PM_USER_NOT_READY" });
+    }
     const {rows}=await req.db.query("SELECT public.pke_admin_transfer_project_pm($1::uuid,$2::uuid,$3::text) AS result",[projectId,userId,reason]);
     return res.json(rows[0]?.result??{});
   } catch(error:any) {

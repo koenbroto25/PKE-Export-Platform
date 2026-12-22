@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 const read=(path:string)=>readFileSync(join(process.cwd(),path),"utf8");
 const migration=read("migrations/114_pm_appointment_reactivation_restores_owned_project_assignments.sql");
 const manifest=JSON.parse(read("migration_release_manifest_p20_pm_appointment_reactivation_114.json"));
+const api=read("src/index.ts");
 
 describe("P20 PM appointment reactivation assignment restoration",()=>{
   it("normalizes only recorded appointment-driven PM assignment revocations",()=>{
@@ -48,5 +49,42 @@ describe("P20 PM appointment reactivation assignment restoration",()=>{
     expect((migration.match(/^BEGIN;$/gm)||[]).length).toBe(1);
     expect((migration.match(/^COMMIT;$/gm)||[]).length).toBe(1);
     expect(migration).not.toMatch(/^\s*(DROP TABLE|DROP SCHEMA|TRUNCATE)\b/im);
+  });
+  it("blocks PM appointment reactivation unless the account is active and linked to Neon Auth", () => {
+    const start = api.indexOf('app.patch("/api/v1/admin/pm-appointments/:appointmentId"');
+    const end = api.indexOf('app.post("/api/v1/admin/projects/:projectId/pm-transfer"', start);
+    const route = api.slice(start, end);
+    const identityCheck = route.indexOf("SELECT u.is_active, u.neon_auth_user_id");
+    const statusFunction = route.indexOf("pke_admin_set_pm_appointment_status");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(identityCheck).toBeGreaterThanOrEqual(0);
+    expect(identityCheck).toBeLessThan(statusFunction);
+    expect(route).toContain("FOR UPDATE OF u");
+    expect(route).toContain('code: "PM_USER_NOT_READY"');
+  });
+
+  it("blocks PM transfer to inactive or unlinked global users before invoking the transfer function", () => {
+    const start = api.indexOf('app.post("/api/v1/admin/projects/:projectId/pm-transfer"');
+    const end = api.indexOf('app.patch("/api/v1/admin/users/:id/status"', start);
+    const route = api.slice(start, end);
+    const identityCheck = route.indexOf("SELECT is_active, neon_auth_user_id FROM public.users");
+    const transferFunction = route.indexOf("pke_admin_transfer_project_pm");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(identityCheck).toBeGreaterThanOrEqual(0);
+    expect(identityCheck).toBeLessThan(transferFunction);
+    expect(route).toContain("FOR UPDATE");
+    expect(route).toContain('code: "PM_USER_NOT_READY"');
+  });
+
+  it("requires the authenticated PM account to remain active and Auth-linked before Project creation", () => {
+    const start = api.indexOf('app.post("/api/v1/pm/projects"');
+    const end = api.indexOf('app.get("/api/v1/admin/pm-appointments"', start);
+    const route = api.slice(start, end);
+    const identityCheck = route.indexOf("SELECT is_active, neon_auth_user_id FROM public.users");
+    const createFunction = route.indexOf("pke_pm_create_project");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(identityCheck).toBeGreaterThanOrEqual(0);
+    expect(identityCheck).toBeLessThan(createFunction);
+    expect(route).toContain("PM_IDENTITY_NOT_READY");
   });
 });

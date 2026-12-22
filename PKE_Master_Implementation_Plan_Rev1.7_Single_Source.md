@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.78 — PKE repository and Neon Production audit reconciliation
+# Master Implementation Plan Rev4.81 — single-branch consolidation and no-UAT directive
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.78 (22 December 2026 — exact-HEAD GitHub and read-only Neon Production audit reconciled; migration provenance and Admin/PM acceptance gaps recorded)  
+**Revision:** 4.81 (22 December 2026 — Owner directive: no UAT system; one GitHub branch and one Neon Production branch)  
 
 **Tanggal dokumen:** 22 December 2026  
 
@@ -23904,3 +23904,90 @@ This addendum records direct source/configuration checks performed after Rev4.79
 - The next documentation-only commit created by this addendum requires its own exact-HEAD Unit Tests and Dependency Audit results. Prior code SHA `223b9360` remains green on Unit Tests #6286 and Dependency Audit #4627.
 
 **Disposition:** R-1/G6 and Neon Auth identity readiness are confirmed OPEN. The database migration provenance, G7 business-object negative API/RLS suite, G1 action matrix, G5 Admin/PM live journey, G2/G3 manual UX acceptance, and G4 metric provenance remain open as recorded in Rev4.79. Overall status remains **PARTIAL / NOT RELEASE-READY**. No Production mutation, branch operation, Auth change, or deployment occurred.
+
+
+---
+
+## Rev4.81 — Owner directive: NO UAT SYSTEM and SINGLE BRANCH ONLY (22 December 2026)
+
+### 1. Keputusan owner yang berlaku dan mengesampingkan catatan lama
+
+Mulai Rev4.81, ketentuan berikut adalah otoritatif dan menggantikan setiap kalimat, backlog, atau rencana terdahulu yang bertentangan:
+
+1. **PKE tidak membutuhkan sistem/environment UAT.** Jangan membangun, mengaktifkan, memelihara, atau meminta owner menyediakan UAT environment, UAT Neon branch, UAT database, UAT tenant, akun dummy UAT, atau proses UAT terpisah.
+2. **GitHub hanya boleh memiliki satu branch: `main`.** Semua perubahan source dan master plan dilakukan langsung pada `main`. Tidak ada feature, development, staging, preview, release, hotfix, backup, atau temporary branch.
+3. **Neon hanya boleh memiliki satu branch: `production`** pada project `purple-base-63944903`, branch ID `br-damp-shape-b3xlh4nr`, database `neondb`. Tidak ada Neon branch kedua untuk testing, recovery, eksperimen, migration, atau preview.
+4. Pengujian dilakukan melalui static analysis, typecheck, lint, unit/component tests, API/contract tests, mock adapter, dan CI job terisolasi yang tidak membuat branch atau menyimpan database/environment UAT permanen. Production hanya boleh diperiksa read-only kecuali ada instruksi owner yang secara eksplisit menyebut perubahan Production tertentu.
+5. Jangan membuat data bisnis dummy, akun identitas dummy, atau transaksi sintetis pada Production. Validasi workflow bisnis yang memerlukan aktor/transaksi nyata dilakukan saat aktor bisnis berwenang dan data operasional sah tersedia; ini bukan alasan membangun UAT.
+6. Istilah UAT yang masih muncul dalam catatan historis harus dibaca sebagai catatan lama dan **bukan backlog aktif**. Ganti acceptance gate yang sebelumnya mensyaratkan UAT dengan bukti automated test yang sesuai dan verifikasi operasional oleh pengguna berwenang pada sistem utama. Jangan menahan penyelesaian aplikasi hanya karena tidak ada UAT.
+
+### 2. Audit branch dan tindakan konsolidasi yang sudah dilakukan
+
+**GitHub — VERIFIED**
+- Repository: `koenbroto25/PKE-Export-Platform`.
+- Branch search seluruh halaman menghasilkan tepat satu branch: `main`; halaman lanjutan kosong (`cursor=null`).
+- Tidak ada branch GitHub lain yang perlu dihapus.
+- Kebijakan: pertahankan `main` sebagai satu-satunya branch. Jangan membuat branch baru.
+
+**Neon — VERIFIED**
+- Project: `PKE-export-platform` / `purple-base-63944903`.
+- Sebelum konsolidasi ditemukan lima branch: `production` dan empat branch non-default.
+- Empat branch non-default telah diminta untuk dihapus melalui Neon:
+  - `pke-admin-rls-validation-20261204` — `br-holy-glitter-b3qtpqjy`
+  - `pre-consolidation-production-recovery-20261204` — `br-ancient-sun-b34xn9ko`
+  - `pre-migration-131-recovery-20261208` — `br-lingering-art-b3s0ibxr`
+  - `recovery-restore-rehearsal-20261208` — `br-nameless-pond-b3zvbdda`
+- Sesudah penghapusan, daftar branch Neon diverifikasi ulang dan hanya menampilkan:
+  - `production` — `br-damp-shape-b3xlh4nr`, `default=true`, `primary=true`, state `ready`.
+- Respons penghapusan mencatat `pending_state=storage_deleted` untuk keempat branch; daftar branch aktif berikutnya hanya menampilkan `production`. Tidak ada perubahan pada schema, data, role, Auth, atau konfigurasi Production.
+- Konsekuensi: branch recovery historis di atas tidak lagi tersedia sebagai branch. Kebijakan satu branch berlaku ke depan; jangan membuat penggantinya.
+
+### 3. Koreksi backlog dan acceptance model
+
+Hapus dari backlog aktif seluruh item yang mengharuskan:
+- Neon UAT branch/database atau UAT environment;
+- pembuatan akun UAT/dummy Admin, PM, Buyer, atau Supplier;
+- Admin/PM UAT golden journey sebagai prasyarat release;
+- synthetic business fixture yang ditulis ke Production;
+- migrasi atau eksperimen melalui Neon temporary branch;
+- persetujuan owner untuk memilih target UAT karena target tersebut tidak ada.
+
+Pengganti yang berlaku:
+- **G1 — Authorization matrix:** dokumentasikan role × route × action × endpoint × policy dari source code; uji deny/allow dengan unit/API contract tests dan mocked identity claims. Jangan menyebut hasil mock sebagai bukti integrasi Production.
+- **G5 — Admin/PM workflow:** selesaikan urutan bisnis pada source dan UI: Admin menunjuk PM terlebih dahulu; PM menerima penugasan dan mengelola Project sesuai permission. Verifikasi handler, API contract, audit-event contract, empty/error/permission states. Operasional nyata diverifikasi oleh Admin/PM berwenang pada sistem utama ketika akun dan penugasan sah tersedia; tidak perlu akun UAT.
+- **G7 — API/RLS assurance:** perluas pengujian middleware, authorization dan SQL/RLS contracts tanpa membuat Neon branch atau UAT. Jika tidak dapat menjalankan skenario terhadap schema Production tanpa menulis data, laporkan batas bukti dengan jujur; jangan mengarang PASS.
+- **Migration integrity:** verifikasi hash/source dan urutan migration melalui file/ledger read-only. Tidak ada migration rehearsal di Neon branch sementara. DDL Production hanya dengan instruksi owner eksplisit yang menyebut migration dan target.
+- **Field Capture:** implementasikan retensi, enkripsi dan logout-safe cleanup berdasarkan kebijakan owner; uji melalui unit/browser tests dan simulasi offline lokal tanpa menyimpan UAT environment. Jangan menghapus queued evidence yang belum tersinkron.
+- **UX/dashboard/accessibility:** automated viewport/contract/accessibility checks ditambah inspeksi manual pada aplikasi utama oleh pengguna berwenang; tidak perlu UAT environment.
+- **Release evidence:** exact-HEAD CI, dependency audit, build/typecheck, regression, migration source/hash audit, dan daftar known limitations. Tidak ada deploy otomatis atau UAT sign-off gate.
+
+### 4. Rancangan finalisasi maraton dan paralel — revisi tanpa UAT
+
+Semua lane bekerja langsung pada `main`, menghindari edit file yang sama secara bersamaan, lalu mengintegrasikan perubahan secara berurutan pada satu branch.
+
+| Lane | Fokus | Eksekusi paralel | Kriteria selesai |
+|---|---|---|---|
+| A | Migration integrity | Audit manifest, source SQL, hash 034/035, ledger Production read-only, urutan migration | Identitas sumber dan gap terdokumentasi; tidak ada replay atau branch rehearsal |
+| B | Backend security | Inventaris endpoint, permission gate, action matrix, middleware dan API negative tests | G1/G7 contract suite lulus; batas bukti SQL/RLS dinyatakan akurat |
+| C | Admin/PM workflow | Perbaiki assignment-first flow, state machine, API/UI permission dan audit events | Flow Admin appoints PM → PM receives/operates Project konsisten pada source dan contract tests |
+| D | Field Capture | Encryption design/implementation, draft state, retention, logout/account switch, retry/idempotency | Data antrean tidak hilang; unit/browser/offline simulation tests lulus; unresolved policy dicatat |
+| E | UX and dashboard | Admin Control Center, PM Project 360, KPI provenance, loading/empty/stale/error/partial states, responsive/accessibility | Semua role utama memiliki navigasi dan status data yang jujur; automated checks dan checklist inspeksi lengkap |
+| F | QA and integration | Typecheck, lint, unit/component, API/contract, security, dependency audit, build, exact-HEAD CI | Semua workflow wajib pada SHA akhir sukses; tidak ada deploy dan tidak ada branch baru |
+
+**Urutan integrasi**
+1. A dan B mengunci kontrak schema, migration, endpoint, serta permission.
+2. C dan E menyelesaikan workflow dan UI di atas kontrak tersebut.
+3. D menyelesaikan lifecycle data lokal tanpa menghapus bukti yang belum tersinkron.
+4. F menjalankan seluruh pemeriksaan pada exact final HEAD di `main`.
+5. Perbarui Section 32 dan bagian domain pada dokumen tunggal ini; catat SHA, run ID, hasil, dan blocker.
+6. Owner meninjau hasil aplikasi utama dan memberi keputusan release. UAT tidak menjadi fase, environment, atau syarat tambahan.
+
+### 5. Status dan batas pekerjaan
+
+- GitHub single-branch: **PASS — hanya `main`**.
+- Neon single-branch: **PASS — hanya `production` yang tersisa pada daftar branch aktif**.
+- No-UAT directive: **ACTIVE — menggantikan seluruh rencana UAT terdahulu**.
+- Tidak ada perubahan data/schema/role/Auth Production dalam konsolidasi ini.
+- Penghapusan empat Neon branch non-default selesai diminta dan diverifikasi tidak lagi muncul pada daftar branch aktif.
+- Status aplikasi tetap **PARTIAL / NOT RELEASE-READY** sampai blocker implementasi dan exact-HEAD CI pada lane A–F ditutup. Konsolidasi branch bukan bukti bahwa seluruh fitur aplikasi selesai.
+- Jangan menyatakan finalisasi kode telah selesai hanya karena branch sudah tunggal. Lanjutkan remediation pada `main` dan catat bukti aktual, bukan klaim.

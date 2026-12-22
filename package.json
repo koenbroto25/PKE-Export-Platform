@@ -47,7 +47,8 @@
     "verify:storage-roundtrip": "tsx scripts/verify-private-storage-roundtrip.ts",
     "verify:p17d-110a": "node scripts/verify-p17d-110a.mjs",
     "verify:p0-no-admin-bootstrap": "node scripts/verify-p0-no-admin-bootstrap.mjs",
-    "verify:pm146-release": "node scripts/verify-pm146-release-package.mjs"
+    "verify:pm146-release": "node scripts/verify-pm146-release-package.mjs",
+    "test:field-encryption-browser": "node scripts/field-encryption-browser-acceptance.mjs"
   },
   "keywords": [],
   "author": "",

@@ -206,6 +206,8 @@ jobs:
           npx playwright install chromium
       - name: Run loopback Manual Trial browser acceptance
         run: node scripts/manual-trial-browser-acceptance.mjs
+      - name: Run Field Capture encrypted offline queue browser acceptance
+        run: npm run test:field-encryption-browser
       - name: Verify Neon private object storage real PUT HEAD GET checksum round-trip
         if: ${{ env.PKE_STORAGE_ENDPOINT != '' && env.PKE_STORAGE_REGION != '' && env.PKE_STORAGE_ACCESS_KEY_ID != '' && env.PKE_STORAGE_SECRET_ACCESS_KEY != '' }}
         env:

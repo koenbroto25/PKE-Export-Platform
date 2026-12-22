@@ -50,3 +50,54 @@ describe("field logout retention contract",()=>{
   expect(queue).toContain("const request=store.index(\"principalId\").getAll(principalId)");
  });
 });
+
+describe("field local encryption contract", () => {
+  it("encrypts drafts, evidence, and assignment cache with AES-GCM and a separately stored non-extractable AES-KW key", () => {
+    const queue = readFileSync(join(process.cwd(), "src/components/field/field-offline-queue.ts"), "utf8");
+    expect(queue).toContain('const ENCRYPTED_STORE = "encrypted-drafts"');
+    expect(queue).toContain('const ENCRYPTED_ASSIGNMENT_STORE = "encrypted-assignment-cache"');
+    expect(queue).toContain('const KEY_DB_NAME = "pke-field-keys"');
+    expect(queue).toContain('{ name: "AES-KW", length: 256 }');
+    expect(queue).toContain('false,\n    ["wrapKey", "unwrapKey"]');
+    expect(queue).toContain('{ name: "AES-GCM", length: 256 }');
+    expect(queue).toContain('fieldName: string');
+    expect(queue).toContain('makeAad(principalId, projectId, recordId, "draft_metadata")');
+    expect(queue).toContain('makeAad(principalId, projectId, recordId, "evidence_blob")');
+    expect(queue).toContain('makeAad(principalId, projectId, recordId, fieldName)');
+  });
+
+  it("migrates v3 plaintext only after encrypted copy decrypts and verifies", () => {
+    const queue = readFileSync(join(process.cwd(), "src/components/field/field-offline-queue.ts"), "utf8");
+    const migration = queue.slice(queue.indexOf("export async function migrateLegacyFieldData"), queue.indexOf("export function validateFieldDraftInput"));
+    expect(migration).toContain("await verifyDraftCopy(legacy, restored)");
+    expect(migration).toContain("await deleteRecord(db, STORE, legacy.id)");
+    expect(migration).toContain("await deleteRecord(db, ASSIGNMENT_STORE, legacy.cacheKey)");
+    expect(queue).toContain("if (existing) {");
+    expect(queue).toContain("salinan plaintext dipertahankan");
+    expect(queue).toContain("schemaVersion: SCHEMA_VERSION");
+  });
+
+  it("fails closed when the principal key is missing and never falls back to plaintext", () => {
+    const queue = readFileSync(join(process.cwd(), "src/components/field/field-offline-queue.ts"), "utf8");
+    expect(queue).toContain("if (await hasEncryptedRowsForPrincipal(db, normalized))");
+    expect(queue).toContain("tidak akan dibaca, ditimpa, atau dikirim sebagai plaintext");
+    expect(queue).toContain("tidak ada fallback plaintext");
+    expect(queue).toContain("export async function listFieldDrafts");
+    expect(queue).toContain("map(decryptDraftRecord)");
+    expect(queue).not.toContain('tx.objectStore(STORE).put(draft)');
+  });
+
+  it("keeps drafts and keys on logout while explicit local-data deletion removes the principal key", () => {
+    const queue = readFileSync(join(process.cwd(), "src/components/field/field-offline-queue.ts"), "utf8");
+    const app = readFileSync(join(process.cwd(), "frontend/src/App.tsx"), "utf8");
+    const start = app.indexOf("const signOut = async () => {");
+    const end = app.indexOf("\n  };", start);
+    const signOut = app.slice(start, end);
+    expect(signOut).toContain("deleteFieldAssignmentCachesForPrincipal(principalId)");
+    expect(signOut).not.toContain("deleteFieldLocalDataForPrincipal");
+    expect(signOut).not.toContain("deleteFieldDrafts");
+    expect(queue).toContain("await deletePrincipalKey(principal)");
+    expect(queue).toContain("export async function deleteFieldAssignmentCachesForPrincipal");
+    expect(queue).toContain("export async function deleteFieldLocalDataForPrincipal");
+  });
+});

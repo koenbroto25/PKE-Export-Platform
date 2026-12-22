@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "purpose": "prepared_canonical_project_role_policy_rls",
+  "release": "PKE Canonical Project Role Policy RLS",
+  "created_on": "2026-12-22",
+  "source_branch": "main",
+  "source_parent_commit": "5261315ba433d5db9fec1d43cf698495a3ad7baa",
+  "target_environment": "Neon Production only after separate explicit owner approval. No Neon temporary branches or UAT branches are permitted.",
+  "production_application": "not_authorized",
+  "owner_approval": {
+    "status": "implementation_approved_database_application_not_approved",
+    "reference": "Owner approved enabling RLS on both canonical Project Role policy tables; the exact Production SQL still requires separate explicit approval."
+  },
+  "migrations": [
+    {
+      "migration_number": 146,
+      "filename": "146_canonical_project_role_policy_rls.sql",
+      "sha256": "ec960d472fc4530434ef08fd117788ea67f23297da5336582582447025068d17",
+      "status": "prepared",
+      "application_status": "not_applied"
+    }
+  ],
+  "access_boundary": {
+    "pke_project_role_permission_allowlist": "app_runtime_secure may SELECT only; no INSERT/UPDATE/DELETE; RLS SELECT policy uses USING (true).",
+    "pke_project_role_policy": "RLS enabled; no app_runtime_secure table privilege and no runtime RLS policy; SECURITY DEFINER guards owned by neondb_owner retain access."
+  },
+  "source_scan": {
+    "runtime_files_scanned": 92,
+    "additional_files": [
+      "src/index.ts",
+      "src/p17-maritime.ts"
+    ],
+    "direct_runtime_allowlist_consumers": [
+      "src/index.ts:8994"
+    ],
+    "direct_runtime_policy_table_consumers": [],
+    "qualification": "All 92 runtime source files enumerated under src/, api/, functions/ were inspected for canonical table identifiers; the only direct runtime SQL consumer is the allowlist SELECT in src/index.ts. Migration 128 and SECURITY DEFINER guard functions also use both canonical tables."
+  },
+  "acceptance_scenarios": [
+    "RLS enabled on both canonical tables",
+    "runtime SELECT on allowlist succeeds",
+    "runtime SELECT on policy table denied",
+    "runtime INSERT/UPDATE/DELETE on both tables denied",
+    "valid SECURITY DEFINER trigger guard reads canonical policy and allowlist successfully",
+    "invalid permission rejected by SECURITY DEFINER trigger guard",
+    "existing allowlist read path remains functional"
+  ],
+  "safety": "Prepared only. Do not apply to Neon Production until the owner reviews exact SQL, tests, and explicitly approves the Production migration."
+}

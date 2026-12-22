@@ -158,6 +158,8 @@ jobs:
         run: npm run verify:pm144-release
       - name: Verify prepared PM Lifecycle Migration 145 release package
         run: npm run verify:pm145-release
+      - name: Verify prepared canonical Project Role RLS Migration 146 release package
+        run: npm run verify:pm146-release
       - name: Verify prepared Field Capture Migration 115 release package
         run: npm run verify:pm115-release
       - name: Verify staged Field Capture Migration 116 release package

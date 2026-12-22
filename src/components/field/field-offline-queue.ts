@@ -64,6 +64,20 @@ export async function deleteFieldAssignmentCache(principalId:string,projectId:st
  const db=await openFieldDraftDb(),cacheKey=principalId+"::"+projectId;
  await new Promise<void>((resolve,reject)=>{const tx=db.transaction(ASSIGNMENT_STORE,"readwrite");tx.objectStore(ASSIGNMENT_STORE).delete(cacheKey);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});db.close();
 }
+export async function deleteFieldAssignmentCachesForPrincipal(principalId:string):Promise<number>{
+ if(!principalId.trim())throw new Error("principalId is required");
+ const db=await openFieldDraftDb();let deleted=0;
+ await new Promise<void>((resolve,reject)=>{
+  const tx=db.transaction(ASSIGNMENT_STORE,"readwrite");
+  const store=tx.objectStore(ASSIGNMENT_STORE);
+  const request=store.index("principalId").getAll(principalId);
+  request.onsuccess=()=>{for(const row of request.result as FieldAssignmentCache[]){store.delete(row.cacheKey);deleted++;}};
+  request.onerror=()=>reject(request.error);
+  tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+ });
+ db.close();return deleted;
+}
+
 export async function deleteFieldLocalDataForPrincipal(principalId:string):Promise<{drafts:number;assignmentCaches:number}>{
  if(!principalId.trim())throw new Error("principalId is required");
  const db=await openFieldDraftDb();let drafts=0,assignmentCaches=0;

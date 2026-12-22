@@ -24136,3 +24136,71 @@ For latest code commit `85f4c906ae2af775477657ba04f616ad4b6cc470`:
 ### 6. Release disposition
 
 Overall remains **PARTIAL / NOT RELEASE-READY**. The passing CI runs close the specific Rev4.83 checkpoint, not the open source provenance, G1/G7, encryption, complete workflow, UX/accessibility, and final owner release-review gates. Continue on `main` only; Neon `production` only; no UAT, no new branch, no Vercel deployment, and no Production writes without explicit scoped authorization.
+
+
+---
+
+## Rev4.85 — live repository / Neon single-system audit and finalization work order (22 December 2026)
+
+### 1. Exact repository head and branch policy (rechecked)
+
+- Repository: `koenbroto25/PKE-Export-Platform`; default branch: `main`; repository remains public and writable by owner.
+- Exact current documentation HEAD before this update: `84e8951f9cccd7bfe1f124102fb87efa91586948` (commit message: `docs(pke): record Rev4.84 exact-head CI and production re-audit`).
+- The immediately preceding implementation commit remains `85f4c906ae2af775477657ba04f616ad4b6cc470`; latest commits after it are documentation/ledger commits, not additional application code.
+- GitHub branch search page 1 returned `main`; page 2 returned an empty branch list and null cursor. **Exactly one repository branch is currently confirmed.**
+- No branch was created during this audit.
+
+### 2. Neon live account inventory and Production branch (read-only)
+
+- Operational project: `PKE-export-platform`, project ID `purple-base-63944903`, AWS Singapore (`aws-ap-southeast-1`), PostgreSQL 18.
+- Project branch listing returned exactly one active branch: `production`, ID `br-damp-shape-b3xlh4nr`, primary/default, state `ready`.
+- Operational database: `neondb`. Existing runtime identity remains `app_runtime_secure` as recorded in Rev4.84; this audit did not change roles, Auth, secrets, schema or data.
+- Account inventory also returns a distinct project named `PKE-export-platform-legacy-migration-source` (project ID `lucky-glitter-99553107`). It is not an additional branch of the operational project and was not modified or deleted. Treat it as a separate legacy project, not an active application target. Any retirement/deletion requires a separately scoped owner instruction after confirming no migration provenance or recovery dependency remains.
+- The live operational project has one branch only. No new Neon branch/database/UAT environment was created.
+- Read-only schema inventory confirms core operational objects including projects, PM ownership/events, field capture submissions/review events, tracking events/evidence, shipments, warehouse receipts, finance/reporting objects and Neon Auth schemas. Object presence alone is not proof of complete policies, API enforcement, or workflow acceptance.
+
+### 3. Exact-HEAD CI evidence boundary
+
+- Direct workflow-job inspection confirms Unit Tests run `50940356654` / job `157254662755`: completed SUCCESS. Steps include single-Production-branch/disposable-CI guards, disposable PostgreSQL runtime role and RLS acceptance, API/security tests, P22 lifecycle backtest, P23 UX gap matrix, P19 assurance, backend/frontend build and typecheck, loopback browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip.
+- Direct workflow-job inspection confirms Dependency Audit run `50940356626` / job `157254662214`: completed SUCCESS, including root and frontend production dependency audits.
+- These workflow runs certify the commit they were run against (`f70e38270ebb0996aea3f8a17d4a567a9462c23d`) and its code parent state. The present pre-update documentation HEAD is `84e8951f9cccd7bfe1f124102fb87efa91586948`; the latest code change remains `85f4c906...`. Do not describe the CI jobs as newly dispatched against the exact documentation HEAD. The present update is documentation-only and does not alter application code.
+- GitHub's legacy commit-status endpoint returned no status entries for `84e8951`; this is not a failed workflow and is not a substitute for Actions workflow conclusions.
+
+### 4. Consolidated source and product audit disposition
+
+| Lane | Current status | Finalization gate |
+|---|---|---|
+| A — Migration integrity | **BLOCKED_EXTERNAL** | Recover authentic Migration 034/035 SQL bytes and independently sourced SHA-256. Reconstructed candidates remain non-authentic and prohibited from execution. Do not fabricate hashes, replay candidates, or apply migrations. |
+| B — Backend security | **PARTIAL / OPEN** | Complete endpoint/action authorization matrix for G1/G7, including positive and negative tests, scope boundaries, role matrix, audit behavior and proof tied to actual source. CI fixture evidence must be distinguished from live Production evidence. |
+| C — PM / Admin workflows | **PARTIAL** | Preserve Admin assigns PM first; PM then negotiates buyer and creates project. Finish appointment-first state transitions, permission enforcement, negative cases, event/audit trail and source-to-Production schema reconciliation. |
+| D — Field Capture | **OPEN** | Logout clears assignment cache but preserves unsynchronized evidence. Implement and test authenticated encryption at rest, key lifecycle, browser/device restart, weak-network retries, idempotency, revoked assignment and conflict recovery. SHA-256 is integrity metadata, not encryption. |
+| E — UX / dashboards | **PARTIAL** | Complete Admin Control Center and PM Project 360 source-state provenance, role-appropriate actions, responsive layouts, keyboard navigation, screen-reader labels, empty/error/loading states and acceptance evidence. |
+| F — QA / integration | **PASS for cited checkpoint; exact current-head status not newly dispatched** | Retain successful Unit Tests and Dependency Audit evidence; rerun after application-code changes. Complete final regression and owner release review only after A–E gates are closed. |
+| G — release governance | **OPEN** | Verify migration ledger/source hashes, auth lifecycle, storage authorization, operational permissions, observability and final sign-off. No blanket readiness claim. |
+
+### 5. Finalization execution order (single branch, no UAT)
+
+1. **A1 — Source provenance recovery:** recover authentic 034/035 source artifacts from repository history, verified backup or authoritative source; record exact path, origin and SHA-256 in this Master Plan. If unrecoverable, retain explicit blocked disposition; do not invent replacements.
+2. **B1 — Authorization closure:** inventory every API route and mutating action; map Admin, PM, Master of Loading, Finance/report-only and other defined roles to permissions and project scope; add allow/deny regression contracts and audit assertions.
+3. **C1 — PM/Admin lifecycle closure:** enforce Admin assignment before PM commercial negotiation/project creation; complete appointment, reactivation, ownership transfer and audit-state contracts; reconcile migration 113/114/144 source with live schema without writing to Production.
+4. **D1 — Field Capture hardening:** implement authenticated encryption and safe key lifecycle; preserve queued evidence across logout; test offline/restart/retry/idempotency/revocation/conflict paths using disposable CI fixtures only.
+5. **E1 — UX acceptance:** complete Admin Control Center and PM Project 360 responsive/accessibility and operational-state validation; ensure no fabricated KPI or optimistic progress from unaccepted quantities.
+6. **F1 — final regression:** run Unit Tests, Dependency Audit, backend/frontend builds and typechecks, browser acceptance, storage contract and migration guard on the resulting `main` code. Record workflow IDs, commit SHA, conclusion and limits here.
+7. **G1 — release gate review:** reconcile all evidence, confirm no secrets or business data in Git, review auth/origin/storage/runtime readiness, then report readiness accurately. Do not deploy or mutate Production as part of this work order.
+
+### 6. Explicit safety and environment boundaries
+
+- Continue on GitHub `main` only and operational Neon `production` only.
+- No UAT system, account, tenant, Neon branch or persistent preview database.
+- CI may use a disposable loopback PostgreSQL service scoped to the workflow job; this is not UAT.
+- No Vercel deployment or promotion.
+- No Production DDL/DML, migration, Auth/role/identity change, data seeding or cleanup was performed in this audit.
+- Do not delete the separate legacy migration-source project without a specific owner instruction and dependency/provenance review.
+- Do not create a parallel roadmap, audit report, sprint report or decision document. This Master Plan remains the single project reference.
+
+### 7. Session result and release disposition
+
+- Completed: live GitHub repository/default branch/branch pagination check; current main HEAD and commit diff inspection; Rev4.84 Master Plan review; Neon operational project/branch inventory; Production schema inventory; direct CI job-step verification; consolidated finalization work order.
+- Changed in this session: this Master Implementation Plan only (documentation update). No application source, migrations, database data/schema, Neon settings, secrets, Auth configuration or deployment settings changed.
+- Current disposition: **PARTIAL / NOT RELEASE-READY**. Branch consolidation and no-UAT governance are verified. CI checkpoint is successful. Migration provenance, G1/G7 authorization closure, complete PM/Admin lifecycle, Field Capture encryption/offline recovery, UX/accessibility acceptance and final release review remain open.
+- Next execution must begin with A1/B1 and proceed through G1; any gate lacking evidence remains BLOCKED/PARTIAL rather than being marked complete.

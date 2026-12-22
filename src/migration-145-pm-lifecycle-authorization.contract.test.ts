@@ -64,7 +64,7 @@ describe("Migration 145 PM lifecycle authorization and deactivation", () => {
     expect(migration).toContain("REVOKE ALL ON FUNCTION public.pke_guard_pm_appointment_eligibility() FROM PUBLIC, app_runtime_secure");
     expect(migration).toContain("REVOKE ALL ON FUNCTION public.pke_guard_project_pm_ownership_eligibility() FROM PUBLIC, app_runtime_secure");
     expect(migration).toContain("REVOKE ALL ON FUNCTION public.pke_after_user_deactivation_pm_cleanup() FROM PUBLIC, app_runtime_secure");
-    expect(migration).toContain("Existing Admin PM lifecycle function grants must remain intact");
+    expect(migration).toContain("Existing Admin PM lifecycle and provisioning function grants must remain intact");
     expect(migration).not.toMatch(/DISABLE\s+ROW\s+LEVEL\s+SECURITY/i);
   });
 

@@ -23794,3 +23794,81 @@ All work remains directly on `main`, divided by non-overlapping files/ownership;
 - **Integration gate:** merge only after each lane's evidence is committed; run Unit Tests and Dependency Audit on exact final HEAD; compile one evidence index and obtain Owner release sign-off.
 
 **Current disposition:** P1/R-4 cleanup has advanced. The latest code HEAD before this documentation-only audit update (`223b9360a3e3c744bc7283fc0f1a1b711e69a5f1`) passed Unit Tests #6286 and Dependency Audit Evidence #4627. This audit documentation commit still requires its own exact-HEAD CI confirmation. P0 business API/RLS, Admin/PM golden journey, migration clean-install provenance, Field Capture device acceptance and UX manual gates remain open. Overall status remains **PARTIAL / NOT RELEASE-READY**. No Vercel deployment and no Production mutation are authorized by this checkpoint.
+
+
+---
+
+## Rev4.79 — PKE finalization marathon checkpoint and live evidence reconciliation (22 December 2026)
+
+**Execution mode:** parallel read-only audit lanes (GitHub source/CI, Neon Production catalog and migration ledger, P0 acceptance harness, R-4 cleanup evidence) followed by one consolidated master-plan update. This checkpoint does not claim that blocked product acceptance work is complete.
+
+### 1. Exact GitHub / CI state at checkpoint
+
+- Repository: `koenbroto25/PKE-Export-Platform`; working branch: `main`.
+- Latest `main` HEAD at the time of this update: documentation commit `57e86b75af8c1ad5368200ef92ac9beae18ac479`.
+- Latest application-code commit in this checkpoint: `223b9360a3e3c744bc7283fc0f1a1b711e69a5f1`.
+- Code commit exact-head CI: Unit Tests #6286 SUCCESS; Dependency Audit Evidence #4627 SUCCESS.
+- Current documentation HEAD CI: Dependency Audit Evidence #4629 SUCCESS; Unit Tests #6288 is IN PROGRESS at the time of this update. Do not mark exact-documentation-HEAD Unit Tests PASS until #6288 completes.
+- The #6286/#4627 evidence applies to code SHA `223b9360`; it does not automatically certify the later documentation-only HEAD `57e86b75`.
+- No Vercel deployment. No Production DDL/DML, migration, Neon Auth configuration, identity creation, or business-data mutation. No new Neon branch.
+
+### 2. Neon Production catalog and migration-history correction
+
+**Target:** project `purple-base-63944903`, branch `production` (`br-damp-shape-b3xlh4nr`), database `neondb`, PostgreSQL 18, AWS Singapore; branch state `ready`.
+
+- Correct migration ledger table: `public.migration_history` (not `public.schema_migrations`). The latter does not exist; an earlier audit query using that guessed relation returned SQLSTATE 42P01 and must not be repeated.
+- `public.migration_history` has 97 records. Its columns are `id`, `filename`, `sha256`, `applied_at`, and `status`.
+- Live Production records confirm: Migration 034 (`034_harden_trigger_function_execute_privileges.sql`) applied with SHA-256 `c0265dfe554e55bebe5061ea90a41e74c10e1ff353616174cbfd0f590d46596a`; Migration 035 (`035_remove_redundant_ai_rls_policies.sql`) applied with SHA-256 `6f4425f297202a5618e4914705ea610d2058ef0fe01ebab5468af5824a84fa45`; Migration 113 and 114 applied with recorded hashes; Migration 144 applied with SHA-256 `200f0b091ae9b0b00a75b50d47c4a663bd7f133802f7edd781d2d30ebaa460cd`.
+- The existence of applied ledger records does not establish that the original raw source for 034/035 has been recovered. Their provenance remains BLOCKED until original source bytes are recovered and hash-matched. Never substitute a similarly numbered migration or inferred candidate.
+- Migration 144 is APPLIED in Production; any old master-plan wording that says retired/not applied is superseded. Do not replay it.
+- Catalog check confirms exactly two public tables without RLS: `pke_project_role_permission_allowlist` and `pke_project_role_policy`. Runtime privilege check: `app_runtime_secure` has SELECT only on the allowlist and no INSERT/UPDATE/DELETE; it has no SELECT/INSERT/UPDATE/DELETE on `pke_project_role_policy`. This is an intentional-looking privilege boundary requiring source/policy-owner review, not a proven vulnerability and not permission to alter either table.
+- `app_runtime_secure` has no superuser or BYPASSRLS authority (previous direct audit); `pke_admin_appoint_pm` is SECURITY DEFINER, owned by `neondb_owner`, executable by `app_runtime_secure`, and not executable by PUBLIC.
+- The Production branch remains ready. Five branches remain visible; two are archived; `pre-migration-131-recovery-20261208` remains ready with expiry 2027-01-07; `recovery-restore-rehearsal-20261208` remains ready. Do not create, delete, restore, or modify branches under this workstream.
+
+### 3. Current business-API acceptance boundary
+
+- Current `src/test-db/local-postgres.acceptance.test.ts` still contains three generic disposable PostgreSQL/API middleware tests: least-privilege runtime + forced RLS probe; signed test JWT through actual `/api/v1` middleware and transaction context; HTTP commit/rollback.
+- `scripts/test-db/run-integration.mjs` deliberately targets only the ephemeral loopback `pke_ci_test` database with `app_runtime_secure` in CI and invokes that single test file. It does not run a certified PKE business schema or live Production business API acceptance.
+- The generic suite is not evidence for cross-Project Project/Work Item reads, event history, mutations, buyer/supplier visibility, notification recipient isolation, shipment, warehouse, Finance, or direct-object-ID/deep-link denials.
+- G7 remains OPEN. G1 action-level matrix remains OPEN. Do not create business fixture tables or claim PKE endpoint acceptance until a reviewed, source-backed schema/fixture path is available and the API endpoints/permission gates are mapped.
+
+### 4. R-4 cleanup disposition
+
+- The P1/R-4 sweep is materially advanced through per-file commits. Commit `223b9360` removes stale `frontend/vite.config.js`, which previously shadowed the maintained `frontend/vite.config.ts` under Vite's config resolution order.
+- Earlier per-file commits in the same sweep removed stale route wrappers under `app/`. Exact-head code CI #6286/#4627 passed for `223b9360`.
+- R-4 is PARTIAL, not globally closed. Continue the repository-wide same-basename JS/TS inventory and test-file discovery. Preserve service-worker/PWA assets unless active runtime references and build behavior prove they are dead. No mass deletion.
+
+### 5. Parallel marathon execution register
+
+| Lane | Work package | Checkpoint result | Next action / exit evidence |
+|---|---|---|---|
+| A | Migration integrity | Production ledger and 034/035/113/114/144 identities read; 97 ledger rows confirmed | Recover original 034/035 bytes and match exact SHA; certify forward-only clean-install source chain without replaying Production history |
+| B | API/RLS security | Generic CI harness inspected; business schema absent from fixture | Map consequential API actions to endpoint/permission/RLS; add synthetic business negative cases only after schema/fixture is source-certified; G7 PASS evidence |
+| C | Admin/PM identity | Definer function and EXECUTE boundary confirmed; earlier counts show no PM appointments and only one linked Neon Auth identity | Owner-authorized non-Production identity provisioning and real OTP/session test; appointment-first Admin → PM journey with audit evidence |
+| D | Field Capture | Prior UX audit identified plaintext IndexedDB and logout cleanup gap; not re-tested against this code HEAD in this tranche | Re-verify current implementation; Owner decides queued-draft retention; implement only approved policy; Android/iOS offline restart/retry evidence |
+| E | UX truthfulness | Existing automated contracts remain useful but do not prove all metrics/persona acceptance | Per-role metric source/cut-off/freshness inventory; truthful unknown/stale/error/partial/zero states; G2/G3 physical/manual evidence |
+| F | QA/release | Code SHA CI green; documentation SHA Unit Tests still running | Capture #6288 final result; exact final HEAD Unit + Audit; evidence index and Owner sign-off |
+
+### 6. Owner decisions that remain blockers
+
+1. Confirm the canonical role basis for acceptance and whether the 40-role canonical catalogue is the source of truth for route/action sign-off.
+2. Approve partner test identity provisioning and the evidence standard for Buyer/Supplier isolation.
+3. Decide Field Capture logout retention, specifically whether queued unsynced evidence is retained, exported, or explicitly discarded. No queued-data deletion before this decision.
+4. Confirm disposable CI PostgreSQL with synthetic business fixtures as G7 target, subject to certified source-backed schema; no Neon UAT branch is to be created.
+5. Approve the clean-install baseline strategy after original 034/035 provenance is recovered or formally superseded by a reviewed forward-only baseline.
+6. Keep deployment disabled until all P0 gates and human acceptance evidence pass.
+
+### 7. Release disposition and next sequence
+
+**Current status: PARTIAL / NOT RELEASE-READY.** No P0 gate is upgraded to PASS by this checkpoint alone. Code CI is green at `223b9360`; exact documentation-HEAD Unit Tests #6288 is pending at checkpoint. Neon Production is inspected read-only; no changes were made.
+
+Next parallel sequence:
+- Start Lane A source/hash recovery and Lane B endpoint/action inventory immediately; they do not require Production mutation.
+- Continue Lane D current-HEAD Field Capture code review and Lane E metric/UX source inventory in parallel.
+- Lane C remains dependent on Owner-authorized test identities and OTP acceptance.
+- Integrate B into G7 only after A certifies the disposable business schema/fixture source.
+- Run G1 action matrix from the same reproducible G7 test inventory.
+- Close G2/G3/G4 and G6 with named manual/device evidence, not inferred from CI.
+- Freeze code, run exact-HEAD Unit Tests + Dependency Audit, then request Owner release sign-off. Do not deploy before sign-off.
+
+**Scope of this session:** repository/database audit reconciliation and this master-plan update are completed. Application-code remediation, real-identity UAT, device lab acceptance, certified business-schema replay, and release sign-off remain open; this checkpoint does not claim those activities were executed.

@@ -43,7 +43,7 @@ describe("field logout retention contract",()=>{
   const start=app.indexOf("const signOut = async () => {");
   const end=app.indexOf("\n  };",start);
   const signOut=app.slice(start,end);
-  expect(queue).toContain("export async function deleteFieldAssignmentCachesForPrincipal(principalId:string):Promise<number>");
+  expect(queue).toContain("export async function deleteFieldAssignmentCachesForPrincipal(principalId: string): Promise<number>");
   expect(signOut).toContain("deleteFieldAssignmentCachesForPrincipal(principalId)");
   expect(signOut).not.toContain("deleteFieldLocalDataForPrincipal");
   expect(signOut).not.toContain("deleteFieldDrafts");
@@ -61,8 +61,8 @@ describe("field local encryption contract", () => {
     expect(queue).toContain('false,\n    ["wrapKey", "unwrapKey"]');
     expect(queue).toContain('{ name: "AES-GCM", length: 256 }');
     expect(queue).toContain('fieldName: string');
-    expect(queue).toContain('makeAad(principalId, projectId, recordId, "draft_metadata")');
-    expect(queue).toContain('makeAad(principalId, projectId, recordId, "evidence_blob")');
+    expect(queue).toContain('makeAad(principalId, projectId, draft.id, "draft_metadata")');
+    expect(queue).toContain('makeAad(principalId, projectId, draft.id, "evidence_blob")');
     expect(queue).toContain('makeAad(principalId, projectId, recordId, fieldName)');
   });
 

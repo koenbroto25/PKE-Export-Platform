@@ -14,7 +14,7 @@ describe("Field Capture account-scoped local retention control",()=>{
  const page=readFileSync(join(process.cwd(),"frontend","src","FieldCapturePage.tsx"),"utf8");
  it("provides principal-scoped purge across both local stores",()=>{
   expect(queue).toContain("deleteFieldLocalDataForPrincipal");
-  expect(queue).toContain("db.transaction([STORE,ASSIGNMENT_STORE]");
+  expect(queue).toContain("db.transaction([ENCRYPTED_STORE, STORE, ENCRYPTED_ASSIGNMENT_STORE, ASSIGNMENT_STORE]");
   expect(queue).toContain('index("principalId").getAll(principalId)');
   expect(queue).toContain("assignmentCaches");
  });

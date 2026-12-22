@@ -11,6 +11,7 @@ import { authClient, getBearerToken, manualTrialRequested, manualTrialBlocked } 
 import { api, get, patch, post } from './api';
 import AdminControlCenter from './AdminControlCenter';
 import PMProject360 from './PMProject360';
+import { deleteFieldAssignmentCachesForPrincipal } from '../../src/components/field/field-offline-queue';
 import { permissionsForProject, resolveProjectRouteId } from './project-context';
 import { UXEmpty, UXMetric } from './UXFoundation';
 import { hasAnyProjectPermission, hasPageAccess, hasProjectPermission, visiblePageKeys } from './role-permissions';
@@ -245,6 +246,16 @@ function App() {
   };
 
   const signOut = async () => {
+    const principalId = String(activeUser?.id ?? user?.id ?? '').trim();
+    if (principalId) {
+      try {
+        // Clear cached assignment metadata on account exit, but preserve every queued
+        // or unresolved field draft/evidence so logout cannot destroy unsynchronized work.
+        await deleteFieldAssignmentCachesForPrincipal(principalId);
+      } catch (error) {
+        console.warn('[PKE] Field assignment cache cleanup failed during sign-out.', error);
+      }
+    }
     await authClient.signOut();
     navigate('/login');
   };

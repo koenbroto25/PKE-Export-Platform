@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.86 — single-branch, no-UAT, security and Field Capture finalization
+# Master Implementation Plan Rev4.87 — exact-HEAD audit, authorization and Field Capture finalization
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.86 (22 December 2026 — latest exact-HEAD CI verified; migration provenance, Neon authorization, Field Capture and finalization re-audited)  
+**Revision:** 4.87 (22 December 2026 — exact current HEAD 7760f231 re-audited; source provenance, branch governance, Neon catalog and Field Capture rechecked)  
 
 **Tanggal dokumen:** 22 December 2026  
 
@@ -24371,3 +24371,99 @@ Completed in this session:
 Changes made: **this Master Implementation Plan only**. No application source, migration SQL, database schema/data, Neon configuration, Auth, secrets, branch, UAT or deployment was changed.
 
 **Overall disposition: PARTIAL / NOT RELEASE-READY.** Automated CI at the current HEAD is green. The remaining critical gates are authentic Migration 034/035 provenance, complete backend authorization/RLS evidence, Field Capture encryption and offline recovery, full Admin/PM UX accessibility acceptance, and final release governance. Do not label PKE complete until these gates are independently evidenced.
+
+
+---
+
+## 9. Rev4.87 — marathon execution checkpoint (22 December 2026)
+
+### 9.1 Exact current repository and CI baseline — FACT / VERIFIED
+
+- Repository: `koenbroto25/PKE-Export-Platform`; default branch: `main`; repository visibility: public; connected permission: Admin/Push.
+- Current `main` HEAD: `7760f231e99401fc3574c218db8426ca203a8570`; parent: `81054d21c29366242563bcbd2439312232cfb1d7`.
+- GitHub branch search returned only `main`; Neon operational project `purple-base-63944903` has exactly one branch: `production` / `br-damp-shape-b3xlh4nr`, state `ready`, primary/default.
+- Neon account still contains the separate legacy migration-source project `lucky-glitter-99553107`. It is not the operational project and is not an additional branch. Do not delete it without a separate explicit owner decision.
+- Exact current-HEAD Actions runs: Unit Tests #6299 (run ID `50986719752`) SUCCESS; Dependency Audit Evidence #4640 (run ID `50986719653`) SUCCESS. These are workflow results for HEAD `7760f231...`; they are not live browser/device acceptance or proof of all Production authorization paths.
+- The combined commit-status endpoint returned no status rows. Use the two exact-HEAD Actions run records above as the CI evidence; do not reinterpret an empty commit-status array as CI failure or as a replacement for workflow runs.
+- GitHub branch API reports `protected=false`, protection disabled, and no required status checks. **Governance risk OPEN:** evaluate a main-only protection/ruleset configuration compatible with the owner’s direct-to-main/no-branch policy. Do not enable settings automatically because that may change the owner’s commit workflow.
+
+### 9.2 Neon Production read-only verification — FACT / VERIFIED
+
+The following was read from project `purple-base-63944903`, branch `br-damp-shape-b3xlh4nr`, database `neondb`; no writes were issued:
+
+- `public.migration_history`: 97 rows.
+- Applied ledger row 34: `034_harden_trigger_function_execute_privileges.sql`, SHA-256 `c0265dfe554e55bebe5061ea90a41e74c10e1ff353616174cbfd0f590d46596a`.
+- Applied ledger row 35: `035_remove_redundant_ai_rls_policies.sql`, SHA-256 `6f4425f297202a5618e4914705ea610d2058ef0fe01ebab5468af5824a84fa45`.
+- Public tables/partitioned tables: 184; RLS enabled: 182.
+- `pke_project_role_permission_allowlist`: RLS disabled; `app_runtime_secure` SELECT only.
+- `pke_project_role_policy`: RLS disabled; no `app_runtime_secure` table privilege.
+- These two no-RLS tables remain an explicit exception. Their current grants reduce exposure but do not replace full code-path and least-privilege verification. No RLS, ACL, role, schema, data, or migration change was made.
+
+### 9.3 Migration 034/035 provenance — BLOCKED / NOT RECOVERED
+
+Direct source inspection confirms the recovery directory contains **review-only placeholders/candidates**, not the applied original SQL bytes:
+
+- `docs/recovery/migration-reconstruction/034_harden_trigger_function_execute_privileges.sql` begins with `RECONSTRUCTED CANDIDATE; NOT AUTHENTIC SOURCE; REVIEW ONLY`. Its repository blob is not evidence of the original applied bytes.
+- `docs/recovery/migration-reconstruction/035_remove_redundant_ai_rls_policies.sql` explicitly states that the historical source was not recovered and that an earlier inferred candidate was withdrawn.
+- `migration_029_035_recovery_manifest.json` correctly records `source_recovered=false` for both 034 and 035.
+- `migrations/034_regulatory_document_engine.sql` is a separate regulatory-document migration with a different purpose. It must never be treated as Migration 034 from the Production ledger.
+- Production SHA-256 values above remain authoritative. Do not rename, fabricate, re-hash a candidate as if authentic, replay, or move either recovery artifact into `migrations/`.
+- **Disposition A remains BLOCKED_EXTERNAL** until original byte-identical sources are recovered from authoritative history/backup/source artifact and match the Production hashes. Migration 035 remains blocked even if its catalog effect can be partially inferred.
+
+### 9.4 Backend authorization source review — PARTIAL
+
+- Current `src/index.ts` is 9,675 lines. The source imports `requireAuth` and `requireAdmin`; inspected route examples show `requireAuth` plus project permission checks on contract, product requirement, quality, PKS participation, project, progress-summary and operating-profile routes.
+- Project authorization helper sets request-scoped project/role/permission context and returns 401/403 for missing principal or missing active assignment/permission.
+- The old `docs/audit_revision_02/API_AUTHORIZATION_MATRIX.md` explicitly labels its 2 November endpoint inventory as historical and not a current route count. Do not use its 16/26 unauthenticated count as current truth.
+- This source review is not a complete endpoint-by-endpoint proof. The next security pass must extract every Express route registration (including mounted routers, webhooks, health/public exceptions and background handlers), map authentication, permission, Project scope, mutation and RLS dependency, then attach positive and negative tests. Particular scrutiny: global middleware ordering, routes registered before the authenticated boundary, admin-only exceptions, partner scope, webhook signature checks, and any handler using the owner connection.
+- **Disposition B remains PARTIAL.** No broad regex-only patch or blanket permission wrapper is allowed; each route must be checked against its business permission and role contract. Finance remains reporting-only for Admin/PM where specified; payment execution and Accounting posting remain maker-checker controlled.
+
+### 9.5 Field Capture — OPEN / ENCRYPTION NOT IMPLEMENTED
+
+Direct source inspection of `src/components/field/field-offline-queue.ts` confirms:
+
+- IndexedDB database `pke-field-local`, version 3, stores draft records and assignment cache.
+- Evidence Blob and sensitive draft metadata are persisted as ordinary structured data; SHA-256 is calculated as an integrity checksum only.
+- No authenticated encryption, wrapped-key lifecycle, key rotation, or encrypted-at-rest read/write adapter exists in this queue module.
+- Assignment-cache deletion and evidence-draft deletion are separate helpers. Preserve this distinction; logout must not silently destroy unsynchronized field evidence.
+- **Disposition D remains OPEN.** Do not implement encryption using a plaintext key stored beside ciphertext. Before code integration, define an authenticated key-wrapping/recovery design compatible with offline capture, user switching, logout, revoked assignments, browser restart and recovery on a different authorized session. Add versioned ciphertext envelope, authenticated metadata, migration/read compatibility, and tests for interrupted writes and retry/idempotency. If a key cannot be safely recovered, fail closed without deleting the only evidence copy.
+
+### 9.6 Admin / PM UX — PARTIAL
+
+- Source files exist for `frontend/src/AdminControlCenter.tsx`, `frontend/src/AdminPeopleWorkCenter.tsx`, `frontend/src/PMProject360.tsx` and the shared UX foundation.
+- PM Project 360 derives metrics from source availability/authorization/payload validity and does not infer approval or completion from record counts. This is useful source evidence, not full acceptance.
+- Platform Admin permission tests assert internal workspace visibility, exclusion from partner portals/training, and denial of prohibited payment/Accounting mutations.
+- **Disposition E remains PARTIAL.** Complete route-by-route action permission review, responsive tests at phone/tablet/desktop, keyboard navigation, visible focus, semantic labels/announcements, empty/loading/error/stale/denied states, and Admin/PM workflow acceptance. Verify appointment-first sequence end to end: Admin appoints PM first; PM negotiates with buyer; only then PM creates Project.
+
+### 9.7 Parallel execution ledger and next acceptance waves
+
+Parallel work is limited to independent review/test ownership; all integration remains sequential on `main`. No branch, UAT, additional Neon branch, local persistent database, or Vercel deployment is permitted.
+
+| Workstream | Rev4.87 result | Next action | Completion evidence |
+|---|---|---|---|
+| A — Migration provenance | BLOCKED | Recover original 034/035 bytes; compare SHA-256 to Production ledger | Exact raw-byte match; otherwise remain blocked |
+| B — API/RBAC/RLS | PARTIAL | Complete route inventory and authorization matrix; close only individually proven gaps | Every route has auth, permission, scope, mutation and negative test evidence |
+| C — PM/Admin lifecycle | PARTIAL | Complete appointment, revoke/reactivate, ownership transfer and idempotency tests | Admin appoints first; PM negotiates then creates Project; forbidden transitions denied |
+| D — Field Capture | OPEN | Approve key lifecycle/recovery design, then implement encrypted persistence and offline tests | Ciphertext at rest; authenticated recovery; no evidence loss; retries/conflicts tested |
+| E — UX | PARTIAL | Complete Admin Control Center, People Work Center and PM Project 360 acceptance | Responsive/accessibility/permission-aware acceptance across roles |
+| F — QA | PASS exact-HEAD CI only | Re-run after each integrated code change; retain run/job IDs and inspect failed/skipped steps | Unit Tests and Dependency Audit SUCCESS on same final HEAD plus browser/storage contracts |
+| G — Release governance | OPEN | Address branch protection, observability, backup/restore and owner release decision | No S1/S2 blockers; documented owner approval |
+
+**Parallel wave order**
+1. Wave 1: A provenance recovery; B route/permission inventory; E Admin/PM UX audit. Read-only and source-only.
+2. Wave 2: B route-specific fixes/tests; C PM lifecycle contracts; D encryption architecture and threat/recovery tests. Do not edit shared auth middleware or Field Capture persistence concurrently.
+3. Wave 3: integrate Admin/PM UX and accessibility acceptance; run focused tests for each owned file set.
+4. Wave 4: full regression, backend/frontend build/typecheck, dependency audit, exact-HEAD CI inspection and release gate reconciliation.
+5. A is an independent external blocker: continue B–F work, but keep the overall release gate blocked until provenance is resolved or an owner-approved alternative source-provenance disposition is recorded.
+
+### 9.8 Session changes and final disposition
+
+- Re-read the current Master Implementation Plan from GitHub `main`; verified current HEAD `7760f231...` and its parent.
+- Rechecked repository metadata, branch list and branch-protection state.
+- Rechecked Neon project list and active branch list; ran SELECT-only Production catalog and migration-ledger queries.
+- Inspected the 034/035 recovery artifacts and manifest; confirmed they remain explicitly non-authentic/blocked.
+- Inspected current backend route/permission source, the historical API authorization matrix notice, Field Capture offline queue, Admin/PM UI source and Platform Admin permission tests.
+- Confirmed exact-HEAD Unit Tests #6299 and Dependency Audit #4640 SUCCESS.
+- No application source, executable migration, Production schema/data, Neon role/ACL/Auth/secret/configuration, branch, UAT, or deployment was changed in this checkpoint. The only repository write in this checkpoint is this Master Implementation Plan update.
+
+**Overall: PARTIAL / NOT RELEASE-READY.** Rev4.87 records current evidence and narrows the remaining work. It does not claim application implementation is complete. Continue on `main` only and Production read-only until a separately scoped Production change is explicitly authorized.

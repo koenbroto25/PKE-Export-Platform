@@ -79,12 +79,15 @@ try{
 
   // Simulate a crash after encrypted copy commit but before deleting the old v3 row.
   db=await openDb("pke-field-local",4);
-  const retryTx=db.transaction("drafts","readwrite");retryTx.objectStore("drafts").put(legacyDraft);await txDone(retryTx);db.close();
+  const retryTx=db.transaction(["drafts","assignment-cache"],"readwrite");
+  retryTx.objectStore("drafts").put(reviewDraft);
+  retryTx.objectStore("assignment-cache").put(legacyCache);
+  await txDone(retryTx);db.close();
   const retry=await api.migrateLegacyFieldData("principal-A");
-  if(retry.drafts!==1)throw new Error("interrupted v3 migration was not resumed idempotently");
+  if(retry.drafts!==1||retry.assignmentCaches!==1)throw new Error("interrupted v3 migration was not resumed idempotently");
   db=await openDb("pke-field-local",4);
-  const retryLegacy=await getAll(db,"drafts");db.close();
-  if(retryLegacy.length)throw new Error("retry left a plaintext legacy draft behind");
+  const retryLegacy=await getAll(db,"drafts"),retryLegacyCaches=await getAll(db,"assignment-cache");db.close();
+  if(retryLegacy.length||retryLegacyCaches.length)throw new Error("retry left plaintext legacy records behind");
 
   // Reload to prove the non-extractable CryptoKey survives a browser restart.
   return {ready:true};
@@ -96,7 +99,7 @@ try{
   const api=await import(moduleUrl+"?enc-test=2");
   const rows=await api.listFieldDrafts("principal-A","project-1");
   const cache=await api.getFieldAssignmentCache("principal-A","project-1");
-  if(rows.length!==1||rows[0].note!=="CONFIDENTIAL LEGACY FIELD NOTE 7f3a"||!rows[0].evidenceBlob)throw new Error("encrypted draft could not be recovered after browser reload");
+  if(rows.length!==1||rows[0].note!=="CONFIDENTIAL LEGACY FIELD NOTE 7f3a"||rows[0].status!=="needs-review"||!rows[0].evidenceBlob)throw new Error("encrypted draft could not be recovered after browser reload");
   if(!cache||cache.assignments[0].title!=="Sensitive loading inspection")throw new Error("encrypted assignment cache could not be recovered after browser reload");
   await api.deleteFieldAssignmentCachesForPrincipal("principal-A");
   if((await api.listFieldDrafts("principal-A","project-1")).length!==1)throw new Error("logout-style cache cleanup deleted encrypted drafts");

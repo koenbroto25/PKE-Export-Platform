@@ -24606,7 +24606,7 @@ Disposition: PM lifecycle remains PARTIAL. Application routes now fail closed fo
 
 ### 1. Exact-HEAD implementation and CI
 
-- Current repository HEAD on `main`: `d6b65c8682e6195e5652471b2dde974f6c0f77b0`.
+- Implementation and CI checkpoint on `main` before this plan append: `d6b65c8682e6195e5652471b2dde974f6c0f77b0`. This Rev4.90 plan entry was committed separately as `edd7b172928c49f06b1f5d177141b755f31f8e1c`.
 - Unit Tests run `51061107902`: **SUCCESS**.
 - Dependency Audit Evidence run `51061107962`: **SUCCESS**.
 - Unit suite: **146 test files / 1,285 tests passed**.

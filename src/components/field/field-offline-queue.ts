@@ -105,12 +105,12 @@ function keyIdFor(principalId: string): string {
   return requirePrincipal(principalId) + KEY_SUFFIX;
 }
 
-function makeAad(principalId: string, projectId: string, recordId: string, fieldName: string): Uint8Array {
-  return textEncoder.encode(JSON.stringify([principalId, projectId, recordId, SCHEMA_VERSION, fieldName]));
+function makeAad(principalId: string, projectId: string, recordId: string, fieldName: string): ArrayBuffer {
+  return asArrayBuffer(textEncoder.encode(JSON.stringify([principalId, projectId, recordId, SCHEMA_VERSION, fieldName])));
 }
 
-function randomIv(): Uint8Array {
-  return requireCrypto().getRandomValues(new Uint8Array(12));
+function randomIv(): ArrayBuffer {
+  return asArrayBuffer(requireCrypto().getRandomValues(new Uint8Array(12)));
 }
 
 function asArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -306,9 +306,9 @@ async function encryptJson(
   const ciphertext = await cryptoApi.subtle.encrypt(
     { name: "AES-GCM", iv, additionalData: makeAad(principalId, projectId, recordId, fieldName), tagLength: 128 },
     dek,
-    textEncoder.encode(JSON.stringify(value)),
+    asArrayBuffer(textEncoder.encode(JSON.stringify(value))),
   );
-  return { keyId: wrapping.keyId, wrappedDek, iv: asArrayBuffer(iv), ciphertext };
+  return { keyId: wrapping.keyId, wrappedDek, iv, ciphertext };
 }
 
 async function decryptJson<T>(
@@ -372,7 +372,7 @@ async function encryptDraftRecord(draft: FieldDraft, db: IDBDatabase): Promise<E
   const metadataCiphertext = await cryptoApi.subtle.encrypt(
     { name: "AES-GCM", iv: metadataIv, additionalData: makeAad(principalId, projectId, draft.id, "draft_metadata"), tagLength: 128 },
     dek,
-    textEncoder.encode(JSON.stringify(metadata)),
+    asArrayBuffer(textEncoder.encode(JSON.stringify(metadata))),
   );
 
   let evidenceIv: ArrayBuffer | undefined;
@@ -385,7 +385,7 @@ async function encryptDraftRecord(draft: FieldDraft, db: IDBDatabase): Promise<E
       dek,
       bytes,
     );
-    evidenceIv = asArrayBuffer(iv);
+    evidenceIv = iv;
   }
 
   return {
@@ -395,7 +395,7 @@ async function encryptDraftRecord(draft: FieldDraft, db: IDBDatabase): Promise<E
     keyId: wrapping.keyId,
     schemaVersion: SCHEMA_VERSION,
     wrappedDek,
-    metadataIv: asArrayBuffer(metadataIv),
+    metadataIv,
     metadataCiphertext,
     ...(evidenceIv && evidenceCiphertext ? { evidenceIv, evidenceCiphertext } : {}),
   };

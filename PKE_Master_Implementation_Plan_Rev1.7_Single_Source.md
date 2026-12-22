@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.81 — single-branch consolidation and no-UAT directive
+# Master Implementation Plan Rev4.82 — single-branch, no-UAT and Field Capture logout hardening
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.81 (22 December 2026 — Owner directive: no UAT system; one GitHub branch and one Neon Production branch)  
+**Revision:** 4.82 (22 December 2026 — single-branch/no-UAT enforced; Field Capture logout cache cleanup added)  
 
 **Tanggal dokumen:** 22 December 2026  
 
@@ -23991,3 +23991,49 @@ Semua lane bekerja langsung pada `main`, menghindari edit file yang sama secara 
 - Penghapusan empat Neon branch non-default selesai diminta dan diverifikasi tidak lagi muncul pada daftar branch aktif.
 - Status aplikasi tetap **PARTIAL / NOT RELEASE-READY** sampai blocker implementasi dan exact-HEAD CI pada lane A–F ditutup. Konsolidasi branch bukan bukti bahwa seluruh fitur aplikasi selesai.
 - Jangan menyatakan finalisasi kode telah selesai hanya karena branch sudah tunggal. Lanjutkan remediation pada `main` dan catat bukti aktual, bukan klaim.
+
+
+---
+
+## Rev4.82 — Field Capture logout hardening and exact-HEAD CI checkpoint (22 December 2026)
+
+### 1. Source changes on main
+
+Two application files were updated directly on the only GitHub branch, `main`:
+
+- `src/components/field/field-offline-queue.ts`: added `deleteFieldAssignmentCachesForPrincipal(principalId)`. It removes only assignment-cache records belonging to the exiting principal.
+- `frontend/src/App.tsx`: sign-out now attempts to clear that principal's assignment cache before ending the Auth session. Cleanup errors are logged; sign-out is not blocked.
+
+**Data-preservation invariant:** logout does **not** call `deleteFieldLocalDataForPrincipal` and does not delete queued, syncing, failed, conflict, or needs-review drafts/evidence. This prevents loss of unsynchronized field records. The existing broad helper remains an explicit operation and is not wired to logout.
+
+Commits:
+- Field queue helper: `fa11c1c74d4b6f6634b30b90043ba034b1124328`
+- App sign-out integration: `49dfa9a339219c5a8b33a15493e3da3a1767270d`
+
+The updated files were fetched again from `main`; the helper, import, and preservation comment were confirmed present. This source-level verification is not a substitute for the pending CI result.
+
+### 2. Exact-HEAD CI checkpoint
+
+For code commit `49dfa9a339219c5a8b33a15493e3da3a1767270d`:
+- Unit Tests run #6293: **IN PROGRESS** at the last observation.
+- Dependency Audit Evidence run #4634: **IN PROGRESS** at the last observation.
+- No failure was reported in the observed job state; do not mark either workflow PASS until a completed conclusion is returned.
+- The earlier documentation-only Rev4.81 commit had Unit Tests #6291 and Dependency Audit Evidence #4632 in progress at its checkpoint; those results do not certify the later code commit.
+
+### 3. Branch and environment invariants
+
+- GitHub branch search: only `main`.
+- Neon branch list: only `production` (`br-damp-shape-b3xlh4nr`) in state `ready`.
+- No UAT system or Neon test branch was created.
+- No Neon Production DDL/DML, migration, Auth, role, or business-data changes were made.
+- No Vercel deployment was started.
+
+### 4. Remaining work — no UAT dependency
+
+- Complete the field offline-data encryption design and implementation without changing the preserve-queued-drafts invariant.
+- Add and run focused browser/unit coverage for logout, account switch, cached assignment cleanup, and preservation of all unsynchronized draft states.
+- Continue G1/G7 source-backed API/action permission coverage using CI unit/contract tests; never claim mock evidence as live Production RLS proof.
+- Finish Admin → PM appointment-first source/UI workflow and its permission/audit-event contracts; no dummy UAT identities.
+- Recover original migration 034/035 sources and exact hashes; do not replay Production migrations or use temporary branches.
+- Complete dashboard provenance/freshness, responsive, and accessibility checks.
+- Re-run and record Unit Tests and Dependency Audit for the exact final HEAD after all code changes. Application status remains **PARTIAL / NOT RELEASE-READY** until these items have evidence and Owner release review.

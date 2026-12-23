@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { createInternalNeonAuth } from '@neondatabase/neon-js/auth';
-import { BetterAuthReactAdapter } from '@neondatabase/neon-js/auth/react/adapters';
-import type { ReactBetterAuthClient } from '@neondatabase/neon-js/auth';
+import { createAuthClient } from '@neon/auth';
+import { BetterAuthReactAdapter } from '@neon/auth/react/adapters';
+import type { ReactBetterAuthClient } from '@neon/auth';
 
-let neonAuth: ReturnType<typeof createInternalNeonAuth> | null = null;
 let neonClient: ReactBetterAuthClient | null = null;
 const MANUAL_TRIAL_REQUESTED = import.meta.env.VITE_PKE_MANUAL_TRIAL_MODE === 'true';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
@@ -30,13 +29,12 @@ function setDemoSession(session: DemoSession | null) {
   demoSessionListeners.forEach(listener => listener(session));
 }
 function getNeon() {
-  if (!neonAuth) {
+  if (!neonClient) {
     const authUrl = import.meta.env.VITE_NEON_AUTH_URL;
     if (!authUrl) throw new Error('VITE_NEON_AUTH_URL belum diatur pada frontend/.env.local.');
-    neonAuth = createInternalNeonAuth(authUrl, { adapter: BetterAuthReactAdapter() });
-    neonClient = neonAuth.adapter as unknown as ReactBetterAuthClient;
+    neonClient = createAuthClient(authUrl, { adapter: BetterAuthReactAdapter() });
   }
-  return { neonAuth: neonAuth!, neonClient: neonClient! };
+  return { neonClient: neonClient! };
 }
 function safeAuthMessage(err: any, fallback: string) {
   const msg = err?.message || err?.error?.message;
@@ -180,8 +178,7 @@ export const authClient = {
     createUser: async (args: { email: string; password: string; name: string; role?: string }) => {
       if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Neon Auth Admin tidak tersedia dalam Manual Trial Mode.' } };
       const { neonClient } = getNeon();
-      const client: any = neonAuth as any;
-      const admin = client.admin || (neonClient as any).admin || client;
+      const admin = (neonClient as any).admin || neonClient;
       if (typeof admin.createUser !== 'function') return { data: null, error: { message: 'Neon Auth Admin createUser tidak tersedia pada SDK ini.' } };
       try { return await admin.createUser(args); }
       catch (e: any) { return { data: null, error: { message: safeAuthMessage(e, 'Pembuatan identitas Auth gagal.') } }; }
@@ -189,8 +186,7 @@ export const authClient = {
     banUser: async (args: { userId: string; banReason?: string }) => {
       if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Neon Auth Admin tidak tersedia dalam Manual Trial Mode.' } };
       const { neonClient } = getNeon();
-      const client: any = neonAuth as any;
-      const admin = client.admin || (neonClient as any).admin || client;
+      const admin = (neonClient as any).admin || neonClient;
       if (typeof admin.banUser !== 'function') return { data: null, error: { message: 'Neon Auth Admin banUser tidak tersedia pada SDK ini.' } };
       try { return await admin.banUser(args); }
       catch (e: any) { return { data: null, error: { message: safeAuthMessage(e, 'Penonaktifan identitas Auth gagal.') } }; }
@@ -198,8 +194,7 @@ export const authClient = {
     unbanUser: async (args: { userId: string }) => {
       if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Neon Auth Admin tidak tersedia dalam Manual Trial Mode.' } };
       const { neonClient } = getNeon();
-      const client: any = neonAuth as any;
-      const admin = client.admin || (neonClient as any).admin || client;
+      const admin = (neonClient as any).admin || neonClient;
       if (typeof admin.unbanUser !== 'function') return { data: null, error: { message: 'Neon Auth Admin unbanUser tidak tersedia pada SDK ini.' } };
       try { return await admin.unbanUser(args); }
       catch (e: any) { return { data: null, error: { message: safeAuthMessage(e, 'Reaktivasi identitas Auth gagal.') } }; }
@@ -207,8 +202,7 @@ export const authClient = {
     revokeUserSessions: async (args: { userId: string }) => {
       if (MANUAL_TRIAL_REQUESTED) return { data: null, error: { message: 'Neon Auth Admin tidak tersedia dalam Manual Trial Mode.' } };
       const { neonClient } = getNeon();
-      const client: any = neonAuth as any;
-      const admin = client.admin || (neonClient as any).admin || client;
+      const admin = (neonClient as any).admin || neonClient;
       if (typeof admin.revokeUserSessions !== 'function') return { data: null, error: { message: 'Neon Auth Admin revokeUserSessions tidak tersedia pada SDK ini.' } };
       try { return await admin.revokeUserSessions(args); }
       catch (e: any) { return { data: null, error: { message: safeAuthMessage(e, 'Pencabutan sesi Auth gagal.') } }; }
@@ -223,8 +217,9 @@ export async function getBearerToken(): Promise<string> {
     if (!session?.token) throw new Error('Sesi simulasi tidak tersedia. Silakan pilih akun dan masuk kembali.');
     return session.token;
   }
-  const { neonAuth } = getNeon();
-  const token = await neonAuth.getJWTToken();
+  const { neonClient } = getNeon();
+  const session = await neonClient.getSession();
+  const token = session.data?.session?.token;
   if (!token || typeof token !== 'string') throw new Error('Sesi autentikasi tidak tersedia. Silakan masuk kembali.');
   return token;
 }

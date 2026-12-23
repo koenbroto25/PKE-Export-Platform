@@ -50,7 +50,7 @@ describe("Migration 145 PM lifecycle authorization and deactivation", () => {
     expect(migration).toContain("project.pm.assignment_revoked_unregistered_legacy_account");
     expect(migration).toContain("user.pm_legacy_account_deactivated_unregistered");
     expect(migration).toContain("u.role::text = 'pm'");
-    expect(migration).toContain("'system', 'migration'");
+    expect(migration).toContain("v_admin_id, 'user', 'platform_admin'");
   });
 
   it("allows explicit unassignment without deleting Project or ownership history", () => {

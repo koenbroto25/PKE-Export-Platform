@@ -24825,3 +24825,24 @@ This ledger entry records verified evidence and the next execution design; it is
 - This Rev4.92 addendum is appended to the existing Master Implementation Plan; no parallel roadmap or report file is created.
 - The documentation update itself must be verified by fetching the committed file and checking its new blob SHA. The push-triggered workflows for the documentation commit must be observed separately; their results do not substitute for the code-migration exact-head gate.
 
+
+
+### 8. Post-checkpoint lockfile graph and auth-facade inventory (23 December 2026)
+
+- Re-parsed the committed frontend lockfile as JSON (lockfileVersion 3; 355 package entries). Exact blob SHA remains `f9caa9ec2cc66718539c8b08ccc8f8a4e76f685c`.
+- The concrete vulnerable dependency path in the checked-in lockfile is:
+  `@neondatabase/neon-js@0.9.0-beta`
+  → `@neondatabase/auth@0.7.0-beta`
+  → `@neondatabase/auth-ui@0.4.0-beta`
+  → `@daveyplate/better-auth-ui@3.4.0`
+  → `@react-email/components@1.0.12`
+  → `@react-email/render@2.0.6`
+  → `html-to-text@9.0.5`
+  → `htmlparser2@8.0.2`
+  → `domutils@3.2.2`.
+- This confirms the vulnerable `domutils` package is not a direct PKE dependency; it is pulled by the legacy Neon auth UI chain. The correction should remove the unused legacy auth UI package from the production dependency graph, not merely force a transitive version override.
+- Reconfirmed PKE frontend direct dependencies contain only `@neondatabase/neon-js` from the Neon SDK family; the manifest has no explicit UI package import. This supports the auth-only package selection, subject to installed package/API verification.
+- Reconfirmed the auth facade exposes Admin operations `createUser`, `banUser`, `unbanUser`, and `revokeUserSessions`, plus client `getJWTToken()`. The Admin calls currently probe an internal auth object dynamically; that implementation must be replaced only after public API types and actual method payloads are verified.
+- Documentation commit `01ca39f6326b491c1533dcdf6ee318be69f7e143` is now the latest `main` commit. The Master Plan blob SHA after Rev4.92 verification was `64f99e5c4350b36d3aabdde4a4bcf15417865e52`. No push-triggered workflow run was returned for this documentation-only commit; do not infer CI status from it.
+- The frontend manifest, lockfile and auth client remain unchanged. No SDK migration, dependency remediation, or post-migration regression has been claimed as complete.
+

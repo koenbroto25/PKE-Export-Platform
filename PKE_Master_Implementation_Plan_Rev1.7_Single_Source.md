@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.87 — exact-HEAD audit, authorization and Field Capture finalization
+# Master Implementation Plan Rev4.91 — Migration 145 and dependency audit finalization
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.87 (22 December 2026 — exact current HEAD 7760f231 re-audited; source provenance, branch governance, Neon catalog and Field Capture rechecked)  
+**Revision:** 4.91 (23 December 2026 — Migration 145 correction and exact-HEAD dependency audit remediation checkpoint)  
 
 **Tanggal dokumen:** 22 December 2026  
 

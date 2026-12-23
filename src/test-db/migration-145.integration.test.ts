@@ -87,6 +87,7 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
         DROP TABLE IF EXISTS public.project_pm_ownership_events, public.project_pm_ownership,
           public.pm_appointments, public.project_role_assignments, public.project_roles,
           public.projects, public.approval_events, public.audit_events CASCADE;
+        DROP FUNCTION IF EXISTS public.pke_project_role_assignment_guard_test() CASCADE;
         DROP FUNCTION IF EXISTS public.pke_after_user_deactivation_pm_cleanup() CASCADE;
         DROP FUNCTION IF EXISTS public.pke_guard_project_pm_ownership_eligibility() CASCADE;
         DROP FUNCTION IF EXISTS public.pke_guard_pm_appointment_eligibility() CASCADE;
@@ -189,6 +190,27 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
         ALTER FUNCTION public.pke_admin_set_user_active(uuid,boolean,text) OWNER TO neondb_owner;
         GRANT EXECUTE ON FUNCTION public.pke_admin_set_pm_appointment_status(uuid,text,text) TO app_runtime_secure;
         GRANT EXECUTE ON FUNCTION public.pke_admin_set_user_active(uuid,boolean,text) TO app_runtime_secure;
+
+        -- Model the existing Production assignment guard's revoke invariants.
+        CREATE FUNCTION public.pke_project_role_assignment_guard_test()
+        RETURNS trigger LANGUAGE plpgsql
+        SET search_path TO 'pg_catalog','public'
+        AS $f$
+        DECLARE v_role_code text;
+        BEGIN
+          SELECT role_code INTO v_role_code FROM public.project_roles WHERE id=NEW.project_role_id;
+          IF NEW.revoked_at IS NOT NULL AND
+             (NEW.is_active IS TRUE OR NEW.revoked_by IS NULL OR length(btrim(coalesce(NEW.revoke_reason,'')))<5) THEN
+            RAISE EXCEPTION 'Revoked assignments require inactive state, actor and reason' USING ERRCODE='23514';
+          END IF;
+          IF v_role_code='pm' AND NOT public.pke_is_platform_admin() THEN
+            RAISE EXCEPTION 'PM role assignment requires Platform Admin' USING ERRCODE='42501';
+          END IF;
+          RETURN NEW;
+        END; $f$;
+        CREATE TRIGGER pke_project_role_assignment_guard_test
+        BEFORE UPDATE ON public.project_role_assignments
+        FOR EACH ROW EXECUTE FUNCTION public.pke_project_role_assignment_guard_test();
       `);
       await c.query("ALTER TABLE public.users ALTER COLUMN password_hash DROP NOT NULL");
       await c.query(`
@@ -256,6 +278,7 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
     const legacy = await ownerPool.query(`
       SELECT u.is_active, (u.neon_auth_user_id IS NOT NULL) AS auth_linked,
              pra.is_active AS assignment_active, pra.revoked_at IS NOT NULL AS assignment_revoked,
+             pra.revoked_by = $2::uuid AS assignment_actor_valid,
              EXISTS(SELECT 1 FROM public.audit_events e
                WHERE e.action='user.pm_legacy_account_deactivated_unregistered' AND e.target_id=u.id) AS user_audited,
              EXISTS(SELECT 1 FROM public.audit_events e
@@ -263,10 +286,10 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
         FROM public.users u
         JOIN public.project_role_assignments pra ON pra.user_id=u.id
        WHERE u.id=$1::uuid
-    `,[legacyPm]);
+    `,[legacyPm,admin]);
     expect(legacy.rows[0]).toMatchObject({
       is_active:false,auth_linked:false,assignment_active:false,assignment_revoked:true,
-      user_audited:true,assignment_audited:true
+      assignment_actor_valid:true,user_audited:true,assignment_audited:true
     });
 
     const provisioned = await provisionLegacyPm();

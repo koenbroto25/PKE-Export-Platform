@@ -24741,3 +24741,11 @@ Run independent review streams in parallel, then join at exact-HEAD validation:
 
 This ledger entry records verified evidence and the next execution design; it is not proof that the proposed SDK migration or its tests have already been completed.
 
+### 7. Audit diagnostic workflow hardening — 23 December 2026
+
+- Updated `.github/workflows/dependency-audit.yml` on `main` in commit `2388b7aea66452ac0bdaf56cf61b74223073ea42`.
+- The root and frontend JSON diagnostic steps now use `if: always()`, so the report-generation steps are intended to run even when the enforcement step fails. The enforcement command remains blocking and non-zero; this change does not suppress or downgrade vulnerabilities.
+- Exact latest commit listing confirms this commit is the current repository HEAD at the time of this ledger update.
+- GitHub Actions run lookup for this commit returned no runs and combined status returned no status checks. Therefore this workflow edit is **committed but not CI-verified**; do not claim the diagnostic artifact has been produced until a run is observed.
+- The current environment cannot trigger/observe a new workflow run through the available integration in this turn. The next executor must confirm the workflow run is actually triggered and inspect the generated `frontend-audit.json` artifact.
+

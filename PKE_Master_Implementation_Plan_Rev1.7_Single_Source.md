@@ -1,12 +1,12 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.93 — Neon Auth SDK migration and dependency remediation
+# Master Implementation Plan Rev4.94 — post-migration exact-HEAD CI and acceptance
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.93 (23 December 2026 — supported Neon Auth SDK migration, lockfile regeneration, zero-HIGH frontend audit, and frontend build/typecheck checkpoint)  
+**Revision:** 4.94 (23 December 2026 — post-migration Unit Tests and Dependency Audit SUCCESS on exact HEAD)  
 
 **Tanggal dokumen:** 22 December 2026  
 
@@ -24898,8 +24898,8 @@ This ledger entry records verified evidence and the next execution design; it is
 | W1 — SDK migration | IMPLEMENTED | Source commit `2797d1d`; frontend typecheck/build PASS |
 | W2 — lockfile and dependency remediation | PASS | Regenerated lockfile; legacy vulnerable chain absent; full and production frontend audits PASS |
 | W3 — Auth regression | PARTIAL | Typecheck/build PASS; full exact-HEAD Unit Tests and runtime auth/Admin regression still required |
-| W4 — exact-HEAD CI | PENDING FINAL CHECK | Unit Tests and Dependency Audit must both complete on the same post-migration documentation HEAD |
-| W5 — product acceptance | PENDING FINAL CHECK | Re-run full PostgreSQL/RLS, browser, Field Capture, and object-storage acceptance on the post-migration exact HEAD |
+| W4 — exact-HEAD CI | PASS | Unit Tests #6331 and Dependency Audit Evidence #4672 both SUCCESS on exact HEAD `5a8e171f18efd21f1a6a995c92f37755d390cdd6` |
+| W5 — product acceptance | PASS | Unit Tests #6331 completed all 53 steps, including PostgreSQL/RLS, browser acceptance, Field Capture encryption, and private object-storage checksum round-trip |
 | W6 — release assurance | HOLD | Must reconcile final workflow evidence and all blockers before release disposition |
 
 - Previous Unit Tests #6328 on pre-migration HEAD `0f86bbf71ab167881c6dce1f9250ed71edc2421b` were SUCCESS, but do not substitute for post-migration regression.
@@ -24921,3 +24921,40 @@ This ledger entry records verified evidence and the next execution design; it is
 - Verify both push-event workflows against that same resulting `main` SHA: Unit Tests and Dependency Audit Evidence.
 - If either workflow fails, inspect the failed job logs, correct the source, and repeat the exact-HEAD gate. Do not use earlier successful runs as substitutes.
 - Update this same Master Plan only with verified workflow IDs, run numbers, commit SHA, and acceptance results. No parallel status document is permitted.
+
+
+### 7. Post-migration exact-HEAD CI and product acceptance (23 December 2026)
+
+- Exact source/documentation HEAD tested: `5a8e171f18efd21f1a6a995c92f37755d390cdd6`.
+- Unit Tests workflow #6331, run ID `51245046550`: **completed / SUCCESS** on that exact SHA. The `unit` job completed 53 steps successfully, with zero failed steps.
+- Dependency Audit Evidence workflow #4672, run ID `51245046586`: **completed / SUCCESS** on the same exact SHA. The `audit` job completed all 12 steps successfully, with zero failed steps.
+- Unit Tests evidence includes disposable PostgreSQL/RLS acceptance, offline security/unit tests, P19/P22/P23/P24/P25/P27 checks, Migration 145/146 package verification, backend build/typecheck, Docker build, frontend dependency installation/typecheck/build, loopback Manual Trial browser acceptance, Field Capture encrypted offline queue browser acceptance, and private object-storage PUT/HEAD/GET checksum round-trip.
+- The exact-head Dependency Audit workflow passed its root and frontend production dependency audit enforcement. The separate migration runner also passed the full frontend dependency audit and production-only frontend audit after regenerating the lockfile.
+- Final workflow links:
+  - Unit Tests #6331: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/51245046550
+  - Dependency Audit Evidence #4672: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/51245046586
+- This closes the previous post-migration exact-HEAD CI and product acceptance gates for the code/documentation SHA above.
+- **W3 remains PARTIAL for live provider assurance:** frontend typecheck/build and the repository regression suite pass, but this workflow does not constitute a real Neon Auth provider round-trip using a production user account. Do not claim that a real sign-in, password-reset email delivery, or Admin mutation against the live Neon Auth service was executed in this session.
+
+### 8. Current release disposition after exact-HEAD acceptance
+
+| Gate | Result |
+|---|---|
+| W1 — supported SDK migration | PASS |
+| W2 — lockfile and dependency remediation | PASS; zero HIGH/CRITICAL frontend findings in the full migration-runner audit |
+| W3 — Auth runtime/provider assurance | PARTIAL; live provider round-trip remains unverified |
+| W4 — exact-HEAD CI | PASS |
+| W5 — repository product acceptance | PASS |
+| W6 — release assurance | HOLD pending owner decision on Migration 145 and any required live Auth smoke test |
+
+- Migration 145 remains **PREPARED / NOT APPLIED**. SHA-256 remains `867e161008d57a64aa52e12b9f85fdae3aa15e9ceaf32a3bde3e3c002edfd719`.
+- Migration 146 remains **UNCHANGED / NOT APPLIED**.
+- Neon Production remains **HOLD**; no Production database or Auth mutation was performed.
+- Vercel remains deployment-disabled for `main`; no deployment was initiated.
+- No branch other than `main` was created.
+- Overall disposition: **APPLICATION CI / CODE ACCEPTANCE PASS; PRODUCTION RELEASE NOT AUTHORIZED** until the separate Production migration gate is explicitly cleared. The successful test suite does not itself apply Migration 145.
+
+### 9. Documentation commit follow-up
+
+- Rev4.94 records the completed exact-head results above. This documentation-only commit will trigger the two push-event workflows again; verify their resulting exact SHA and report their outcomes in the session summary.
+- Do not apply Migration 145 as part of this documentation update. Keep the prepared SQL, hash, preflight evidence, and owner approval trail intact.

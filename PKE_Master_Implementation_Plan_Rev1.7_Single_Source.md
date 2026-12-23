@@ -24749,3 +24749,79 @@ This ledger entry records verified evidence and the next execution design; it is
 - GitHub Actions run lookup for this commit returned no runs and combined status returned no status checks. Therefore this workflow edit is **committed but not CI-verified**; do not claim the diagnostic artifact has been produced until a run is observed.
 - The current environment cannot trigger/observe a new workflow run through the available integration in this turn. The next executor must confirm the workflow run is actually triggered and inspect the generated `frontend-audit.json` artifact.
 
+
+
+---
+
+## Rev4.92 — SDK migration execution checkpoint and current exact-HEAD CI reconciliation (23 December 2026)
+
+### 1. Repository and exact-head evidence
+
+- Repository: `koenbroto25/PKE-Export-Platform`; working branch: `main`.
+- Latest source commit before this documentation checkpoint: `fa1dd61de75bd6b9d3c7c6794faa422c1a2a97e8`.
+- Unit Tests run #6326, run ID `51223513205`, exact source HEAD: **completed / SUCCESS**. The single `unit` job passed all listed steps, including disposable PostgreSQL/RLS acceptance, offline security/unit tests, P19/P22/P23/P24/P25/P27 suites, backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, encrypted Field Capture offline queue browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence run #4667, run ID `51223513134`, same exact source HEAD: **completed / FAILURE**.
+- Audit job evidence confirms:
+  - locked root/frontend dependency installation: SUCCESS;
+  - root production dependency audit: SUCCESS;
+  - frontend production dependency audit: FAILURE;
+  - both JSON dependency-tree diagnostic steps: SUCCESS;
+  - audit evidence artifact upload: SUCCESS.
+- Artifact `dependency-audit-evidence`, ID `17617875491`, SHA-256 `dff34bb647954840d084074c4d9ce4da5c991f41b90ab99e79d9950c1617a824`, remains available until 6 January 2027.
+- The frontend audit still reports nine HIGH findings. The enforcement failure is genuine and must remain blocking; successful diagnostic generation is not a security pass.
+
+### 2. SDK migration decision — supported target selected, source change NOT yet committed
+
+- Current frontend dependency is `@neondatabase/neon-js@0.9.0-beta`; current auth client imports `createInternalNeonAuth`, `BetterAuthReactAdapter`, and the legacy React client type from deprecated package subpaths.
+- Official Neon migration notice marks `@neondatabase/*` packages deprecated and maps the auth-only package to `@neon/auth`, while the full Auth + Data API SDK maps to `@neon/neon-js`. Neon also states the old Neon Auth UI package has no direct successor; use Better Auth UI where prebuilt components are required.
+- PKE's current frontend auth module consumes the Neon Auth client facade; no direct Neon Data API query client use was identified in the frontend dependency manifest. Therefore `@neon/auth` is the preferred migration target, not the larger `@neon/neon-js` package. Do not install UI packages unless the application actually imports their components.
+- Official React integration documents `createAuthClient(authUrl, { adapter: BetterAuthReactAdapter() })`, `useSession()`, standard Better Auth email methods, `emailOtp`, Admin APIs, and client-side `getJWTToken()`.
+- Official package references reviewed:
+  - https://github.com/neondatabase/neon-js (deprecation and package replacement notice)
+  - https://www.npmjs.com/package/@neon/auth (current auth package README and React adapter guidance)
+- API migration is NOT yet complete. The PKE facade must explicitly map and test all existing methods before acceptance: session hook/restoration, email sign-in, email sign-up, OTP verify/resend, password-reset request/completion, sign-out, JWT retrieval, Admin create/ban/unban/revoke-session, error normalization, and Manual Trial loopback-only behavior. The current Admin facade reaches through the legacy internal auth object; public Admin method shape/availability must be verified against the actual installed `@neon/auth` declarations before replacing it.
+
+### 3. Lockfile and local execution limitation
+
+- Current frontend manifest blob SHA: `c19cd98970d7a2d96623a31f81395773238a110d`.
+- Current frontend lockfile blob SHA: `f9caa9ec2cc66718539c8b08ccc8f8a4e76f685c`.
+- Current auth client blob SHA: `0576f06089ce48d628ac601f0a55334045c8f084`.
+- The local execution environment has Node.js `v22.16.0` and npm `10.9.2`, but DNS resolution for `registry.npmjs.org` and `github.com` is unavailable. `npm view` timed out and direct registry/GitHub connectivity checks failed with DNS resolution errors.
+- Consequently, a trustworthy lockfile regeneration, clean `npm ci`, installed-package type inspection, frontend build, and auth regression execution cannot be performed in this environment. No guessed lockfile, package override, forced audit fix, or unverified SDK source rewrite has been committed.
+- This is an execution-environment blocker, not evidence that the dependency issue is resolved. The frontend manifest, lockfile, and auth-client source remain unchanged in this checkpoint.
+
+### 4. Workstream status
+
+| Workstream | Status | Evidence / remaining gate |
+|---|---|---|
+| W1 SDK migration | OPEN — target selected; source migration not committed | Need installed package declarations and verified PKE API mapping |
+| W2 Dependency remediation | BLOCKED — nine HIGH frontend findings | Need regenerated lockfile and zero HIGH/CRITICAL production audit |
+| W3 Auth regression | NOT RUN after SDK migration | Need all facade method and Manual Trial isolation tests |
+| W4 CI | PARTIAL | Unit Tests PASS; Dependency Audit FAIL on same exact HEAD |
+| W5 Product acceptance | PASS on pre-migration HEAD only | Must rerun after any source/lockfile change |
+| W6 Release assurance | HOLD | No release-ready exact HEAD; no Production migration approval in this checkpoint |
+
+### 5. Next marathon execution plan
+
+1. Execute SDK migration and lockfile regeneration in a network-enabled repository runner using the repository's pinned Node/npm environment. Select `@neon/auth` only after verifying the current package exports and peer requirements; do not carry forward unnecessary deprecated auth-ui dependencies.
+2. Replace the legacy internal factory with the documented public auth client and React adapter. Keep the existing local PKE facade stable for consumers. Verify Admin API method signatures and session-revocation behavior against installed declarations before implementation.
+3. Regenerate only the frontend lockfile with the selected supported dependency graph. Run clean `npm ci`, inspect the production dependency tree, and confirm no vulnerable `domutils` path remains. Do not use `npm audit fix --force`, blanket overrides, or audit suppressions.
+4. Add/execute contract tests for session, sign-in/up, OTP, password reset, sign-out, JWT, Admin lifecycle, safe error mapping, and loopback-only Manual Trial behavior.
+5. Run Unit Tests and Dependency Audit on the same resulting `main` HEAD; inspect all job steps and evidence artifacts. Rerun after every correction.
+6. Repeat browser, PostgreSQL/RLS, Field Capture encryption and private object-storage acceptance on that post-migration exact HEAD.
+7. Reconcile this single Master Plan and the release ledger with commit SHA, lockfile SHA, workflow IDs, test counts, audit counts, and remaining gaps.
+
+### 6. Production and release guardrails
+
+- Migration 145 remains **PREPARED / NOT APPLIED**. Corrected SHA-256 remains `867e161008d57a64aa52e12b9f85fdae3aa15e9ceaf32a3bde3e3c002edfd719`.
+- Migration 146 remains **UNCHANGED / NOT APPLIED**.
+- Neon Production remains **HOLD**; no Production SQL, DDL, DML, role, ACL, RLS, Auth, or migration writes were performed.
+- No Vercel deployment was initiated.
+- Keep the single `main` branch. Do not create temporary branches or UAT environments.
+- Overall product status remains **PARTIAL / NOT RELEASE-READY**. The green Unit Tests workflow does not override the failing Dependency Audit or authorize Production migrations.
+
+### 7. Documentation checkpoint execution
+
+- This Rev4.92 addendum is appended to the existing Master Implementation Plan; no parallel roadmap or report file is created.
+- The documentation update itself must be verified by fetching the committed file and checking its new blob SHA. The push-triggered workflows for the documentation commit must be observed separately; their results do not substitute for the code-migration exact-head gate.
+

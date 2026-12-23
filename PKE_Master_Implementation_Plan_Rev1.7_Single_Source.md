@@ -24667,3 +24667,13 @@ Disposition: PM lifecycle remains PARTIAL. Application routes now fail closed fo
 - Required sequence after approval: review/apply migration 145, verify Production postconditions and CI/source status; then separately review/apply migration 146 and verify live RLS/ACL behavior. Do not combine the two Production transactions.
 - Continue to preserve the single `main` branch, no temporary Neon/UAT branch, no Vercel deployment, and this master plan as the only implementation roadmap.
 - Migration 034/035 authentic-source provenance and the broader G1/G7 authorization, UX/accessibility, and release gates remain separate open items. The product remains **PARTIAL / NOT RELEASE-READY** until all required gates are closed and Production acceptance is independently verified.
+
+
+### 6. Migration 145 correction checkpoint — 23 December 2026
+
+- The first explicitly approved Migration 145 attempt was rejected by the existing Production `pke_project_role_assignment_guard()`: legacy reconciliation supplied `revoked_by = NULL`, while the guard requires an inactive assignment, a non-null actor, and a valid revoke reason. The transaction rolled back atomically.
+- Read-only post-failure checks confirmed Migration 145 is absent from `migration_history`; the five legacy PM accounts and four legacy PM assignments remain unchanged.
+- The corrected migration selects an active Auth-linked Platform Admin, establishes transaction-local `app.current_user_id` for legacy reconciliation, supplies that Admin ID as `revoked_by`, and records the actor in audit events. It fails closed if no eligible Admin exists.
+- The real PostgreSQL integration test now models the Production assignment-revocation guard and asserts the Admin actor is recorded. Contract and release-package checks enforce the same requirement.
+- Corrected Migration 145 SHA-256: `867e161008d57a64aa52e12b9f85fdae3aa15e9ceaf32a3bde3e3c002edfd719`.
+- This is an implementation correction only. It does not authorize Production execution. CI on the exact `main` HEAD and separate explicit owner approval for the corrected Migration 145 are required before Production SQL is attempted.

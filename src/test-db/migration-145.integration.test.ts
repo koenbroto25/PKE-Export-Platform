@@ -257,6 +257,7 @@ describe("Migration 145 real PostgreSQL acceptance", () => {
         DROP TABLE IF EXISTS public.project_pm_ownership_events, public.project_pm_ownership,
           public.pm_appointments, public.project_role_assignments, public.project_roles,
           public.projects, public.approval_events, public.audit_events CASCADE;
+        DROP FUNCTION IF EXISTS public.pke_project_role_assignment_guard_test() CASCADE;
         DROP FUNCTION IF EXISTS public.pke_after_user_deactivation_pm_cleanup() CASCADE;
         DROP FUNCTION IF EXISTS public.pke_guard_project_pm_ownership_eligibility() CASCADE;
         DROP FUNCTION IF EXISTS public.pke_guard_pm_appointment_eligibility() CASCADE;

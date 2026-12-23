@@ -26,6 +26,8 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Install root development dependencies used by frontend test typechecks
+        run: npm ci --include=dev --no-audit
       - name: Regenerate frontend lockfile without force overrides
         run: npm install --prefix frontend --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Install from regenerated lockfile

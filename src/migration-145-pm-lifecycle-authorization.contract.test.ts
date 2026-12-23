@@ -43,6 +43,10 @@ describe("Migration 145 PM lifecycle authorization and deactivation", () => {
   });
 
   it("reconciles legacy unregistered PM accounts and orphaned PM assignments with audit records", () => {
+    expect(migration).toContain("SELECT u.id INTO v_admin_id");
+    expect(migration).toContain("PERFORM set_config('app.current_user_id', v_admin_id::text, true)");
+    expect(migration).toContain("revoked_by = v_admin_id");
+    expect(migration).toContain("An active Auth-linked Platform Admin is required for PM legacy reconciliation");
     expect(migration).toContain("project.pm.assignment_revoked_unregistered_legacy_account");
     expect(migration).toContain("user.pm_legacy_account_deactivated_unregistered");
     expect(migration).toContain("u.role::text = 'pm'");

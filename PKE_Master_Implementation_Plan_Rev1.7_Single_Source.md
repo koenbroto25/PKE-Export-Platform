@@ -24958,3 +24958,78 @@ This ledger entry records verified evidence and the next execution design; it is
 
 - Rev4.94 records the completed exact-head results above. This documentation-only commit will trigger the two push-event workflows again; verify their resulting exact SHA and report their outcomes in the session summary.
 - Do not apply Migration 145 as part of this documentation update. Keep the prepared SQL, hash, preflight evidence, and owner approval trail intact.
+
+
+---
+
+## Rev4.95 — Backtest reconciliation and Migration 145 final read-only preflight (23 December 2026)
+
+### 1. Exact-HEAD automated acceptance — FACT / VERIFIED
+
+- Repository: `koenbroto25/PKE-Export-Platform`; branch: `main`.
+- Tested exact HEAD: `1d40e1dec4fe398470d4fca56b6497a050b8806f`.
+- Unit Tests #6332, run ID `51245806784`: **completed / SUCCESS** on this exact HEAD.
+- Dependency Audit Evidence #4673, run ID `51245806757`: **completed / SUCCESS** on the same exact HEAD.
+- Unit Tests job completed every substantive step successfully. Verified steps include disposable PostgreSQL/RLS API acceptance, offline security and unit tests, connected P22 export lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, Migration 145 and 146 release-package checks, P24 AI readiness benchmark, P25 security readiness matrix, P27 operational vertical-slice matrix, backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, encrypted Field Capture offline queue browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit #4673 completed all 12 job steps successfully, including locked root/frontend dependency installation and enforced root/frontend production audits at HIGH severity. Both enforcement steps are SUCCESS; the prior nine HIGH frontend findings are closed in this exact-head audit.
+- The current `npm test` script includes the Migration 145 static contract test and the broader simulation/backtest suites, including export scenario/fixture, Phase E lifecycle, Phase F role, Phase G chaos recovery, Phase H offline AI, Phase I traceability, Phase J full-process, typed-evidence and Phase D knowledge backtests. The full test command completed SUCCESS in Unit Tests #6332.
+
+### 2. Migration 145 real PostgreSQL integration — FACT / VERIFIED
+
+- Unit Tests #6332 step "Run isolated disposable PostgreSQL API/RLS acceptance" completed SUCCESS.
+- The CI integration runner explicitly invokes `src/test-db/migration-145.integration.test.ts` and `src/test-db/migration-146.integration.test.ts` against the disposable loopback PostgreSQL service only. The runner rejects alternate Neon/test branches and does not connect to Production.
+- Migration 145 integration test passed within that successful step. Its fixture verifies:
+  1. legacy unregistered PM is deactivated and its orphan assignment revoked with the Admin actor and audit evidence;
+  2. legacy PM re-provisioning creates a pending Auth-link approval event, not an active PM;
+  3. appointment activation is rejected for inactive/unlinked or not-yet-provisioned PM identities;
+  4. Project ownership must match the same PM's active appointment;
+  5. direct ownership clearing is rejected unless account deactivation is performed by Admin;
+  6. Admin deactivation revokes appointment and PM role assignment, clears current ownership but retains Project/history, and writes audit evidence;
+  7. repeated deactivation is idempotent; and
+  8. a later eligible PM can be assigned.
+- The test is synthetic and isolated to disposable CI PostgreSQL; it is not presented as a write test against Neon Production.
+
+### 3. Migration package, checksum, and safety — FACT / VERIFIED
+
+- Migration file: `migrations/145_pm_lifecycle_authorization_and_deactivation.sql`.
+- GitHub blob SHA: `1de7bc66a603acc125328b2f77b14db372d700cf`.
+- Expected SHA-256: `867e161008d57a64aa52e12b9f85fdae3aa15e9ceaf32a3bde3e3c002edfd719`.
+- Unit Tests #6332 step "Verify prepared PM Lifecycle Migration 145 release package" completed SUCCESS. The registered verifier computes SHA-256 from the SQL bytes and checks the exact expected digest, release manifest, five/four/zero/zero Production observations, owner-approval boundary, no-branch policy, transaction boundary, no destructive table/schema operation, RLS preservation, Admin provisioning/eligibility guards, and registration of both static and real-PostgreSQL integration tests.
+- Migration 145 remains **PREPARED / NOT APPLIED**. The release manifest continues to state `production_application: not_authorized` and `application_status: not_applied`.
+- Migration 146 remains unchanged and not applied.
+
+### 4. Neon Production read-only preflight — FACT / VERIFIED
+
+- Target confirmed: project `purple-base-63944903`, sole branch `production` (`br-damp-shape-b3xlh4nr`), database `neondb`, region Singapore. Neon branch listing returned only this Production branch; no UAT/test branch was created.
+- Read-only `migration_history` check: Migration 145 rows = **0**; Migration 146 rows = **0**. No Production migration was applied in this session.
+- Current impact counts match the release manifest:
+  - active legacy PM accounts lacking Auth/Admin provisioning: **5**;
+  - active PM role assignments lacking an eligible active appointment: **4**;
+  - active appointments for ineligible PM accounts: **0**;
+  - current Project PM ownership rows: **0**.
+- Migration prerequisites: `neondb_owner` exists with BYPASSRLS; required Admin lifecycle/current-user functions exist; one active Auth-linked Platform Admin exists; ownership and ownership-event tables retain ENABLE + FORCE RLS; existing Admin activation and appointment functions remain executable by `app_runtime_secure`.
+- Additional read-only Neon Auth cross-check: the active application Admin's Auth ID matches a persisted `neon_auth.user` identity whose email is verified and whose identity is not banned. Email/password Auth is enabled; sign-up is disabled; email OTP verification is required. This confirms the migration's required Admin identity exists in the configured Auth database.
+- The Production preflight was read-only. No DDL, DML, Auth mutation, role/ACL/RLS change, migration, or synthetic business data write was performed.
+
+### 5. Workstream disposition
+
+| Workstream | Status | Evidence |
+|---|---|---|
+| W1 — Neon Auth SDK migration | PASS | Rev4.93 source and lockfile migration; current exact-head regression |
+| W2 — lockfile/dependency remediation | PASS | Dependency Audit #4673; root/frontend production audit enforcement SUCCESS |
+| W3 — Auth regression | PASS for repository contracts; LIVE PROVIDER ROUND-TRIP NOT RUN | Contract tests and verified active Admin/Auth identity; no live sign-in/OTP/password-reset email delivery claim |
+| W4 — exact-HEAD CI/build | PASS | Unit Tests #6332 and Dependency Audit #4673 on the same SHA |
+| W5 — backtests/product acceptance | PASS for automated scope | Disposable PostgreSQL/RLS, P19/P22/P23/P24/P25/P27, browser, Field Capture, private storage |
+| W6 — Migration 145 release assurance | **TECHNICAL GATES PASS; READY FOR SEPARATE OWNER APPROVAL** | Exact SQL digest, package verifier, integration test, and read-only Production preflight agree |
+
+### 6. Final application boundary
+
+- The corrected Migration 145 technical package is ready for the owner to make a separate Production application decision.
+- Prior approval of an earlier SQL checksum does not authorize this corrected SQL. The exact SHA-256 above must be included in any new approval.
+- Do not apply Migration 145 automatically from CI or from this documentation update. No application authorization is implied by green tests.
+- After explicit approval, execute only Migration 145 as one atomic transaction on the sole Production branch, with pre-apply backup/evidence and the approved checksum revalidated immediately before execution. Then verify post-apply migration ledger, five PM deactivations, four assignment revocations, audit evidence, RLS/ACL invariants, and unchanged Migration 146.
+- Migration 146 remains a separate later decision and must not be combined with Migration 145.
+- The live Auth provider sign-in/OTP delivery round-trip remains an outstanding product runtime assurance item. It is not represented as passed by the disposable CI test; reassess it separately before declaring the overall application fully release-ready.
+- No Vercel deployment. No new branch. The single Master Plan remains the only active implementation/status document.
+
+**Rev4.95 disposition:** automated backtests, Migration 145 PostgreSQL integration, dependency audit, exact-HEAD CI, package checksum verifier, and read-only Production preflight are PASS. Migration 145 is **READY FOR OWNER APPROVAL — NOT APPLIED**. Overall PKE production release is not declared complete.

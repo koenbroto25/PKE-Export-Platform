@@ -25033,3 +25033,68 @@ This ledger entry records verified evidence and the next execution design; it is
 - No Vercel deployment. No new branch. The single Master Plan remains the only active implementation/status document.
 
 **Rev4.95 disposition:** automated backtests, Migration 145 PostgreSQL integration, dependency audit, exact-HEAD CI, package checksum verifier, and read-only Production preflight are PASS. Migration 145 is **READY FOR OWNER APPROVAL — NOT APPLIED**. Overall PKE production release is not declared complete.
+
+
+
+---
+
+## Rev4.96 — Exact-HEAD CI #6333/#4674 and renewed Production preflight (23 December 2026)
+
+### 1. Exact-HEAD CI — FACT / VERIFIED
+
+- Repository: `koenbroto25/PKE-Export-Platform`; branch: `main`.
+- Exact HEAD: `4c76b27cf2ecec221d627692374e19e7071339eb` (documentation-only Rev4.95 commit).
+- Unit Tests #6333, run ID `51247368046`: **completed / SUCCESS** on this exact HEAD. Unit job completed all 49 substantive steps successfully, including disposable PostgreSQL/RLS acceptance, offline security/unit tests, P22 export lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, Migration 145/146 release-package verification, P24 AI readiness, P25 security readiness, P27 operational vertical slice, backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, Field Capture encrypted offline queue browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence #4674, run ID `51247368173`: **completed / SUCCESS** on the same exact HEAD. All 12 audit job steps succeeded, including root and frontend production dependency audit enforcement.
+- These results supersede the pending status of Unit Tests #6333 recorded earlier in this session. They do not replace live Neon Auth provider round-trip evidence.
+
+### 2. Migration 145 package identity — FACT / VERIFIED
+
+- SQL file: `migrations/145_pm_lifecycle_authorization_and_deactivation.sql`.
+- GitHub blob SHA: `1de7bc66a603acc125328b2f77b14db372d700cf`.
+- Expected SHA-256: `867e161008d57a64aa52e12b9f85fdae3aa15e9ceaf32a3bde3e3c002edfd719`.
+- Unit Tests #6333 step 25, “Verify prepared PM Lifecycle Migration 145 release package”, completed SUCCESS. It validates the release package digest, manifest, Production impact counts, owner-approval boundary, single-branch policy, transaction boundary, RLS preservation, Admin provisioning/eligibility guards, and static/integration test registration.
+- Migration 145 remains PREPARED / NOT APPLIED. Migration 146 remains unchanged / NOT APPLIED.
+
+### 3. Renewed Neon Production read-only preflight — FACT / VERIFIED
+
+- Target: project `purple-base-63944903`, sole branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`.
+- Branch listing returned only the Production branch; no new Neon branch was created.
+- Read-only query of `public.migration_history`: no row for Migration 145 or Migration 146.
+- Impact counts rechecked directly from Production:
+  - active legacy PM accounts without Auth/Admin provisioning: **5**;
+  - active ineligible PM role assignments: **4**;
+  - active appointments for ineligible PM accounts: **0**;
+  - current Project PM ownership rows: **0**.
+- `project_pm_ownership` and `project_pm_ownership_events` both retain RLS ENABLED and FORCE RLS.
+- Required Admin lifecycle functions exist.
+- These checks were SELECT/catalog-only. No Production DDL, DML, role, ACL, RLS, Auth, or migration mutation was performed.
+
+### 4. Pre-apply recovery-point blocker — BLOCKED_EXTERNAL / FACT
+
+- Existing manual snapshot: `PKE-production-post-migrations-056-125-20261207`, created 7 December 2026 from the Production branch.
+- Attempt to create a fresh manual snapshot named `PKE-production-pre-Migration-145-20261223` failed with Neon response **“snapshots limit exceeded”** (HTTP 422).
+- No existing snapshot was deleted or replaced. No branch restore/finalize operation was attempted.
+- The 7 December snapshot is not represented as a current pre-Migration-145 recovery point. A fresh pre-apply recovery point is still required by the migration execution plan.
+- Resolve only through an owner-approved path: free snapshot capacity by explicitly authorizing disposal/replacement of an identified obsolete snapshot, or approve another documented Neon-supported recovery method. Do not delete the existing snapshot autonomously.
+
+### 5. Remaining assurance and disposition
+
+| Gate | Status | Evidence / next action |
+|---|---|---|
+| W1 — Neon Auth SDK migration | PASS | Rev4.93 source and lockfile migration |
+| W2 — dependency remediation | PASS | Dependency Audit #4674 |
+| W3 — Auth repository contracts | PASS | Unit Tests #6333; live provider sign-in/OTP delivery round-trip remains NOT RUN |
+| W4 — exact-HEAD CI | PASS | #6333 and #4674 on SHA `4c76b27cf2ecec221d627692374e19e7071339eb` |
+| W5 — automated backtests/product acceptance | PASS | All 49 Unit Tests steps completed SUCCESS |
+| W6a — Migration 145 package and Production preflight | PASS | Exact SQL blob/digest, package verifier, current read-only impact counts |
+| W6b — fresh pre-apply recovery point | BLOCKED | Neon snapshot quota exceeded; owner decision required |
+| W6c — Production application authorization | NOT GRANTED | Requires explicit owner approval for the exact SHA-256 and execution window |
+
+- Do not apply Migration 145 while W6b remains unresolved or without explicit owner approval naming the exact SHA-256.
+- If a replacement snapshot is approved, do not remove any existing snapshot until the owner identifies the exact snapshot ID and authorizes that deletion.
+- Before applying, revalidate the SQL digest and read-only Production impact counts immediately before the transaction. Apply Migration 145 only as one atomic transaction on the sole Production branch, then verify ledger, five PM deactivations, four assignment revocations, audit evidence, RLS/ACL invariants, and unchanged Migration 146.
+- Live Auth provider sign-in/password-reset email delivery remains a separate runtime assurance item; it is not falsely marked PASS by CI.
+- No Vercel deployment. No new GitHub or Neon branch. No Production migration or business-data mutation.
+
+**Rev4.96 disposition:** exact-HEAD Unit Tests #6333 and Dependency Audit #4674 PASS. Automated backtests and Migration 145 package/preflight checks PASS. Migration 145 remains **PREPARED / NOT APPLIED**. Final application is **BLOCKED pending a fresh pre-apply recovery point and explicit owner approval**.

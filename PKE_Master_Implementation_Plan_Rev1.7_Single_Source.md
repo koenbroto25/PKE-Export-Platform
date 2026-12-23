@@ -24677,3 +24677,67 @@ Disposition: PM lifecycle remains PARTIAL. Application routes now fail closed fo
 - The real PostgreSQL integration test now models the Production assignment-revocation guard and asserts the Admin actor is recorded. Contract and release-package checks enforce the same requirement.
 - Corrected Migration 145 SHA-256: `867e161008d57a64aa52e12b9f85fdae3aa15e9ceaf32a3bde3e3c002edfd719`.
 - This is an implementation correction only. It does not authorize Production execution. CI on the exact `main` HEAD and separate explicit owner approval for the corrected Migration 145 are required before Production SQL is attempted.
+
+## Rev4.91 — Dependency audit exact-HEAD diagnosis and remediation execution plan (23 December 2026)
+
+### 1. Exact repository and CI evidence
+
+- Repository: `koenbroto25/PKE-Export-Platform`, branch `main`.
+- Exact HEAD independently read from the latest commit list: `bd6a2cfcc135f96f2b39d1729bdd21ef7fe9baef` (23 December 2026).
+- Exact-HEAD GitHub Actions:
+  - Unit Tests run `51219118719`, run #6322: **SUCCESS**.
+  - Dependency Audit Evidence run `51219118712`, run #4663: **FAILURE**.
+- Dependency Audit job `158204463134` completed installation successfully. Root production audit passed with zero vulnerabilities. Frontend production audit failed and prevented the subsequent JSON evidence steps from running; artifact upload therefore had no files. This is an evidence-workflow weakness to correct alongside the dependency remediation.
+- The failure is confirmed by the job log, not inferred from a previous session.
+
+### 2. Confirmed dependency path and correction direction
+
+The frontend currently pins `@neondatabase/neon-js@0.9.0-beta`. Its installed dependency graph includes:
+
+`@neondatabase/neon-js` → `@neondatabase/auth` → `@neondatabase/auth-ui` → `@daveyplate/better-auth-ui` → `@react-email/components` → `@react-email/render` → `html-to-text` → `htmlparser2` → vulnerable `domutils`.
+
+The exact audit reports nine HIGH findings for `domutils <=4.0.2`, with advisories GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj and GHSA-67qx-9g9r-35qr. The suggested `npm audit fix --force` reports an undefined package/breaking change and is not an acceptable remediation.
+
+Official Neon package metadata and migration notices were reviewed. The `@neondatabase/*` SDK line is deprecated; the supported package scope is `@neon/*`. The current `@neon/auth` package manifest has no dependency on Neon Auth UI, Better Auth UI, React Email, html-to-text, htmlparser2 or domutils. The supported React SPA API uses `createAuthClient` with `BetterAuthReactAdapter()`; the package exports the React adapter subpath and the auth client API. This is the preferred dependency-tree remediation direction, subject to source compatibility tests.
+
+### 3. Source compatibility inventory
+
+- `frontend/src/auth-client.ts` is the only direct SDK integration module identified during this pass.
+- It imports `createInternalNeonAuth`, `BetterAuthReactAdapter`, and `ReactBetterAuthClient` from the legacy `@neondatabase/neon-js` subpaths.
+- It exposes PKE's existing auth facade: React session hook, email sign-in/sign-up, email OTP verification, password reset, sign-out, Admin identity operations, and JWT retrieval.
+- `frontend/src/App.tsx` consumes the local facade; it does not directly import the legacy SDK.
+- The replacement must preserve the facade contract and must not weaken Admin provisioning, account activation, Neon Auth linkage, JWT validation, or Manual Trial loopback-only isolation.
+- No forced `domutils` override is approved. A major-version override across `htmlparser2`'s dependency boundary is not an acceptable substitute for removing the vulnerable legacy dependency chain.
+
+### 4. Work completed and execution limitation
+
+- Verified the master plan and release manifest before proposing code changes.
+- Verified the corrected Migration 145 SHA-256 in the release manifest: `867e161008d57a64aa52e12b9f85fdae3aa15e9ceaf32a3bde3e3c002edfd719`.
+- Verified that the manifest continues to declare Migration 145 prepared and not applied.
+- No Production SQL, Neon Auth write, migration execution, or Migration 146 change was performed.
+- This execution environment could read and write GitHub repository files through the connected GitHub integration, but could not reach GitHub/npm from the local shell to regenerate a trustworthy npm lockfile or execute the frontend test/build toolchain. Therefore no incomplete package/lockfile change was committed. Dependency remediation remains OPEN; do not mark it fixed until a synchronized lockfile and exact-HEAD CI evidence exist.
+
+### 5. Parallel/marathon next actions
+
+Run independent review streams in parallel, then join at exact-HEAD validation:
+
+1. **SDK migration stream:** replace the deprecated SDK with the supported `@neon/*` auth client API; preserve the local facade; explicitly verify Admin API capability and JWT retrieval semantics before accepting the change.
+2. **Lockfile and supply-chain stream:** regenerate `frontend/package-lock.json` using the repository's pinned Node/npm environment; run `npm ci`; inspect the complete production and full dependency trees; verify no vulnerable `domutils` path remains and no unrelated package drift was introduced.
+3. **Authentication regression stream:** add/execute tests for session restoration, email sign-in, sign-up, OTP verification, password-reset request/completion, sign-out, JWT retrieval, Admin create/ban/unban/session revocation, and safe error mapping. Verify the Manual Trial path remains loopback-only and never falls through to Neon Auth.
+4. **Audit workflow stream:** make JSON evidence generation run even when the enforcement step fails (use independent `if: always()` diagnostic steps or equivalent); retain the non-zero enforcement result so reporting improvements cannot turn a failed audit green.
+5. **Product regression stream:** rerun frontend typecheck/build, Unit Tests, contract tests, browser acceptance, Field Capture encryption acceptance, and the previously passing P19/P22/P23/PostgreSQL acceptance suites on the same final HEAD.
+6. **Release stream:** verify Migration 145 SQL SHA-256 against the manifest and release verifier; read-only check Production migration history and legacy row counts only if the approved read-only access is available. Keep Production untouched.
+7. **Final gate:** require every applicable exact-HEAD check to pass. Only then request a new, separate owner approval for corrected Migration 145. Migration 146 remains a later, separate approval and transaction.
+
+### 6. Current disposition
+
+- Dependency Audit: **BLOCKED — nine HIGH frontend findings**.
+- Unit Tests: **PASS on exact HEAD bd6a2cf**.
+- Browser Acceptance: previously reported PASS in the Rev4.90 checkpoint; must be re-run on the post-remediation exact HEAD.
+- Migration 145: **PREPARED / NOT APPLIED**.
+- Migration 146: **UNCHANGED / NOT AUTHORIZED**.
+- Neon Production: **HOLD — no write permitted**.
+- Overall release: **NOT RELEASE-READY**.
+
+This ledger entry records verified evidence and the next execution design; it is not proof that the proposed SDK migration or its tests have already been completed.
+

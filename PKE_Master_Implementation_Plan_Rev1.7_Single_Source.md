@@ -1,14 +1,14 @@
 # PKE Export Intelligence & Project Control Platform
 
-# Master Implementation Plan Rev4.94 — post-migration exact-HEAD CI and acceptance
+# Master Implementation Plan Rev4.97 — exact-HEAD CI, refreshed Production preflight, and migration authorization gates
 
 
 
 **Status:** Satu-satunya dokumen referensi dan catatan eksekusi aktif PKE — living document  
 
-**Revision:** 4.94 (23 December 2026 — post-migration Unit Tests and Dependency Audit SUCCESS on exact HEAD)  
+**Revision:** 4.97 (23 December 2026 — exact-HEAD CI #6334/#4675 PASS; refreshed Neon Production preflight and migration authorization gates)  
 
-**Tanggal dokumen:** 22 December 2026  
+**Tanggal dokumen:** 23 December 2026  
 
 **Repository:** `D:\PKE`  
 
@@ -25098,3 +25098,93 @@ This ledger entry records verified evidence and the next execution design; it is
 - No Vercel deployment. No new GitHub or Neon branch. No Production migration or business-data mutation.
 
 **Rev4.96 disposition:** exact-HEAD Unit Tests #6333 and Dependency Audit #4674 PASS. Automated backtests and Migration 145 package/preflight checks PASS. Migration 145 remains **PREPARED / NOT APPLIED**. Final application is **BLOCKED pending a fresh pre-apply recovery point and explicit owner approval**.
+
+
+---
+
+## Rev4.97 — Exact-HEAD CI #6334/#4675, refreshed Neon Production preflight, and migration authorization reconciliation (23 December 2026)
+
+### 1. Exact repository and CI — FACT / VERIFIED
+
+- Repository: `koenbroto25/PKE-Export-Platform`; branch: `main`.
+- Exact HEAD: `1357b6f63621e228db0a0454b3d7283a95b343fb`.
+- Unit Tests #6334, run ID `51248068213`: **completed / SUCCESS** on exact HEAD `1357b6f63621e228db0a0454b3d7283a95b343fb`. The unit job completed all 49 substantive steps successfully, including disposable PostgreSQL/RLS acceptance, offline security and unit tests, P22 export lifecycle backtest, P23 operational UX matrix, P19 assurance contracts, Migration 145/146 release-package verification, P24 AI readiness, P25 security readiness, P27 operational vertical slice, backend build/typecheck, Docker build, frontend typecheck/build, loopback Manual Trial browser acceptance, Field Capture encrypted offline queue browser acceptance, and Neon private object-storage PUT/HEAD/GET checksum round-trip.
+- Dependency Audit Evidence #4675, run ID `51248068293`: **completed / SUCCESS** on the same exact HEAD. Root and frontend production dependency audit enforcement both succeeded.
+- Workflow links:
+  - Unit Tests #6334: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/51248068213
+  - Dependency Audit #4675: https://github.com/koenbroto25/PKE-Export-Platform/actions/runs/51248068293
+- This supersedes Rev4.96's CI evidence on prior HEAD `4c76b27cf2ecec221d627692374e19e7071339eb`. It does not establish a live Neon Auth sign-in or OTP delivery round-trip.
+
+### 2. Neon Production target and recovery point — FACT / VERIFIED
+
+- Read-only branch inventory returned exactly one branch: project `purple-base-63944903`, branch `production` / `br-damp-shape-b3xlh4nr`, database `neondb`.
+- The current manual snapshot is present:
+  - Name: `PKE-production-pre-migration-145-20261223`
+  - Snapshot ID: `snap-dark-band-b3gfnbez`
+  - Source branch: `br-damp-shape-b3xlh4nr`
+  - Created: `2026-12-23T06:25:03Z`
+  - Snapshot timestamp: `2026-12-23T04:37:42Z`
+- This current snapshot supersedes the stale snapshot-quota blocker in Rev4.96. No snapshot was deleted in this session. No additional Neon branch was created.
+
+### 3. Refreshed read-only Production impact checks — FACT / VERIFIED
+
+All queries below were read-only against the sole Production branch:
+
+| Check | Current result |
+|---|---:|
+| Migration 145 row in `public.migration_history` | 0 |
+| Migration 146 row in `public.migration_history` | 0 |
+| Active legacy PM accounts without Auth/Admin provisioning | 5 |
+| Active PM project-role assignments without eligible active appointment | 4 |
+| Active PM appointments for ineligible accounts | 0 |
+| Current Project PM ownership rows | 0 |
+| Active Auth-linked, verified, non-banned Platform Admin identities | 1 |
+| Pending/failed Admin provisioning events | 0 |
+
+- The exact Migration 145 preflight predicates were reconciled against the current Production schema: `users`, `approval_events`, `pm_appointments`, `project_role_assignments`, and `project_roles`.
+- `project_pm_ownership` and `project_pm_ownership_events` currently retain RLS ENABLED and FORCE RLS.
+- `pke_project_role_permission_allowlist` and `pke_project_role_policy` currently have RLS DISABLED and FORCE RLS DISABLED. This is the current Production state before Migration 146; it is not an assertion that Migration 146 has been applied.
+- Neon Auth configuration read-only inspection: email/password enabled; public sign-up disabled; email verification required on sign-in; OTP email verification enabled; sender is Neon shared email; trusted origin is `https://pke-export-platform.vercel.app`; localhost is not allowed; webhook enabled for the same Vercel origin. This configuration inspection is not a live sign-in or delivered-OTP test.
+
+### 4. Migration 145 — package PASS; Production authorization still required
+
+- File: `migrations/145_pm_lifecycle_authorization_and_deactivation.sql`.
+- Git blob SHA: `1de7bc66a603acc125328b2f77b14db372d700cf`.
+- Pinned SHA-256: `867e161008d57a64aa52e12b9f85fdae3aa15e9ceaf32a3bde3e3c002edfd719`.
+- Unit Tests #6334 release-package verification step 25 completed SUCCESS on exact HEAD.
+- Production preflight confirms the expected five legacy PM accounts and four ineligible PM assignments; zero ineligible active appointments and zero current PM ownership rows; one active Auth-linked verified Admin identity.
+- Migration 145 remains **PREPARED / NOT APPLIED**. No Production SQL or data mutation occurred in this session.
+- Approval reconciliation: the owner's 23 December approval to replace the old snapshot and proceed to the migration stage authorizes the recovery-point action, but does not itself record a fresh explicit approval naming this corrected SQL SHA-256. Earlier approval of the prior checksum does not carry forward to the corrected package. Therefore the corrected Migration 145 Production transaction remains **NOT AUTHORIZED** until the owner explicitly approves this exact SHA-256 and execution target.
+
+### 5. Migration 146 — package PASS; separate Production authorization required
+
+- File: `migrations/146_canonical_project_role_policy_rls.sql`.
+- Git blob SHA: `9fc7f4094d9d782f939d42ad27d8333f499e211a`.
+- Pinned SHA-256 in release manifest: `ec960d472fc4530434ef08fd117788ea67f23297da5336582582447025068d17`.
+- Unit Tests #6334 release-package verification completed SUCCESS.
+- Current Production catalog inspection confirms both canonical tables still have RLS disabled. Migration 146 remains **PREPARED / NOT APPLIED**.
+- Prior approval of the implementation direction to enable RLS is not an explicit Production application approval for this exact SQL checksum. Migration 146 requires its own separate explicit owner approval. It must not be combined with Migration 145.
+
+### 6. Auth and application acceptance disposition
+
+| Gate | Status | Evidence / next action |
+|---|---|---|
+| W1 — Neon Auth SDK migration | PASS | Source/lockfile migration and exact-HEAD CI |
+| W2 — dependency remediation | PASS | Dependency Audit #4675 |
+| W3 — repository Auth contracts | PASS | Unit Tests #6334; live provider round-trip NOT RUN |
+| W4 — exact-HEAD CI | PASS | #6334/#4675 on `1357b6f63621e228db0a0454b3d7283a95b343fb` |
+| W5 — automated backtests/product acceptance | PASS | All 49 substantive Unit Tests steps |
+| W6a — Migration 145 package and refreshed preflight | PASS | Exact package pin, impact counts, active Admin |
+| W6b — current pre-apply recovery point | PASS | Snapshot `snap-dark-band-b3gfnbez` |
+| W6c — Migration 145 exact-SHA Production approval | NOT GRANTED | Requires explicit owner approval naming SHA-256 |
+| W7 — Migration 146 exact-SHA Production approval | NOT GRANTED | Requires separate explicit owner approval |
+| W8 — live Neon Auth sign-in/OTP delivery | NOT RUN | Requires controlled real-account provider smoke test |
+| W9 — post-migration Production acceptance | PENDING | Only after each migration's separate approval/application |
+
+- Do not apply Migration 145 or 146 until the corresponding exact-SHA Production approval is explicit.
+- Once authorized, revalidate the corresponding SQL bytes/checksum and read-only impact immediately before execution. Apply each migration as its own atomic transaction on the sole Production branch, then verify migration ledger, expected row changes, audit evidence, RLS/ACL/function invariants, and the other migration remains unchanged.
+- The two migrations must never be applied in the same transaction or as a parallel Production write.
+- Do not use synthetic business records, alternate Neon branches, local/Docker databases, or Vercel deployment. Keep the existing `main` branch and sole Production branch.
+- Continue the safe parallel work: source/contract audit, role/UX acceptance review, test coverage review, and read-only operational assurance. Any live Auth smoke test requiring an actual account/session/email delivery must be reported NOT RUN until executed with an authorized test identity and observable delivery evidence.
+
+**Rev4.97 disposition:** Unit Tests #6334 and Dependency Audit #4675 PASS on exact HEAD `1357b6f63621e228db0a0454b3d7283a95b343fb`. The current pre-Migration-145 snapshot is present and the refreshed Production read-only counts match the prepared Migration 145 package. Migration 145 and Migration 146 remain PREPARED / NOT APPLIED because their exact-checksum Production application approvals are separate and not yet recorded. No Production database mutation, Auth mutation, new branch, or Vercel deployment occurred in this session.

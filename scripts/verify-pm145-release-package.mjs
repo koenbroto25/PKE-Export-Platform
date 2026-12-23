@@ -9,7 +9,7 @@ const migrationPath = path.join(root, "migrations", "145_pm_lifecycle_authorizat
 const migration = fs.readFileSync(migrationPath);
 const sql = migration.toString("utf8");
 const actual = crypto.createHash("sha256").update(migration).digest("hex");
-const expected = "2408ee060ad33978d9ef4c38ad13b8d1f33bc786ec78b869de79a153bde3b054";
+const expected = "867e161008d57a64aa52e12b9f85fdae3aa15e9ceaf32a3bde3e3c002edfd719";
 const fail = (message) => { console.error("BLOCKED:", message); process.exitCode = 1; };
 
 if (manifest.production_application !== "not_authorized") fail("Production application must remain unauthorized.");
@@ -42,6 +42,10 @@ for (const token of [
   "ALTER COLUMN appointment_id DROP NOT NULL",
   "ALTER COLUMN to_pm_user_id DROP NOT NULL",
   "project_pm_ownership_pm_appointment_pair_check",
+  "SELECT u.id INTO v_admin_id",
+  "PERFORM set_config('app.current_user_id', v_admin_id::text, true)",
+  "revoked_by = v_admin_id",
+  "An active Auth-linked Platform Admin is required for PM legacy reconciliation",
   "project.pm.assignment_revoked_unregistered_legacy_account",
   "user.pm_legacy_account_deactivated_unregistered",
   "user.provisioning_restarted_for_legacy_pm",

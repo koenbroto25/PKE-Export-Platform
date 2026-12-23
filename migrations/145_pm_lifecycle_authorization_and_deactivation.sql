@@ -96,8 +96,25 @@ DECLARE
   v_assignment record;
   v_user record;
   v_after jsonb;
+  v_admin_id uuid;
   v_reason text := 'Migration 145: legacy PM account is not Admin-provisioned or has no eligible active PM appointment';
 BEGIN
+  -- Reconcile under an actual active Platform Admin context. Existing
+  -- assignment guards require Admin authority and a non-null revoked_by.
+  SELECT u.id INTO v_admin_id
+    FROM public.users u
+   WHERE u.role::text = 'admin'
+     AND u.is_active IS TRUE
+     AND u.neon_auth_user_id IS NOT NULL
+   ORDER BY u.created_at, u.id
+   LIMIT 1;
+
+  IF v_admin_id IS NULL THEN
+    RAISE EXCEPTION 'An active Auth-linked Platform Admin is required for PM legacy reconciliation';
+  END IF;
+
+  PERFORM set_config('app.current_user_id', v_admin_id::text, true);
+
   FOR v_assignment IN
     SELECT pra.id, pra.project_id, pra.user_id, to_jsonb(pra) AS before_snapshot
       FROM public.project_role_assignments pra
@@ -128,7 +145,7 @@ BEGIN
     UPDATE public.project_role_assignments pra
        SET is_active = false,
            revoked_at = now(),
-           revoked_by = NULL,
+           revoked_by = v_admin_id,
            revoke_reason = v_reason,
            updated_at = now()
      WHERE pra.id = v_assignment.id
@@ -138,7 +155,7 @@ BEGIN
       (actor_user_id, actor_type, actor_role, action, target_type, target_id,
        project_id, reason, before_snapshot, after_snapshot, metadata, outcome)
     VALUES
-      (NULL, 'system', 'migration',
+      (v_admin_id, 'user', 'platform_admin',
        'project.pm.assignment_revoked_unregistered_legacy_account',
        'project_role_assignment', v_assignment.id, v_assignment.project_id,
        v_reason, v_assignment.before_snapshot, v_after,
@@ -172,7 +189,7 @@ BEGIN
       (actor_user_id, actor_type, actor_role, action, target_type, target_id,
        reason, before_snapshot, after_snapshot, metadata, outcome)
     VALUES
-      (NULL, 'system', 'migration',
+      (v_admin_id, 'user', 'platform_admin',
        'user.pm_legacy_account_deactivated_unregistered',
        'user', v_user.id, v_reason,
        v_user.before_snapshot, v_after,
